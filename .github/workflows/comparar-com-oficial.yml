@@ -1,0 +1,64 @@
+# Compara o pacote da base com o OBS 32.2.2 oficial: arquivos, tamanhos e se o programa responde.
+name: Comparar com o oficial
+on:
+  workflow_dispatch:
+    inputs:
+      rodada:
+        description: Número da rodada da compilação
+        required: true
+  push:
+    branches: [main]
+    paths: ['.github/workflows/comparar-com-oficial.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  RODADA: ${{ inputs.rodada || '51621297529' }}
+  SHA_OFICIAL: 4d6e40e3ab155f56b30de517380566a206d74b63cdf5ad49aa596924768f97e1
+jobs:
+  comparar:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Baixar os dois
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download $env:RODADA --repo $env:GITHUB_REPOSITORY --name base-obs-32.2.2-windows-x64 --dir pacote
+          $n = Get-ChildItem pacote -Recurse -Filter obs-studio-*.zip
+          $hash = (Get-FileHash $n -Algorithm SHA256).Hash.ToLower()
+          "nosso=$hash"
+          if ((Get-Content pacote/SHA256.txt -Raw) -notmatch $hash) { throw 'Hash do nosso pacote não bate' }
+          Invoke-WebRequest https://github.com/obsproject/obs-studio/releases/download/32.2.2/OBS-Studio-32.2.2-Windows-x64.zip -OutFile oficial.zip
+          $o = (Get-FileHash oficial.zip -Algorithm SHA256).Hash.ToLower()
+          "oficial=$o"
+          if ($o -ne $env:SHA_OFICIAL) { throw 'Hash do oficial mudou' }
+          Expand-Archive $n nossa; Expand-Archive oficial.zip oficial
+      - name: Comparar
+        run: |
+          function Lista($p) { $r=(Resolve-Path $p).Path; $h=@{}; Get-ChildItem $r -Recurse -File | ForEach-Object { $h[$_.FullName.Substring($r.Length+1)]=$_ }; $h }
+          $a = Lista oficial; $b = Lista nossa
+          "arquivos: oficial=$($a.Count) nossa=$($b.Count)"
+          "MB abertos: oficial=$([int](($a.Values|Measure-Object Length -Sum).Sum/1MB)) nossa=$([int](($b.Values|Measure-Object Length -Sum).Sum/1MB))"
+          '--- só no oficial'; $a.Keys | Where-Object { !$b.ContainsKey($_) } | Sort-Object | ForEach-Object { "$_  $($a[$_].Length)" }
+          '--- só na nossa'; $b.Keys | Where-Object { !$a.ContainsKey($_) } | Sort-Object | ForEach-Object { "$_  $($b[$_].Length)" }
+          $ig=0; '--- diferentes (oficial / nossa / assinatura oficial)'
+          foreach ($k in ($a.Keys | Where-Object { $b.ContainsKey($_) } | Sort-Object)) {
+            if ((Get-FileHash $a[$k]).Hash -eq (Get-FileHash $b[$k]).Hash) { $ig++ } else { "$k  $($a[$k].Length) / $($b[$k].Length)" }
+          }
+          "iguais byte a byte: $ig"
+          '--- versao'; foreach ($d in 'oficial','nossa') { $v=(Get-Item "$d/bin/64bit/obs64.exe").VersionInfo; "$d $($v.FileVersion) $($v.ProductVersion) assinatura=$((Get-AuthenticodeSignature "$d/bin/64bit/obs64.exe").Status)" }
+      - name: Abrir os dois por 25 segundos (máquina sem placa de vídeo)
+        continue-on-error: true
+        run: |
+          foreach ($d in 'oficial','nossa') {
+            New-Item "$d/portable_mode.txt","$d/disable_updater.txt" -ItemType File -Force | Out-Null
+            $p = Start-Process "$PWD/$d/bin/64bit/obs64.exe" -WorkingDirectory "$PWD/$d/bin/64bit" -ArgumentList '--minimize-to-tray','--multi' -PassThru
+            Start-Sleep 25
+            "=== $d ainda aberto=$(!$p.HasExited) codigo=$($p.ExitCode)"
+            if (!$p.HasExited) { $p.CloseMainWindow() | Out-Null; Start-Sleep 5; if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
+            Get-ChildItem "$d/config/obs-studio/logs/*.txt" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ | Select-Object -First 220 }
+          }
