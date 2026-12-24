@@ -8,7 +8,7 @@ Programa de transmissão ao vivo da BW Audiovisual, em construção a partir do 
 | Onde | O que é |
 |---|---|
 | ramo `main` | esta página e a automação que compila |
-| ramo `base-obs-32.2.2` e tag `bw-base-32.2.2` | código original do OBS Studio 32.2.2, commit `ba2f32bdf791005443988a4955e963663e16b1ed`, sem nenhuma mudança |
+| ramo `base-obs-32.2.2` (não mexer: é a régua) | código original do OBS Studio 32.2.2, commit `ba2f32bdf791005443988a4955e963663e16b1ed`, sem nenhuma mudança |
 
 ## Licença e autoria
 O OBS Studio é de Lain Bailey e dos colaboradores do projeto OBS, sob a GNU GPL v2 ou posterior. O texto está em `COPYING`, e os autores estão em `AUTHORS`, no ramo da base. Este projeto segue a mesma licença.

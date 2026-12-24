@@ -1,0 +1,70 @@
+# Compila o OBS 32.2.2 original para Windows, com os scripts do próprio OBS, sem mudar nada.
+name: Compilar base (Windows)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/compilar-base-windows.yml']
+permissions:
+  contents: read
+concurrency:
+  group: compilar-base-windows
+  cancel-in-progress: true
+env:
+  BASE: ba2f32bdf791005443988a4955e963663e16b1ed
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ba2f32bdf791005443988a4955e963663e16b1ed
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Conferir que é o código original
+        run: |
+          git fetch --no-recurse-submodules https://github.com/obsproject/obs-studio refs/tags/32.2.2:refs/tags/32.2.2
+          $oficial = git rev-parse '32.2.2^{commit}'
+          $nosso = git rev-parse HEAD
+          "oficial=$oficial nosso=$nosso"
+          if ($oficial -ne $nosso -or $nosso -ne $env:BASE) { throw 'A base não é o OBS 32.2.2 original' }
+          if (git status --porcelain) { throw 'Há arquivo mudado' }
+          git describe --tags --long
+          git submodule status
+
+      - name: Compilar
+        uses: ./.github/actions/build-obs
+        with:
+          target: x64
+          config: Release
+
+      - name: Empacotar
+        uses: ./.github/actions/package-obs
+        with:
+          target: x64
+          config: Release
+          package: true
+
+      - name: Registrar tamanho e SHA-256
+        run: |
+          $zip = Get-ChildItem build_x64/obs-studio-*-windows-x64.zip
+          if (@($zip).Count -ne 1) { throw 'Era para existir um pacote só' }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($zip.Name)" | Tee-Object -FilePath build_x64/SHA256.txt
+          "TAMANHO=$($zip.Length)"
+          "Pacote: $($zip.Name)`n`nTamanho: $($zip.Length) bytes`n`nSHA-256: $hash" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: base-obs-32.2.2-windows-x64
+          path: |
+            build_x64/obs-studio-*-windows-x64.zip
+            build_x64/SHA256.txt
+          if-no-files-found: error
+          retention-days: 90
