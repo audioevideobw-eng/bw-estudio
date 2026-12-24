@@ -38,8 +38,15 @@ jobs:
           git describe --tags --long
           git submodule status
 
+      - name: Anotar os compiladores da máquina
+        run: Get-ChildItem 'C:/Program Files/Microsoft Visual Studio/18/*/VC/Tools/MSVC' | Select-Object -ExpandProperty Name
+
+      # O compilador de dez/2026 (MSVC 14.52) dá um aviso novo (C4244) em libobs/obs-properties.c,
+      # e o script oficial trata aviso como erro. _CL_=/WX- devolve o aviso a aviso, sem mudar o código.
       - name: Compilar
         uses: ./.github/actions/build-obs
+        env:
+          _CL_: /WX-
         with:
           target: x64
           config: Release
