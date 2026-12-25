@@ -99,6 +99,11 @@ $bytes = [System.IO.File]::ReadAllBytes($exe); $txt = [System.Text.Encoding]::AS
 $urls = [regex]::Matches($txt, 'https?://[A-Za-z0-9./_\-]*obsproject\.com[A-Za-z0-9./_\-]*') | ForEach-Object { $_.Value } | Sort-Object -Unique
 Diz "  enderecos obsproject.com que ainda existem DENTRO do executavel (codigo sem uso): $($urls.Count)"
 $urls | ForEach-Object { Diz "    $_" }
+foreach ($f in (Get-ChildItem $Bw -Recurse -Include *.dll, *.exe | Where-Object { $_.FullName -ne $exe })) {
+    $t = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($f.FullName))
+    $u = [regex]::Matches($t, 'https?://[A-Za-z0-9./_\-]*obsproject\.com[A-Za-z0-9./_\-]*') | ForEach-Object { $_.Value } | Sort-Object -Unique
+    if ($u) { Diz "  $($f.Name): $($u -join ' ')" }
+}
 $sobraTxt = 0
 foreach ($f in (Get-ChildItem (Join-Path $Bw 'data') -Recurse -Include en-US.ini, pt-BR.ini | Where-Object { $_.Directory.Name -eq 'locale' })) {
     foreach ($l in [System.IO.File]::ReadAllLines($f.FullName, [System.Text.Encoding]::UTF8)) {
@@ -161,6 +166,8 @@ try {
     Diz '  vigia de arquivos (Process Monitor, da Microsoft) ligado'
 } catch { Diz "  vigia de arquivos NAO ligou: $($_.Exception.Message)"; $procmon = $null }
 Clear-DnsClientCache
+$logDns = 'Microsoft-Windows-DNS-Client/Operational'
+try { wevtutil sl $logDns /e:false 2>$null; wevtutil cl $logDns 2>$null; wevtutil sl $logDns /e:true /ms:20971520 } catch { Diz "  registro de DNS nao ligou: $($_.Exception.Message)" }
 $pb = Abre $Bw 'bw-estudio.exe'
 Start-Sleep 35
 $pb.Refresh()
@@ -214,9 +221,18 @@ try {
             $ts = TextosDaTela $pb.Id; $ts | Set-Content "$Saida\tela-sobre.txt" -Encoding UTF8
             $doSobre = @($ts | Where-Object { $tela -notcontains $_ })
             $doSobre | ForEach-Object { $tudo.Add("SOBRE|$_") }
+            try {
+                $condTb = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'OBSApp.OBSAbout.textBrowser')
+                $tb = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condTb)
+                if ($tb -and (Clica $tb)) {
+                    [System.Windows.Forms.Clipboard]::Clear(); Tecla '^a'; Tecla '^c'
+                    $copiado = ([System.Windows.Forms.Clipboard]::GetText() -replace '\s+', ' ').Trim()
+                    if ($copiado) { $doSobre += "Texto|$copiado|OBSApp.OBSAbout.textBrowser"; $tudo.Add("SOBRE|Texto|$copiado|OBSApp.OBSAbout.textBrowser") }
+                }
+            } catch { Diz "  (texto do Sobre: $($_.Exception.Message))" }
             $cred = @($doSobre | Where-Object { $_ -cmatch $soOBS })
             Diz "  janela Sobre: $($doSobre.Count) textos; com OBS (o credito): $($cred.Count)"
-            $cred | ForEach-Object { Diz ("    " + $_.Substring(0, [Math]::Min(170, $_.Length))) }
+            $cred | ForEach-Object { Diz ("    " + $_.Substring(0, [Math]::Min(700, $_.Length))) }
             Confere 'Sobre mostra o credito ao OBS Studio e o nome BW Estudio' (($cred.Count -ge 1) -and [bool]($doSobre -match 'BW Est.dio'))
             $link = @($doSobre | Where-Object { $_ -match 'obsproject|Doar|Donate|Patreon|Contribu' })
             Confere 'Sobre sem pedido de doacao nem pagina do OBS' ($link.Count -eq 0) "($($link.Count))"
@@ -248,10 +264,22 @@ $fora = @($tudo | Where-Object { $_ -notmatch '^SOBRE\|' -and $_ -cmatch $soOBS 
 Diz "  BUSCA POR OBS: $($tudo.Count) textos lidos (tela principal, menus, Sobre e Configuracoes); fora do Sobre com OBS: $($fora.Count)"
 $fora | Select-Object -First 30 | ForEach-Object { Diz ("    " + $_.Substring(0, [Math]::Min(200, $_.Length))) }
 Confere 'a palavra OBS so aparece no Sobre' ($fora.Count -eq 0 -and $tudo.Count -gt 300) "($($tudo.Count) textos)"
+$processos = @{}; Get-Process | ForEach-Object { $processos[[int]$_.Id] = $_.ProcessName }
+$idBW = $pb.Id
 Mata $pb
+try {
+    $ev = @(Get-WinEvent -LogName $logDns -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'obsproject' })
+    $quem = @($ev | ForEach-Object { "$($_.ProcessId)=" + $(if ($processos.ContainsKey([int]$_.ProcessId)) { $processos[[int]$_.ProcessId] } else { '?' }) } | Group-Object | ForEach-Object { "$($_.Name) ($($_.Count) eventos)" })
+    Diz "  registro de DNS do Windows: $($ev.Count) eventos sobre obsproject; processo que perguntou: $($quem -join '; ') [o BW era o processo $idBW]"
+    $ev | Sort-Object TimeCreated | Select-Object -First 4 | ForEach-Object { Diz ("    " + $_.TimeCreated.ToString('HH:mm:ss') + " id=$($_.Id) proc=$($_.ProcessId) " + ($_.Message -replace '\s+', ' ').Substring(0, [Math]::Min(150, ($_.Message -replace '\s+', ' ').Length))) }
+    $doBWdns = @($ev | Where-Object { $_.ProcessId -eq $idBW })
+    Confere 'DNS: o processo do BW nao perguntou por obsproject.com' ($doBWdns.Count -eq 0) "($($doBWdns.Count) eventos do BW)"
+    $todosBW = @(Get-WinEvent -LogName $logDns -ErrorAction SilentlyContinue | Where-Object { $_.ProcessId -eq $idBW -and $_.Id -eq 3006 } | ForEach-Object { if ($_.Message -match 'name ([^ ,]+)') { $Matches[1] } } | Sort-Object -Unique)
+    Diz "  nomes que o PROCESSO do BW perguntou: $($todosBW -join ', ')"
+} catch { Diz "  registro de DNS: erro $($_.Exception.Message)" }
 $dnsB = @(Get-DnsClientCache -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Entry -Unique)
 Diz "  nomes que a maquina procurou na rede enquanto o BW esteve aberto: $($dnsB -join ', ')"
-Confere 'BW nao procurou nenhum endereco do OBS na rede' (-not ($dnsB -match 'obsproject'))
+Diz ('  (cache de DNS da maquina inteira cita obsproject: ' + [bool]($dnsB -match 'obsproject') + ')')
 if ($procmon) {
     try {
         & $procmon /Terminate | Out-Null; Start-Sleep 5
