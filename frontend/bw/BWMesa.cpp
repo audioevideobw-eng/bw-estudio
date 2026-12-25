@@ -75,7 +75,8 @@ const char *const kEstilo = R"(
 	background: #11141B; border: 1px solid #4A5060; padding: 0; font-size: 13px;
 	min-height: 38px; max-height: 38px; min-width: 74px; max-width: 74px;
 }
-#bwMesa QPushButton#bwSomBotao[mudo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
+#bwMesa QPushButton#bwSomBotao[mudo="false"] { background: #123325; color: #CFF5E2; border-color: #7FE0B0; }
+#bwMesa QPushButton#bwSomBotao[mudo="true"] { background: #06080D; color: #B4B8C2; border-color: #4A5060; }
 #bwMesa #bwAdicionar { background: #06080D; }
 #bwMesa #bwTitulo { font-size: 28px; font-weight: 600; }
 #bwMesa #bwDica { color: #B4B8C2; font-size: 16px; }
@@ -546,6 +547,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	linhaBotoes = new QBoxLayout(QBoxLayout::TopToBottom, quadroBotoes);
 	linhaBotoes->setContentsMargins(0, 0, 0, 0);
 	linhaBotoes->setSpacing(10);
+	/* o quadro dos botões segue o formato; a altura de cada botão é acertada em AcertarBotoes */
+	linhaBotoes->setSizeConstraint(QLayout::SetNoConstraint);
+	quadroBotoes->setMinimumSize(0, 0);
+	quadroBotoes->installEventFilter(this);
 
 	cortar = new QPushButton(T("CORTAR"), quadroBotoes);
 	cortar->setObjectName("bwCortar");
@@ -909,12 +914,54 @@ void BWMesa::Arrumar()
 	for (size_t i = 0; i < fontes.size(); i++) {
 		gradeFontes->addWidget(fontes[i], int(i) / colunas, int(i) % colunas);
 	}
+	AcertarBotoes();
+
 	const int linhas = std::max(1, (int(fontes.size()) + colunas - 1) / colunas);
 	for (int c = 0; c < colunas; c++) {
 		gradeFontes->setColumnStretch(c, 1);
 	}
 	for (int l = 0; l < linhas; l++) {
 		gradeFontes->setRowStretch(l, 1);
+	}
+}
+
+bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
+{
+	if (alvo == quadroBotoes && evento->type() == QEvent::Resize) {
+		AcertarBotoes();
+	}
+
+	return QWidget::eventFilter(alvo, evento);
+}
+
+/* Como no desenho: os botões ocupam o quadro inteiro. Empilhados, CORTAR fica com o dobro da FUSÃO. */
+void BWMesa::AcertarBotoes()
+{
+	if (!cortar || !fusao) {
+		return;
+	}
+
+	const int altura = quadroBotoes->height();
+	const int espaco = linhaBotoes->spacing();
+	int novaCortar = altura;
+	int novaFusao = altura;
+
+	if (linhaBotoes->direction() == QBoxLayout::TopToBottom) {
+		novaCortar = (altura - espaco) * 2 / 3;
+		novaFusao = altura - espaco - novaCortar;
+	}
+
+	/* a medida do estilo é a de dentro do botão: desconta a margem interna (8 + 8) e a borda da FUSÃO (1 + 1) */
+	novaCortar = std::max(24, novaCortar - 16);
+	novaFusao = std::max(16, novaFusao - 18);
+
+	if (novaCortar != alturaCortar) {
+		alturaCortar = novaCortar;
+		cortar->setStyleSheet(QString("min-height: %1px; max-height: %1px;").arg(novaCortar));
+	}
+	if (novaFusao != alturaFusao) {
+		alturaFusao = novaFusao;
+		fusao->setStyleSheet(QString("min-height: %1px; max-height: %1px;").arg(novaFusao));
 	}
 }
 

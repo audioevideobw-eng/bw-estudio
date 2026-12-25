@@ -182,7 +182,7 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 			if (alvo) {
 				const bool mudo = !obs_source_muted(alvo);
 				obs_source_set_muted(alvo, mudo);
-				blog(LOG_INFO, "[BW som] '%s': %s", obs_source_get_name(alvo), mudo ? "mudo" : "ligado");
+				blog(LOG_INFO, "[BW som] '%s': %s", obs_source_get_name(alvo), mudo ? "mudo" : "aberto");
 				Atualizar();
 			}
 		});
@@ -233,7 +233,8 @@ void BWSom::Atualizar()
 		}
 
 		const bool mudo = obs_source_muted(fonte);
-		const QString estado = mudo ? T("Mudo") : T("Ligado");
+		/* palavras do desenho aprovado: Aberto e Mudo */
+		const QString estado = mudo ? T("Mudo") : T("Aberto");
 		if (linha->botao->text() != estado) {
 			linha->botao->setText(estado);
 			linha->botao->setToolTip(mudo ? T("Ligar o som de %1").arg(nome) : T("Deixar %1 mudo").arg(nome));

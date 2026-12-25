@@ -83,6 +83,9 @@ public:
 	explicit BWMesa(QMainWindow *janela);
 	~BWMesa();
 
+protected:
+	bool eventFilter(QObject *alvo, QEvent *evento) override;
+
 private slots:
 	void AtualizarEstado();
 
@@ -106,6 +109,7 @@ private:
 	void EsconderForaDaPrimeiraVersao();
 	void MostrarAdicionarFonte(bool mostrar);
 	void LigarPainelSom(bool ligar);
+	void AcertarBotoes();
 
 	QPointer<QMainWindow> janela;
 	QPointer<QAction> acaoMesa;
@@ -137,6 +141,8 @@ private:
 	QBoxLayout *linhaBotoes = nullptr;
 	QPushButton *cortar = nullptr;
 	QPushButton *fusao = nullptr;
+	int alturaCortar = 0;
+	int alturaFusao = 0;
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;
 	QGridLayout *gradeFontes = nullptr;
