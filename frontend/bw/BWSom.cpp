@@ -159,6 +159,8 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 		linha->fonte = OBSGetWeakRef(fonte);
 
 		linha->quadro = new QWidget(this);
+		/* a linha tem a altura do botão (40) garantida: o estilo só chega depois que a tela já foi medida */
+		linha->quadro->setMinimumHeight(44);
 		QHBoxLayout *deitado = new QHBoxLayout(linha->quadro);
 		deitado->setContentsMargins(0, 0, 0, 0);
 		deitado->setSpacing(10);

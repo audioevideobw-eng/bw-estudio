@@ -11,6 +11,7 @@
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 
+#include <QAbstractButton>
 #include <QFrame>
 #include <QPointer>
 #include <QWidget>
@@ -70,6 +71,20 @@ private:
 	OBSWeakSource fonte;
 	OBSSource dona;
 	bool imagemLigada = true;
+};
+
+/* CORTAR e FUSÃO: botão desenhado por nós, para ocupar o quadro inteiro como no desenho.
+ * (O tema do programa limita a altura de todo QPushButton; este não passa pelo tema.) */
+class BWBotao : public QAbstractButton {
+public:
+	BWBotao(const QString &texto, bool cheio, QWidget *parent = nullptr);
+	QSize sizeHint() const override;
+
+protected:
+	void paintEvent(QPaintEvent *evento) override;
+
+private:
+	bool cheio;
 };
 
 class BWMesa : public QWidget {
@@ -139,8 +154,8 @@ private:
 	BWVideo *noAr = nullptr;
 	QWidget *quadroBotoes = nullptr;
 	QBoxLayout *linhaBotoes = nullptr;
-	QPushButton *cortar = nullptr;
-	QPushButton *fusao = nullptr;
+	BWBotao *cortar = nullptr;
+	BWBotao *fusao = nullptr;
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;
 	QGridLayout *gradeFontes = nullptr;
