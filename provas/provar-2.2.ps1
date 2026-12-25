@@ -174,7 +174,7 @@ $pb.Refresh()
 Confere 'BW abriu de novo e continua aberto' (-not $pb.HasExited)
 $titulo = $pb.MainWindowTitle
 Diz "  titulo da janela principal: '$titulo'"
-Confere 'titulo comeca com BW Estudio' ($titulo -match '^BW Est.dio ')
+Confere 'titulo comeca com BW Estudio 0.2.0 teste' ($titulo -match '^BW Est.dio 0\.2\.0 teste ')
 Confere 'titulo sem OBS' (-not ($titulo -cmatch $soOBS))
 Foto '3-bw-janela-principal'
 $tela = TextosDaTela $pb.Id
