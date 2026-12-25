@@ -249,7 +249,7 @@ Start-Sleep 30
 Maximiza $pb.Id
 $t = TextosDaTela $pb.Id
 $t | Set-Content "$Saida\tela-mesa-com-som.txt" -Encoding UTF8
-$sons = @($t | Where-Object { $_ -match '^Button\|.+: (Ligado|Mudo)\|' } | ForEach-Object { ($_ -split '\|')[1] })
+$sons = @($t | Where-Object { $_ -match '^Button\|.+: (Ligado|Aberto|Mudo)\|' } | ForEach-Object { ($_ -split '\|')[1] })
 Diz "  painel Som: $($sons -join ' / ')"
 Foto 'painel-som'
 Confere 'painel Som aparece com o titulo' ([bool]($t -match '^Text\|Som\|'))
