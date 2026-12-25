@@ -71,7 +71,8 @@ endif()
 
 set_source_files_properties(utility/AutoUpdateThread.cpp PROPERTIES COMPILE_DEFINITIONS OBS_COMMIT="${OBS_COMMIT}")
 
-add_subdirectory(updater)
+# BW 25/12/2026: o atualizador do OBS (updater.exe) não é compilado nem vai no pacote.
+# add_subdirectory(updater)
 
 set_property(TARGET obs-studio APPEND PROPERTY AUTORCC_OPTIONS --format-version 1)
 

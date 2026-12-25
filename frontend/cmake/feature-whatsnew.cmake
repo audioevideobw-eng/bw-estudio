@@ -1,6 +1,7 @@
 include_guard(DIRECTORY)
 
-option(ENABLE_WHATSNEW "Enable WhatsNew dialog" ON)
+# BW 25/12/2026: desligado por padrão (a janela buscava conteúdo em obsproject.com)
+option(ENABLE_WHATSNEW "Enable WhatsNew dialog" OFF)
 
 if(ENABLE_WHATSNEW AND TARGET OBS::browser-panels)
   if(OS_MACOS)

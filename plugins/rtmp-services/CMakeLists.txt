@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.28...3.30)
 
-option(ENABLE_SERVICE_UPDATES "Checks for service updates" ON)
+# BW 25/12/2026: desligado por padrão (buscava a lista de serviços em obsproject.com a cada abertura)
+option(ENABLE_SERVICE_UPDATES "Checks for service updates" OFF)
 
 set(
   RTMP_SERVICES_URL
