@@ -70,6 +70,7 @@ Add-Type -Namespace BW -Name Mouse -MemberDefinition @"
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, System.UIntPtr e);
 "@
 function Clica($e) {
+    if (-not $e) { return $false }
     $r = $e.Current.BoundingRectangle
     if ($r.IsEmpty -or $r.Width -lt 2) { return $false }
     [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null
