@@ -1,0 +1,41 @@
+﻿=== PROVA 2.4 (parte 1) em 2026-12-25 14:08:47Z ===
+tela: 1600x900; maquina sem placa de video
+--- A. mesa e formatos
+[PASSOU] BW abriu com a mesa e continua aberto 
+[FALHOU] botao 'Lado a lado' na tela 
+[FALHOU] botao 'Programa grande' na tela 
+[FALHOU] botao 'Mosaico' na tela 
+[FALHOU] botao 'Corte direto' na tela 
+[PASSOU] botao 'CORTAR' na tela 
+[PASSOU] botao 'FUSÃO' na tela 
+[PASSOU] botao 'GRAVAR' na tela 
+[PASSOU] botao 'TRANSMITIR' na tela 
+[PASSOU] fonte 'Palco aberto' na mesa 
+[PASSOU] fonte 'Plateia' na mesa 
+[PASSOU] fonte 'Notebook do palco' na mesa 
+[PASSOU] palavras NO AR e PRÉVIA escritas (nao so a cor) 
+[PASSOU] quadros perdidos e disco a vista 
+--- B. corte
+[PASSOU] tocar numa fonte NAO muda o que esta no ar (vai para a previa) 
+[PASSOU] CORTAR pos a Plateia no ar 
+[PASSOU] FUSAO pos os Slides no ar 
+[PASSOU] tecla 7 escolhe e Enter corta (no ar: Vídeo de abertura)
+[PASSOU] Corte direto: tocar na fonte ja poe no ar 
+[PASSOU] fechou sozinho, sem travar 
+--- C. gravacao de 60 s, parado
+[PASSOU] gravacao comecou (parado) 
+[PASSOU] encerrar a gravacao pede confirmacao (parado) 
+  parado : trocas de formato pedidas=0, registradas=0; quadros gravados=2144; atraso de desenho=304 (14.0%); pulados na codificacao=0 (linha ausente)
+[PASSOU] trocar de formato nao mudou o que estava no ar (parado) (0 trocas de cena no registro)
+[PASSOU] arquivo gravado existe (parado) (2026-12-25 14-10-33.mp4, 53572664 bytes)
+--- C. gravacao de 60 s, trocando
+[PASSOU] gravacao comecou (trocando) 
+[PASSOU] encerrar a gravacao pede confirmacao (trocando) 
+  trocando : trocas de formato pedidas=36, registradas=31; quadros gravados=2315; atraso de desenho=410 (17.5%); pulados na codificacao=0 (linha ausente)
+[PASSOU] trocar de formato nao mudou o que estava no ar (trocando) (0 trocas de cena no registro)
+[PASSOU] arquivo gravado existe (trocando) (2026-12-25 14-12-20.mp4, 57855227 bytes)
+=== FIM: 4 falha(s) ===
+  falhou: botao 'Lado a lado' na tela
+  falhou: botao 'Programa grande' na tela
+  falhou: botao 'Mosaico' na tela
+  falhou: botao 'Corte direto' na tela
