@@ -271,7 +271,7 @@ Foto 'renomear-depois'
 $nomeEl = PorId $pb.Id 'bwFonteNome$' | Where-Object { $_.Current.Name -eq 'Slides' } | Select-Object -First 1
 DuploClique $nomeEl; Tecla '^a'; Tecla 'Outro nome'; Tecla '{ESC}'; Start-Sleep 1
 Confere 'Esc desiste: Slides continua Slides' ([bool](PorId $pb.Id 'bwFonteNome$' | Where-Object { $_.Current.Name -eq 'Slides' }) -and -not (Registro | Where-Object { $_ -match "renomeada: 'Slides'" }))
-DuploClique $nomeEl; Tecla '^a'; Tecla 'Plateia 2'; Tecla '{ENTER}'; Start-Sleep 2
+DuploClique $nomeEl; Tecla '^a'; Tecla 'Plateia 2'; Tecla '{ENTER}'
 Confere 'nome repetido nao entra e a mesa avisa' ([bool]((TextosDaTela $pb.Id) -match 'J. existe uma fonte chamada Plateia 2') -and -not (Registro | Where-Object { $_ -match "renomeada: 'Slides'" }))
 Tecla '5'; Tecla '{ENTER}'; Start-Sleep 2
 Confere 'depois de renomear, as teclas voltam a cortar (5 + Enter)' ((@(NoAr) | Select-Object -Last 1) -eq 'Slides')
