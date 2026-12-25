@@ -347,7 +347,7 @@ Diz "  tela e janelas: $($c -join ' / ')"
 Confere 'Tela e janelas lista pelo menos a tela' ($c.Count -ge 1)
 Confere 'a janela do proprio BW nao entra na lista' (-not ($c -match '(?i)bw.est.dio'))
 Confere 'a tela aparece com nome de operador: Tela 1 (principal)' ([bool]($c -contains 'Adicionar Tela 1 (principal)')) "($($c[0]))"
-Confere 'nenhum nome do sistema na lista (HyperVMonitor, .exe, colchetes)' (-not ($c -match 'Monitor:|\.exe|\[')))
+Confere 'nenhum nome do sistema na lista (HyperVMonitor, .exe, colchetes)' (-not ($c -match 'Monitor:|\.exe|\['))
 $nomeTela = ''
 if ($c.Count -ge 1) {
     $nomeTela = ($c[0] -replace '^Adicionar ', '')
