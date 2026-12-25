@@ -407,6 +407,7 @@ void BWVideo::TerminarRenomear(bool guardar)
 	obs_source_set_name(atual, QT_TO_UTF8(novo));
 	direita->setText(novo);
 	direita->setToolTip(novo);
+	emit Renomeada();
 }
 
 /* Roda na thread de vídeo. Mostra o quadro inteiro, sem cortar borda. */
@@ -1179,6 +1180,13 @@ void BWMesa::RefazerFontes()
 			}
 		});
 		connect(video, &BWVideo::Recado, this, [this](const QString &texto) { Avisar(texto); });
+		/* o nome novo aparece na hora também em PRÉVIA e NO AR. Se a fonte renomeada está no ar,
+		 * o registro NÃO ganha linha "no ar": nada mudou para o público. */
+		connect(video, &BWVideo::Renomeada, this, [this]() {
+			OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
+			ultimoNoAr = cenaNoAr ? QT_UTF8(obs_source_get_name(cenaNoAr)) : QString();
+			MarcarFontes();
+		});
 		fontes.push_back(video);
 	}
 

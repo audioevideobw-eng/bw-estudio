@@ -61,6 +61,7 @@ signals:
 	/* a mesa desliga as teclas de corte enquanto o nome está sendo escrito */
 	void Renomeando(bool escrevendo);
 	void Recado(const QString &texto);
+	void Renomeada();
 
 protected:
 	bool eventFilter(QObject *alvo, QEvent *evento) override;
