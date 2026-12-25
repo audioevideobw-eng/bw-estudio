@@ -39,8 +39,10 @@ jobs:
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "resolucao: $($_.Exception.Message)" }
           # um OBS mais antigo, só para plantar os arquivos de captura dele (teste do item 3 do líder)
           try {
-            gh release download 30.2.3 --repo obsproject/obs-studio --pattern 'OBS-Studio-30.2.3.zip' --dir C:\p\antigo-zip
-            Expand-Archive (Get-ChildItem C:\p\antigo-zip -Filter *.zip | Select-Object -First 1).FullName C:\p\antigo
+            gh release download 30.2.3 --repo obsproject/obs-studio --pattern 'OBS-Studio-30.2.3*.zip' --dir C:\p\antigo-zip
+            $z = Get-ChildItem C:\p\antigo-zip -Filter *.zip | Where-Object { $_.Name -notmatch 'PDB|pdb|arm' } | Sort-Object Length | Select-Object -First 1
+            "OBS antigo: $($z.Name)"
+            Expand-Archive $z.FullName C:\p\antigo
           } catch { "OBS antigo nao baixado: $($_.Exception.Message)" }
           gh release view 30.2.3 --repo obsproject/obs-studio --json assets --jq '.assets[].name'
       - name: Provar

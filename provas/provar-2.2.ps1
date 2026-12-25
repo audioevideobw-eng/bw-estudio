@@ -310,7 +310,7 @@ $log = Get-ChildItem (Join-Path $appBW 'obs-studio\logs') -Filter *.txt | Sort-O
 Copy-Item $log.FullName "$Saida\registro-bw.txt"
 $lt = Get-Content $log.FullName -Raw
 Confere 'registro do BW nao cita as cenas, o perfil nem a chave de mentira do OBS' (-not ($lt -match 'CenasDoDono|EventoDoDono|CHAVE-DE-MENTIRA'))
-Confere 'registro do BW diz o nome da edicao' ($lt -match 'BW Estudio \(versao modificada do OBS Studio\)')
+Confere 'registro do BW diz o nome da edicao' ($lt -match 'BW Estudio 0\.2\.0 teste \(versao modificada do OBS Studio\)')
 Diz "  pasta do BW: $((Get-ChildItem $appBW -Recurse -File).Count) arquivos em $appBW"
 
 # ---------- 5. os dois abertos ao mesmo tempo
