@@ -20,6 +20,7 @@
 #include <QDateTime>
 #include <QDockWidget>
 #include <QEvent>
+#include <QFont>
 #include <QGridLayout>
 #include <QLabel>
 #include <QMainWindow>
@@ -41,8 +42,9 @@ namespace {
 /* Cores e medidas do desenho aprovado (entregas/2.1) */
 const char *const kEstilo = R"(
 #bwMesa { background: #06080D; }
+#bwMesa QWidget { font-family: 'Inter', 'Open Sans', 'Segoe UI', Arial, sans-serif; }
 #bwMesa QLabel { color: #F5F1EA; background: transparent; }
-#bwMesa #bwNome { font-size: 15px; font-weight: 600; letter-spacing: 3px; }
+#bwMesa #bwNome { font-family: 'Michroma', 'Inter', sans-serif; font-size: 14px; font-weight: 400; letter-spacing: 2px; }
 #bwMesa #bwColecao, #bwMesa #bwEstado { color: #9AA3B2; font-size: 13px; }
 #bwMesa #bwEstado[alerta="true"] { color: #FFB547; font-weight: 700; }
 #bwMesa QPushButton {
@@ -423,6 +425,13 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	gravar->setObjectName("bwGravar");
 	transmitir = new QPushButton(this);
 	transmitir->setObjectName("bwTransmitir");
+	/* números que mudam ficam com largura fixa (recurso "tnum" da Inter): o texto não dança */
+	for (QWidget *numero : {static_cast<QWidget *>(quadros), static_cast<QWidget *>(disco), static_cast<QWidget *>(rede),
+				static_cast<QWidget *>(gravar), static_cast<QWidget *>(transmitir)}) {
+		QFont letra = numero->font();
+		letra.setFeature("tnum", 1);
+		numero->setFont(letra);
+	}
 	connect(gravar, &QPushButton::clicked, this, &BWMesa::AlternarGravacao);
 	connect(transmitir, &QPushButton::clicked, this, &BWMesa::AlternarTransmissao);
 

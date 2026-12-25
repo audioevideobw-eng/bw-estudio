@@ -1,4 +1,4 @@
-# Ícone PROVISÓRIO do BW Estúdio (25/12/2026). Cores do desenho aprovado (entregas/2.1). Falta o "sim" do dono para o desenho do ícone.
+# Ícone do BW Estúdio (25/12/2026), aprovado pelo dono em 25/12/2026. Cores do desenho aprovado (entregas/2.1).
 from PIL import Image, ImageDraw, ImageFont
 S=4; N=256*S
 FUNDO=(6,8,13,255); PAINEL=(17,20,27,255); AMBAR=(255,181,71,255); VERM=(196,38,46,255); TEXTO=(245,241,234,255)

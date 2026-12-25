@@ -1,0 +1,46 @@
+@OBSThemeMeta {
+    name: 'BW Estúdio';
+    id: 'br.com.bwaudiovisual.Estudio';
+    extends: 'com.obsproject.Yami';
+    author: 'BW Audiovisual';
+    dark: 'true';
+}
+
+/* Cores do desenho aprovado (docs/estudio-bw/entregas/2.1): fundo #06080D, painéis #11141B,
+   texto #F5F1EA, âmbar #FFB547 na ação principal e no foco, vermelho #C4262E no que está no ar. */
+@OBSThemeVars {
+    --grey1: #5B6478;
+    --grey2: #4A5060;
+    --grey3: #3A4050;
+    --grey4: #2A2F3A;
+    --grey5: #1B1F29;
+    --grey6: #11141B;
+    --grey7: #06080D;
+    --grey8: #030407;
+
+    --white1: #F5F1EA;
+    --white2: #E4E0D9;
+    --white3: #CFCBC4;
+    --white4: #B4B8C2;
+    --white5: #9AA3B2;
+
+    --primary: #3A4A73;
+    --primary_light: #4A5C8C;
+    --primary_lighter: #FFB547;
+    --primary_dark: #2C3857;
+    --primary_darker: #222B44;
+
+    --warning: #FFB547;
+    --danger: #C4262E;
+
+    --text: #F5F1EA;
+    --text_light: #F5F1EA;
+    --text_muted: #B4B8C2;
+
+    --border_radius: 6px;
+    --border_radius_large: 6px;
+}
+
+QWidget {
+    font-family: 'Inter', 'Open Sans', 'Segoe UI', Arial, sans-serif;
+}
