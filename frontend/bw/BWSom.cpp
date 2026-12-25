@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: painel Som da mesa. Veja BWSom.hpp.
 ******************************************************************************/
 #include "BWSom.hpp"
+#include "BWMesa.hpp"
 
 #include <obs-audio-controls.h>
 #include <qt-wrappers.hpp>
@@ -175,11 +176,12 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 		esquerda->addWidget(linha->nome);
 		esquerda->addWidget(linha->barra);
 
-		linha->botao = new QPushButton(linha->quadro);
+		/* botão desenhado pela mesa: o tema do programa limita a altura dos botões comuns e cortava a borda */
+		linha->botao = new BWBotao(QString(), false, linha->quadro);
 		linha->botao->setObjectName("bwSomBotao");
 		linha->botao->setFixedSize(76, 40);
 		OBSWeakSource fraca = linha->fonte;
-		connect(linha->botao, &QPushButton::clicked, this, [this, fraca]() {
+		connect(linha->botao, &QAbstractButton::clicked, this, [this, fraca]() {
 			OBSSource alvo = OBSGetStrongRef(fraca);
 			if (alvo) {
 				const bool mudo = !obs_source_muted(alvo);
@@ -241,9 +243,12 @@ void BWSom::Atualizar()
 			linha->botao->setText(estado);
 			linha->botao->setToolTip(mudo ? T("Ligar o som de %1").arg(nome) : T("Deixar %1 mudo").arg(nome));
 			linha->botao->setAccessibleName(T("%1: %2").arg(nome, estado));
-			linha->botao->setProperty("mudo", mudo);
-			linha->botao->style()->unpolish(linha->botao);
-			linha->botao->style()->polish(linha->botao);
+			/* palavra escrita E cor, como no desenho: verde aberto, cinza mudo */
+			if (mudo) {
+				linha->botao->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0xB4, 0xB8, 0xC2), 13);
+			} else {
+				linha->botao->DefinirCores(QColor(0x12, 0x33, 0x25), QColor(0x7F, 0xE0, 0xB0), QColor(0xCF, 0xF5, 0xE2), 13);
+			}
 		}
 	}
 }
