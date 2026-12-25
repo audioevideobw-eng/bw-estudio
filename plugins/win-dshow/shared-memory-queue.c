@@ -2,7 +2,8 @@
 #include "shared-memory-queue.h"
 #include "tiny-nv12-scale.h"
 
-#define VIDEO_NAME L"OBSVirtualCamVideo"
+/* BW 25/12/2026: memória compartilhada com nome próprio, para não cruzar imagem com a câmera virtual do OBS */
+#define VIDEO_NAME L"BWEstudioVirtualCamVideo"
 
 enum queue_type {
 	SHARED_QUEUE_TYPE_VIDEO,

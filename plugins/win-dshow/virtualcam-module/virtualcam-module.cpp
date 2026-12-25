@@ -1,6 +1,10 @@
 #include "virtualcam-filter.hpp"
 #include "virtualcam-guid.h"
 
+/* BW 25/12/2026: nome próprio da câmera virtual nos outros programas (Teams, Zoom, navegador).
+ * O identificador (CLSID) também é próprio: VIRTUALCAM_GUID em CMakePresets.json. */
+#define BW_CAMERA_VIRTUAL L"BW Estudio Camera"
+
 /* ========================================================================= */
 
 static const REGPINTYPES AMSMediaTypesV = {&MEDIATYPE_Video, &MEDIASUBTYPE_NV12};
@@ -159,7 +163,7 @@ static bool RegServers(bool reg)
 	}
 
 	if (reg) {
-		return RegServer(CLSID_OBS_VirtualVideo, L"OBS Virtual Camera", file);
+		return RegServer(CLSID_OBS_VirtualVideo, BW_CAMERA_VIRTUAL, file);
 	} else {
 		return UnregServer(CLSID_OBS_VirtualVideo);
 	}
@@ -183,7 +187,7 @@ static bool RegFilters(bool reg)
 		rf2.cPins = 1;
 		rf2.rgPins = &AMSPinVideo;
 
-		hr = fm->RegisterFilter(CLSID_OBS_VirtualVideo, L"OBS Virtual Camera", &moniker,
+		hr = fm->RegisterFilter(CLSID_OBS_VirtualVideo, BW_CAMERA_VIRTUAL, &moniker,
 					&CLSID_VideoInputDeviceCategory, nullptr, &rf2);
 		if (FAILED(hr)) {
 			return false;
