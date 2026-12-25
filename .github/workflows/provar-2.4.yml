@@ -1,0 +1,51 @@
+# Prova da tarefa 2.4: a mesa com os formatos.
+name: Provar 2.4
+on:
+  workflow_dispatch:
+    inputs:
+      rodada:
+        description: Rodada da compilação do ramo
+        required: true
+  push:
+    branches: [main]
+    paths: ['pedidos/provar-2.4.txt']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  provar:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Baixar o BW compilado
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENTRADA: ${{ inputs.rodada }}
+        run: |
+          $rodada = $env:ENTRADA; if (-not $rodada) { $rodada = (Get-Content pedidos/provar-2.4.txt -TotalCount 1).Trim() }
+          if ($rodada -notmatch '^\d+$') { throw 'rodada invalida' }
+          "RODADA=$rodada" >> $env:GITHUB_ENV
+          New-Item C:\p -ItemType Directory -Force | Out-Null
+          gh run download $rodada --repo $env:GITHUB_REPOSITORY --name bw-estudio-windows-x64 --dir C:\p\pacote
+          Get-Content C:\p\pacote\SHA256.txt
+          $z = Get-ChildItem C:\p\pacote -Filter bw-estudio-*.zip
+          if ((Get-Content C:\p\pacote\SHA256.txt -Raw) -notmatch (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()) { throw 'hash do pacote nao bate' }
+          Expand-Archive $z.FullName C:\p\bw
+          try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "resolucao: $($_.Exception.Message)" }
+      - name: Provar
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File provas\provar-2.4.ps1 -Bw C:\p\bw -Saida C:\p\saida
+          Copy-Item C:\p\pacote\SHA256.txt C:\p\saida\pacote-SHA256.txt
+      - name: Guardar as provas no ramo provas
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "provas (automação)"; git config user.email "actions@users.noreply.github.com"
+          if git fetch -q origin provas 2>/dev/null; then git checkout -q -B provas origin/provas; else git checkout -q --orphan provas; git rm -rfq --cached . ; fi
+          dest="2.4/rodada-${GITHUB_RUN_ID}"; mkdir -p "$dest"; cp -r /c/p/saida/. "$dest"/ 2>/dev/null || true
+          echo "compilacao ${RODADA}" > "$dest/origem.txt"
+          git add -f 2.4 && git commit -q -m "Provas da 2.4, rodada ${GITHUB_RUN_ID} (compilação ${RODADA})" && git push -q origin provas
+          ls -la "$dest"
