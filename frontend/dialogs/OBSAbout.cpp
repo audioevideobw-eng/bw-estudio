@@ -86,7 +86,11 @@ void OBSAbout::ShowAbout()
 	OBSBasic *main = OBSBasic::Get();
 
 	/* BW 25/12/2026: crédito e aviso de versão modificada (textos em BW.Sobre.*) */
-	ui->textBrowser->setHtml(QTStr("BW.Sobre.Texto").arg(QT_UTF8(obs_get_version_string()), QT_UTF8(BW_URL_CODIGO)));
+	const QString bwBase = QString("%1.%2.%3")
+					.arg(LIBOBS_API_MAJOR_VER)
+					.arg(LIBOBS_API_MINOR_VER)
+					.arg(LIBOBS_API_PATCH_VER);
+	ui->textBrowser->setHtml(QTStr("BW.Sobre.Texto").arg(bwBase, QT_UTF8(BW_URL_CODIGO)));
 
 	if (main->patronJson.empty()) {
 		return;
