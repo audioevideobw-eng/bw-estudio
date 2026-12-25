@@ -1,0 +1,115 @@
+# Compila um ramo de trabalho do BW Estúdio para Windows, com os scripts que vieram do OBS.
+# Pedido: mudar pedidos/compilar.txt (uma linha com o ramo ou o commit) ou rodar à mão.
+name: Compilar ramo (Windows)
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ramo ou commit
+        required: true
+  push:
+    branches: [main]
+    paths: ['pedidos/compilar.txt']
+permissions:
+  contents: read
+env:
+  BASE: ba2f32bdf791005443988a4955e963663e16b1ed
+jobs:
+  pedido:
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.r.outputs.ref }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          sparse-checkout: pedidos
+      - id: r
+        env:
+          ENTRADA: ${{ inputs.ref }}
+        run: |
+          ref="$ENTRADA"; [ -z "$ref" ] && ref="$(head -n1 pedidos/compilar.txt | tr -d '[:space:]')"
+          echo "$ref" | grep -Eq '^[A-Za-z0-9._/-]+$' || { echo "ref invalido"; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"; echo "ref=$ref"
+
+  textos:
+    name: Troca de nome nos textos (ensaio rápido)
+    needs: pedido
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ needs.pedido.outputs.ref }}
+      - shell: powershell
+        run: |
+          New-Item ensaio/data/obs-plugins -ItemType Directory -Force | Out-Null
+          Copy-Item frontend/data ensaio/data/obs-studio -Recurse
+          Get-ChildItem plugins -Directory | Where-Object { Test-Path "$($_.FullName)/data/locale" } | ForEach-Object { Copy-Item "$($_.FullName)/data" "ensaio/data/obs-plugins/$($_.Name)" -Recurse }
+          powershell -NoProfile -ExecutionPolicy Bypass -File bw/marca-textos.ps1 -Raiz "$PWD/ensaio"
+          if ($LASTEXITCODE -ne 0) { throw 'script falhou' }
+          '--- amostra pt-BR'
+          Select-String -Path ensaio/data/obs-studio/locale/pt-BR.ini -Pattern '^(About.Info|AlreadyRunning.Text|BW.Sobre.Texto|Basic.SystemTray.Show)=' -Encoding UTF8 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(200, $_.Line.Length)) }
+
+  windows:
+    name: Windows x64
+    needs: pedido
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ needs.pedido.outputs.ref }}
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Conferir a base e listar o que mudou
+        run: |
+          git fetch --no-recurse-submodules https://github.com/obsproject/obs-studio refs/tags/32.2.2:refs/tags/32.2.2
+          if ((git rev-parse '32.2.2^{commit}') -ne $env:BASE) { throw 'A etiqueta 32.2.2 não é a base esperada' }
+          git merge-base --is-ancestor $env:BASE HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'O ramo não parte da base OBS 32.2.2' }
+          "commit=$(git rev-parse HEAD)"
+          git describe --tags --long
+          git diff --stat $env:BASE HEAD
+          "COMMIT=$(git rev-parse HEAD)" >> $env:GITHUB_ENV
+          "CURTO=$((git rev-parse HEAD).Substring(0,8))" >> $env:GITHUB_ENV
+          Get-ChildItem 'C:/Program Files/Microsoft Visual Studio/18/*/VC/Tools/MSVC' | Select-Object -ExpandProperty Name
+
+      # _CL_=/WX-: o compilador de dez/2026 dá um aviso novo no código original do OBS; ver compilar-base-windows.yml
+      - name: Compilar
+        uses: ./.github/actions/build-obs
+        env:
+          _CL_: /WX-
+        with:
+          target: x64
+          config: Release
+
+      - name: Empacotar
+        uses: ./.github/actions/package-obs
+        with:
+          target: x64
+          config: Release
+          package: true
+
+      - name: Nome, tamanho e SHA-256
+        run: |
+          $zip = Get-ChildItem build_x64/*-windows-x64.zip
+          if (@($zip).Count -ne 1) { throw "Era para existir um pacote só: $($zip.Name)" }
+          $novo = "bw-estudio-$($env:CURTO)-windows-x64.zip"
+          Rename-Item $zip $novo
+          $hash = (Get-FileHash "build_x64/$novo" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $novo" | Tee-Object -FilePath build_x64/SHA256.txt
+          "commit $($env:COMMIT)" | Add-Content build_x64/SHA256.txt
+          "Pacote: $novo`n`nCommit: $($env:COMMIT)`n`nTamanho: $((Get-Item "build_x64/$novo").Length) bytes`n`nSHA-256: $hash" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: bw-estudio-windows-x64
+          path: |
+            build_x64/bw-estudio-*-windows-x64.zip
+            build_x64/SHA256.txt
+          if-no-files-found: error
+          retention-days: 90
