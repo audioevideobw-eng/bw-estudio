@@ -27,6 +27,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPushButton>
 #include <QShortcut>
 #include <QStackedLayout>
@@ -366,6 +367,49 @@ void BWVideo::Desenhar(void *dados, uint32_t cx, uint32_t cy)
 
 /* ------------------------------------------------------------------------- */
 
+BWBotao::BWBotao(const QString &texto, bool cheio_, QWidget *parent) : QAbstractButton(parent), cheio(cheio_)
+{
+	setText(texto);
+	setAccessibleName(texto);
+	setCursor(Qt::PointingHandCursor);
+	/* sem foco de teclado: Enter e as teclas 1 a 8 são da mesa, não do botão */
+	setFocusPolicy(Qt::NoFocus);
+}
+
+QSize BWBotao::sizeHint() const
+{
+	return QSize(120, cheio ? 56 : 44);
+}
+
+/* Cores do desenho aprovado: âmbar cheio na ação principal, contorno âmbar na segunda */
+void BWBotao::paintEvent(QPaintEvent *)
+{
+	QPainter pintor(this);
+	pintor.setRenderHint(QPainter::Antialiasing, true);
+
+	const QRectF quadro = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+	const QColor ambar = isDown() ? QColor(0xE0, 0x9A, 0x30) : QColor(0xFF, 0xB5, 0x47);
+	const QColor fundo(0x06, 0x08, 0x0D);
+
+	if (cheio) {
+		pintor.setPen(Qt::NoPen);
+		pintor.setBrush(ambar);
+	} else {
+		pintor.setPen(QPen(ambar, 1.0));
+		pintor.setBrush(isDown() ? QColor(0x1B, 0x1F, 0x29) : fundo);
+	}
+	pintor.drawRoundedRect(quadro, 6.0, 6.0);
+
+	QFont letra("Inter");
+	letra.setPixelSize(cheio ? 20 : 15);
+	letra.setWeight(QFont::Bold);
+	pintor.setFont(letra);
+	pintor.setPen(cheio ? fundo : ambar);
+	pintor.drawText(rect(), Qt::AlignCenter, text());
+}
+
+/* ------------------------------------------------------------------------- */
+
 void BWMesa::Instalar(QMainWindow *janela)
 {
 	QWidget *central = janela ? janela->centralWidget() : nullptr;
@@ -558,12 +602,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	quadroBotoes->setMinimumSize(0, 0);
 	quadroBotoes->installEventFilter(this);
 
-	cortar = new QPushButton(T("CORTAR"), quadroBotoes);
+	cortar = new BWBotao(T("CORTAR"), true, quadroBotoes);
 	cortar->setObjectName("bwCortar");
 	cortar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	cortar->setMinimumSize(80, 40);
 	cortar->setToolTip(T("Põe a PRÉVIA no ar, com corte seco (Enter)"));
-	fusao = new QPushButton(T("FUSÃO"), quadroBotoes);
+	fusao = new BWBotao(T("FUSÃO"), false, quadroBotoes);
 	fusao->setObjectName("bwFusao");
 	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	fusao->setMinimumSize(80, 32);
