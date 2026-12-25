@@ -4,6 +4,8 @@
 #include <utility/RemoteTextThread.hpp>
 
 #include <qt-wrappers.hpp>
+#include <bw/bw-marca.hpp>
+
 
 #include <json11.hpp>
 
@@ -18,6 +20,9 @@ OBSAbout::OBSAbout(QWidget *parent) : QDialog(parent), ui(new Ui::OBSAbout)
 	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
 
 	ui->setupUi(this);
+
+	/* BW 25/12/2026: nome próprio; sem pedidos de doação nem páginas do OBS */
+	ui->name->setText(QT_UTF8(BW_NOME));
 
 	QString bitness;
 
@@ -47,6 +52,12 @@ OBSAbout::OBSAbout(QWidget *parent) : QDialog(parent), ui(new Ui::OBSAbout)
 	ui->getInvolved->setTextInteractionFlags(Qt::TextBrowserInteraction);
 	ui->getInvolved->setOpenExternalLinks(true);
 
+	ui->contribute->hide();
+	if (!steam) {
+		ui->donate->hide();
+	}
+	ui->getInvolved->hide();
+
 	ui->about->setText("<a href='#'>" + QTStr("About") + "</a>");
 	ui->authors->setText("<a href='#'>" + QTStr("About.Authors") + "</a>");
 	ui->license->setText("<a href='#'>" + QTStr("About.License") + "</a>");
@@ -64,22 +75,18 @@ OBSAbout::OBSAbout(QWidget *parent) : QDialog(parent), ui(new Ui::OBSAbout)
 
 	QPointer<OBSAbout> about(this);
 
-	OBSBasic *main = OBSBasic::Get();
-	if (main->patronJson.empty() && !main->patronJsonThread) {
-		RemoteTextThread *thread =
-			new RemoteTextThread("https://obsproject.com/patreon/about-box.json", "application/json");
-		QObject::connect(thread, &RemoteTextThread::Result, main, &OBSBasic::UpdatePatronJson);
-		QObject::connect(thread, &RemoteTextThread::Result, this, &OBSAbout::ShowAbout);
-		main->patronJsonThread.reset(thread);
-		thread->start();
-	} else {
-		ShowAbout();
-	}
+	/* BW 25/12/2026: a lista de apoiadores do OBS era buscada na internet; aqui fica o
+	 * crédito ao OBS Studio e o aviso de versão modificada, sem acesso à rede. */
+	ui->textBrowser->setOpenExternalLinks(true);
+	ShowAbout();
 }
 
 void OBSAbout::ShowAbout()
 {
 	OBSBasic *main = OBSBasic::Get();
+
+	/* BW 25/12/2026: crédito e aviso de versão modificada (textos em BW.Sobre.*) */
+	ui->textBrowser->setHtml(QTStr("BW.Sobre.Texto").arg(QT_UTF8(obs_get_version_string()), QT_UTF8(BW_URL_CODIGO)));
 
 	if (main->patronJson.empty()) {
 		return;

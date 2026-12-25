@@ -34,4 +34,7 @@ add_subdirectory(test/test-input)
 
 add_subdirectory(frontend)
 
+# BW 25/12/2026: passos próprios da edição BW (ficam por último)
+add_subdirectory(bw)
+
 message_configuration()

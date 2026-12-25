@@ -24,6 +24,8 @@
 #include "OBSBasicControls.hpp"
 #include "OBSBasicStats.hpp"
 #include "plugin-manager/PluginManager.hpp"
+#include <bw/bw-marca.hpp>
+
 
 #include <obs-module.h>
 
@@ -454,6 +456,8 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	installEventFilter(shortcutFilter);
 
 	stringstream name;
+	/* BW 25/12/2026: o registro diz o nome desta edição e mantém a linha da base, que as ferramentas de medição leem */
+	blog(LOG_INFO, "%s (versao modificada do OBS Studio)", BW_NOME_ASCII);
 	name << "OBS " << App()->GetVersionString();
 	blog(LOG_INFO, "%s", name.str().c_str());
 	blog(LOG_INFO, "---------------------------------");
@@ -1363,6 +1367,17 @@ void OBSBasic::OBSInit()
 	ui->actionShowWhatsNew = nullptr;
 #endif
 
+	/* BW 25/12/2026: fora do menu: atualizador, reparo, páginas do OBS e envio de registros
+	 * aos servidores do OBS. Ver o registro e a pasta dele continua no menu. */
+	for (QAction *bwOculta : {ui->actionCheckForUpdates, ui->actionRepair, ui->actionHelpPortal, ui->actionWebsite,
+				  ui->actionDiscord, ui->actionReleaseNotes, ui->actionUploadCurrentLog,
+				  ui->actionUploadLastLog, ui->actionUploadLastCrashLog}) {
+		if (bwOculta) {
+			bwOculta->setVisible(false);
+			bwOculta->setEnabled(false);
+		}
+	}
+
 	if (safe_mode) {
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));
 	}
@@ -2127,10 +2142,8 @@ void OBSBasic::UpdateTitleBar()
 	const char *profile = config_get_string(App()->GetUserConfig(), "Basic", "Profile");
 	const char *sceneCollection = config_get_string(App()->GetUserConfig(), "Basic", "SceneCollection");
 
-	name << "OBS ";
-	if (previewProgramMode) {
-		name << "Studio ";
-	}
+	/* BW 25/12/2026: título da janela com o nome próprio */
+	name << BW_NOME " ";
 
 	name << App()->GetVersionString(false);
 	if (safe_mode) {

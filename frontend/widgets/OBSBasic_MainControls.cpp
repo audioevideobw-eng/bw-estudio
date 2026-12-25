@@ -19,6 +19,8 @@
 
 #include "OBSBasic.hpp"
 #include "OBSBasicStats.hpp"
+#include <bw/bw-marca.hpp>
+
 
 #include <dialogs/LogUploadDialog.hpp>
 #include <dialogs/OBSAbout.hpp>
@@ -279,6 +281,14 @@ static BPtr<char> ReadLogFile(const char *subdir, const char *log)
 
 void OBSBasic::UploadLog(const char *subdir, const char *file, const LogUploadType uploadType)
 {
+	/* BW 25/12/2026: nada é enviado aos servidores do OBS. As opções saíram do menu;
+	 * se alguma outra parte chamar, a resposta é "não enviado". */
+	if (subdir) {
+		OBSApp *bwApp = App();
+		emit bwApp->logUploadFailed(uploadType, QString::fromUtf8(BW_NOME ": envio desligado nesta edi\xC3\xA7\xC3\xA3o."));
+		return;
+	}
+
 	BPtr<char> fileString{ReadLogFile(subdir, file)};
 
 	if (!fileString || !*fileString) {
