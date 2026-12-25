@@ -19,6 +19,8 @@
 #include "OBSApp.hpp"
 #include "OBSBasicSourceSelect.hpp"
 
+#include <bw/bw-marca.hpp>
+
 #include <utility/ResizeSignaler.hpp>
 #include <utility/ThumbnailManager.hpp>
 #include <utility/ThumbnailView.hpp>
@@ -510,6 +512,11 @@ void OBSBasicSourceSelect::rebuildSourceTypeList()
 		uint32_t caps = obs_get_source_output_flags(type);
 
 		if ((caps & OBS_SOURCE_CAP_DISABLED) != 0) {
+			continue;
+		}
+
+		/* BW 25/12/2026: tipos fora da primeira versão não aparecem para adicionar */
+		if (BWFonteForaDaPrimeiraVersao(unversioned_type)) {
 			continue;
 		}
 

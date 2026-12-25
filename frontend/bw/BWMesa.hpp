@@ -1,0 +1,172 @@
+/******************************************************************************
+    BW Estúdio ao vivo: a mesa (tela do operador com os formatos).
+    Criado em 25/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
+
+    A mesa só usa a API pública (obs-frontend-api e libobs). Ela desenha as
+    imagens em telas próprias, então trocar de formato só muda a posição dos
+    quadros: nada do que está no ar, gravando ou transmitindo é tocado.
+******************************************************************************/
+#pragma once
+
+#include <obs.hpp>
+#include <obs-frontend-api.h>
+
+#include <QFrame>
+#include <QPointer>
+#include <QWidget>
+
+#include <deque>
+#include <functional>
+#include <mutex>
+#include <vector>
+
+class BWAdicionarFonte;
+class BWSom;
+class OBSQTDisplay;
+class QAction;
+class QBoxLayout;
+class QGridLayout;
+class QLabel;
+class QMainWindow;
+class QPushButton;
+class QStackedLayout;
+class QTimer;
+
+/* Um quadro de vídeo: faixa com palavra e nome + imagem inteira, sem cortar borda */
+class BWVideo : public QFrame {
+	Q_OBJECT
+
+public:
+	enum class Tipo { NoAr, Previa, Fonte, Miniatura };
+
+	explicit BWVideo(Tipo tipo, QWidget *parent = nullptr);
+	~BWVideo();
+
+	void DefinirFonte(obs_source_t *fonte);
+	/* igual, mas o quadro segura a fonte viva (miniatura de fonte que só existe para ser mostrada) */
+	void DefinirFonteDona(obs_source_t *fonte);
+	void DefinirTextos(const QString &esquerda, const QString &direita);
+	void DefinirEstado(const char *estado);
+	void LigarImagem(bool ligar);
+	OBSSource Fonte();
+
+signals:
+	void Tocado();
+
+protected:
+	bool eventFilter(QObject *alvo, QEvent *evento) override;
+	void mousePressEvent(QMouseEvent *evento) override;
+
+private:
+	static void Desenhar(void *dados, uint32_t cx, uint32_t cy);
+
+	Tipo tipo;
+	OBSQTDisplay *tela = nullptr;
+	QLabel *esquerda = nullptr;
+	QLabel *direita = nullptr;
+	QWidget *faixa = nullptr;
+
+	std::mutex trava;
+	OBSWeakSource fonte;
+	OBSSource dona;
+	bool imagemLigada = true;
+};
+
+class BWMesa : public QWidget {
+	Q_OBJECT
+
+public:
+	enum Formato { LadoALado = 0, ProgramaGrande = 1, Mosaico = 2, CorteDireto = 3, TotalDeFormatos = 4 };
+
+	static void Instalar(QMainWindow *janela);
+
+	explicit BWMesa(QMainWindow *janela);
+	~BWMesa();
+
+private slots:
+	void AtualizarEstado();
+
+private:
+	static void Evento(enum obs_frontend_event evento, void *dados);
+	void AoEvento(enum obs_frontend_event evento);
+
+	void MostrarMesa(bool mostrar);
+	void DefinirFormato(Formato novo);
+	void Arrumar();
+	void RefazerFontes();
+	void LimparFontes();
+	void MarcarFontes();
+	void TocarFonte(int indice);
+	void Cortar(const char *transicao);
+	void AlternarGravacao();
+	void AlternarTransmissao();
+	void PedirConfirmacao(const QString &pergunta, const QString &botao, std::function<void()> acao);
+	void Avisar(const QString &texto);
+	void FecharConfirmacao();
+	void EsconderForaDaPrimeiraVersao();
+	void MostrarAdicionarFonte(bool mostrar);
+	void LigarPainelSom(bool ligar);
+
+	QPointer<QMainWindow> janela;
+	QPointer<QAction> acaoMesa;
+	bool mesaVisivel = false;
+	bool carregado = false;
+	Formato formato = LadoALado;
+
+	QLabel *colecao = nullptr;
+	QLabel *quadros = nullptr;
+	QLabel *disco = nullptr;
+	QLabel *rede = nullptr;
+	QPushButton *gravar = nullptr;
+	QPushButton *transmitir = nullptr;
+	QPushButton *botoesFormato[TotalDeFormatos] = {};
+
+	QStackedLayout *pilha = nullptr;
+	QWidget *conteudo = nullptr;
+	BWAdicionarFonte *adicionar = nullptr;
+	bool adicionando = false;
+	BWSom *som = nullptr;
+	QPushButton *botaoSom = nullptr;
+	bool painelSom = true;
+
+	QWidget *area = nullptr;
+	QGridLayout *grade = nullptr;
+	BWVideo *previa = nullptr;
+	BWVideo *noAr = nullptr;
+	QWidget *quadroBotoes = nullptr;
+	QBoxLayout *linhaBotoes = nullptr;
+	QPushButton *cortar = nullptr;
+	QPushButton *fusao = nullptr;
+	QLabel *avisoDireto = nullptr;
+	QWidget *quadroFontes = nullptr;
+	QGridLayout *gradeFontes = nullptr;
+	std::vector<BWVideo *> fontes;
+
+	QTimer *relogio = nullptr;
+	qint64 inicioGravacao = 0;
+	qint64 inicioTransmissao = 0;
+	QString ultimoNoAr;
+
+	/* confirmação dentro da mesa: não trava o corte e some sozinha em 5 s */
+	QWidget *barraConfirma = nullptr;
+	QLabel *textoConfirma = nullptr;
+	QPushButton *botaoSim = nullptr;
+	QPushButton *botaoNao = nullptr;
+	QTimer *tempoConfirma = nullptr;
+	std::function<void()> acaoConfirma;
+
+	/* quadros perdidos: uma amostra por segundo, janela dos últimos 60 s */
+	struct Amostra {
+		qint64 quando = 0;
+		uint32_t desenhados = 0;
+		uint32_t atrasados = 0;
+		uint32_t codificados = 0;
+		uint32_t pulados = 0;
+		int enviados = 0;
+		int caidos = 0;
+	};
+	std::deque<Amostra> amostras;
+	Amostra inicioSaidas;
+	bool saidasAtivas = false;
+	std::vector<std::pair<QPointer<QWidget>, bool>> escondidos;
+};

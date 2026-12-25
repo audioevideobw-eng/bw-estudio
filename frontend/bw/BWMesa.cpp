@@ -1,0 +1,1266 @@
+/******************************************************************************
+    BW Estúdio ao vivo: a mesa (tela do operador com os formatos).
+    Criado em 25/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
+    Desenho aprovado: docs/estudio-bw/desenho (repositório da plataforma).
+******************************************************************************/
+#include "BWMesa.hpp"
+#include "BWFontes.hpp"
+#include "BWSom.hpp"
+
+#include <bw/bw-marca.hpp>
+#include <widgets/OBSQTDisplay.hpp>
+
+#include <qt-wrappers.hpp>
+#include <media-io/video-io.h>
+#include <util/config-file.h>
+#include <util/util.hpp>
+
+#include <QAction>
+#include <QBoxLayout>
+#include <QDateTime>
+#include <QDockWidget>
+#include <QEvent>
+#include <QGridLayout>
+#include <QLabel>
+#include <QMainWindow>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QShortcut>
+#include <QStackedLayout>
+#include <QStorageInfo>
+#include <QStyle>
+#include <QTimer>
+
+#include <algorithm>
+#include <cstring>
+
+namespace {
+
+/* Cores e medidas do desenho aprovado (entregas/2.1) */
+const char *const kEstilo = R"(
+#bwMesa { background: #06080D; }
+#bwMesa QLabel { color: #F5F1EA; background: transparent; }
+#bwMesa #bwNome { font-size: 15px; font-weight: 600; letter-spacing: 3px; }
+#bwMesa #bwColecao, #bwMesa #bwEstado { color: #9AA3B2; font-size: 13px; }
+#bwMesa #bwEstado[alerta="true"] { color: #FFB547; font-weight: 700; }
+#bwMesa QPushButton {
+	background: #11141B; color: #F5F1EA; border: 1px solid #2A2F3A; border-radius: 6px;
+	padding: 8px 14px; font-size: 13px; font-weight: 600; min-height: 18px;
+}
+#bwMesa QPushButton:hover { border-color: #5B6478; }
+#bwMesa QPushButton#bwFormato { background: #11141B; border: none; border-radius: 6px; padding: 9px 14px; }
+#bwMesa QPushButton#bwFormato:checked { background: #F5F1EA; color: #06080D; }
+#bwMesa QPushButton#bwGravar[ativo="true"] { background: #F5F1EA; color: #06080D; border-color: #F5F1EA; }
+#bwMesa QPushButton#bwTransmitir[ativo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
+#bwMesa QPushButton#bwCortar {
+	background: #FFB547; color: #06080D; border: none; border-radius: 8px; font-size: 20px; font-weight: 800;
+	min-height: 40px; max-height: 4000px;
+}
+#bwMesa QPushButton#bwCortar:pressed { background: #E09A30; }
+#bwMesa QPushButton#bwFusao {
+	background: #06080D; color: #FFB547; border: 1px solid #FFB547; border-radius: 8px; font-size: 15px;
+	font-weight: 700; min-height: 32px; max-height: 4000px;
+}
+#bwMesa QPushButton#bwPainelBotao { background: #06080D; color: #B4B8C2; border: 1px solid #4A5060; }
+#bwMesa QPushButton#bwPainelBotao:checked { color: #CFF5E2; border-color: #7FE0B0; }
+#bwMesa #bwPainel { background: #11141B; border-radius: 6px; }
+#bwMesa #bwPainelTitulo { font-size: 16px; font-weight: 600; }
+#bwMesa #bwPainelVazio { color: #B4B8C2; font-size: 13px; }
+#bwMesa #bwSomNome { font-size: 13px; font-weight: 500; }
+#bwMesa QPushButton#bwSomBotao {
+	background: #11141B; border: 1px solid #4A5060; padding: 0; font-size: 13px;
+	min-height: 38px; max-height: 38px; min-width: 74px; max-width: 74px;
+}
+#bwMesa QPushButton#bwSomBotao[mudo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
+#bwMesa #bwAdicionar { background: #06080D; }
+#bwMesa #bwTitulo { font-size: 28px; font-weight: 600; }
+#bwMesa #bwDica { color: #B4B8C2; font-size: 16px; }
+#bwMesa #bwRecado { color: #FFB547; font-size: 15px; font-weight: 700; }
+#bwMesa QPushButton#bwVoltar { background: #06080D; border: 1px solid #4A5060; padding: 12px 20px; font-size: 15px; }
+#bwMesa QPushButton#bwTipo {
+	background: #11141B; border: none; text-align: left; padding: 0 20px; font-size: 16px;
+	min-height: 56px; max-height: 56px; min-width: 220px; max-width: 220px;
+}
+#bwMesa QPushButton#bwTipo:checked { background: #FFB547; color: #06080D; }
+#bwMesa QPushButton#bwEscolher { background: #06080D; color: #FFB547; border: 1px solid #FFB547; padding: 12px 18px; font-size: 15px; }
+#bwMesa #bwRolagem, #bwMesa #bwMiolo { background: #06080D; }
+#bwMesa #bwCartao { background: #11141B; border-radius: 6px; }
+#bwMesa #bwCartaoNome { font-size: 15px; font-weight: 600; }
+#bwMesa #bwCartaoDetalhe { color: #B4B8C2; font-size: 13px; }
+#bwMesa QPushButton#bwCartaoBotao {
+	background: #11141B; color: #FFB547; border: 1px solid #FFB547; padding: 0; font-size: 15px; font-weight: 700;
+	min-height: 42px; max-height: 42px; min-width: 110px; max-width: 110px;
+}
+#bwMesa QPushButton#bwCartaoBotao[naMesa="true"] { background: #FFB547; color: #06080D; }
+#bwMesa #bwPergunta { color: #FFB547; font-size: 14px; font-weight: 700; }
+#bwMesa QPushButton#bwSim { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
+#bwMesa #bwAviso {
+	background: #11141B; border-radius: 8px; padding: 16px; font-size: 17px; font-weight: 600;
+}
+#bwMesa #bwVideo { background: #11141B; border: 2px solid #2A2F3A; }
+#bwMesa #bwVideo[estado="ar"] { border-color: #C4262E; }
+#bwMesa #bwVideo[estado="previa"] { border-color: #7FE0B0; }
+#bwMesa #bwFaixa { background: #11141B; }
+#bwMesa #bwFaixa[estado="ar"] { background: #C4262E; }
+#bwMesa #bwFaixa[estado="previa"] { background: #7FE0B0; }
+#bwMesa #bwFaixa QLabel { font-size: 13px; font-weight: 700; color: #F5F1EA; }
+#bwMesa #bwFaixa[estado="previa"] QLabel { color: #06080D; }
+)";
+
+inline QString T(const char *utf8)
+{
+	return QString::fromUtf8(utf8);
+}
+
+void Repintar(QWidget *w)
+{
+	w->style()->unpolish(w);
+	w->style()->polish(w);
+	w->update();
+}
+
+bool DefinirTransicao(const char *id)
+{
+	bool achou = false;
+	obs_frontend_source_list lista = {};
+	obs_frontend_get_transitions(&lista);
+
+	for (size_t i = 0; i < lista.sources.num; i++) {
+		obs_source_t *t = lista.sources.array[i];
+		const char *tid = obs_source_get_unversioned_id(t);
+
+		if (tid && strcmp(tid, id) == 0) {
+			obs_frontend_set_current_transition(t);
+			achou = true;
+			break;
+		}
+	}
+
+	obs_frontend_source_list_free(&lista);
+	return achou;
+}
+
+QString Duracao(qint64 inicio)
+{
+	qint64 s = std::max<qint64>(0, QDateTime::currentSecsSinceEpoch() - inicio);
+	return QString("%1:%2:%3")
+		.arg(s / 3600, 2, 10, QChar('0'))
+		.arg((s / 60) % 60, 2, 10, QChar('0'))
+		.arg(s % 60, 2, 10, QChar('0'));
+}
+
+} // namespace
+
+/* ------------------------------------------------------------------------- */
+
+BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
+{
+	setObjectName("bwVideo");
+
+	QVBoxLayout *coluna = new QVBoxLayout(this);
+	coluna->setContentsMargins(2, 2, 2, 2);
+	coluna->setSpacing(0);
+
+	faixa = new QWidget(this);
+	faixa->setObjectName("bwFaixa");
+	faixa->setAttribute(Qt::WA_StyledBackground, true);
+
+	QHBoxLayout *linha = new QHBoxLayout(faixa);
+	linha->setContentsMargins(10, 5, 10, 5);
+	linha->setSpacing(8);
+
+	esquerda = new QLabel(faixa);
+	direita = new QLabel(faixa);
+	esquerda->setObjectName(tipo == Tipo::NoAr ? "bwNoArPalavra" : (tipo == Tipo::Previa ? "bwPreviaPalavra" : "bwFonteNumero"));
+	direita->setObjectName(tipo == Tipo::NoAr ? "bwNoArNome" : (tipo == Tipo::Previa ? "bwPreviaNome" : "bwFonteNome"));
+	linha->addWidget(esquerda);
+	if (tipo == Tipo::Fonte) {
+		linha->addWidget(direita, 1);
+	} else {
+		linha->addStretch(1);
+		linha->addWidget(direita);
+	}
+
+	tela = new OBSQTDisplay(this);
+	tela->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	tela->setMinimumSize(16, 9);
+	setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	setMinimumSize(48, 48);
+	if (tipo == Tipo::Fonte) {
+		/* a largura do quadro vem do formato, nunca do tamanho do nome */
+		direita->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+		direita->setMinimumWidth(0);
+	}
+	tela->SetDisplayBackgroundColor(QColor(6, 8, 13));
+	tela->installEventFilter(this);
+
+	if (tipo == Tipo::Miniatura) {
+		coluna->setContentsMargins(0, 0, 0, 0);
+		coluna->addWidget(tela, 1);
+		faixa->hide();
+		setObjectName("bwMiniatura");
+	} else if (tipo == Tipo::Fonte) {
+		coluna->addWidget(tela, 1);
+		coluna->addWidget(faixa);
+		setCursor(Qt::PointingHandCursor);
+	} else {
+		coluna->addWidget(faixa);
+		coluna->addWidget(tela, 1);
+	}
+
+	auto ligar = [this](OBSQTDisplay *janela) {
+		obs_display_add_draw_callback(janela->GetDisplay(), BWVideo::Desenhar, this);
+		obs_display_set_enabled(janela->GetDisplay(), imagemLigada);
+	};
+	connect(tela, &OBSQTDisplay::DisplayCreated, this, ligar);
+
+	DefinirEstado(tipo == Tipo::NoAr ? "ar" : (tipo == Tipo::Previa ? "previa" : ""));
+}
+
+BWVideo::~BWVideo()
+{
+	obs_display_remove_draw_callback(tela->GetDisplay(), BWVideo::Desenhar, this);
+	DefinirFonte(nullptr);
+}
+
+OBSSource BWVideo::Fonte()
+{
+	std::lock_guard<std::mutex> guarda(trava);
+	return OBSGetStrongRef(fonte);
+}
+
+void BWVideo::DefinirFonte(obs_source_t *nova)
+{
+	OBSSource antiga = Fonte();
+	obs_source_t *ponteiroAntigo = antiga;
+
+	if (ponteiroAntigo == nova) {
+		return;
+	}
+
+	/* "mostrando" mantém a fonte viva (câmera aberta, vídeo andando) enquanto aparece na mesa */
+	if (nova) {
+		obs_source_inc_showing(nova);
+	}
+
+	{
+		std::lock_guard<std::mutex> guarda(trava);
+		fonte = nova ? OBSGetWeakRef(nova) : OBSWeakSource();
+	}
+
+	if (ponteiroAntigo) {
+		obs_source_dec_showing(ponteiroAntigo);
+	}
+}
+
+void BWVideo::DefinirFonteDona(obs_source_t *nova)
+{
+	OBSSource antiga = dona;
+	DefinirFonte(nova);
+	dona = nova;
+}
+
+void BWVideo::DefinirTextos(const QString &textoEsquerda, const QString &textoDireita)
+{
+	if (esquerda->text() != textoEsquerda) {
+		esquerda->setText(textoEsquerda);
+	}
+	if (direita->text() != textoDireita) {
+		direita->setText(textoDireita);
+	}
+}
+
+void BWVideo::DefinirEstado(const char *estado)
+{
+	const QString novo = QString::fromLatin1(estado);
+
+	if (property("estado").toString() == novo && property("estado").isValid()) {
+		return;
+	}
+
+	setProperty("estado", novo);
+	faixa->setProperty("estado", novo);
+	Repintar(this);
+	Repintar(faixa);
+	Repintar(esquerda);
+	Repintar(direita);
+}
+
+void BWVideo::LigarImagem(bool ligar)
+{
+	imagemLigada = ligar;
+
+	if (tela->GetDisplay()) {
+		obs_display_set_enabled(tela->GetDisplay(), ligar);
+	}
+}
+
+bool BWVideo::eventFilter(QObject *alvo, QEvent *evento)
+{
+	if (alvo == tela && evento->type() == QEvent::MouseButtonPress) {
+		emit Tocado();
+	}
+
+	return QFrame::eventFilter(alvo, evento);
+}
+
+void BWVideo::mousePressEvent(QMouseEvent *evento)
+{
+	emit Tocado();
+	QFrame::mousePressEvent(evento);
+}
+
+/* Roda na thread de vídeo. Mostra o quadro inteiro, sem cortar borda. */
+void BWVideo::Desenhar(void *dados, uint32_t cx, uint32_t cy)
+{
+	BWVideo *video = static_cast<BWVideo *>(dados);
+	OBSSource origem;
+	uint32_t largura = 0;
+	uint32_t altura = 0;
+
+	if (video->tipo == Tipo::NoAr) {
+		struct obs_video_info ovi;
+		if (!obs_get_video_info(&ovi)) {
+			return;
+		}
+		largura = ovi.base_width;
+		altura = ovi.base_height;
+	} else {
+		origem = video->Fonte();
+		if (!origem) {
+			return;
+		}
+		largura = obs_source_get_width(origem);
+		altura = obs_source_get_height(origem);
+	}
+
+	if (!largura || !altura || !cx || !cy) {
+		return;
+	}
+
+	const float escala = std::min(float(cx) / float(largura), float(cy) / float(altura));
+	const int novaLargura = std::max(1, int(float(largura) * escala));
+	const int novaAltura = std::max(1, int(float(altura) * escala));
+	const int x = (int(cx) - novaLargura) / 2;
+	const int y = (int(cy) - novaAltura) / 2;
+
+	gs_projection_push();
+	gs_viewport_push();
+	gs_set_viewport(x, y, novaLargura, novaAltura);
+	gs_ortho(0.0f, float(largura), 0.0f, float(altura), -100.0f, 100.0f);
+
+	if (origem) {
+		obs_source_video_render(origem);
+	} else {
+		obs_render_main_texture();
+	}
+
+	gs_viewport_pop();
+	gs_projection_pop();
+}
+
+/* ------------------------------------------------------------------------- */
+
+void BWMesa::Instalar(QMainWindow *janela)
+{
+	QWidget *central = janela ? janela->centralWidget() : nullptr;
+	QBoxLayout *coluna = central ? qobject_cast<QBoxLayout *>(central->layout()) : nullptr;
+
+	if (!coluna) {
+		blog(LOG_WARNING, "[BW mesa] janela principal diferente do esperado; a mesa fica desligada");
+		return;
+	}
+
+	BWMesa *mesa = new BWMesa(janela);
+	coluna->insertWidget(0, mesa, 1);
+	mesa->hide();
+}
+
+BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela(janela_)
+{
+	setObjectName("bwMesa");
+	setAttribute(Qt::WA_StyledBackground, true);
+	setStyleSheet(kEstilo);
+	setFocusPolicy(Qt::StrongFocus);
+
+	/* a mesa e a tela Adicionar fonte ficam uma atrás da outra; só uma aparece por vez */
+	pilha = new QStackedLayout(this);
+	pilha->setContentsMargins(0, 0, 0, 0);
+	conteudo = new QWidget(this);
+	pilha->addWidget(conteudo);
+
+	QVBoxLayout *coluna = new QVBoxLayout(conteudo);
+	coluna->setContentsMargins(16, 10, 16, 14);
+	coluna->setSpacing(10);
+
+	/* ----- barra de cima: nome, coleção, estado, gravar e transmitir ----- */
+	QHBoxLayout *topo = new QHBoxLayout();
+	topo->setSpacing(14);
+
+	QLabel *nome = new QLabel(T("BW ESTÚDIO"), this);
+	nome->setObjectName("bwNome");
+	colecao = new QLabel(this);
+	colecao->setObjectName("bwColecao");
+
+	QPushButton *montar = new QPushButton(T("Montar cenas"), this);
+	montar->setToolTip(T("Volta para a tela de montagem. Para voltar à mesa: menu Visualizar, Mesa BW (F9)."));
+	connect(montar, &QPushButton::clicked, this, [this]() { MostrarMesa(false); });
+
+	QPushButton *maisFonte = new QPushButton(T("Adicionar fonte"), this);
+	maisFonte->setToolTip(T("Câmeras e placas, tela e janelas, vídeos e imagens"));
+	connect(maisFonte, &QPushButton::clicked, this, [this]() { MostrarAdicionarFonte(true); });
+
+	QPushButton *ajustes = new QPushButton(T("Ajustes"), this);
+	ajustes->setToolTip(T("Abre as Configurações do programa"));
+	connect(ajustes, &QPushButton::clicked, this, [this]() {
+		if (QAction *acao = janela ? janela->findChild<QAction *>("action_Settings") : nullptr) {
+			acao->trigger();
+		}
+	});
+
+	quadros = new QLabel(this);
+	disco = new QLabel(this);
+	rede = new QLabel(this);
+	for (QLabel *estado : {quadros, disco, rede}) {
+		estado->setObjectName("bwEstado");
+		estado->setTextFormat(Qt::RichText);
+	}
+
+	gravar = new QPushButton(this);
+	gravar->setObjectName("bwGravar");
+	transmitir = new QPushButton(this);
+	transmitir->setObjectName("bwTransmitir");
+	connect(gravar, &QPushButton::clicked, this, &BWMesa::AlternarGravacao);
+	connect(transmitir, &QPushButton::clicked, this, &BWMesa::AlternarTransmissao);
+
+	topo->addWidget(nome);
+	topo->addWidget(colecao);
+	topo->addWidget(montar);
+	topo->addWidget(maisFonte);
+	topo->addWidget(ajustes);
+	topo->addStretch(1);
+	topo->addWidget(quadros);
+	topo->addWidget(disco);
+	topo->addWidget(rede);
+	topo->addWidget(gravar);
+	topo->addWidget(transmitir);
+	coluna->addLayout(topo);
+
+	/* ----- formatos ----- */
+	QHBoxLayout *linhaFormatos = new QHBoxLayout();
+	linhaFormatos->setSpacing(2);
+
+	const char *const nomes[TotalDeFormatos] = {"Lado a lado", "Programa grande", "Mosaico", "Corte direto"};
+	for (int i = 0; i < TotalDeFormatos; i++) {
+		QPushButton *botao = new QPushButton(T(nomes[i]), this);
+		botao->setObjectName("bwFormato");
+		botao->setCheckable(true);
+		botao->setAutoExclusive(true);
+		connect(botao, &QPushButton::clicked, this, [this, i]() { DefinirFormato(Formato(i)); });
+		botoesFormato[i] = botao;
+		linhaFormatos->addWidget(botao);
+	}
+	/* painéis que ligam e desligam em qualquer formato (na primeira versão: Som) */
+	botaoSom = new QPushButton(T("Som"), this);
+	botaoSom->setObjectName("bwPainelBotao");
+	botaoSom->setCheckable(true);
+	botaoSom->setToolTip(T("Mostra ou esconde o painel Som"));
+	connect(botaoSom, &QPushButton::clicked, this, [this](bool marcado) { LigarPainelSom(marcado); });
+	linhaFormatos->addSpacing(16);
+	linhaFormatos->addWidget(botaoSom);
+	linhaFormatos->addStretch(1);
+
+	barraConfirma = new QWidget(this);
+	QHBoxLayout *linhaConfirma = new QHBoxLayout(barraConfirma);
+	linhaConfirma->setContentsMargins(0, 0, 0, 0);
+	linhaConfirma->setSpacing(8);
+	textoConfirma = new QLabel(barraConfirma);
+	textoConfirma->setObjectName("bwPergunta");
+	botaoSim = new QPushButton(barraConfirma);
+	botaoSim->setObjectName("bwSim");
+	botaoNao = new QPushButton(T("Agora não"), barraConfirma);
+	botaoNao->setObjectName("bwNao");
+	linhaConfirma->addWidget(textoConfirma);
+	linhaConfirma->addWidget(botaoSim);
+	linhaConfirma->addWidget(botaoNao);
+	linhaFormatos->addWidget(barraConfirma);
+	barraConfirma->hide();
+
+	tempoConfirma = new QTimer(this);
+	tempoConfirma->setSingleShot(true);
+	tempoConfirma->setInterval(5000);
+	connect(tempoConfirma, &QTimer::timeout, this, &BWMesa::FecharConfirmacao);
+	connect(botaoNao, &QPushButton::clicked, this, &BWMesa::FecharConfirmacao);
+	connect(botaoSim, &QPushButton::clicked, this, [this]() {
+		std::function<void()> acao = acaoConfirma;
+		FecharConfirmacao();
+		if (acao) {
+			acao();
+		}
+	});
+
+	coluna->addLayout(linhaFormatos);
+
+	/* ----- área dos quadros ----- */
+	area = new QWidget(this);
+	grade = new QGridLayout(area);
+	grade->setContentsMargins(0, 0, 0, 0);
+	grade->setSpacing(12);
+
+	QHBoxLayout *corpo = new QHBoxLayout();
+	corpo->setContentsMargins(0, 0, 0, 0);
+	corpo->setSpacing(12);
+	corpo->addWidget(area, 1);
+
+	QVBoxLayout *lateral = new QVBoxLayout();
+	lateral->setContentsMargins(0, 0, 0, 0);
+	lateral->setSpacing(12);
+	som = new BWSom(this);
+	som->setFixedWidth(284);
+	som->hide();
+	lateral->addWidget(som);
+	lateral->addStretch(1);
+	corpo->addLayout(lateral);
+	coluna->addLayout(corpo, 1);
+
+	adicionar = new BWAdicionarFonte(this);
+	pilha->addWidget(adicionar);
+	pilha->setCurrentWidget(conteudo);
+	connect(adicionar, &BWAdicionarFonte::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+	/* o programa avisa da cena nova ANTES de a tela Adicionar fonte guardar a ordem nela: refaz depois também */
+	connect(adicionar, &BWAdicionarFonte::Mudou, this, [this]() {
+		if (mesaVisivel) {
+			RefazerFontes();
+		}
+	});
+
+	previa = new BWVideo(BWVideo::Tipo::Previa, area);
+	noAr = new BWVideo(BWVideo::Tipo::NoAr, area);
+
+	quadroBotoes = new QWidget(area);
+	linhaBotoes = new QBoxLayout(QBoxLayout::TopToBottom, quadroBotoes);
+	linhaBotoes->setContentsMargins(0, 0, 0, 0);
+	linhaBotoes->setSpacing(10);
+
+	cortar = new QPushButton(T("CORTAR"), quadroBotoes);
+	cortar->setObjectName("bwCortar");
+	cortar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	cortar->setMinimumSize(80, 40);
+	cortar->setToolTip(T("Põe a PRÉVIA no ar, com corte seco (Enter)"));
+	fusao = new QPushButton(T("FUSÃO"), quadroBotoes);
+	fusao->setObjectName("bwFusao");
+	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	fusao->setMinimumSize(80, 32);
+	fusao->setToolTip(T("Põe a PRÉVIA no ar, com fusão"));
+	linhaBotoes->addWidget(cortar, 3);
+	linhaBotoes->addWidget(fusao, 2);
+	connect(cortar, &QPushButton::clicked, this, [this]() { Cortar("cut_transition"); });
+	connect(fusao, &QPushButton::clicked, this, [this]() { Cortar("fade_transition"); });
+
+	avisoDireto = new QLabel(T("Sem prévia: tocar na fonte já põe no ar."), area);
+	avisoDireto->setObjectName("bwAviso");
+	avisoDireto->setAttribute(Qt::WA_StyledBackground, true);
+	avisoDireto->setWordWrap(true);
+	avisoDireto->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+	avisoDireto->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	avisoDireto->setMinimumSize(0, 0);
+	quadroBotoes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+
+	quadroFontes = new QWidget(area);
+	gradeFontes = new QGridLayout(quadroFontes);
+	gradeFontes->setContentsMargins(0, 0, 0, 0);
+	gradeFontes->setSpacing(12);
+	quadroFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+
+	/* ----- teclas: 1 a 8 escolhem, Enter corta ----- */
+	for (int i = 0; i < 8; i++) {
+		QShortcut *tecla = new QShortcut(QKeySequence(Qt::Key_1 + i), this);
+		tecla->setAutoRepeat(false);
+		connect(tecla, &QShortcut::activated, this, [this, i]() { TocarFonte(i); });
+	}
+	for (Qt::Key tecla : {Qt::Key_Return, Qt::Key_Enter}) {
+		QShortcut *atalho = new QShortcut(QKeySequence(tecla), this);
+		/* tecla segurada não pode cortar várias vezes: a imagem ficaria piscando no público */
+		atalho->setAutoRepeat(false);
+		connect(atalho, &QShortcut::activated, this, [this]() { Cortar("cut_transition"); });
+	}
+
+	/* ----- menu Visualizar ----- */
+	if (QMenu *visualizar = janela->findChild<QMenu *>("viewMenu")) {
+		acaoMesa = visualizar->addAction(T("Mesa BW (formatos)"));
+		acaoMesa->setCheckable(true);
+		acaoMesa->setShortcut(QKeySequence(Qt::Key_F9));
+		/* o menu some na mesa; presa também na janela, a tecla F9 continua valendo */
+		janela->addAction(acaoMesa);
+		connect(acaoMesa, &QAction::triggered, this, [this](bool marcado) { MostrarMesa(marcado); });
+	}
+
+	relogio = new QTimer(this);
+	relogio->setInterval(1000);
+	connect(relogio, &QTimer::timeout, this, &BWMesa::AtualizarEstado);
+
+	config_t *config = obs_frontend_get_user_config();
+	int guardado = int(config_get_int(config, "BWEstudio", "Formato"));
+	formato = (guardado >= 0 && guardado < TotalDeFormatos) ? Formato(guardado) : LadoALado;
+	botoesFormato[formato]->setChecked(true);
+	config_set_default_bool(config, "BWEstudio", "PainelSom", true);
+	painelSom = config_get_bool(config, "BWEstudio", "PainelSom");
+	botaoSom->setChecked(painelSom);
+
+	Arrumar();
+	AtualizarEstado();
+
+	obs_frontend_add_event_callback(BWMesa::Evento, this);
+}
+
+BWMesa::~BWMesa()
+{
+	obs_frontend_remove_event_callback(BWMesa::Evento, this);
+	LimparFontes();
+}
+
+void BWMesa::Evento(enum obs_frontend_event evento, void *dados)
+{
+	static_cast<BWMesa *>(dados)->AoEvento(evento);
+}
+
+void BWMesa::AoEvento(enum obs_frontend_event evento)
+{
+	switch (evento) {
+	case OBS_FRONTEND_EVENT_FINISHED_LOADING: {
+		carregado = true;
+		EsconderForaDaPrimeiraVersao();
+		config_t *config = obs_frontend_get_user_config();
+		const bool querMesa = !config_has_user_value(config, "BWEstudio", "Mesa") ||
+				      config_get_bool(config, "BWEstudio", "Mesa");
+		if (querMesa) {
+			MostrarMesa(true);
+		}
+		break;
+	}
+	case OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED:
+	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
+		if (mesaVisivel) {
+			RefazerFontes();
+		}
+		break;
+	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP:
+	case OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN:
+	case OBS_FRONTEND_EVENT_EXIT:
+		/* soltar todas as fontes antes de o programa trocar de coleção ou fechar */
+		LimparFontes();
+		previa->DefinirFonte(nullptr);
+		break;
+	case OBS_FRONTEND_EVENT_SCENE_CHANGED:
+	case OBS_FRONTEND_EVENT_PREVIEW_SCENE_CHANGED:
+	case OBS_FRONTEND_EVENT_TRANSITION_STOPPED:
+	case OBS_FRONTEND_EVENT_STUDIO_MODE_ENABLED:
+	case OBS_FRONTEND_EVENT_STUDIO_MODE_DISABLED:
+		if (mesaVisivel) {
+			MarcarFontes();
+		}
+		break;
+	case OBS_FRONTEND_EVENT_RECORDING_STARTED:
+		inicioGravacao = QDateTime::currentSecsSinceEpoch();
+		AtualizarEstado();
+		break;
+	case OBS_FRONTEND_EVENT_STREAMING_STARTED:
+		inicioTransmissao = QDateTime::currentSecsSinceEpoch();
+		AtualizarEstado();
+		break;
+	case OBS_FRONTEND_EVENT_RECORDING_STOPPED:
+	case OBS_FRONTEND_EVENT_STREAMING_STOPPED:
+		AtualizarEstado();
+		break;
+	default:
+		break;
+	}
+}
+
+/* Liga ou desliga a mesa. Só mexe em quem aparece na tela do operador. */
+void BWMesa::MostrarMesa(bool mostrar)
+{
+	if (!janela || mostrar == mesaVisivel) {
+		return;
+	}
+
+	QWidget *central = janela->centralWidget();
+	QWidget *editor = central->findChild<QWidget *>("canvasEditor", Qt::FindDirectChildrenOnly);
+
+	if (mostrar) {
+		if (!obs_frontend_preview_program_mode_active()) {
+			obs_frontend_set_preview_program_mode(true);
+		}
+
+		escondidos.clear();
+		QList<QWidget *> alvos;
+		if (editor) {
+			alvos.append(editor);
+		}
+		if (QWidget *contexto = central->findChild<QWidget *>("contextContainer", Qt::FindDirectChildrenOnly)) {
+			alvos.append(contexto);
+		}
+		for (QDockWidget *painel : janela->findChildren<QDockWidget *>()) {
+			if (!painel->isFloating()) {
+				alvos.append(painel);
+			}
+		}
+		for (QWidget *alvo : alvos) {
+			escondidos.emplace_back(QPointer<QWidget>(alvo), !alvo->isHidden());
+			alvo->hide();
+		}
+
+		mesaVisivel = true;
+		show();
+		som->setVisible(painelSom);
+		som->Ligar(painelSom);
+		RefazerFontes();
+		relogio->start();
+		setFocus();
+	} else {
+		MostrarAdicionarFonte(false);
+		mesaVisivel = false;
+		relogio->stop();
+		som->Ligar(false);
+		hide();
+		LimparFontes();
+		previa->DefinirFonte(nullptr);
+
+		for (auto &par : escondidos) {
+			if (par.first && par.second) {
+				par.first->show();
+			}
+		}
+		escondidos.clear();
+	}
+
+	/* as telas da montagem não precisam ser desenhadas enquanto a mesa está na frente, e vice-versa */
+	if (editor) {
+		for (OBSQTDisplay *tela : editor->findChildren<OBSQTDisplay *>()) {
+			if (tela->GetDisplay()) {
+				obs_display_set_enabled(tela->GetDisplay(), !mostrar);
+			}
+		}
+	}
+	previa->LigarImagem(mostrar);
+	noAr->LigarImagem(mostrar);
+
+	/* na mesa o menu de cima some (ficam Montar cenas e Ajustes); na montagem ele volta */
+	if (QMenuBar *menu = janela->menuBar()) {
+		menu->setVisible(!mostrar);
+	}
+	if (!mostrar) {
+		FecharConfirmacao();
+	}
+
+	if (acaoMesa) {
+		acaoMesa->setChecked(mostrar);
+	}
+
+	config_t *config = obs_frontend_get_user_config();
+	config_set_bool(config, "BWEstudio", "Mesa", mostrar);
+	config_save_safe(config, "tmp", nullptr);
+
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "mesa na tela" : "tela de montagem");
+}
+
+/* Com a tela Adicionar fonte na frente, os quadros da mesa param de ser desenhados; o que está no ar segue igual */
+void BWMesa::MostrarAdicionarFonte(bool mostrar)
+{
+	if (mostrar == adicionando || (mostrar && !mesaVisivel)) {
+		return;
+	}
+
+	adicionando = mostrar;
+	FecharConfirmacao();
+
+	previa->LigarImagem(!mostrar);
+	noAr->LigarImagem(!mostrar);
+	for (BWVideo *video : fontes) {
+		video->LigarImagem(!mostrar);
+	}
+
+	if (mostrar) {
+		pilha->setCurrentWidget(adicionar);
+		adicionar->Abrir();
+	} else {
+		adicionar->Fechar();
+		pilha->setCurrentWidget(conteudo);
+		setFocus();
+	}
+
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Adicionar fonte" : "de volta para a mesa");
+}
+
+void BWMesa::LigarPainelSom(bool ligar)
+{
+	painelSom = ligar;
+	botaoSom->setChecked(ligar);
+	som->setVisible(ligar && mesaVisivel);
+	som->Ligar(ligar && mesaVisivel);
+
+	config_t *config = obs_frontend_get_user_config();
+	config_set_bool(config, "BWEstudio", "PainelSom", ligar);
+	config_save_safe(config, "tmp", nullptr);
+
+	blog(LOG_INFO, "[BW mesa] painel Som %s", ligar ? "ligado" : "desligado");
+}
+
+void BWMesa::DefinirFormato(Formato novo)
+{
+	if (novo < 0 || novo >= TotalDeFormatos) {
+		return;
+	}
+
+	formato = novo;
+	botoesFormato[formato]->setChecked(true);
+	Arrumar();
+	MarcarFontes();
+
+	config_t *config = obs_frontend_get_user_config();
+	config_set_int(config, "BWEstudio", "Formato", int(formato));
+	config_save_safe(config, "tmp", nullptr);
+
+	blog(LOG_INFO, "[BW mesa] formato %d", int(formato));
+}
+
+/* Só muda a posição dos quadros na tela do operador */
+void BWMesa::Arrumar()
+{
+	while (QLayoutItem *item = grade->takeAt(0)) {
+		delete item;
+	}
+	while (QLayoutItem *item = gradeFontes->takeAt(0)) {
+		delete item;
+	}
+	for (int i = 0; i < 8; i++) {
+		grade->setColumnStretch(i, 0);
+		grade->setRowStretch(i, 0);
+		gradeFontes->setColumnStretch(i, 0);
+		gradeFontes->setRowStretch(i, 0);
+	}
+
+	int colunas = 4;
+	bool comPrevia = true;
+
+	switch (formato) {
+	case ProgramaGrande:
+		colunas = 2;
+		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
+		grade->addWidget(quadroFontes, 0, 0, 2, 1);
+		grade->addWidget(noAr, 0, 1, 1, 2);
+		grade->addWidget(previa, 1, 1);
+		grade->addWidget(quadroBotoes, 1, 2);
+		grade->setColumnStretch(0, 3);
+		grade->setColumnStretch(1, 3);
+		grade->setColumnStretch(2, 5);
+		grade->setRowStretch(0, 3);
+		grade->setRowStretch(1, 1);
+		break;
+	case Mosaico:
+		colunas = 4;
+		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
+		grade->addWidget(quadroFontes, 0, 0, 1, 3);
+		grade->addWidget(previa, 1, 0);
+		grade->addWidget(quadroBotoes, 1, 1);
+		grade->addWidget(noAr, 1, 2);
+		grade->setColumnStretch(0, 3);
+		grade->setColumnStretch(1, 5);
+		grade->setColumnStretch(2, 3);
+		grade->setRowStretch(0, 5);
+		grade->setRowStretch(1, 2);
+		break;
+	case CorteDireto:
+		colunas = 8;
+		comPrevia = false;
+		grade->addWidget(noAr, 0, 0);
+		grade->addWidget(avisoDireto, 0, 1);
+		grade->addWidget(quadroFontes, 1, 0, 1, 2);
+		grade->setColumnStretch(0, 4);
+		grade->setColumnStretch(1, 1);
+		grade->setRowStretch(0, 4);
+		grade->setRowStretch(1, 1);
+		break;
+	case LadoALado:
+	default:
+		colunas = 4;
+		linhaBotoes->setDirection(QBoxLayout::TopToBottom);
+		grade->addWidget(previa, 0, 0);
+		grade->addWidget(quadroBotoes, 0, 1);
+		grade->addWidget(noAr, 0, 2);
+		grade->addWidget(quadroFontes, 1, 0, 1, 3);
+		grade->setColumnStretch(0, 4);
+		grade->setColumnStretch(1, 1);
+		grade->setColumnStretch(2, 4);
+		grade->setRowStretch(0, 1);
+		grade->setRowStretch(1, 1);
+		break;
+	}
+
+	previa->setVisible(comPrevia);
+	quadroBotoes->setVisible(comPrevia);
+	avisoDireto->setVisible(!comPrevia);
+
+	for (size_t i = 0; i < fontes.size(); i++) {
+		gradeFontes->addWidget(fontes[i], int(i) / colunas, int(i) % colunas);
+	}
+	const int linhas = std::max(1, (int(fontes.size()) + colunas - 1) / colunas);
+	for (int c = 0; c < colunas; c++) {
+		gradeFontes->setColumnStretch(c, 1);
+	}
+	for (int l = 0; l < linhas; l++) {
+		gradeFontes->setRowStretch(l, 1);
+	}
+}
+
+void BWMesa::LimparFontes()
+{
+	for (BWVideo *video : fontes) {
+		gradeFontes->removeWidget(video);
+		delete video;
+	}
+	fontes.clear();
+}
+
+/* Cada cena do programa é uma fonte da mesa. Até 16 aparecem; as teclas 1 a 8 escolhem as 8 primeiras. */
+void BWMesa::RefazerFontes()
+{
+	LimparFontes();
+
+	obs_frontend_source_list lista = {};
+	obs_frontend_get_scenes(&lista);
+
+	/* Ordem da mesa: primeiro as cenas da montagem, na ordem delas; depois as que entraram pelo
+	 * Adicionar fonte, na ordem em que entraram. Assim uma fonte nova nunca muda o número das outras. */
+	std::vector<std::pair<long long, obs_source_t *>> ordenadas;
+	for (size_t i = 0; i < lista.sources.num; i++) {
+		OBSDataAutoRelease guardado = obs_source_get_private_settings(lista.sources.array[i]);
+		ordenadas.emplace_back(obs_data_get_int(guardado, "bw_fonte_ordem"), lista.sources.array[i]);
+	}
+	std::stable_sort(ordenadas.begin(), ordenadas.end(),
+			 [](const std::pair<long long, obs_source_t *> &a, const std::pair<long long, obs_source_t *> &b) {
+				 return a.first < b.first;
+			 });
+
+	const size_t total = std::min<size_t>(ordenadas.size(), 16);
+	for (size_t i = 0; i < total; i++) {
+		obs_source_t *cena = ordenadas[i].second;
+		BWVideo *video = new BWVideo(BWVideo::Tipo::Fonte, quadroFontes);
+		video->DefinirFonte(cena);
+		video->DefinirTextos(QString::number(i + 1), QT_UTF8(obs_source_get_name(cena)));
+		video->LigarImagem(mesaVisivel && !adicionando);
+		const int indice = int(i);
+		connect(video, &BWVideo::Tocado, this, [this, indice]() { TocarFonte(indice); });
+		fontes.push_back(video);
+	}
+
+	if (lista.sources.num > 16) {
+		blog(LOG_INFO, "[BW mesa] %d cenas; a mesa mostra as 16 primeiras", int(lista.sources.num));
+	}
+
+	obs_frontend_source_list_free(&lista);
+
+	BPtr<char> nomeColecao = obs_frontend_get_current_scene_collection();
+	colecao->setText(QT_UTF8(nomeColecao.Get()));
+
+	Arrumar();
+	MarcarFontes();
+}
+
+/* Vermelho com a palavra NO AR, verde com a palavra PRÉVIA: nunca só a cor */
+void BWMesa::MarcarFontes()
+{
+	const bool comPrevia = obs_frontend_preview_program_mode_active() && formato != CorteDireto;
+
+	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
+	OBSSourceAutoRelease cenaPrevia = obs_frontend_preview_program_mode_active()
+						  ? obs_frontend_get_current_preview_scene()
+						  : nullptr;
+	obs_source_t *ponteiroAr = cenaNoAr;
+	obs_source_t *ponteiroPrevia = comPrevia ? cenaPrevia.Get() : nullptr;
+
+	for (BWVideo *video : fontes) {
+		OBSSource origem = video->Fonte();
+		obs_source_t *ponteiro = origem;
+
+		if (ponteiro && ponteiro == ponteiroAr) {
+			video->DefinirEstado("ar");
+		} else if (ponteiro && ponteiro == ponteiroPrevia) {
+			video->DefinirEstado("previa");
+		} else {
+			video->DefinirEstado("");
+		}
+	}
+
+	const QString nomeNoAr = ponteiroAr ? QT_UTF8(obs_source_get_name(ponteiroAr)) : QString();
+	if (nomeNoAr != ultimoNoAr) {
+		ultimoNoAr = nomeNoAr;
+		blog(LOG_INFO, "[BW mesa] no ar: '%s'", QT_TO_UTF8(nomeNoAr));
+	}
+
+	noAr->DefinirTextos(T("NO AR"), nomeNoAr);
+	previa->DefinirFonte(mesaVisivel ? ponteiroPrevia : nullptr);
+	previa->DefinirTextos(T("PRÉVIA"), ponteiroPrevia ? QT_UTF8(obs_source_get_name(ponteiroPrevia)) : QString());
+}
+
+void BWMesa::TocarFonte(int indice)
+{
+	if (!mesaVisivel || adicionando || indice < 0 || indice >= int(fontes.size())) {
+		return;
+	}
+
+	OBSSource origem = fontes[size_t(indice)]->Fonte();
+	if (!origem) {
+		return;
+	}
+
+	if (formato == CorteDireto || !obs_frontend_preview_program_mode_active()) {
+		/* corte direto: tocar já põe no ar, sempre com corte seco */
+		if (!DefinirTransicao("cut_transition")) {
+			blog(LOG_WARNING, "[BW mesa] corte seco nao encontrado; nada foi para o ar");
+			Avisar(T("Não achei o corte seco. Nada foi para o ar."));
+			return;
+		}
+		obs_frontend_set_current_scene(origem);
+		blog(LOG_INFO, "[BW mesa] no ar por corte direto: '%s'", obs_source_get_name(origem));
+	} else {
+		obs_frontend_set_current_preview_scene(origem);
+	}
+}
+
+void BWMesa::Cortar(const char *transicao)
+{
+	if (!mesaVisivel || adicionando || formato == CorteDireto || !obs_frontend_preview_program_mode_active()) {
+		return;
+	}
+
+	/* sem achar a transição pedida, não corta com outra calado */
+	if (!DefinirTransicao(transicao)) {
+		blog(LOG_WARNING, "[BW mesa] transicao '%s' nao encontrada; nada foi para o ar", transicao);
+		Avisar(strcmp(transicao, "cut_transition") == 0 ? T("Não achei o corte seco. Nada foi para o ar.")
+								: T("Não achei a fusão. Nada foi para o ar."));
+		return;
+	}
+
+	obs_frontend_preview_program_trigger_transition();
+	blog(LOG_INFO, "[BW mesa] corte pedido (%s)", transicao);
+}
+
+/* Confirmação dentro da mesa: não trava o corte, é em português e some sozinha em 5 s sem fazer nada */
+void BWMesa::PedirConfirmacao(const QString &pergunta, const QString &botao, std::function<void()> acao)
+{
+	acaoConfirma = std::move(acao);
+	textoConfirma->setText(pergunta);
+	botaoSim->setText(botao);
+	botaoSim->show();
+	botaoNao->show();
+	barraConfirma->show();
+	tempoConfirma->start();
+}
+
+void BWMesa::Avisar(const QString &texto)
+{
+	acaoConfirma = nullptr;
+	textoConfirma->setText(texto);
+	botaoSim->hide();
+	botaoNao->hide();
+	barraConfirma->show();
+	tempoConfirma->start();
+}
+
+void BWMesa::FecharConfirmacao()
+{
+	acaoConfirma = nullptr;
+	tempoConfirma->stop();
+	barraConfirma->hide();
+}
+
+void BWMesa::AlternarGravacao()
+{
+	if (!obs_frontend_recording_active()) {
+		obs_frontend_recording_start();
+		return;
+	}
+
+	PedirConfirmacao(T("Encerrar a gravação?"), T("Encerrar gravação"), []() { obs_frontend_recording_stop(); });
+}
+
+/* Entrar ao vivo e sair do ar: os dois pedem confirmação */
+void BWMesa::AlternarTransmissao()
+{
+	if (!obs_frontend_streaming_active()) {
+		PedirConfirmacao(T("Entrar AO VIVO agora?"), T("Entrar ao vivo"), []() { obs_frontend_streaming_start(); });
+		return;
+	}
+
+	PedirConfirmacao(T("Sair do ar? Quem assiste perde o sinal."), T("Encerrar transmissão"),
+			 []() { obs_frontend_streaming_stop(); });
+}
+
+/* Lista fechada pelo líder (25/12/2026): some do menu Ferramentas, sem apagar nada do programa */
+void BWMesa::EsconderForaDaPrimeiraVersao()
+{
+	if (!janela) {
+		return;
+	}
+
+	if (QAction *assistente = janela->findChild<QAction *>("autoConfigure")) {
+		assistente->setVisible(false);
+	}
+
+	obs_module_t *ferramentas = obs_get_module("frontend-tools");
+	QMenu *menu = janela->findChild<QMenu *>("menuTools");
+	if (!ferramentas || !menu) {
+		return;
+	}
+
+	QStringList nomes;
+	for (const char *chave : {"SceneSwitcher", "Captions", "OutputTimer", "Scripts"}) {
+		nomes.append(QT_UTF8(obs_module_get_locale_text(ferramentas, chave)));
+	}
+
+	int escondidas = 0;
+	for (QAction *acao : menu->actions()) {
+		if (nomes.contains(acao->text())) {
+			acao->setVisible(false);
+			escondidas++;
+		}
+	}
+
+	blog(LOG_INFO, "[BW mesa] ferramentas fora da primeira versao escondidas: %d", escondidas);
+}
+
+/* Uma vez por segundo: quadros perdidos, disco, rede e os relógios dos botões */
+void BWMesa::AtualizarEstado()
+{
+	som->Atualizar();
+
+	/* quadros perdidos: o pior entre desenhar, codificar e enviar, nos ÚLTIMOS 60 SEGUNDOS.
+	 * O total desde o início da gravação ou transmissão aparece ao passar o mouse. */
+	const bool transmitindo = obs_frontend_streaming_active();
+	const bool gravando = obs_frontend_recording_active();
+
+	Amostra agora;
+	agora.quando = QDateTime::currentSecsSinceEpoch();
+	agora.desenhados = obs_get_total_frames();
+	agora.atrasados = obs_get_lagged_frames();
+
+	video_t *video = obs_get_video();
+	if (video) {
+		agora.codificados = video_output_get_total_frames(video);
+		agora.pulados = video_output_get_skipped_frames(video);
+	}
+
+	if (transmitindo) {
+		OBSOutputAutoRelease saida = obs_frontend_get_streaming_output();
+		if (saida) {
+			agora.enviados = obs_output_get_total_frames(saida);
+			agora.caidos = obs_output_get_frames_dropped(saida);
+		}
+	}
+
+	/* contador voltou para trás (a saída recomeçou): a janela recomeça junto */
+	if (!amostras.empty()) {
+		const Amostra &ultima = amostras.back();
+		if (agora.desenhados < ultima.desenhados || agora.codificados < ultima.codificados ||
+		    agora.enviados < ultima.enviados) {
+			amostras.clear();
+		}
+	}
+	amostras.push_back(agora);
+	while (amostras.size() > 1 && agora.quando - amostras.front().quando > 60) {
+		amostras.pop_front();
+	}
+
+	auto parte = [](double perdidos, double total) { return total > 0.0 ? 100.0 * perdidos / total : 0.0; };
+	auto pior = [&parte](const Amostra &de, const Amostra &ate, double *rede) {
+		const double r = parte(double(ate.caidos) - double(de.caidos), double(ate.enviados) - double(de.enviados));
+		if (rede) {
+			*rede = r;
+		}
+		return std::max({parte(double(ate.atrasados) - double(de.atrasados),
+				       double(ate.desenhados) - double(de.desenhados)),
+				 parte(double(ate.pulados) - double(de.pulados),
+				       double(ate.codificados) - double(de.codificados)),
+				 r});
+	};
+
+	double perdaRede = 0.0;
+	const double recente = pior(amostras.front(), agora, &perdaRede);
+
+	const bool ativas = gravando || transmitindo;
+	if (ativas && !saidasAtivas) {
+		inicioSaidas = agora;
+	}
+	saidasAtivas = ativas;
+
+	const bool alertaQuadros = recente >= 0.1;
+	quadros->setText(T("Quadros perdidos <b>%1%</b>").arg(QString::number(recente, 'f', 2).replace('.', ',')));
+	if (ativas && agora.desenhados >= inicioSaidas.desenhados && agora.codificados >= inicioSaidas.codificados) {
+		const double total = pior(inicioSaidas, agora, nullptr);
+		quadros->setToolTip(T("Últimos 60 segundos. Desde o início da gravação ou transmissão: %1%")
+					    .arg(QString::number(total, 'f', 2).replace('.', ',')));
+	} else {
+		quadros->setToolTip(T("Últimos 60 segundos. Sem gravação nem transmissão agora."));
+	}
+	if (quadros->property("alerta").toBool() != alertaQuadros) {
+		quadros->setProperty("alerta", alertaQuadros);
+		Repintar(quadros);
+	}
+
+	/* disco da pasta de gravação */
+	BPtr<char> pasta = obs_frontend_get_current_record_output_path();
+	QStorageInfo armazenamento(QT_UTF8(pasta.Get()));
+	if (armazenamento.isValid() && armazenamento.isReady()) {
+		const double livres = double(armazenamento.bytesAvailable()) / (1024.0 * 1024.0 * 1024.0);
+		const bool alertaDisco = livres < 10.0;
+		disco->setText(T("Disco <b>%1 GB livres</b>").arg(QString::number(livres, 'f', livres < 10.0 ? 1 : 0).replace('.', ',')));
+		if (disco->property("alerta").toBool() != alertaDisco) {
+			disco->setProperty("alerta", alertaDisco);
+			Repintar(disco);
+		}
+	} else {
+		disco->setText(T("Disco <b>não encontrado</b>"));
+	}
+
+	/* rede: só aparece transmitindo */
+	rede->setVisible(transmitindo);
+	if (transmitindo) {
+		const bool alertaRede = perdaRede >= 0.1;
+		rede->setText(alertaRede ? T("Rede <b>perdendo quadros</b>") : T("Rede <b>estável</b>"));
+		if (rede->property("alerta").toBool() != alertaRede) {
+			rede->setProperty("alerta", alertaRede);
+			Repintar(rede);
+		}
+	}
+
+	/* botões */
+	if (gravando && !inicioGravacao) {
+		inicioGravacao = QDateTime::currentSecsSinceEpoch();
+	}
+	if (!gravando) {
+		inicioGravacao = 0;
+	}
+	if (transmitindo && !inicioTransmissao) {
+		inicioTransmissao = QDateTime::currentSecsSinceEpoch();
+	}
+	if (!transmitindo) {
+		inicioTransmissao = 0;
+	}
+
+	gravar->setText(gravando ? T("GRAVANDO %1").arg(Duracao(inicioGravacao)) : T("GRAVAR"));
+	transmitir->setText(transmitindo ? T("AO VIVO %1").arg(Duracao(inicioTransmissao)) : T("TRANSMITIR"));
+
+	if (gravar->property("ativo").toBool() != gravando) {
+		gravar->setProperty("ativo", gravando);
+		Repintar(gravar);
+	}
+	if (transmitir->property("ativo").toBool() != transmitindo) {
+		transmitir->setProperty("ativo", transmitindo);
+		Repintar(transmitir);
+	}
+}
+
+#include "moc_BWMesa.cpp"
