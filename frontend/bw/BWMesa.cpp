@@ -381,6 +381,16 @@ QSize BWBotao::sizeHint() const
 	return QSize(120, cheio ? 56 : 44);
 }
 
+void BWBotao::DefinirCores(const QColor &fundo, const QColor &borda, const QColor &texto, int tamanhoDaLetra)
+{
+	coresProprias = true;
+	corFundo = fundo;
+	corBorda = borda;
+	corTexto = texto;
+	tamanhoLetra = tamanhoDaLetra;
+	update();
+}
+
 /* Cores do desenho aprovado: âmbar cheio na ação principal, contorno âmbar na segunda */
 void BWBotao::paintEvent(QPaintEvent *)
 {
@@ -390,6 +400,20 @@ void BWBotao::paintEvent(QPaintEvent *)
 	const QRectF quadro = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
 	const QColor ambar = isDown() ? QColor(0xE0, 0x9A, 0x30) : QColor(0xFF, 0xB5, 0x47);
 	const QColor fundo(0x06, 0x08, 0x0D);
+
+	if (coresProprias) {
+		pintor.setPen(QPen(corBorda, 1.0));
+		pintor.setBrush(isDown() ? corFundo.lighter(130) : corFundo);
+		pintor.drawRoundedRect(quadro, 6.0, 6.0);
+
+		QFont letraPropria("Inter");
+		letraPropria.setPixelSize(tamanhoLetra);
+		letraPropria.setWeight(QFont::DemiBold);
+		pintor.setFont(letraPropria);
+		pintor.setPen(corTexto);
+		pintor.drawText(rect(), Qt::AlignCenter, text());
+		return;
+	}
 
 	if (cheio) {
 		pintor.setPen(Qt::NoPen);

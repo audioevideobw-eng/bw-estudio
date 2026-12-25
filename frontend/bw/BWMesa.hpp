@@ -12,6 +12,7 @@
 #include <obs-frontend-api.h>
 
 #include <QAbstractButton>
+#include <QColor>
 #include <QFrame>
 #include <QPointer>
 #include <QWidget>
@@ -79,12 +80,19 @@ class BWBotao : public QAbstractButton {
 public:
 	BWBotao(const QString &texto, bool cheio, QWidget *parent = nullptr);
 	QSize sizeHint() const override;
+	/* outras cores e letra (botão Aberto/Mudo do painel Som) */
+	void DefinirCores(const QColor &fundo, const QColor &borda, const QColor &texto, int tamanhoDaLetra);
 
 protected:
 	void paintEvent(QPaintEvent *evento) override;
 
 private:
 	bool cheio;
+	bool coresProprias = false;
+	QColor corFundo;
+	QColor corBorda;
+	QColor corTexto;
+	int tamanhoLetra = 15;
 };
 
 class BWMesa : public QWidget {
