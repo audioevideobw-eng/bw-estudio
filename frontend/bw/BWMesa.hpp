@@ -15,6 +15,8 @@
 #include <QPointer>
 #include <QWidget>
 
+#include <deque>
+#include <functional>
 #include <mutex>
 #include <vector>
 
@@ -92,6 +94,10 @@ private:
 	void Cortar(const char *transicao);
 	void AlternarGravacao();
 	void AlternarTransmissao();
+	void PedirConfirmacao(const QString &pergunta, const QString &botao, std::function<void()> acao);
+	void Avisar(const QString &texto);
+	void FecharConfirmacao();
+	void EsconderForaDaPrimeiraVersao();
 
 	QPointer<QMainWindow> janela;
 	QPointer<QAction> acaoMesa;
@@ -124,5 +130,27 @@ private:
 	qint64 inicioGravacao = 0;
 	qint64 inicioTransmissao = 0;
 	QString ultimoNoAr;
+
+	/* confirmação dentro da mesa: não trava o corte e some sozinha em 5 s */
+	QWidget *barraConfirma = nullptr;
+	QLabel *textoConfirma = nullptr;
+	QPushButton *botaoSim = nullptr;
+	QPushButton *botaoNao = nullptr;
+	QTimer *tempoConfirma = nullptr;
+	std::function<void()> acaoConfirma;
+
+	/* quadros perdidos: uma amostra por segundo, janela dos últimos 60 s */
+	struct Amostra {
+		qint64 quando = 0;
+		uint32_t desenhados = 0;
+		uint32_t atrasados = 0;
+		uint32_t codificados = 0;
+		uint32_t pulados = 0;
+		int enviados = 0;
+		int caidos = 0;
+	};
+	std::deque<Amostra> amostras;
+	Amostra inicioSaidas;
+	bool saidasAtivas = false;
 	std::vector<std::pair<QPointer<QWidget>, bool>> escondidos;
 };

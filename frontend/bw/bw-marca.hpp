@@ -23,3 +23,17 @@
 
 /* Onde está o código-fonte desta edição */
 #define BW_URL_CODIGO "https://github.com/audioevideobw-eng/bw-estudio"
+
+/* Tipos de fonte fora da primeira versão (lista fechada pelo líder em 25/12/2026).
+ * O código continua no programa; só não aparecem para adicionar. Cenas antigas que usem um deles ainda abrem. */
+#include <string.h>
+static inline bool BWFonteForaDaPrimeiraVersao(const char *id)
+{
+	static const char *const fora[] = {"game_capture", "browser_source", "vlc_source"};
+	for (size_t i = 0; id && i < sizeof(fora) / sizeof(fora[0]); i++) {
+		if (strcmp(id, fora[i]) == 0) {
+			return 1;
+		}
+	}
+	return 0;
+}

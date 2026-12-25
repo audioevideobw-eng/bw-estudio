@@ -22,7 +22,7 @@
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
-#include <QMessageBox>
+#include <QMenuBar>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QShortcut>
@@ -53,13 +53,15 @@ const char *const kEstilo = R"(
 #bwMesa QPushButton#bwTransmitir[ativo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa QPushButton#bwCortar {
 	background: #FFB547; color: #06080D; border: none; border-radius: 8px; font-size: 20px; font-weight: 800;
-	min-height: 56px; max-height: 4000px;
+	min-height: 40px; max-height: 4000px;
 }
 #bwMesa QPushButton#bwCortar:pressed { background: #E09A30; }
 #bwMesa QPushButton#bwFusao {
 	background: #06080D; color: #FFB547; border: 1px solid #FFB547; border-radius: 8px; font-size: 15px;
-	font-weight: 700; min-height: 44px; max-height: 4000px;
+	font-weight: 700; min-height: 32px; max-height: 4000px;
 }
+#bwMesa #bwPergunta { color: #FFB547; font-size: 14px; font-weight: 700; }
+#bwMesa QPushButton#bwSim { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa #bwAviso {
 	background: #11141B; border-radius: 8px; padding: 16px; font-size: 17px; font-weight: 600;
 }
@@ -85,8 +87,9 @@ void Repintar(QWidget *w)
 	w->update();
 }
 
-void DefinirTransicao(const char *id)
+bool DefinirTransicao(const char *id)
 {
+	bool achou = false;
 	obs_frontend_source_list lista = {};
 	obs_frontend_get_transitions(&lista);
 
@@ -96,11 +99,13 @@ void DefinirTransicao(const char *id)
 
 		if (tid && strcmp(tid, id) == 0) {
 			obs_frontend_set_current_transition(t);
+			achou = true;
 			break;
 		}
 	}
 
 	obs_frontend_source_list_free(&lista);
+	return achou;
 }
 
 QString Duracao(qint64 inicio)
@@ -145,8 +150,15 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 	}
 
 	tela = new OBSQTDisplay(this);
-	tela->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	tela->setMinimumSize(64, 36);
+	tela->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	tela->setMinimumSize(16, 9);
+	setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	setMinimumSize(48, 48);
+	if (tipo == Tipo::Fonte) {
+		/* a largura do quadro vem do formato, nunca do tamanho do nome */
+		direita->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+		direita->setMinimumWidth(0);
+	}
 	tela->SetDisplayBackgroundColor(QColor(6, 8, 13));
 	tela->installEventFilter(this);
 
@@ -344,6 +356,14 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	montar->setToolTip(T("Volta para a tela de montagem. Para voltar à mesa: menu Visualizar, Mesa BW (F9)."));
 	connect(montar, &QPushButton::clicked, this, [this]() { MostrarMesa(false); });
 
+	QPushButton *ajustes = new QPushButton(T("Ajustes"), this);
+	ajustes->setToolTip(T("Abre as Configurações do programa"));
+	connect(ajustes, &QPushButton::clicked, this, [this]() {
+		if (QAction *acao = janela ? janela->findChild<QAction *>("action_Settings") : nullptr) {
+			acao->trigger();
+		}
+	});
+
 	quadros = new QLabel(this);
 	disco = new QLabel(this);
 	rede = new QLabel(this);
@@ -362,6 +382,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	topo->addWidget(nome);
 	topo->addWidget(colecao);
 	topo->addWidget(montar);
+	topo->addWidget(ajustes);
 	topo->addStretch(1);
 	topo->addWidget(quadros);
 	topo->addWidget(disco);
@@ -385,6 +406,36 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		linhaFormatos->addWidget(botao);
 	}
 	linhaFormatos->addStretch(1);
+
+	barraConfirma = new QWidget(this);
+	QHBoxLayout *linhaConfirma = new QHBoxLayout(barraConfirma);
+	linhaConfirma->setContentsMargins(0, 0, 0, 0);
+	linhaConfirma->setSpacing(8);
+	textoConfirma = new QLabel(barraConfirma);
+	textoConfirma->setObjectName("bwPergunta");
+	botaoSim = new QPushButton(barraConfirma);
+	botaoSim->setObjectName("bwSim");
+	botaoNao = new QPushButton(T("Agora não"), barraConfirma);
+	botaoNao->setObjectName("bwNao");
+	linhaConfirma->addWidget(textoConfirma);
+	linhaConfirma->addWidget(botaoSim);
+	linhaConfirma->addWidget(botaoNao);
+	linhaFormatos->addWidget(barraConfirma);
+	barraConfirma->hide();
+
+	tempoConfirma = new QTimer(this);
+	tempoConfirma->setSingleShot(true);
+	tempoConfirma->setInterval(5000);
+	connect(tempoConfirma, &QTimer::timeout, this, &BWMesa::FecharConfirmacao);
+	connect(botaoNao, &QPushButton::clicked, this, &BWMesa::FecharConfirmacao);
+	connect(botaoSim, &QPushButton::clicked, this, [this]() {
+		std::function<void()> acao = acaoConfirma;
+		FecharConfirmacao();
+		if (acao) {
+			acao();
+		}
+	});
+
 	coluna->addLayout(linhaFormatos);
 
 	/* ----- área dos quadros ----- */
@@ -405,12 +456,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	cortar = new QPushButton(T("CORTAR"), quadroBotoes);
 	cortar->setObjectName("bwCortar");
 	cortar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	cortar->setMinimumSize(110, 56);
+	cortar->setMinimumSize(80, 40);
 	cortar->setToolTip(T("Põe a PRÉVIA no ar, com corte seco (Enter)"));
 	fusao = new QPushButton(T("FUSÃO"), quadroBotoes);
 	fusao->setObjectName("bwFusao");
 	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	fusao->setMinimumSize(110, 44);
+	fusao->setMinimumSize(80, 32);
 	fusao->setToolTip(T("Põe a PRÉVIA no ar, com fusão"));
 	linhaBotoes->addWidget(cortar, 3);
 	linhaBotoes->addWidget(fusao, 2);
@@ -422,19 +473,26 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	avisoDireto->setAttribute(Qt::WA_StyledBackground, true);
 	avisoDireto->setWordWrap(true);
 	avisoDireto->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+	avisoDireto->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	avisoDireto->setMinimumSize(0, 0);
+	quadroBotoes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
 
 	quadroFontes = new QWidget(area);
 	gradeFontes = new QGridLayout(quadroFontes);
 	gradeFontes->setContentsMargins(0, 0, 0, 0);
 	gradeFontes->setSpacing(12);
+	quadroFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
 
 	/* ----- teclas: 1 a 8 escolhem, Enter corta ----- */
 	for (int i = 0; i < 8; i++) {
 		QShortcut *tecla = new QShortcut(QKeySequence(Qt::Key_1 + i), this);
+		tecla->setAutoRepeat(false);
 		connect(tecla, &QShortcut::activated, this, [this, i]() { TocarFonte(i); });
 	}
 	for (Qt::Key tecla : {Qt::Key_Return, Qt::Key_Enter}) {
 		QShortcut *atalho = new QShortcut(QKeySequence(tecla), this);
+		/* tecla segurada não pode cortar várias vezes: a imagem ficaria piscando no público */
+		atalho->setAutoRepeat(false);
 		connect(atalho, &QShortcut::activated, this, [this]() { Cortar("cut_transition"); });
 	}
 
@@ -477,6 +535,7 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 	switch (evento) {
 	case OBS_FRONTEND_EVENT_FINISHED_LOADING: {
 		carregado = true;
+		EsconderForaDaPrimeiraVersao();
 		config_t *config = obs_frontend_get_user_config();
 		const bool querMesa = !config_has_user_value(config, "BWEstudio", "Mesa") ||
 				      config_get_bool(config, "BWEstudio", "Mesa");
@@ -587,6 +646,14 @@ void BWMesa::MostrarMesa(bool mostrar)
 	}
 	previa->LigarImagem(mostrar);
 	noAr->LigarImagem(mostrar);
+
+	/* na mesa o menu de cima some (ficam Montar cenas e Ajustes); na montagem ele volta */
+	if (QMenuBar *menu = janela->menuBar()) {
+		menu->setVisible(!mostrar);
+	}
+	if (!mostrar) {
+		FecharConfirmacao();
+	}
 
 	if (acaoMesa) {
 		acaoMesa->setChecked(mostrar);
@@ -796,8 +863,12 @@ void BWMesa::TocarFonte(int indice)
 	}
 
 	if (formato == CorteDireto || !obs_frontend_preview_program_mode_active()) {
-		/* corte direto: tocar já põe no ar */
-		DefinirTransicao("cut_transition");
+		/* corte direto: tocar já põe no ar, sempre com corte seco */
+		if (!DefinirTransicao("cut_transition")) {
+			blog(LOG_WARNING, "[BW mesa] corte seco nao encontrado; nada foi para o ar");
+			Avisar(T("Não achei o corte seco. Nada foi para o ar."));
+			return;
+		}
 		obs_frontend_set_current_scene(origem);
 		blog(LOG_INFO, "[BW mesa] no ar por corte direto: '%s'", obs_source_get_name(origem));
 	} else {
@@ -811,11 +882,47 @@ void BWMesa::Cortar(const char *transicao)
 		return;
 	}
 
-	DefinirTransicao(transicao);
+	/* sem achar a transição pedida, não corta com outra calado */
+	if (!DefinirTransicao(transicao)) {
+		blog(LOG_WARNING, "[BW mesa] transicao '%s' nao encontrada; nada foi para o ar", transicao);
+		Avisar(strcmp(transicao, "cut_transition") == 0 ? T("Não achei o corte seco. Nada foi para o ar.")
+								: T("Não achei a fusão. Nada foi para o ar."));
+		return;
+	}
+
 	obs_frontend_preview_program_trigger_transition();
+	blog(LOG_INFO, "[BW mesa] corte pedido (%s)", transicao);
 }
 
-/* Encerrar gravação ou transmissão sempre pede confirmação */
+/* Confirmação dentro da mesa: não trava o corte, é em português e some sozinha em 5 s sem fazer nada */
+void BWMesa::PedirConfirmacao(const QString &pergunta, const QString &botao, std::function<void()> acao)
+{
+	acaoConfirma = std::move(acao);
+	textoConfirma->setText(pergunta);
+	botaoSim->setText(botao);
+	botaoSim->show();
+	botaoNao->show();
+	barraConfirma->show();
+	tempoConfirma->start();
+}
+
+void BWMesa::Avisar(const QString &texto)
+{
+	acaoConfirma = nullptr;
+	textoConfirma->setText(texto);
+	botaoSim->hide();
+	botaoNao->hide();
+	barraConfirma->show();
+	tempoConfirma->start();
+}
+
+void BWMesa::FecharConfirmacao()
+{
+	acaoConfirma = nullptr;
+	tempoConfirma->stop();
+	barraConfirma->hide();
+}
+
 void BWMesa::AlternarGravacao()
 {
 	if (!obs_frontend_recording_active()) {
@@ -823,64 +930,125 @@ void BWMesa::AlternarGravacao()
 		return;
 	}
 
-	QMessageBox::StandardButton resposta = QMessageBox::question(
-		janela.data(), T("Encerrar a gravação?"), T("A gravação está em andamento. Quer mesmo encerrar?"),
-		QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-
-	if (resposta == QMessageBox::Yes) {
-		obs_frontend_recording_stop();
-	}
+	PedirConfirmacao(T("Encerrar a gravação?"), T("Encerrar gravação"), []() { obs_frontend_recording_stop(); });
 }
 
+/* Entrar ao vivo e sair do ar: os dois pedem confirmação */
 void BWMesa::AlternarTransmissao()
 {
 	if (!obs_frontend_streaming_active()) {
-		obs_frontend_streaming_start();
+		PedirConfirmacao(T("Entrar AO VIVO agora?"), T("Entrar ao vivo"), []() { obs_frontend_streaming_start(); });
 		return;
 	}
 
-	QMessageBox::StandardButton resposta = QMessageBox::question(
-		janela.data(), T("Encerrar a transmissão?"),
-		T("A transmissão está NO AR. Quer mesmo encerrar? Quem está assistindo perde o sinal."),
-		QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+	PedirConfirmacao(T("Sair do ar? Quem assiste perde o sinal."), T("Encerrar transmissão"),
+			 []() { obs_frontend_streaming_stop(); });
+}
 
-	if (resposta == QMessageBox::Yes) {
-		obs_frontend_streaming_stop();
+/* Lista fechada pelo líder (25/12/2026): some do menu Ferramentas, sem apagar nada do programa */
+void BWMesa::EsconderForaDaPrimeiraVersao()
+{
+	if (!janela) {
+		return;
 	}
+
+	if (QAction *assistente = janela->findChild<QAction *>("autoConfigure")) {
+		assistente->setVisible(false);
+	}
+
+	obs_module_t *ferramentas = obs_get_module("frontend-tools");
+	QMenu *menu = janela->findChild<QMenu *>("menuTools");
+	if (!ferramentas || !menu) {
+		return;
+	}
+
+	QStringList nomes;
+	for (const char *chave : {"SceneSwitcher", "Captions", "OutputTimer", "Scripts"}) {
+		nomes.append(QT_UTF8(obs_module_get_locale_text(ferramentas, chave)));
+	}
+
+	int escondidas = 0;
+	for (QAction *acao : menu->actions()) {
+		if (nomes.contains(acao->text())) {
+			acao->setVisible(false);
+			escondidas++;
+		}
+	}
+
+	blog(LOG_INFO, "[BW mesa] ferramentas fora da primeira versao escondidas: %d", escondidas);
 }
 
 /* Uma vez por segundo: quadros perdidos, disco, rede e os relógios dos botões */
 void BWMesa::AtualizarEstado()
 {
-	/* quadros perdidos: o pior entre desenhar, codificar e enviar */
-	double pior = 0.0;
-
-	const uint32_t desenhados = obs_get_total_frames();
-	if (desenhados) {
-		pior = std::max(pior, 100.0 * double(obs_get_lagged_frames()) / double(desenhados));
-	}
-
-	video_t *video = obs_get_video();
-	const uint32_t codificados = video ? video_output_get_total_frames(video) : 0;
-	if (codificados) {
-		pior = std::max(pior, 100.0 * double(video_output_get_skipped_frames(video)) / double(codificados));
-	}
-
+	/* quadros perdidos: o pior entre desenhar, codificar e enviar, nos ÚLTIMOS 60 SEGUNDOS.
+	 * O total desde o início da gravação ou transmissão aparece ao passar o mouse. */
 	const bool transmitindo = obs_frontend_streaming_active();
 	const bool gravando = obs_frontend_recording_active();
-	double perdaRede = 0.0;
+
+	Amostra agora;
+	agora.quando = QDateTime::currentSecsSinceEpoch();
+	agora.desenhados = obs_get_total_frames();
+	agora.atrasados = obs_get_lagged_frames();
+
+	video_t *video = obs_get_video();
+	if (video) {
+		agora.codificados = video_output_get_total_frames(video);
+		agora.pulados = video_output_get_skipped_frames(video);
+	}
 
 	if (transmitindo) {
 		OBSOutputAutoRelease saida = obs_frontend_get_streaming_output();
-		const int enviados = saida ? obs_output_get_total_frames(saida) : 0;
-		if (enviados > 0) {
-			perdaRede = 100.0 * double(obs_output_get_frames_dropped(saida)) / double(enviados);
-			pior = std::max(pior, perdaRede);
+		if (saida) {
+			agora.enviados = obs_output_get_total_frames(saida);
+			agora.caidos = obs_output_get_frames_dropped(saida);
 		}
 	}
 
-	const bool alertaQuadros = pior >= 0.1;
-	quadros->setText(T("Quadros perdidos <b>%1%</b>").arg(QString::number(pior, 'f', 2).replace('.', ',')));
+	/* contador voltou para trás (a saída recomeçou): a janela recomeça junto */
+	if (!amostras.empty()) {
+		const Amostra &ultima = amostras.back();
+		if (agora.desenhados < ultima.desenhados || agora.codificados < ultima.codificados ||
+		    agora.enviados < ultima.enviados) {
+			amostras.clear();
+		}
+	}
+	amostras.push_back(agora);
+	while (amostras.size() > 1 && agora.quando - amostras.front().quando > 60) {
+		amostras.pop_front();
+	}
+
+	auto parte = [](double perdidos, double total) { return total > 0.0 ? 100.0 * perdidos / total : 0.0; };
+	auto pior = [&parte](const Amostra &de, const Amostra &ate, double *rede) {
+		const double r = parte(double(ate.caidos) - double(de.caidos), double(ate.enviados) - double(de.enviados));
+		if (rede) {
+			*rede = r;
+		}
+		return std::max({parte(double(ate.atrasados) - double(de.atrasados),
+				       double(ate.desenhados) - double(de.desenhados)),
+				 parte(double(ate.pulados) - double(de.pulados),
+				       double(ate.codificados) - double(de.codificados)),
+				 r});
+	};
+
+	double perdaRede = 0.0;
+	const double recente = pior(amostras.front(), agora, &perdaRede);
+
+	const bool ativas = gravando || transmitindo;
+	if (ativas && !saidasAtivas) {
+		inicioSaidas = agora;
+	}
+	saidasAtivas = ativas;
+
+	const bool alertaQuadros = recente >= 0.1;
+	quadros->setText(T("Quadros perdidos <b>%1%</b>").arg(QString::number(recente, 'f', 2).replace('.', ',')));
+	if (ativas && agora.desenhados >= inicioSaidas.desenhados && agora.codificados >= inicioSaidas.codificados) {
+		const double total = pior(inicioSaidas, agora, nullptr);
+		quadros->setToolTip(T("Últimos 60 segundos. Desde o início da gravação ou transmissão: %1%")
+					    .arg(QString::number(total, 'f', 2).replace('.', ',')));
+	} else {
+		quadros->setToolTip(T("Últimos 60 segundos. Sem gravação nem transmissão agora."));
+	}
 	if (quadros->property("alerta").toBool() != alertaQuadros) {
 		quadros->setProperty("alerta", alertaQuadros);
 		Repintar(quadros);
