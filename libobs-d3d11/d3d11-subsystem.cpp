@@ -1427,7 +1427,8 @@ static inline void LogD3DAdapters()
 
 static void CreateShaderCacheDirectory()
 {
-	BPtr cachePath = os_get_program_data_path_ptr("obs-studio/shader-cache");
+	/* BW 25/12/2026: cache em pasta própria, para não ler nem gravar na do OBS instalado */
+	BPtr cachePath = os_get_program_data_path_ptr("bw-estudio/shader-cache");
 
 	if (os_mkdirs(cachePath) == MKDIR_ERROR) {
 		blog(LOG_WARNING, "Failed to create shader cache directory, "

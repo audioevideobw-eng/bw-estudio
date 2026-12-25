@@ -234,7 +234,8 @@ void gs_shader::Compile(const char *shaderString, const char *file, const char *
 	uint64_t hash = fnv1a_hash(shaderString, shaderStrLen);
 	snprintf(hashstr, sizeof(hashstr), "%02llx", hash);
 
-	BPtr program_data = os_get_program_data_path_ptr("obs-studio/shader-cache");
+	/* BW 25/12/2026: cache em pasta própria, para não ler nem gravar na do OBS instalado */
+	BPtr program_data = os_get_program_data_path_ptr("bw-estudio/shader-cache");
 	auto cachePath = std::filesystem::u8path(program_data.Get()) / hashstr;
 	// Increment if on-disk format changes
 	cachePath += ".v2";
