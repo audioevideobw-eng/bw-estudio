@@ -1,0 +1,106 @@
+﻿=== PROVA 2.4 em 2026-12-25 15:31:59Z ===
+maquina sem placa de video
+--- A. mesa e formatos
+[PASSOU] BW abriu com a mesa e continua aberto 
+  titulo: 'BW Estúdio 0.2.0 teste - Perfil: Sem nome - Cenas: Convenção anual'
+[PASSOU] titulo BW Estudio 0.2.0 teste 
+[PASSOU] botao 'Lado a lado' na tela 
+[PASSOU] botao 'Programa grande' na tela 
+[PASSOU] botao 'Mosaico' na tela 
+[PASSOU] botao 'Corte direto' na tela 
+[PASSOU] botao 'CORTAR' na tela 
+[PASSOU] botao 'FUSÃO' na tela 
+[PASSOU] botao 'GRAVAR' na tela 
+[PASSOU] botao 'TRANSMITIR' na tela 
+[PASSOU] botao 'Montar cenas' na tela 
+[PASSOU] botao 'Adicionar fonte' na tela 
+[PASSOU] botao 'Ajustes' na tela 
+[FALHOU] botao 'Som' na tela 
+[PASSOU] na mesa o menu de cima some 
+[PASSOU] fonte 'Palco aberto' na mesa 
+[PASSOU] fonte 'Plateia' na mesa 
+[PASSOU] fonte 'Notebook do palco' na mesa 
+[PASSOU] palavras NO AR e PRÉVIA escritas (nao so a cor) 
+[PASSOU] quadros perdidos e disco a vista 
+[PASSOU] a tela ficou em 1600x900 (1600x900)
+[PASSOU] 1600x900 Lado a lado : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 264 a 264 px, base das fontes em 795 de 852)
+[PASSOU] 1600x900 Programa grande : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 120 a 120 px, base das fontes em 795 de 852)
+[PASSOU] 1600x900 Mosaico : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 264 a 264 px, base das fontes em 597 de 852)
+[PASSOU] 1600x900 Corte direto : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 104 a 105 px, base das fontes em 795 de 852)
+[PASSOU] a tela ficou em 1366x768 (1366x768)
+[PASSOU] 1366x768 Lado a lado : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 205 a 206 px, base das fontes em 663 de 720)
+[PASSOU] 1366x768 Programa grande : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 88 a 88 px, base das fontes em 663 de 720)
+[PASSOU] 1366x768 Mosaico : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 205 a 206 px, base das fontes em 503 de 720)
+[PASSOU] 1366x768 Corte direto : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 75 a 76 px, base das fontes em 663 de 720)
+--- B. corte
+[PASSOU] tocar numa fonte NAO muda o que esta no ar (vai para a previa) 
+[PASSOU] CORTAR pos a Plateia no ar 
+[PASSOU] FUSAO pos os Slides no ar 
+[PASSOU] tecla 7 escolhe e Enter corta (no ar: Vídeo de abertura)
+[PASSOU] Enter segurado 3 s faz 1 corte so (1 corte(s); no ar: Câmera do púlpito)
+[PASSOU] tecla 5 segurada 3 s nao poe nada no ar 
+[PASSOU] Corte direto: tocar na fonte ja poe no ar 
+--- B2. confirmacoes, Ajustes e montagem
+[PASSOU] TRANSMITIR pergunta antes de entrar ao vivo 
+[PASSOU] a pergunta some sozinha e NAO entra ao vivo 
+[PASSOU] Ajustes abre as Configuracoes 
+[PASSOU] Montar cenas: o menu volta 
+  Ferramentas: Gerenciador de plugins / Configurações do servidor WebSocket
+[PASSOU] Ferramentas sem assistente, legendas, temporizador, troca automatica e scripts ()
+[PASSOU] F9 volta para a mesa 
+[PASSOU] fechou sozinho, sem travar 
+--- D. painel Som
+  camera virtual do BW registrada para o teste: codigo 0
+  painel Som: 
+[PASSOU] painel Som aparece com o titulo 
+  (esta maquina nao tem nenhuma fonte com som: botao Ligado/Mudo NAO provado aqui)
+[FALHOU] botao Som esconde o painel e os quadros ganham o espaco (antes: 8 fontes=True, larguras de 264 a 264 px, base das fontes em 795 de 852; depois: 8 fontes=True, larguras de 264 a 264 px, base das fontes em 795 de 852)
+[PASSOU] botao Som mostra o painel de novo 
+[PASSOU] com o painel Som, Lado a lado : fontes iguais e inteiras (8 fontes=True, larguras de 264 a 264 px, base das fontes em 795 de 852)
+[PASSOU] com o painel Som, Programa grande : fontes iguais e inteiras (8 fontes=True, larguras de 120 a 120 px, base das fontes em 795 de 852)
+[PASSOU] com o painel Som, Mosaico : fontes iguais e inteiras (8 fontes=True, larguras de 264 a 264 px, base das fontes em 597 de 852)
+[PASSOU] com o painel Som, Corte direto : fontes iguais e inteiras (8 fontes=True, larguras de 104 a 105 px, base das fontes em 795 de 852)
+--- D2. Adicionar fonte
+[PASSOU] Adicionar fonte: botao 'Câmeras e placas' 
+[PASSOU] Adicionar fonte: botao 'Tela e janelas' 
+[PASSOU] Adicionar fonte: botao 'Vídeos e imagens' 
+[PASSOU] Adicionar fonte: botao 'Voltar para a mesa' 
+[PASSOU] Adicionar fonte: sem jogo, navegador, NDI, reuniao ou celular (ficam para depois) 
+  cameras e placas: 
+[PASSOU] sem camera, a tela diz isso em portugues 
+  (camera NAO provada nesta maquina)
+  tela e janelas: Adicionar HyperVMonitor: 1600x900 @ 0,0 (Monitor principal) / Adicionar [WindowsTerminal.exe]: C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent / Adicionar [SystemPropertiesPerformance.exe]: System Properties
+[PASSOU] Tela e janelas lista pelo menos a tela 
+[PASSOU] a janela do proprio BW nao entra na lista 
+[PASSOU] tela 'HyperVMonitor: 1600x900 @ 0,0 (Monitor principal)' entrou na mesa e o botao virou Na mesa 
+[PASSOU] imagem escolhida entrou na mesa (adicionadas: HyperVMonitor: 1600x900 @ 0,0 (Monitor principal) / tela de espera BW)
+[PASSOU] Enter e teclas de fonte nao fazem nada com a tela Adicionar fonte na frente 
+[PASSOU] adicionar fontes nao mudou o que estava no ar 
+[PASSOU] as fontes novas aparecem na mesa (10 fontes na mesa; esperadas 10)
+[PASSOU] a tela adicionada vai para o ar pela mesa 
+[PASSOU] fonte NO AR nao sai da mesa e a tela avisa 
+[PASSOU] fora do ar e da previa, a fonte sai da mesa 
+[PASSOU] fechou sozinho depois de adicionar e tirar fontes 
+[PASSOU] ao abrir de novo, a imagem adicionada continua na mesa 
+--- C. gravacao de 60 s, mesa desligada
+  mesa desligada (controle): quadros gravados=2021; atraso de desenho=13 (0.6%); pulados na codificacao=0 (linha ausente)
+--- C. gravacao de 60 s, parado
+[PASSOU] gravacao comecou (parado) 
+[PASSOU] encerrar a gravacao pede confirmacao (parado) 
+[PASSOU] a gravacao encerrou depois do sim (parado) 
+  parado : trocas de formato pedidas=0, registradas=0; quadros gravados=2192; atraso de desenho=0 (linha ausente); pulados na codificacao=0 (linha ausente)
+[PASSOU] trocar de formato nao mudou o que estava no ar (parado) (0 trocas de cena no registro)
+[PASSOU] arquivo gravado existe (parado) (2026-12-25 15-40-25.mp4, 54774722 bytes)
+--- C. gravacao de 60 s, trocando
+[PASSOU] gravacao comecou (trocando) 
+[PASSOU] encerrar a gravacao pergunta dentro da mesa, em portugues 
+[PASSOU] com a pergunta aberta da para cortar 
+[PASSOU] sem resposta, a pergunta some e a gravacao continua 
+[PASSOU] encerrar a gravacao pede confirmacao (trocando) 
+[PASSOU] a gravacao encerrou depois do sim (trocando) 
+  trocando : trocas de formato pedidas=20, registradas=21; quadros gravados=3113; atraso de desenho=0 (linha ausente); pulados na codificacao=0 (linha ausente)
+[PASSOU] trocar de formato nao mudou o que estava no ar (trocando) (0 trocas de cena no registro)
+[PASSOU] arquivo gravado existe (trocando) (2026-12-25 15-42-20.mp4, 77840150 bytes)
+=== FIM: 2 falha(s) ===
+  falhou: botao 'Som' na tela
+  falhou: botao Som esconde o painel e os quadros ganham o espaco
