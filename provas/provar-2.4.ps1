@@ -121,7 +121,7 @@ $j = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([Syste
 try { $wp = $null; if ($j -and $j.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized); Start-Sleep 3 } } catch {}
 $tela = TextosDaTela $pb.Id
 $tela | Set-Content "$Saida\tela-mesa.txt" -Encoding UTF8
-foreach ($f in $formatos + 'CORTAR', 'FUSÃO', 'GRAVAR', 'TRANSMITIR') { Confere "botao '$f' na tela" ([bool]($tela -match "^Button\|$([regex]::Escape($f))\|")) }
+foreach ($f in $formatos + 'CORTAR', 'FUSÃO', 'GRAVAR', 'TRANSMITIR') { Confere "botao '$f' na tela" ([bool]($tela -match "^(Radio)?Button\|$([regex]::Escape($f))\|")) }
 foreach ($n in 'Palco aberto', 'Plateia', 'Notebook do palco') { Confere "fonte '$n' na mesa" ([bool]($tela -match "^Text\|$([regex]::Escape($n))\|")) }
 Confere 'palavras NO AR e PRÉVIA escritas (nao so a cor)' ([bool]($tela -match '^Text\|NO AR\|') -and [bool]($tela -match '^Text\|PRÉVIA\|'))
 Confere 'quadros perdidos e disco a vista' ([bool]($tela -match 'Quadros perdidos') -and [bool]($tela -match 'Disco'))
@@ -159,11 +159,27 @@ Confere 'fechou sozinho, sem travar' $ok
 Copy-Item (Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1).FullName "$Saida\registro-A.txt"
 
 # ---------- C. gravando: 60 s parado (controle) e 60 s trocando de formato
-foreach ($modo in 'parado', 'trocando') {
+foreach ($modo in 'mesa desligada', 'parado', 'trocando') {
     Diz "--- C. gravacao de 60 s, $modo"
     Prepara
+    if ($modo -eq 'mesa desligada') { Add-Content (Join-Path $appBW 'user.ini') "`n[BWEstudio]`nMesa=false`n" -Encoding UTF8 }
     $pb = Abre $Bw 'bw-estudio.exe'
     Start-Sleep 25
+    if ($modo -eq 'mesa desligada') {
+        # controle: tela de montagem do programa, sem a mesa; grava pelo botão original
+        Clica (Botao $pb.Id '^Iniciar grava..o$') | Out-Null; Start-Sleep 65
+        Foto 'controle-mesa-desligada'
+        Clica (Botao $pb.Id '^(Interromper|Parar) grava..o$') | Out-Null; Start-Sleep 2
+        $s2 = AchaPorNome $pb.Id '^(Sim|Yes)$' 'Button'; if ($s2) { Clica $s2 | Out-Null }
+        Start-Sleep 8
+        $ok = Fecha $pb
+        $reg = Registro; $reg | Set-Content "$Saida\registro-C-controle.txt" -Encoding UTF8
+        $p = Perdas $reg
+        Diz "  mesa desligada (controle): quadros gravados=$($p.total); atraso de desenho=$($p.desenho); pulados na codificacao=$($p.codificacao)"
+        $arq = Get-ChildItem ([Environment]::GetFolderPath('MyVideos')) -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+        if ($arq) { Remove-Item $arq.FullName -Force }
+        continue
+    }
     Clica (Botao $pb.Id '^GRAVAR$') | Out-Null; Start-Sleep 5
     $gravando = [bool]((TextosDaTela $pb.Id) -match '^Button\|GRAVANDO ')
     Confere "gravacao comecou ($modo)" $gravando
