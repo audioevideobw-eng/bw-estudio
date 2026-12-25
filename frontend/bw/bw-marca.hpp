@@ -11,6 +11,9 @@
 #define BW_NOME_ASCII "BW Estudio"
 #define BW_EMPRESA "BW Audiovisual"
 
+/* Versão desta edição, mostrada na janela. A base (OBS Studio) e o commit ficam no Sobre e no registro. */
+#define BW_VERSAO "0.2.0 teste"
+
 /* Raiz própria em %APPDATA% e %ProgramData%. O programa nunca lê nem grava na pasta do OBS. */
 #define BW_PASTA_CONFIG "bw-estudio"
 

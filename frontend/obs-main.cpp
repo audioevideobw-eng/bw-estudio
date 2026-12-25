@@ -716,8 +716,8 @@ static int run_program(fstream &logFile, int argc, char *argv[])
 #ifdef _WIN32
 
 #define CRASH_MESSAGE                                                      \
-	BW_NOME_ASCII " travou (crash).\n\nWould you like to copy the crash log " \
-	"to the clipboard? The crash log will still be saved to:\n\n%s"
+	BW_NOME " travou.\n\nQuer copiar o relat\xC3\xB3rio do erro para a \xC3\xA1rea de transfer\xC3\xAAncia? " \
+	"De qualquer forma, ele fica guardado em:\n\n%s"
 
 static void main_crash_handler(const char *format, va_list args, void * /* param */)
 {
@@ -763,7 +763,11 @@ static void main_crash_handler(const char *format, va_list args, void * /* param
 
 	string finalMessage = string(message_buffer.get(), message_buffer.get() + size);
 
-	int ret = MessageBoxA(NULL, finalMessage.c_str(), BW_NOME_ASCII " travou", MB_YESNO | MB_ICONERROR | MB_TASKMODAL);
+	/* BW 25/12/2026: janela Unicode, para a mensagem sair em português com acentos */
+	BPtr<wchar_t> bwMensagem;
+	os_utf8_to_wcs_ptr(finalMessage.c_str(), finalMessage.size(), &bwMensagem);
+	int ret = MessageBoxW(NULL, bwMensagem ? bwMensagem.Get() : L"", L"BW Est\u00FAdio travou",
+			      MB_YESNO | MB_ICONERROR | MB_TASKMODAL);
 
 	if (ret == IDYES) {
 		size_t len = strlen(text);

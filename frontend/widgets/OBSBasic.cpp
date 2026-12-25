@@ -458,7 +458,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 
 	stringstream name;
 	/* BW 25/12/2026: o registro diz o nome desta edição e mantém a linha da base, que as ferramentas de medição leem */
-	blog(LOG_INFO, "%s (versao modificada do OBS Studio)", BW_NOME_ASCII);
+	blog(LOG_INFO, "%s %s (versao modificada do OBS Studio)", BW_NOME_ASCII, BW_VERSAO);
 	name << "OBS " << App()->GetVersionString();
 	blog(LOG_INFO, "%s", name.str().c_str());
 	blog(LOG_INFO, "---------------------------------");
@@ -2148,9 +2148,7 @@ void OBSBasic::UpdateTitleBar()
 	const char *sceneCollection = config_get_string(App()->GetUserConfig(), "Basic", "SceneCollection");
 
 	/* BW 25/12/2026: título da janela com o nome próprio */
-	name << BW_NOME " ";
-
-	name << App()->GetVersionString(false);
+	name << BW_NOME " " BW_VERSAO;
 	if (safe_mode) {
 		name << " (" << Str("TitleBar.SafeMode") << ")";
 	}
