@@ -37,10 +37,16 @@ jobs:
           if ((Get-FileHash C:\p\oficial.zip -Algorithm SHA256).Hash.ToLower() -ne '4d6e40e3ab155f56b30de517380566a206d74b63cdf5ad49aa596924768f97e1') { throw 'hash do oficial mudou' }
           Expand-Archive C:\p\oficial.zip C:\p\oficial
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "resolucao: $($_.Exception.Message)" }
+          # um OBS mais antigo, só para plantar os arquivos de captura dele (teste do item 3 do líder)
+          try {
+            gh release download 30.2.3 --repo obsproject/obs-studio --pattern 'OBS-Studio-30.2.3.zip' --dir C:\p\antigo-zip
+            Expand-Archive (Get-ChildItem C:\p\antigo-zip -Filter *.zip | Select-Object -First 1).FullName C:\p\antigo
+          } catch { "OBS antigo nao baixado: $($_.Exception.Message)" }
+          gh release view 30.2.3 --repo obsproject/obs-studio --json assets --jq '.assets[].name'
       - name: Provar
         shell: powershell
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File provas\provar-2.2.ps1 -Bw C:\p\bw -Oficial C:\p\oficial -Saida C:\p\saida
+          powershell -NoProfile -ExecutionPolicy Bypass -File provas\provar-2.2.ps1 -Bw C:\p\bw -Oficial C:\p\oficial -Saida C:\p\saida -Antigo C:\p\antigo
           Copy-Item C:\p\pacote\SHA256.txt C:\p\saida\pacote-SHA256.txt
       - name: Guardar as provas no ramo provas
         if: always()

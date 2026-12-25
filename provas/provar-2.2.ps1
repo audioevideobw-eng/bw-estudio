@@ -1,6 +1,6 @@
 # Prova da tarefa 2.2 (BW Estúdio ao lado do OBS oficial). Roda em máquina do GitHub, sem placa de vídeo.
 # Uso: powershell -File provar-2.2.ps1 -Bw C:\p\bw -Oficial C:\p\oficial -Saida C:\p\saida
-param([string]$Bw, [string]$Oficial, [string]$Saida)
+param([string]$Bw, [string]$Oficial, [string]$Saida, [string]$Antigo = '')
 $ErrorActionPreference = 'Stop'
 New-Item $Saida -ItemType Directory -Force | Out-Null
 $resumo = Join-Path $Saida 'resumo.txt'
@@ -296,6 +296,7 @@ if ($procmon) {
         $noOBS | ForEach-Object { ($_ -split '","')[3..4] -join ' | ' } | Group-Object | Sort-Object Count -Descending | Select-Object -First 25 | ForEach-Object { Diz ("    {0}x {1}" -f $_.Count, $_.Name) }
         $cfg = @($noOBS | Where-Object { $_ -match [regex]::Escape($appOBS) })
         Confere 'vigia: nenhum acesso do BW a pasta de configuracao do OBS (APPDATA\obs-studio)' ($cfg.Count -eq 0 -and $doBW -gt 1000) "($($cfg.Count) acessos em $doBW)"
+        Confere 'vigia: nenhum acesso do BW a NENHUMA pasta obs-studio (inclui o cache de sombreadores)' ($noOBS.Count -eq 0 -and $doBW -gt 1000) "($($noOBS.Count) acessos em $doBW)"
         Remove-Item "$Saida\rastro.pml", "$Saida\rastro.csv" -Force -ErrorAction SilentlyContinue
     } catch { Diz "  vigia: nao deu para ler o rastro: $($_.Exception.Message)" }
     Remove-Item "$Saida\pm" -Recurse -Force -ErrorAction SilentlyContinue
@@ -341,6 +342,31 @@ try {
     Confere 'camera virtual do OBS continua registrada, com outro identificador' ([bool]($cams -match '^OBS Virtual Camera = \{A3FCE0F5'))
     Confere 'identificador da camera do BW diferente do OBS' (-not ($cams -match '^BW Estudio Camera = \{A3FCE0F5'))
 } catch { Diz "  camera virtual: erro $($_.Exception.Message)"; $falhas.Add('camera virtual') }
+
+# ---------- 7. arquivos de captura de jogo de OUTRA versao do OBS em ProgramData\obs-studio-hook
+Diz "--- 7. obs-studio-hook com arquivos de um OBS mais antigo"
+$hook = Join-Path $env:ProgramData 'obs-studio-hook'
+function Gancho { Get-ChildItem $hook -File -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object { "{0}|{1}|{2}|{3}" -f $_.Name, $_.Length, $_.VersionInfo.FileVersion, (Get-FileHash $_.FullName -Algorithm SHA256).Hash.Substring(0, 16) } }
+try {
+    Diz "  como o OBS oficial 32.2.2 deixou a pasta:"; Gancho | ForEach-Object { Diz "    $_" }
+    $g0 = @(Gancho)
+    Remove-Item (Join-Path $appBW 'obs-studio\.sentinel') -Recurse -Force -ErrorAction SilentlyContinue
+    $pb = Abre $Bw 'bw-estudio.exe'; Start-Sleep 25; Mata $pb
+    Confere 'obs-studio-hook da MESMA versao (32.2.2) nao foi trocado pelo BW' (-not (Compare-Object $g0 @(Gancho)))
+    $origem = if ($Antigo) { Join-Path $Antigo 'data\obs-plugins\win-capture' } else { '' }
+    if ($origem -and (Test-Path (Join-Path $origem 'graphics-hook64.dll'))) {
+        foreach ($n in 'graphics-hook64.dll', 'graphics-hook32.dll', 'obs-vulkan64.json', 'obs-vulkan32.json') { Copy-Item (Join-Path $origem $n) (Join-Path $hook $n) -Force }
+        $g1 = @(Gancho)
+        Diz "  plantado um OBS mais antigo:"; $g1 | ForEach-Object { Diz "    $_" }
+        Remove-Item (Join-Path $appBW 'obs-studio\.sentinel') -Recurse -Force -ErrorAction SilentlyContinue
+        $pb = Abre $Bw 'bw-estudio.exe'; Start-Sleep 25; Mata $pb
+        $g2 = @(Gancho)
+        $trocou = [bool](Compare-Object $g1 $g2)
+        Diz "  depois de abrir o BW:"; $g2 | ForEach-Object { Diz "    $_" }
+        if ($trocou) { Diz '[ACHADO] o BW TROCOU os arquivos de captura do OBS mais antigo pelos dele (e o que o codigo original do OBS faz). PARAR e chamar o lider.' }
+        else { Diz '[ACHADO] o BW NAO trocou os arquivos do OBS mais antigo.' }
+    } else { Diz '  (sem pacote de OBS antigo para plantar; teste de versao mais antiga nao feito)' }
+} catch { Diz "  obs-studio-hook: erro $($_.Exception.Message)" }
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
