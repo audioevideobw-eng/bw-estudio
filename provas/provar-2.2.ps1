@@ -68,7 +68,26 @@ function AchaPorNome([int]$idProcesso, [string]$padrao, [string]$tipo = '') {
 Add-Type -Namespace BW -Name Mouse -MemberDefinition @"
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, System.UIntPtr e);
+[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n);
 "@
+function NaFrente { $sb = New-Object System.Text.StringBuilder 300; [BW.Mouse]::GetWindowText([BW.Mouse]::GetForegroundWindow(), $sb, 300) | Out-Null; return $sb.ToString() }
+# le o texto de um elemento pela acessibilidade, sem teclado
+function TextoDe($e) {
+    if (-not $e) { return '' }
+    foreach ($pad in [System.Windows.Automation.TextPattern]::Pattern, [System.Windows.Automation.ValuePattern]::Pattern) {
+        try { $p = $null; if ($e.TryGetCurrentPattern($pad, [ref]$p)) { $t = if ($pad -eq [System.Windows.Automation.TextPattern]::Pattern) { $p.DocumentRange.GetText(8000) } else { $p.Current.Value }; $t = ($t -replace '\s+', ' ').Trim(); if ($t) { return $t } } } catch {}
+    }
+    return ''
+}
+function FechaJanela([int]$id, [string]$padrao) {
+    $j = AchaPorNome $id $padrao 'Window'
+    if (-not $j) { return $true }
+    try { $wp = $null; if ($j.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.Close(); Start-Sleep 2 } } catch {}
+    if (AchaPorNome $id $padrao 'Window') { Tecla '{ESC}'; Start-Sleep 1 }
+    return -not [bool](AchaPorNome $id $padrao 'Window')
+}
 function Clica($e) {
     $r = $e.Current.BoundingRectangle
     if ($r.IsEmpty -or $r.Width -lt 2) { return $false }
@@ -229,18 +248,20 @@ try {
                 $condTb = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'OBSApp.OBSAbout.textBrowser')
                 $tb = $null
                 for ($vez = 0; $vez -lt 4 -and -not $tb; $vez++) { $tb = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condTb); if (-not $tb) { Start-Sleep 2 } }
-                $clicou = $false
-                if ($tb) { $clicou = Clica $tb }
-                if (-not $clicou) {
-                    # a leitura de tela do Windows nem sempre entrega a caixa do texto: clica no meio dela pela posicao da janela Sobre
+                Diz "  Sobre: caixa do texto achada=$([bool]$tb); janela na frente='$(NaFrente)'"
+                # 1o: pela acessibilidade, sem teclado. 2o: clicar na caixa e copiar.
+                $copiado = TextoDe $tb
+                if ($copiado) { Diz '  (texto do Sobre lido pela acessibilidade)' }
+                else {
                     $js = AchaPorNome $pb.Id '^(Sobre|About)$' 'Window'
-                    if ($js) { $r = $js.Current.BoundingRectangle; [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width * 0.7), [int]($r.Y + $r.Height * 0.62)) | Out-Null; Start-Sleep -Milliseconds 200; [BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero); Start-Sleep 1; $clicou = $true; Diz '  (caixa do texto do Sobre achada pela posicao da janela)' }
-                }
-                if ($clicou) {
+                    if ($js) { try { [BW.Mouse]::SetForegroundWindow([System.IntPtr]$js.Current.NativeWindowHandle) | Out-Null } catch {} }
+                    if ($tb) { Clica $tb | Out-Null }
+                    elseif ($js) { $r = $js.Current.BoundingRectangle; [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width * 0.7), [int]($r.Y + $r.Height * 0.62)) | Out-Null; Start-Sleep -Milliseconds 200; [BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero); Start-Sleep 1 }
                     [System.Windows.Forms.Clipboard]::Clear(); Tecla '^a'; Tecla '^c'
                     $copiado = ([System.Windows.Forms.Clipboard]::GetText() -replace '\s+', ' ').Trim()
-                    if ($copiado) { $doSobre += "Texto|$copiado|OBSApp.OBSAbout.textBrowser"; $tudo.Add("SOBRE|Texto|$copiado|OBSApp.OBSAbout.textBrowser") }
+                    Diz "  (texto do Sobre pelo teclado: $($copiado.Length) letras; janela na frente='$(NaFrente)')"
                 }
+                if ($copiado) { $doSobre += "Texto|$copiado|OBSApp.OBSAbout.textBrowser"; $tudo.Add("SOBRE|Texto|$copiado|OBSApp.OBSAbout.textBrowser") }
             } catch { Diz "  (texto do Sobre: $($_.Exception.Message))" }
             $cred = @($doSobre | Where-Object { $_ -cmatch $soOBS })
             Diz "  janela Sobre: $($doSobre.Count) textos; com OBS (o credito): $($cred.Count)"
@@ -248,7 +269,8 @@ try {
             Confere 'Sobre mostra o credito ao OBS Studio e o nome BW Estudio' (($cred.Count -ge 1) -and [bool]($doSobre -match 'BW Est.dio'))
             $link = @($doSobre | Where-Object { $_ -match 'obsproject|Doar|Donate|Patreon|Contribu' })
             Confere 'Sobre sem pedido de doacao nem pagina do OBS' ($link.Count -eq 0) "($($link.Count))"
-            Tecla '{ESC}'
+            $fechou = FechaJanela $pb.Id '^(Sobre|About)$'
+            Diz "  Sobre fechado: $fechou"
         } else { Diz '  NAO consegui abrir o Sobre'; Tecla '{ESC}' }
     }
     # Configurações, página por página
@@ -258,7 +280,8 @@ try {
         $t0 = TextosDaTela $pb.Id
         $paginas = @($t0 | Where-Object { $_ -match '^ListItem\|.*OBSBasicSettings' } | ForEach-Object { ($_ -split '\|')[1] })
         for ($vez = 0; $vez -lt 3 -and $paginas.Count -eq 0; $vez++) { Start-Sleep 3; $t0 = TextosDaTela $pb.Id; $paginas = @($t0 | Where-Object { $_ -match '^ListItem\|.*OBSBasicSettings' } | ForEach-Object { ($_ -split '\|')[1] }) }
-        Diz "  Configuracoes: paginas $($paginas -join ', ')"
+        Diz "  Configuracoes: paginas $($paginas -join ', ') (janela na frente='$(NaFrente)')"
+        Confere 'Configuracoes abriu e as paginas foram lidas' ($paginas.Count -ge 5) "($($paginas.Count) paginas)"
         foreach ($pg in $paginas) {
             $e = AchaPorNome $pb.Id ('^' + [regex]::Escape($pg) + '$') 'ListItem'
             if ($e -and (Clica $e)) {
@@ -377,9 +400,10 @@ try {
         $g2 = @(Gancho)
         $trocou = [bool](Compare-Object $g1 $g2)
         Diz "  depois de abrir o BW:"; $g2 | ForEach-Object { Diz "    $_" }
-        if ($trocou) { Diz '[ACHADO] o BW TROCOU os arquivos de captura do OBS mais antigo pelos dele (e o que o codigo original do OBS faz). PARAR e chamar o lider.' }
-        else { Diz '[ACHADO] o BW NAO trocou os arquivos do OBS mais antigo.' }
-    } else { Diz '  (sem pacote de OBS antigo para plantar; teste de versao mais antiga nao feito)' }
+        Confere 'com os arquivos de captura de um OBS mais antigo (30.2.3) plantados, o BW NAO troca nada' (-not $trocou)
+    } else { Confere 'pacote do OBS antigo disponivel para o teste dos arquivos de captura' $false }
+    $jogo = @(Get-ChildItem (Join-Path $appBW 'obs-studio\logs') -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content | Where-Object { $_ -match 'game.capture|graphics-hook|\[game-capture' })
+    Diz "  linhas do registro do BW sobre captura de jogo: $($jogo.Count)"; $jogo | Select-Object -First 5 | ForEach-Object { Diz "    $_" }
 } catch { Diz "  obs-studio-hook: erro $($_.Exception.Message)" }
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
