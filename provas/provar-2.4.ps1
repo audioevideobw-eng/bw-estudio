@@ -151,6 +151,11 @@ function CoresNoAr([int]$id) {
     } finally { $g.Dispose(); $bmp.Dispose() }
     return $cores.Count
 }
+# acha pelo nome exato numa busca so, feita pelo Windows: bem mais rapida que ler a tela inteira (a pergunta some em 5 s)
+function AchaRapido([int]$id, [string]$nome) {
+    $c = New-Object System.Windows.Automation.AndCondition((New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $id)), (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nome)))
+    return [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
+}
 function NoAr { @(Registro | ForEach-Object { if ($_ -match "\[BW mesa\] no ar: '([^']*)'") { $Matches[1] } }) }
 function Cortes { @(Registro | Where-Object { $_ -match '\[BW mesa\] corte pedido' }).Count }
 
@@ -482,10 +487,14 @@ foreach ($modo in 'mesa desligada', 'parado', 'trocando') {
     }
     # a pergunta some em 5 s e a leitura da tela nesta maquina e lenta: acha e clica sem esperar; se sumiu, pede de novo
     $sim = $null
-    for ($vez = 0; $vez -lt 3 -and -not (Registro | Where-Object { $_ -match 'Recording Stop' }); $vez++) {
-        Clica (Botao $pb.Id '^GRAVANDO ') | Out-Null
-        $sim = Botao $pb.Id '^Encerrar gravação$'
-        if ($sim) { Clica $sim | Out-Null; Start-Sleep 3 } else { Start-Sleep 6 }
+    $tentativas = 0
+    for ($vez = 0; $vez -lt 4 -and -not (Registro | Where-Object { $_ -match 'Recording Stop' }); $vez++) {
+        $tentativas++
+        $gr = Botao $pb.Id '^GRAVANDO '
+        $t0 = Get-Date
+        Clica $gr | Out-Null
+        $achou = AchaRapido $pb.Id 'Encerrar gravação'
+        if ($achou) { $sim = $achou; Clica $sim | Out-Null; Diz ("  tentativa {0}: sim clicado {1:n1} s depois da pergunta" -f $tentativas, ((Get-Date) - $t0).TotalSeconds); Start-Sleep 4 } else { Diz "  tentativa ${tentativas}: a pergunta nao foi achada a tempo"; Start-Sleep 6 }
     }
     Confere "encerrar a gravacao pede confirmacao ($modo)" ([bool]$sim)
     Start-Sleep 8
