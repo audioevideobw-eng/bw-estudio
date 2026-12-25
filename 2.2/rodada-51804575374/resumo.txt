@@ -1,0 +1,111 @@
+﻿=== PROVA 2.2 em 2026-12-25 15:08:33Z ===
+tela: 1600x900
+--- 1. pacote
+[PASSOU] executavel bw-estudio.exe existe 
+[PASSOU] nao existe obs64.exe no pacote 
+[PASSOU] nao existe updater.exe no pacote 
+  dados do executavel: produto='BW Estudio' descricao='BW Estudio' empresa='BW Audiovisual' versao='32.2.2'
+[PASSOU] dados do executavel sem OBS 
+  enderecos obsproject.com que ainda existem DENTRO do executavel (codigo sem uso): 14
+    https://auth.obsproject.com/
+    https://obsproject.com
+    https://obsproject.com/assets/images/new_icon_small-r.png
+    https://obsproject.com/contribute
+    https://obsproject.com/developer-contributing
+    https://obsproject.com/discord
+    https://obsproject.com/help
+    https://obsproject.com/logs/upload
+    https://obsproject.com/tools/analyzer
+    https://obsproject.com/update_studio/
+    https://obsproject.com/update_studio/branches.json
+    https://obsproject.com/update_studio/manifest.json
+    https://obsproject.com/update_studio/updater.exe
+    https://obsproject.com/update_studio/whatsnew.json
+  obs-browser.dll: https://obsproject.com/browser-source
+    texto: obs-studio/en-US.ini OBSClassic="OBS Classic"
+[PASSOU] textos en-US e pt-BR: OBS so em nome de outro produto (1 linhas)
+--- 2. OBS oficial sozinho (controle)
+  controle: o OBS oficial procurou na rede: obsproject.com
+[PASSOU] OBS oficial criou a pasta dele 
+  pasta do OBS antes: 22 arquivos em APPDATA, 153 em ProgramData
+--- 3. BW Estudio, primeira abertura (do zero)
+[PASSOU] nao havia pasta do BW antes 
+[PASSOU] BW abriu e continua aberto 
+  titulo da janela principal: 'BW Estúdio 0.2.0 teste - Profile: Untitled - Scenes: Untitled'
+[PASSOU] BW criou a pasta propria 
+--- 4. BW Estudio sozinho: pasta do OBS, rede e tela
+  vigia de arquivos (Process Monitor, da Microsoft) ligado
+[PASSOU] BW abriu de novo e continua aberto 
+  titulo da janela principal: 'BW Estúdio 0.2.0 teste - Perfil: Untitled - Cenas: Untitled'
+[PASSOU] titulo comeca com BW Estudio 0.2.0 teste 
+[PASSOU] titulo sem OBS 
+  textos lidos da tela principal (janela e menus): 59; com OBS: 0
+[PASSOU] tela principal sem a palavra OBS 
+  menu 'Arquivo (F)': 6 itens
+  menu 'Editar': 12 itens
+  menu 'Visualizar': 10 itens
+  menu 'Painéis (D)': 10 itens
+  menu 'Perfil': 7 itens
+  menu 'Coleção de cenas': 9 itens
+  menu 'Ferramentas (T)': 7 itens
+    Arquivos de registro (L)
+    Relatórios de erros
+    Reiniciar no modo de segurança
+    Sobre (A)
+    Mostrar arquivos de registro
+    Ver arquivo de registro atual
+    Mostrar relatórios de erros
+[PASSOU] menu Ajuda sem atualizacao, paginas do OBS e envio de registros (0 de 7)
+  menu 'Ajuda (H)': 7 itens
+  janela Sobre: 10 textos; com OBS (o credito): 1
+    Texto|Versão modificada do OBS Studio O BW Estúdio é uma versão modificada do OBS Studio 32.2.2, de Lain Bailey e dos colaboradores do OBS Project (veja Autores). Modificado pela BW Audiovisual, a partir de 25/12/2026. É software livre, sob a Licença Pública Geral GNU, versão 2 ou posterior (veja Licença), e não tem nenhuma garantia. Você pode copiar e modificar. O código-fonte desta edição está em https://github.com/audioevideobw-eng/bw-estudio (compilação 32.2.2-10-g72b7a4bcb). Este programa não é feito, aprovado nem mantido pelo OBS Project.|OBSApp.OBSAbout.textBrowser
+[PASSOU] Sobre mostra o credito ao OBS Studio e o nome BW Estudio 
+[PASSOU] Sobre sem pedido de doacao nem pagina do OBS (0)
+  Configuracoes: paginas Geral, Aparência, Transmissão, Saída, Áudio, Vídeo, Teclas de atalho, Acessibilidade, Avançado
+[PASSOU] Configuracoes sem opcoes de atualizacao automatica (0)
+  BUSCA POR OBS: 547 textos lidos (tela principal, menus, Sobre e Configuracoes); fora do Sobre com OBS: 0
+[PASSOU] a palavra OBS so aparece no Sobre (547 textos)
+  registro de DNS do Windows: 0 eventos sobre obsproject; processo que perguntou:  [o BW era o processo 1460]
+[PASSOU] DNS: o processo do BW nao perguntou por obsproject.com (0 eventos do BW)
+  nomes que o PROCESSO do BW perguntou: 
+  nomes que a maquina procurou na rede enquanto o BW esteve aberto: 21.112.82.140.in-addr.arpa, runnervm8z2it, 5.0.1.10.in-addr.arpa, hosted-compute-request-orchestrator-prod-eus-01.githubapp.com, runnervm8z2it.wqd3b5whw1senarremfmyhhtkf.yx.internal.cloudapp.net
+  (cache de DNS da maquina inteira cita obsproject: False)
+  vigia: 73479 acessos do BW a arquivos e ao registro; na pasta do OBS (fora da pasta do BW): 0
+[PASSOU] vigia: nenhum acesso do BW a pasta de configuracao do OBS (APPDATA\obs-studio) (0 acessos em 73479)
+[PASSOU] vigia: nenhum acesso do BW a NENHUMA pasta obs-studio (inclui o cache de sombreadores) (0 acessos em 73479)
+[PASSOU] pasta de configuracao do OBS identica depois do BW (tamanho, data e SHA-256 de cada arquivo) (22 arquivos)
+[PASSOU] ProgramData\obs-studio identica depois do BW (0 diferencas)
+[PASSOU] registro do BW nao cita as cenas, o perfil nem a chave de mentira do OBS 
+[PASSOU] registro do BW diz o nome da edicao 
+  pasta do BW: 11 arquivos em C:\Users\runneradmin\AppData\Roaming\bw-estudio
+--- 5. OBS oficial e BW abertos juntos
+[PASSOU] os dois continuam abertos juntos 
+  janelas: oficial='OBS 32.2.2 - Profile: Untitled - Scenes: Untitled' bw='BW Estúdio 0.2.0 teste - Perfil: Untitled - Cenas: Untitled'
+[PASSOU] BW nao mostrou aviso de "ja esta aberto" 
+--- 6. camera virtual
+  registro de C:\p\oficial\data\obs-plugins\win-dshow\obs-virtualcam-module64.dll : codigo 0
+  registro de C:\p\bw\data\obs-plugins\win-dshow\obs-virtualcam-module64.dll : codigo 0
+    camera no Windows: BW Estudio Camera = {A241F251-9EB7-48DC-90EE-43A72AAFE8AA}
+    camera no Windows: OBS Virtual Camera = {A3FCE0F5-3493-419F-958A-ABA1250EC20B}
+[PASSOU] camera virtual do BW registrada com nome proprio 
+[PASSOU] camera virtual do OBS continua registrada, com outro identificador 
+[PASSOU] identificador da camera do BW diferente do OBS 
+--- 7. obs-studio-hook com arquivos de um OBS mais antigo
+  como o OBS oficial 32.2.2 deixou a pasta:
+    graphics-hook32.dll|258920|1.8.8.0|566B095DD1DE495A
+    graphics-hook64.dll|311144|1.8.8.0|49C0DDEAC72B130D
+    obs-vulkan32.json|514||C16E0707AE66AD71
+    obs-vulkan64.json|514||7B6B0813FB58B276
+[PASSOU] obs-studio-hook da MESMA versao (32.2.2) nao foi trocado pelo BW 
+  plantado um OBS mais antigo:
+    graphics-hook32.dll|241320|1.8.3.0|6EF9C4277727F4A4
+    graphics-hook64.dll|304296|1.8.3.0|2D1FF7B5FD1AB776
+    obs-vulkan32.json|514||C16E0707AE66AD71
+    obs-vulkan64.json|514||7B6B0813FB58B276
+  depois de abrir o BW:
+    graphics-hook32.dll|239616|1.8.8.0|A5C6C3570D79FD64
+    graphics-hook64.dll|290304|1.8.8.0|5CF5E4B20AD2F7A1
+    obs-vulkan32.json|514||C16E0707AE66AD71
+    obs-vulkan64.json|514||7B6B0813FB58B276
+[ACHADO] o BW TROCOU os arquivos de captura do OBS mais antigo pelos dele (e o que o codigo original do OBS faz). PARAR e chamar o lider.
+=== FIM: 0 falha(s) ===
