@@ -77,8 +77,8 @@ if (Test-Path $inv) {
 Diz "--- 4. o que nao pode estar"
 $ruins = @($todos | Where-Object { $_.Name -match '^(obs64\.exe|updater\.exe|Processing\.NDI.*|.*zoom.*sdk.*)$' })
 Confere 'sem obs64.exe, atualizador, NDI ou kit do Zoom' ($ruins.Count -eq 0) "($(($ruins | ForEach-Object Name) -join ', '))"
-$segredo = @($todos | Where-Object { $_.Extension -in '.ini', '.json', '.txt', '.md' -and $_.Length -lt 2MB } | Where-Object { (Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue) -match '(?i)(stream_?key|live_[0-9a-z]{20,}|password\s*=\s*\S{6,})' })
-Diz "  arquivos de texto com cara de chave ou senha: $($segredo.Count)"; $segredo | Select-Object -First 10 | ForEach-Object { Diz "    olhar: $($_.FullName.Substring($Bw.Length + 1))" }
+$segredo = @($todos | Where-Object { $_.Extension -in '.ini', '.json', '.txt', '.md' -and $_.Length -lt 2MB -and $_.FullName -notmatch '\\locale\\|\\licencas\\' } | Where-Object { (Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue) -match '(?i)(stream_?key|live_[0-9a-z]{20,}|password\s*=\s*\S{6,})' })
+Diz "  arquivos de texto com cara de chave ou senha (fora das traducoes e das licencas): $($segredo.Count)"; $segredo | Select-Object -First 10 | ForEach-Object { Diz "    olhar: $($_.FullName.Substring($Bw.Length + 1))" }
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
