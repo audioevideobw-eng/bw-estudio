@@ -79,6 +79,8 @@ function Clica($e) {
     return $true
 }
 function Tecla([string]$t) { [System.Windows.Forms.SendKeys]::SendWait($t); Start-Sleep -Milliseconds 700 }
+# com a mesa (tarefa 2.4) o programa abre sem o menu: sai para a tela de montagem antes de ler menus e janelas
+function SaiDaMesa($p) { try { $b = AchaPorNome $p.Id '^Montar cenas$' 'Button'; if ($b) { Clica $b | Out-Null; Start-Sleep 3; Diz '  (saiu da mesa para a tela de montagem)' } } catch {} }
 $soOBS = '(?<![A-Za-z0-9])OBS(?![A-Za-z0-9])'
 $appOBS = Join-Path $env:APPDATA 'obs-studio'; $pdOBS = Join-Path $env:ProgramData 'obs-studio'
 $appBW = Join-Path $env:APPDATA 'bw-estudio'; $pdBW = Join-Path $env:ProgramData 'bw-estudio'
@@ -138,6 +140,7 @@ Diz "--- 3. BW Estudio, primeira abertura (do zero)"
 Confere 'nao havia pasta do BW antes' (-not (Test-Path $appBW))
 $pb = Abre $Bw 'bw-estudio.exe'
 Start-Sleep 30
+SaiDaMesa $pb
 $pb.Refresh()
 Confere 'BW abriu e continua aberto' (-not $pb.HasExited)
 Diz "  titulo da janela principal: '$($pb.MainWindowTitle)'"
@@ -170,6 +173,7 @@ $logDns = 'Microsoft-Windows-DNS-Client/Operational'
 try { wevtutil sl $logDns /e:false 2>$null; wevtutil cl $logDns 2>$null; wevtutil sl $logDns /e:true /ms:20971520 } catch { Diz "  registro de DNS nao ligou: $($_.Exception.Message)" }
 $pb = Abre $Bw 'bw-estudio.exe'
 Start-Sleep 35
+SaiDaMesa $pb
 $pb.Refresh()
 Confere 'BW abriu de novo e continua aberto' (-not $pb.HasExited)
 $titulo = $pb.MainWindowTitle
@@ -320,6 +324,7 @@ $po = Abre $Oficial 'obs64.exe'
 Start-Sleep 15
 $pb = Abre $Bw 'bw-estudio.exe'
 Start-Sleep 30
+SaiDaMesa $pb
 $po.Refresh(); $pb.Refresh()
 Confere 'os dois continuam abertos juntos' ((-not $po.HasExited) -and (-not $pb.HasExited))
 Diz "  janelas: oficial='$($po.MainWindowTitle)' bw='$($pb.MainWindowTitle)'"
