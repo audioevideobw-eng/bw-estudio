@@ -13,10 +13,10 @@ function Confere([string]$nome, [bool]$ok, [string]$detalhe = '') {
 }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 function Foto([string]$nome) {
-    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $w = [BW.Mouse]::GetSystemMetrics(0); $h = [BW.Mouse]::GetSystemMetrics(1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save((Join-Path $Saida "$nome.png"), [System.Drawing.Imaging.ImageFormat]::Png) }
+    try { $g.CopyFromScreen(0, 0, 0, 0, (New-Object System.Drawing.Size $w, $h)); $bmp.Save((Join-Path $Saida "$nome.png"), [System.Drawing.Imaging.ImageFormat]::Png) }
     catch { Diz "  (foto $nome falhou: $($_.Exception.Message))" }
     finally { $g.Dispose(); $bmp.Dispose() }
 }
@@ -68,6 +68,7 @@ function AchaPorNome([int]$idProcesso, [string]$padrao, [string]$tipo = '') {
 Add-Type -Namespace BW -Name Mouse -MemberDefinition @"
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, System.UIntPtr e);
+[DllImport("user32.dll")] public static extern int GetSystemMetrics(int n);
 "@
 function Clica($e) {
     if (-not $e) { return $false }
@@ -147,14 +148,15 @@ Confere 'titulo BW Estudio 0.2.0 teste' ($pb.MainWindowTitle -match '^BW Est.dio
 Maximiza $pb.Id
 $tela = TextosDaTela $pb.Id
 $tela | Set-Content "$Saida\tela-mesa.txt" -Encoding UTF8
-foreach ($f in $formatos + 'CORTAR', 'FUSÃO', 'GRAVAR', 'TRANSMITIR', 'Montar cenas', 'Ajustes') { Confere "botao '$f' na tela" ([bool]($tela -match "^(Radio)?Button\|$([regex]::Escape($f))\|")) }
+foreach ($f in $formatos + 'CORTAR', 'FUSÃO', 'GRAVAR', 'TRANSMITIR', 'Montar cenas', 'Adicionar fonte', 'Ajustes', 'Som') { Confere "botao '$f' na tela" ([bool]($tela -match "^(Radio)?Button\|$([regex]::Escape($f))\|")) }
 Confere 'na mesa o menu de cima some' (-not ($tela -match '^MenuItem\|(Arquivo|Editar|Ferramentas)'))
 foreach ($n in 'Palco aberto', 'Plateia', 'Notebook do palco') { Confere "fonte '$n' na mesa" ([bool]($tela -match "^Text\|$([regex]::Escape($n))\|")) }
 Confere 'palavras NO AR e PRÉVIA escritas (nao so a cor)' ([bool]($tela -match '^Text\|NO AR\|') -and [bool]($tela -match '^Text\|PRÉVIA\|'))
 Confere 'quadros perdidos e disco a vista' ([bool]($tela -match 'Quadros perdidos') -and [bool]($tela -match 'Disco'))
 foreach ($res in @(@(1600, 900), @(1366, 768))) {
     try { Set-DisplayResolution -Width $res[0] -Height $res[1] -Force; Start-Sleep 4 } catch { Diz "  resolucao $($res[0])x$($res[1]) nao aceita: $($_.Exception.Message)" }
-    $real = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $real = @{ Width = [BW.Mouse]::GetSystemMetrics(0); Height = [BW.Mouse]::GetSystemMetrics(1) }
+    Confere "a tela ficou em $($res[0])x$($res[1])" ($real.Width -eq $res[0] -and $real.Height -eq $res[1]) "($($real.Width)x$($real.Height))"
     Maximiza $pb.Id
     $n = 0
     foreach ($f in $formatos) {
@@ -234,6 +236,122 @@ $ok = Fecha $pb
 Confere 'fechou sozinho, sem travar' $ok
 Registro | Set-Content "$Saida\registro-A.txt" -Encoding UTF8
 
+# ---------- D. painel Som e tela Adicionar fonte
+Diz "--- D. painel Som"
+Prepara
+# a camera virtual do proprio BW serve de "camera" nesta maquina, que nao tem nenhuma
+$modulo = Join-Path $Bw 'data\obs-plugins\win-dshow\obs-virtualcam-module64.dll'
+try { $r = Start-Process regsvr32.exe -ArgumentList '/s', "`"$modulo`"" -Wait -PassThru; Diz "  camera virtual do BW registrada para o teste: codigo $($r.ExitCode)" } catch { Diz "  camera virtual nao registrada: $($_.Exception.Message)" }
+$img = Join-Path $env:TEMP 'tela de espera BW.png'
+$bmp = New-Object System.Drawing.Bitmap 1280, 720; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::FromArgb(196, 38, 46)); $g.Dispose(); $bmp.Save($img, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+$pb = Abre $Bw 'bw-estudio.exe'
+Start-Sleep 30
+Maximiza $pb.Id
+$t = TextosDaTela $pb.Id
+$t | Set-Content "$Saida\tela-mesa-com-som.txt" -Encoding UTF8
+$sons = @($t | Where-Object { $_ -match '^Button\|.+: (Ligado|Mudo)\|' } | ForEach-Object { ($_ -split '\|')[1] })
+Diz "  painel Som: $($sons -join ' / ')"
+Foto 'painel-som'
+Confere 'painel Som aparece com o titulo' ([bool]($t -match '^Text\|Som\|'))
+if ($sons.Count -ge 1) {
+    $alvo = ($sons[0] -replace ': (Ligado|Mudo)$', '')
+    Clica (Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Ligado$')) | Out-Null; Start-Sleep 2
+    Confere "botao deixa '$alvo' mudo" ([bool](Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Mudo$')) -and [bool](Registro | Where-Object { $_ -match "\[BW som\] '.*': mudo" }))
+    Foto 'painel-som-mudo'
+    Clica (Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Mudo$')) | Out-Null; Start-Sleep 2
+    Confere "botao liga '$alvo' de novo" ([bool](Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Ligado$')))
+} else { Diz '  (esta maquina nao tem nenhuma fonte com som: botao Ligado/Mudo NAO provado aqui)' }
+$m1 = MedeFontes $pb.Id
+Clica (Botao $pb.Id '^Som$') | Out-Null; Start-Sleep 2
+$t = TextosDaTela $pb.Id
+$m2 = MedeFontes $pb.Id
+Confere 'botao Som esconde o painel e os quadros ganham o espaco' (-not ($t -match '^Text\|Som\|') -and $m2.ok) "(antes: $($m1.texto); depois: $($m2.texto))"
+Clica (Botao $pb.Id '^Som$') | Out-Null; Start-Sleep 2
+Confere 'botao Som mostra o painel de novo' ([bool]((TextosDaTela $pb.Id) -match '^Text\|Som\|'))
+foreach ($f in $formatos) { Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$')) | Out-Null; Start-Sleep 1; $m = MedeFontes $pb.Id; Confere "com o painel Som, $f : fontes iguais e inteiras" $m.ok "($($m.texto))" }
+Clica (Botao $pb.Id '^Lado a lado$') | Out-Null
+
+Diz "--- D2. Adicionar fonte"
+function Cartoes([int]$id) { @(TextosDaTela $id | Where-Object { $_ -match '^Button\|(Adicionar (?!fonte\|)|Tirar )' } | ForEach-Object { ($_ -split '\|')[1] }) }
+function Adicionadas { @(Registro | ForEach-Object { if ($_ -match "\[BW fontes\] adicionada a mesa: '([^']*)'") { $Matches[1] } }) }
+function Tiradas { @(Registro | Where-Object { $_ -match '\[BW fontes\] tirada da mesa' }).Count }
+$arAntes = @(NoAr).Count
+Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 4
+$t = TextosDaTela $pb.Id
+$t | Set-Content "$Saida\tela-adicionar-fonte.txt" -Encoding UTF8
+foreach ($n in 'Câmeras e placas', 'Tela e janelas', 'Vídeos e imagens', 'Voltar para a mesa') { Confere "Adicionar fonte: botao '$n'" ([bool]($t -match "^(Radio)?Button\|$([regex]::Escape($n))\|")) }
+Confere 'Adicionar fonte: sem jogo, navegador, NDI, reuniao ou celular (ficam para depois)' (-not ($t -match 'Jogo|Navegador|NDI|Reuni.o on|Celular BW\|bwTipo'))
+Foto 'adicionar-cameras'
+$c = Cartoes $pb.Id
+Diz "  cameras e placas: $($c -join ' / ')"
+if ($c.Count -ge 1) {
+    $nome = ($c[0] -replace '^Adicionar ', '')
+    Clica (Botao $pb.Id ('^' + [regex]::Escape($c[0]) + '$')) | Out-Null; Start-Sleep 4
+    Confere "camera '$nome' entrou na mesa" ((Adicionadas) -contains $nome -and [bool](Botao $pb.Id ('^Tirar ' + [regex]::Escape($nome) + '$')))
+    Foto 'adicionar-camera-na-mesa'
+} else { Confere 'sem camera, a tela diz isso em portugues' ([bool]($t -match 'Nenhuma câmera ou placa de captura encontrada')); Diz '  (camera NAO provada nesta maquina)' }
+Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5
+Foto 'adicionar-telas'
+$c = Cartoes $pb.Id
+Diz "  tela e janelas: $($c -join ' / ')"
+Confere 'Tela e janelas lista pelo menos a tela' ($c.Count -ge 1)
+Confere 'a janela do proprio BW nao entra na lista' (-not ($c -match 'BW Est.dio 0\.2'))
+$nomeTela = ''
+if ($c.Count -ge 1) {
+    $nomeTela = ($c[0] -replace '^Adicionar ', '')
+    Clica (Botao $pb.Id ('^' + [regex]::Escape($c[0]) + '$')) | Out-Null; Start-Sleep 4
+    Confere "tela '$nomeTela' entrou na mesa e o botao virou Na mesa" ((Adicionadas) -contains $nomeTela -and [bool](Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')))
+    Foto 'adicionar-tela-na-mesa'
+}
+Clica (Botao $pb.Id '^Vídeos e imagens$') | Out-Null; Start-Sleep 3
+Clica (Botao $pb.Id '^Escolher vídeo ou imagem do computador$') | Out-Null; Start-Sleep 4
+Foto 'adicionar-escolher-arquivo'
+[System.Windows.Forms.Clipboard]::SetText($img)
+Tecla '%n'; Tecla '^v'; Tecla '{ENTER}'; Start-Sleep 5
+Confere 'imagem escolhida entrou na mesa' ((Adicionadas) -contains 'tela de espera BW') "(adicionadas: $((Adicionadas) -join ' / '))"
+Foto 'adicionar-arquivos'
+$c0 = Cortes; Clica (AchaPorNome $pb.Id '^Adicionar fonte$' 'Text') | Out-Null; Tecla '{ENTER}'; Tecla '3'; Start-Sleep 1
+Confere 'Enter e teclas de fonte nao fazem nada com a tela Adicionar fonte na frente' ((Cortes) -eq $c0)
+Confere 'adicionar fontes nao mudou o que estava no ar' (@(NoAr).Count -eq $arAntes)
+Clica (Botao $pb.Id '^Voltar para a mesa$') | Out-Null; Start-Sleep 4
+$t = TextosDaTela $pb.Id
+$nFontes = @($t | Where-Object { $_ -match '\|[^|]*bwFonteNome$' }).Count
+$esperadas = 8 + @(Adicionadas).Count
+Confere 'as fontes novas aparecem na mesa' ($nFontes -eq $esperadas -and $nFontes -gt 8) "($nFontes fontes na mesa; esperadas $esperadas)"
+Foto 'mesa-com-fontes-novas'
+foreach ($f in $formatos) { Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$')) | Out-Null; Start-Sleep 1; Foto "mesa-fontes-novas-$($f -replace ' ', '-')" }
+Clica (Botao $pb.Id '^Lado a lado$') | Out-Null
+if ($nomeTela) {
+    # no ar: nao pode tirar
+    Clica (AchaPorNome $pb.Id ('^' + [regex]::Escape($nomeTela) + '$') 'Text') | Out-Null; Start-Sleep 1
+    Clica (Botao $pb.Id '^CORTAR$') | Out-Null; Start-Sleep 2
+    Confere "a tela adicionada vai para o ar pela mesa" ((@(NoAr) | Select-Object -Last 1) -eq $nomeTela)
+    Foto 'tela-adicionada-no-ar'
+    Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 3
+    Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5
+    $x0 = Tiradas
+    Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null; Start-Sleep 2
+    $t = TextosDaTela $pb.Id
+    Confere 'fonte NO AR nao sai da mesa e a tela avisa' ((Tiradas) -eq $x0 -and [bool]($t -match 'está NO AR'))
+    Foto 'tirar-no-ar-recusado'
+    Clica (Botao $pb.Id '^Voltar para a mesa$') | Out-Null; Start-Sleep 3
+    Tecla '1'; Tecla '{ENTER}'; Start-Sleep 2; Tecla '2'; Start-Sleep 1
+    Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 3
+    Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5
+    Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null; Start-Sleep 3
+    Confere 'fora do ar e da previa, a fonte sai da mesa' ((Tiradas) -eq ($x0 + 1) -and [bool](Botao $pb.Id ('^Adicionar ' + [regex]::Escape($nomeTela) + '$')))
+    Clica (Botao $pb.Id '^Voltar para a mesa$') | Out-Null; Start-Sleep 3
+}
+$ok = Fecha $pb
+Confere 'fechou sozinho depois de adicionar e tirar fontes' $ok
+# abre de novo: o que foi adicionado continua na colecao
+$pb = Abre $Bw 'bw-estudio.exe'; Start-Sleep 25
+$t = TextosDaTela $pb.Id
+Confere 'ao abrir de novo, a imagem adicionada continua na mesa' ([bool]($t -match '^Text\|tela de espera BW\|'))
+$ok = Fecha $pb
+Registro | Set-Content "$Saida\registro-D.txt" -Encoding UTF8
+try { Start-Process regsvr32.exe -ArgumentList '/s', '/u', "`"$modulo`"" -Wait } catch {}
+
 # ---------- C. gravando: controle sem a mesa, mesa parada e mesa trocando de formato
 foreach ($modo in 'mesa desligada', 'parado', 'trocando') {
     Diz "--- C. gravacao de 60 s, $modo"
@@ -275,10 +393,14 @@ foreach ($modo in 'mesa desligada', 'parado', 'trocando') {
         $t7 = TextosDaTela $pb.Id
         Confere 'sem resposta, a pergunta some e a gravacao continua' (-not ($t7 -match '^Button\|Encerrar gravação\|') -and [bool]($t7 -match '^Button\|GRAVANDO '))
     }
-    Clica (Botao $pb.Id '^GRAVANDO ') | Out-Null; Start-Sleep 1
-    $sim = Botao $pb.Id '^Encerrar gravação$'
+    # a pergunta some em 5 s e a leitura da tela nesta maquina e lenta: acha e clica sem esperar; se sumiu, pede de novo
+    $sim = $null
+    for ($vez = 0; $vez -lt 3 -and -not (Registro | Where-Object { $_ -match 'Recording Stop' }); $vez++) {
+        Clica (Botao $pb.Id '^GRAVANDO ') | Out-Null
+        $sim = Botao $pb.Id '^Encerrar gravação$'
+        if ($sim) { Clica $sim | Out-Null; Start-Sleep 3 } else { Start-Sleep 6 }
+    }
     Confere "encerrar a gravacao pede confirmacao ($modo)" ([bool]$sim)
-    Clica $sim | Out-Null
     Start-Sleep 8
     Confere "a gravacao encerrou depois do sim ($modo)" ([bool]((TextosDaTela $pb.Id) -match '^Button\|GRAVAR\|'))
     $ok = Fecha $pb
