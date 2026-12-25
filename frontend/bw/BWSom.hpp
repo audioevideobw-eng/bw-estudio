@@ -2,7 +2,7 @@
     BW Estúdio ao vivo: painel Som da mesa.
     Criado em 25/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
 
-    Mostra cada fonte de som com o nível e um botão Ligado/Mudo. Usa só a API
+    Mostra cada fonte de som com o nível e um botão Aberto/Mudo. Usa só a API
     pública (medidor e mudo do libobs): o caminho do som não muda.
 ******************************************************************************/
 #pragma once
