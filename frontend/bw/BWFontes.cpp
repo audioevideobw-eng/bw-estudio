@@ -474,6 +474,7 @@ bool BWAdicionarFonte::Adicionar(const Item &item)
 	}
 
 	blog(LOG_INFO, "[BW fontes] adicionada a mesa: '%s' (%s)", QT_TO_UTF8(nomeCena), item.tipo.c_str());
+	emit Mudou();
 	return true;
 }
 
@@ -516,6 +517,7 @@ bool BWAdicionarFonte::Tirar(const Item &item)
 		obs_source_remove(entrada);
 	}
 
+	emit Mudou();
 	return true;
 }
 

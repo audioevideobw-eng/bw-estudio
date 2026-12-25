@@ -141,8 +141,6 @@ private:
 	QBoxLayout *linhaBotoes = nullptr;
 	QPushButton *cortar = nullptr;
 	QPushButton *fusao = nullptr;
-	int alturaCortar = 0;
-	int alturaFusao = 0;
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;
 	QGridLayout *gradeFontes = nullptr;
