@@ -227,8 +227,16 @@ try {
             $doSobre | ForEach-Object { $tudo.Add("SOBRE|$_") }
             try {
                 $condTb = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'OBSApp.OBSAbout.textBrowser')
-                $tb = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condTb)
-                if ($tb -and (Clica $tb)) {
+                $tb = $null
+                for ($vez = 0; $vez -lt 4 -and -not $tb; $vez++) { $tb = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condTb); if (-not $tb) { Start-Sleep 2 } }
+                $clicou = $false
+                if ($tb) { $clicou = Clica $tb }
+                if (-not $clicou) {
+                    # a leitura de tela do Windows nem sempre entrega a caixa do texto: clica no meio dela pela posicao da janela Sobre
+                    $js = AchaPorNome $pb.Id '^(Sobre|About)$' 'Window'
+                    if ($js) { $r = $js.Current.BoundingRectangle; [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width * 0.7), [int]($r.Y + $r.Height * 0.62)) | Out-Null; Start-Sleep -Milliseconds 200; [BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero); Start-Sleep 1; $clicou = $true; Diz '  (caixa do texto do Sobre achada pela posicao da janela)' }
+                }
+                if ($clicou) {
                     [System.Windows.Forms.Clipboard]::Clear(); Tecla '^a'; Tecla '^c'
                     $copiado = ([System.Windows.Forms.Clipboard]::GetText() -replace '\s+', ' ').Trim()
                     if ($copiado) { $doSobre += "Texto|$copiado|OBSApp.OBSAbout.textBrowser"; $tudo.Add("SOBRE|Texto|$copiado|OBSApp.OBSAbout.textBrowser") }
@@ -249,6 +257,7 @@ try {
         Start-Sleep 3; Foto '7-bw-configuracoes'
         $t0 = TextosDaTela $pb.Id
         $paginas = @($t0 | Where-Object { $_ -match '^ListItem\|.*OBSBasicSettings' } | ForEach-Object { ($_ -split '\|')[1] })
+        for ($vez = 0; $vez -lt 3 -and $paginas.Count -eq 0; $vez++) { Start-Sleep 3; $t0 = TextosDaTela $pb.Id; $paginas = @($t0 | Where-Object { $_ -match '^ListItem\|.*OBSBasicSettings' } | ForEach-Object { ($_ -split '\|')[1] }) }
         Diz "  Configuracoes: paginas $($paginas -join ', ')"
         foreach ($pg in $paginas) {
             $e = AchaPorNome $pb.Id ('^' + [regex]::Escape($pg) + '$') 'ListItem'
