@@ -254,12 +254,12 @@ Diz "  painel Som: $($sons -join ' / ')"
 Foto 'painel-som'
 Confere 'painel Som aparece com o titulo' ([bool]($t -match '^Text\|Som\|'))
 if ($sons.Count -ge 1) {
-    $alvo = ($sons[0] -replace ': (Ligado|Mudo)$', '')
-    Clica (Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Ligado$')) | Out-Null; Start-Sleep 2
+    $alvo = ($sons[0] -replace ': (Ligado|Aberto|Mudo)$', '')
+    Clica (Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': (Ligado|Aberto)$')) | Out-Null; Start-Sleep 2
     Confere "botao deixa '$alvo' mudo" ([bool](Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Mudo$')) -and [bool](Registro | Where-Object { $_ -match "\[BW som\] '.*': mudo" }))
     Foto 'painel-som-mudo'
     Clica (Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Mudo$')) | Out-Null; Start-Sleep 2
-    Confere "botao liga '$alvo' de novo" ([bool](Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Ligado$')))
+    Confere "botao liga '$alvo' de novo" ([bool](Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': (Ligado|Aberto)$')))
 } else { Diz '  (esta maquina nao tem nenhuma fonte com som: botao Ligado/Mudo NAO provado aqui)' }
 $m1 = MedeFontes $pb.Id
 Clica (AchaPorNome $pb.Id '^Som$' 'CheckBox') | Out-Null; Start-Sleep 2
