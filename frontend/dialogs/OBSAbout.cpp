@@ -34,7 +34,8 @@ OBSAbout::OBSAbout(QWidget *parent) : QDialog(parent), ui(new Ui::OBSAbout)
 
 	QString ver = obs_get_version_string();
 
-	ui->version->setText(ver + bitness);
+	/* BW 25/12/2026: versão desta edição; a base e o commit ficam no texto de crédito */
+	ui->version->setText(QT_UTF8(BW_VERSAO) + bitness);
 
 	ui->contribute->setText(QTStr("About.Contribute"));
 
@@ -90,7 +91,8 @@ void OBSAbout::ShowAbout()
 					.arg(LIBOBS_API_MAJOR_VER)
 					.arg(LIBOBS_API_MINOR_VER)
 					.arg(LIBOBS_API_PATCH_VER);
-	ui->textBrowser->setHtml(QTStr("BW.Sobre.Texto").arg(bwBase, QT_UTF8(BW_URL_CODIGO)));
+	ui->textBrowser->setHtml(
+		QTStr("BW.Sobre.Texto").arg(bwBase, QT_UTF8(BW_URL_CODIGO), QT_UTF8(obs_get_version_string())));
 
 	if (main->patronJson.empty()) {
 		return;
