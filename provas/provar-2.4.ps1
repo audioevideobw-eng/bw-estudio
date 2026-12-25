@@ -130,6 +130,27 @@ function MedeFontes([int]$id) {
     $dentro = ($baixo -le [int]$jan.Bottom) -and (($r | ForEach-Object { $_.Right } | Measure-Object -Maximum).Maximum -le $jan.Right)
     return @{ n = $r.Count; ok = ($r.Count -eq 8 -and $dif -le 4 -and $dentro); texto = "8 fontes=$($r.Count -eq 8), larguras de $(($larg | Measure-Object -Minimum).Minimum) a $(($larg | Measure-Object -Maximum).Maximum) px, base das fontes em $baixo de $([int]$jan.Bottom)" }
 }
+function DuploClique($e) {
+    $r = $e.Current.BoundingRectangle
+    [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 200
+    foreach ($k in 1, 2) { [BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 90 }
+    Start-Sleep -Milliseconds 900
+}
+function PorId([int]$id, [string]$padraoId) { @(Todos $id | Where-Object { try { $_.Current.AutomationId -match $padraoId } catch { $false } }) }
+# quantas cores diferentes existem dentro do quadro NO AR (imagem parada de uma cor so = 1 ou 2)
+function CoresNoAr([int]$id) {
+    $p = PorId $id 'bwNoArPalavra$' | Select-Object -First 1
+    if (-not $p) { return -1 }
+    $r = $p.Current.BoundingRectangle
+    $w = [BW.Mouse]::GetSystemMetrics(0); $h = [BW.Mouse]::GetSystemMetrics(1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h; $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $cores = New-Object System.Collections.Generic.HashSet[int]
+    try {
+        $g.CopyFromScreen(0, 0, 0, 0, (New-Object System.Drawing.Size $w, $h))
+        for ($x = 0; $x -lt 24; $x++) { for ($y = 0; $y -lt 12; $y++) { $px = [int]($r.Left + 60 + $x * 16); $py = [int]($r.Bottom + 24 + $y * 14); if ($px -lt $w -and $py -lt $h) { [void]$cores.Add($bmp.GetPixel($px, $py).ToArgb()) } } }
+    } finally { $g.Dispose(); $bmp.Dispose() }
+    return $cores.Count
+}
 function NoAr { @(Registro | ForEach-Object { if ($_ -match "\[BW mesa\] no ar: '([^']*)'") { $Matches[1] } }) }
 function Cortes { @(Registro | Where-Object { $_ -match '\[BW mesa\] corte pedido' }).Count }
 
@@ -224,14 +245,42 @@ if (Clica $fer) {
     Start-Sleep 1; Foto 'montagem-menu-ferramentas'
     $itens = @(TextosDaTela $pb.Id | Where-Object { $_ -match '^MenuItem\|' -and $t5 -notcontains $_ } | ForEach-Object { ($_ -split '\|')[1] })
     Diz "  Ferramentas: $($itens -join ' / ')"
-    $ruins = @($itens | Where-Object { $_ -match 'Assistente|Legendas|Temporizador|Alternador|autom.tic. de cena|Scripts|Wizard|Captions|Timer|Switcher' })
-    Confere 'Ferramentas sem assistente, legendas, temporizador, troca automatica e scripts' ($ruins.Count -eq 0 -and $itens.Count -ge 1) "($($ruins -join ', '))"
+    $ruins = @($itens | Where-Object { $_ -match 'Assistente|Legendas|Temporizador|Alternador|autom.tic. de cena|Scripts|Wizard|Captions|Timer|Switcher|Gerenciador|Plugin' })
+    Confere 'Ferramentas sem assistente, legendas, temporizador, troca automatica, scripts e gerenciador de plugins' ($ruins.Count -eq 0 -and $itens.Count -ge 1) "($($ruins -join ', '))"
     Tecla '{ESC}'; Tecla '{ESC}'
 } else { Confere 'abrir o menu Ferramentas' $false }
 Clica (AchaPorNome $pb.Id '^Cenas$' '') | Out-Null
 Tecla '{F9}'; Start-Sleep 3
 $t6 = TextosDaTela $pb.Id
 Confere 'F9 volta para a mesa' ([bool]($t6 -match '^Button\|CORTAR\|') -and -not ($t6 -match '^MenuItem\|Arquivo'))
+# ---------- B3. renomear fonte com dois cliques no nome
+Diz "--- B3. renomear"
+Clica (Botao $pb.Id '^Lado a lado$') | Out-Null; Start-Sleep 1
+$ar0 = @(NoAr).Count; $ct0 = Cortes
+$nomeEl = PorId $pb.Id 'bwFonteNome$' | Where-Object { $_.Current.Name -eq 'Plateia' } | Select-Object -First 1
+DuploClique $nomeEl
+Confere 'dois cliques no nome abrem a caixa de escrever' ([bool](AchaPorNome $pb.Id '^Novo nome da fonte$' ''))
+Foto 'renomear-caixa'
+Tecla '^a'; Tecla 'Plateia 2'; Tecla '{ENTER}'; Start-Sleep 2
+$ren = @(Registro | Where-Object { $_ -match "\[BW mesa\] fonte renomeada: 'Plateia' -> 'Plateia 2'" }).Count
+Confere 'Enter guarda o nome novo (Plateia vira Plateia 2)' ($ren -eq 1 -and [bool](PorId $pb.Id 'bwFonteNome$' | Where-Object { $_.Current.Name -eq 'Plateia 2' }))
+Confere 'escrever o nome nao cortou nem pos nada no ar (Enter e a tecla 2 foram para a caixa)' ((Cortes) -eq $ct0 -and @(NoAr).Count -eq $ar0)
+$prev = (PorId $pb.Id 'bwPreviaNome$' | Select-Object -First 1).Current.Name
+Confere 'a tecla 2 escrita no nome nao trocou a previa' ($prev -eq 'Plateia 2') "(previa: $prev)"
+Foto 'renomear-depois'
+$nomeEl = PorId $pb.Id 'bwFonteNome$' | Where-Object { $_.Current.Name -eq 'Slides' } | Select-Object -First 1
+DuploClique $nomeEl; Tecla '^a'; Tecla 'Outro nome'; Tecla '{ESC}'; Start-Sleep 1
+Confere 'Esc desiste: Slides continua Slides' ([bool](PorId $pb.Id 'bwFonteNome$' | Where-Object { $_.Current.Name -eq 'Slides' }) -and -not (Registro | Where-Object { $_ -match "renomeada: 'Slides'" }))
+DuploClique $nomeEl; Tecla '^a'; Tecla 'Plateia 2'; Tecla '{ENTER}'; Start-Sleep 2
+Confere 'nome repetido nao entra e a mesa avisa' ([bool]((TextosDaTela $pb.Id) -match 'J. existe uma fonte chamada Plateia 2') -and -not (Registro | Where-Object { $_ -match "renomeada: 'Slides'" }))
+Tecla '5'; Tecla '{ENTER}'; Start-Sleep 2
+Confere 'depois de renomear, as teclas voltam a cortar (5 + Enter)' ((@(NoAr) | Select-Object -Last 1) -eq 'Slides')
+Clica (Botao $pb.Id '^Corte direto$') | Out-Null; Start-Sleep 2
+$ar1 = @(NoAr).Count
+$nomeEl = PorId $pb.Id 'bwFonteNome$' | Where-Object { $_.Current.Name -eq 'Celular BW' } | Select-Object -First 1
+DuploClique $nomeEl
+Confere 'no Corte direto dois cliques no nome NAO abrem a caixa (la o clique poe no ar)' (-not (AchaPorNome $pb.Id '^Novo nome da fonte$' ''))
+Clica (Botao $pb.Id '^Lado a lado$') | Out-Null
 $ok = Fecha $pb
 Confere 'fechou sozinho, sem travar' $ok
 Registro | Set-Content "$Saida\registro-A.txt" -Encoding UTF8
@@ -244,6 +293,7 @@ $modulo = Join-Path $Bw 'data\obs-plugins\win-dshow\obs-virtualcam-module64.dll'
 try { $r = Start-Process regsvr32.exe -ArgumentList '/s', "`"$modulo`"" -Wait -PassThru; Diz "  camera virtual do BW registrada para o teste: codigo $($r.ExitCode)" } catch { Diz "  camera virtual nao registrada: $($_.Exception.Message)" }
 $img = Join-Path $env:TEMP 'tela de espera BW.png'
 $bmp = New-Object System.Drawing.Bitmap 1280, 720; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::FromArgb(196, 38, 46)); $g.Dispose(); $bmp.Save($img, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+$mapa = Start-Process charmap.exe -PassThru; Start-Sleep 3
 $pb = Abre $Bw 'bw-estudio.exe'
 Start-Sleep 30
 Maximiza $pb.Id
@@ -295,7 +345,9 @@ Foto 'adicionar-telas'
 $c = Cartoes $pb.Id
 Diz "  tela e janelas: $($c -join ' / ')"
 Confere 'Tela e janelas lista pelo menos a tela' ($c.Count -ge 1)
-Confere 'a janela do proprio BW nao entra na lista' (-not ($c -match 'BW Est.dio 0\.2'))
+Confere 'a janela do proprio BW nao entra na lista' (-not ($c -match '(?i)bw.est.dio'))
+Confere 'a tela aparece com nome de operador: Tela 1 (principal)' ([bool]($c -contains 'Adicionar Tela 1 (principal)')) "($($c[0]))"
+Confere 'nenhum nome do sistema na lista (HyperVMonitor, .exe, colchetes)' (-not ($c -match 'Monitor:|\.exe|\[')))
 $nomeTela = ''
 if ($c.Count -ge 1) {
     $nomeTela = ($c[0] -replace '^Adicionar ', '')
@@ -303,6 +355,13 @@ if ($c.Count -ge 1) {
     Confere "tela '$nomeTela' entrou na mesa e o botao virou Na mesa" ((Adicionadas) -contains $nomeTela -and [bool](Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')))
     Foto 'adicionar-tela-na-mesa'
 }
+$nomeJanela = ''
+$cj = @($c | Where-Object { $_ -match '(?i)^Adicionar charmap' } | Select-Object -First 1)
+if ($cj.Count -ge 1) {
+    $nomeJanela = ($cj[0] -replace '^Adicionar ', '')
+    Clica (Botao $pb.Id ('^' + [regex]::Escape($cj[0]) + '$')) | Out-Null; Start-Sleep 4
+    Confere "janela '$nomeJanela' (nome do programa) entrou na mesa" ((Adicionadas) -contains $nomeJanela)
+} else { Confere 'a janela do Mapa de caracteres aparece em Tela e janelas' $false "($($c -join ' / '))" }
 Clica (Botao $pb.Id '^Vídeos e imagens$') | Out-Null; Start-Sleep 3
 Clica (Botao $pb.Id '^Escolher vídeo ou imagem do computador$') | Out-Null; Start-Sleep 4
 Foto 'adicionar-escolher-arquivo'
@@ -322,7 +381,7 @@ $esperadas = 8 + @(Adicionadas).Count
 Confere 'as fontes novas aparecem na mesa' ($nFontes -eq $esperadas -and $nFontes -gt 8) "($nFontes fontes na mesa; esperadas $esperadas)"
 $ordem = @($t | Where-Object { $_ -match '\|[^|]*bwFonteNome$' } | ForEach-Object { ($_ -split '\|')[1] })
 Diz "  ordem na mesa: $($ordem -join ' / ')"
-Confere 'fonte nova entra no FIM: as 8 primeiras continuam com o mesmo numero' ($ordem.Count -ge 9 -and $ordem[0] -eq 'Palco aberto' -and $ordem[7] -eq 'Notebook do palco' -and $ordem[-1] -eq 'tela de espera BW')
+Confere 'fonte nova entra no FIM: as 8 primeiras continuam com o mesmo numero' ($ordem.Count -ge 9 -and $ordem[0] -eq 'Palco aberto' -and $ordem[7] -eq 'Notebook do palco' -and $ordem[8] -eq $nomeTela -and $ordem[-1] -eq 'tela de espera BW')
 Foto 'mesa-com-fontes-novas'
 foreach ($f in $formatos) { Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$')) | Out-Null; Start-Sleep 1; Foto "mesa-fontes-novas-$($f -replace ' ', '-')" }
 Clica (Botao $pb.Id '^Lado a lado$') | Out-Null
@@ -332,19 +391,41 @@ if ($nomeTela) {
     Clica (Botao $pb.Id '^CORTAR$') | Out-Null; Start-Sleep 2
     Confere "a tela adicionada vai para o ar pela mesa" ((@(NoAr) | Select-Object -Last 1) -eq $nomeTela)
     Foto 'tela-adicionada-no-ar'
+    $cores = CoresNoAr $pb.Id
+    Confere 'captura de TELA funcionando: o quadro NO AR mostra imagem de verdade (varias cores)' ($cores -ge 6) "($cores cores em 288 pontos)"
+    if ($nomeJanela) {
+        Clica (AchaPorNome $pb.Id ('^' + [regex]::Escape($nomeJanela) + '$') 'Text') | Out-Null; Start-Sleep 1
+        Clica (Botao $pb.Id '^CORTAR$') | Out-Null; Start-Sleep 3
+        Foto 'janela-adicionada-no-ar'
+        $coresJ = CoresNoAr $pb.Id
+        Confere 'captura de JANELA funcionando: a janela do Mapa de caracteres no ar mostra imagem de verdade' ((@(NoAr) | Select-Object -Last 1) -eq $nomeJanela -and $coresJ -ge 3) "($coresJ cores em 288 pontos)"
+        Clica (AchaPorNome $pb.Id ('^' + [regex]::Escape($nomeTela) + '$') 'Text') | Out-Null; Start-Sleep 1
+        Clica (Botao $pb.Id '^CORTAR$') | Out-Null; Start-Sleep 2
+    }
+    $errosCap = @(Registro | Where-Object { $_ -match '(?i)(monitor.capture|duplicator|window.capture|wgc).*(fail|error)' })
+    Confere 'registro sem erro de captura de tela ou de janela' ($errosCap.Count -eq 0) "($($errosCap.Count))"; $errosCap | Select-Object -First 4 | ForEach-Object { Diz "    $_" }
     Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 3
     Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5
     $x0 = Tiradas
-    Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null; Start-Sleep 2
+    Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null
+    Clica (Botao $pb.Id ('^Confirmar: tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null; Start-Sleep 2
     $t = TextosDaTela $pb.Id
-    Confere 'fonte NO AR nao sai da mesa e a tela avisa' ((Tiradas) -eq $x0 -and [bool]($t -match 'está NO AR'))
+    Confere 'fonte NO AR nao sai da mesa nem com os dois toques, e a tela avisa' ((Tiradas) -eq $x0 -and [bool]($t -match 'está NO AR'))
     Foto 'tirar-no-ar-recusado'
     Clica (Botao $pb.Id '^Voltar para a mesa$') | Out-Null; Start-Sleep 3
     Tecla '1'; Tecla '{ENTER}'; Start-Sleep 2; Tecla '2'; Start-Sleep 1
     Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 3
     Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5
-    Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null; Start-Sleep 3
-    Confere 'fora do ar e da previa, a fonte sai da mesa' ((Tiradas) -eq ($x0 + 1) -and [bool](Botao $pb.Id ('^Adicionar ' + [regex]::Escape($nomeTela) + '$')))
+    Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null
+    Foto 'tirar-pergunta'
+    Confere 'o 1o toque NAO tira: o botao vira Tirar?' ((Tiradas) -eq $x0 -and [bool](Botao $pb.Id ('^Confirmar: tirar ' + [regex]::Escape($nomeTela) + '$')))
+    Start-Sleep 7
+    Confere 'sem o 2o toque em 5 s, volta para Na mesa e nada sai' ((Tiradas) -eq $x0 -and [bool](Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) -and -not (Botao $pb.Id '^Confirmar: tirar '))
+    for ($vez = 0; $vez -lt 3 -and (Tiradas) -eq $x0; $vez++) {
+        Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null
+        $cf = Botao $pb.Id ('^Confirmar: tirar ' + [regex]::Escape($nomeTela) + '$'); if ($cf) { Clica $cf | Out-Null; Start-Sleep 3 }
+    }
+    Confere 'com o 2o toque, fora do ar e da previa, a fonte sai da mesa' ((Tiradas) -eq ($x0 + 1) -and [bool](Botao $pb.Id ('^Adicionar ' + [regex]::Escape($nomeTela) + '$')))
     Clica (Botao $pb.Id '^Voltar para a mesa$') | Out-Null; Start-Sleep 3
 }
 $ok = Fecha $pb
@@ -356,6 +437,7 @@ Confere 'ao abrir de novo, a imagem adicionada continua na mesa' ([bool]($t -mat
 $ok = Fecha $pb
 Registro | Set-Content "$Saida\registro-D.txt" -Encoding UTF8
 try { Start-Process regsvr32.exe -ArgumentList '/s', '/u', "`"$modulo`"" -Wait } catch {}
+try { if ($mapa -and -not $mapa.HasExited) { Stop-Process -Id $mapa.Id -Force } } catch {}
 
 # ---------- C. gravando: controle sem a mesa, mesa parada e mesa trocando de formato
 foreach ($modo in 'mesa desligada', 'parado', 'trocando') {

@@ -100,9 +100,20 @@ jobs:
           if (@($zip).Count -ne 1) { throw "Era para existir um pacote só: $($zip.Name)" }
           $novo = "bw-estudio-$($env:CURTO)-windows-x64.zip"
           Rename-Item $zip $novo
+          # Arquivos de depuração (.pdb) saem do pacote do dono e vão para um arquivo separado da MESMA compilação,
+          # para ler travamentos (líder, 25/12/2026, 19h15, item 5).
+          $dep = "bw-estudio-$($env:CURTO)-depuracao.zip"
+          7z x "build_x64/$novo" -o"build_x64/_pdb" "*.pdb" -r -y | Select-Object -Last 2
+          $n = @(Get-ChildItem build_x64/_pdb -Recurse -Filter *.pdb).Count
+          if ($n -lt 1) { throw "Era para existir arquivo de depuração no pacote" }
+          Push-Location build_x64/_pdb; 7z a -tzip "../$dep" * -r | Select-Object -Last 2; Pop-Location
+          7z d "build_x64/$novo" "*.pdb" -r | Select-Object -Last 2
+          if (7z l "build_x64/$novo" | Select-String '\.pdb$') { throw "Sobrou arquivo de depuração no pacote" }
+          "Arquivos de depuração separados: $n"
           $hash = (Get-FileHash "build_x64/$novo" -Algorithm SHA256).Hash.ToLower()
           "$hash  $novo" | Tee-Object -FilePath build_x64/SHA256.txt
           "commit $($env:COMMIT)" | Add-Content build_x64/SHA256.txt
+          "depuracao $((Get-FileHash "build_x64/$dep" -Algorithm SHA256).Hash.ToLower())  $dep" | Add-Content build_x64/SHA256.txt
           "Pacote: $novo`n`nCommit: $($env:COMMIT)`n`nTamanho: $((Get-Item "build_x64/$novo").Length) bytes`n`nSHA-256: $hash" >> $env:GITHUB_STEP_SUMMARY
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -111,5 +122,12 @@ jobs:
           path: |
             build_x64/bw-estudio-*-windows-x64.zip
             build_x64/SHA256.txt
+          if-no-files-found: error
+          retention-days: 90
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: bw-estudio-depuracao
+          path: build_x64/bw-estudio-*-depuracao.zip
           if-no-files-found: error
           retention-days: 90
