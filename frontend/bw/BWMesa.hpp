@@ -11,6 +11,8 @@
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 
+#include <QAbstractButton>
+#include <QColor>
 #include <QFrame>
 #include <QPointer>
 #include <QWidget>
@@ -72,6 +74,27 @@ private:
 	bool imagemLigada = true;
 };
 
+/* CORTAR e FUSÃO: botão desenhado por nós, para ocupar o quadro inteiro como no desenho.
+ * (O tema do programa limita a altura de todo QPushButton; este não passa pelo tema.) */
+class BWBotao : public QAbstractButton {
+public:
+	BWBotao(const QString &texto, bool cheio, QWidget *parent = nullptr);
+	QSize sizeHint() const override;
+	/* outras cores e letra (botão Aberto/Mudo do painel Som) */
+	void DefinirCores(const QColor &fundo, const QColor &borda, const QColor &texto, int tamanhoDaLetra);
+
+protected:
+	void paintEvent(QPaintEvent *evento) override;
+
+private:
+	bool cheio;
+	bool coresProprias = false;
+	QColor corFundo;
+	QColor corBorda;
+	QColor corTexto;
+	int tamanhoLetra = 15;
+};
+
 class BWMesa : public QWidget {
 	Q_OBJECT
 
@@ -82,6 +105,9 @@ public:
 
 	explicit BWMesa(QMainWindow *janela);
 	~BWMesa();
+
+protected:
+	bool eventFilter(QObject *alvo, QEvent *evento) override;
 
 private slots:
 	void AtualizarEstado();
@@ -106,6 +132,7 @@ private:
 	void EsconderForaDaPrimeiraVersao();
 	void MostrarAdicionarFonte(bool mostrar);
 	void LigarPainelSom(bool ligar);
+	void AcertarBotoes();
 
 	QPointer<QMainWindow> janela;
 	QPointer<QAction> acaoMesa;
@@ -135,8 +162,8 @@ private:
 	BWVideo *noAr = nullptr;
 	QWidget *quadroBotoes = nullptr;
 	QBoxLayout *linhaBotoes = nullptr;
-	QPushButton *cortar = nullptr;
-	QPushButton *fusao = nullptr;
+	BWBotao *cortar = nullptr;
+	BWBotao *fusao = nullptr;
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;
 	QGridLayout *gradeFontes = nullptr;

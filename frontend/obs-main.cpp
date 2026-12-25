@@ -540,6 +540,11 @@ static int run_program(fstream &logFile, int argc, char *argv[])
 		QFontDatabase::addApplicationFont(":/fonts/OpenSans-Regular.ttf");
 		QFontDatabase::addApplicationFont(":/fonts/OpenSans-Bold.ttf");
 		QFontDatabase::addApplicationFont(":/fonts/OpenSans-Italic.ttf");
+		/* BW: letras do desenho aprovado (Inter 4.1 e Michroma 1.100, licença OFL 1.1) */
+		for (const char *letra : {":/fonts/Inter-Regular.ttf", ":/fonts/Inter-Medium.ttf", ":/fonts/Inter-SemiBold.ttf",
+					  ":/fonts/Inter-Bold.ttf", ":/fonts/Michroma-Regular.ttf"}) {
+			QFontDatabase::addApplicationFont(letra);
+		}
 
 		bool created_log = false;
 

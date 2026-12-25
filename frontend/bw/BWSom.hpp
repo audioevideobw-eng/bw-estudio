@@ -2,7 +2,7 @@
     BW Estúdio ao vivo: painel Som da mesa.
     Criado em 25/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
 
-    Mostra cada fonte de som com o nível e um botão Ligado/Mudo. Usa só a API
+    Mostra cada fonte de som com o nível e um botão Aberto/Mudo. Usa só a API
     pública (medidor e mudo do libobs): o caminho do som não muda.
 ******************************************************************************/
 #pragma once
@@ -14,8 +14,8 @@
 #include <atomic>
 #include <vector>
 
+class BWBotao;
 class QLabel;
-class QPushButton;
 class QTimer;
 class QVBoxLayout;
 
@@ -54,7 +54,7 @@ private:
 		QWidget *quadro = nullptr;
 		QLabel *nome = nullptr;
 		BWNivel *barra = nullptr;
-		QPushButton *botao = nullptr;
+		BWBotao *botao = nullptr;
 	};
 
 	static void Medido(void *dados, const float magnitude[MAX_AUDIO_CHANNELS], const float pico[MAX_AUDIO_CHANNELS],

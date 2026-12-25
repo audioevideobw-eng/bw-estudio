@@ -20,12 +20,14 @@
 #include <QDateTime>
 #include <QDockWidget>
 #include <QEvent>
+#include <QFont>
 #include <QGridLayout>
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPushButton>
 #include <QShortcut>
 #include <QStackedLayout>
@@ -41,8 +43,9 @@ namespace {
 /* Cores e medidas do desenho aprovado (entregas/2.1) */
 const char *const kEstilo = R"(
 #bwMesa { background: #06080D; }
+#bwMesa QWidget { font-family: 'Inter', 'Open Sans', 'Segoe UI', Arial, sans-serif; }
 #bwMesa QLabel { color: #F5F1EA; background: transparent; }
-#bwMesa #bwNome { font-size: 15px; font-weight: 600; letter-spacing: 3px; }
+#bwMesa #bwNome { font-family: 'Michroma', 'Inter', sans-serif; font-size: 14px; font-weight: 400; letter-spacing: 2px; }
 #bwMesa #bwColecao, #bwMesa #bwEstado { color: #9AA3B2; font-size: 13px; }
 #bwMesa #bwEstado[alerta="true"] { color: #FFB547; font-weight: 700; }
 #bwMesa QPushButton {
@@ -56,12 +59,12 @@ const char *const kEstilo = R"(
 #bwMesa QPushButton#bwTransmitir[ativo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa QPushButton#bwCortar {
 	background: #FFB547; color: #06080D; border: none; border-radius: 8px; font-size: 20px; font-weight: 800;
-	min-height: 40px; max-height: 4000px;
+	min-height: 20px; max-height: 4000px;
 }
 #bwMesa QPushButton#bwCortar:pressed { background: #E09A30; }
 #bwMesa QPushButton#bwFusao {
 	background: #06080D; color: #FFB547; border: 1px solid #FFB547; border-radius: 8px; font-size: 15px;
-	font-weight: 700; min-height: 32px; max-height: 4000px;
+	font-weight: 700; min-height: 18px; max-height: 4000px;
 }
 #bwMesa QPushButton#bwPainelBotao { background: #06080D; color: #B4B8C2; border: 1px solid #4A5060; }
 #bwMesa QPushButton#bwPainelBotao:checked { color: #CFF5E2; border-color: #7FE0B0; }
@@ -73,7 +76,8 @@ const char *const kEstilo = R"(
 	background: #11141B; border: 1px solid #4A5060; padding: 0; font-size: 13px;
 	min-height: 38px; max-height: 38px; min-width: 74px; max-width: 74px;
 }
-#bwMesa QPushButton#bwSomBotao[mudo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
+#bwMesa QPushButton#bwSomBotao[mudo="false"] { background: #123325; color: #CFF5E2; border-color: #7FE0B0; }
+#bwMesa QPushButton#bwSomBotao[mudo="true"] { background: #06080D; color: #B4B8C2; border-color: #4A5060; }
 #bwMesa #bwAdicionar { background: #06080D; }
 #bwMesa #bwTitulo { font-size: 28px; font-weight: 600; }
 #bwMesa #bwDica { color: #B4B8C2; font-size: 16px; }
@@ -363,6 +367,73 @@ void BWVideo::Desenhar(void *dados, uint32_t cx, uint32_t cy)
 
 /* ------------------------------------------------------------------------- */
 
+BWBotao::BWBotao(const QString &texto, bool cheio_, QWidget *parent) : QAbstractButton(parent), cheio(cheio_)
+{
+	setText(texto);
+	setAccessibleName(texto);
+	setCursor(Qt::PointingHandCursor);
+	/* sem foco de teclado: Enter e as teclas 1 a 8 são da mesa, não do botão */
+	setFocusPolicy(Qt::NoFocus);
+}
+
+QSize BWBotao::sizeHint() const
+{
+	return QSize(120, cheio ? 56 : 44);
+}
+
+void BWBotao::DefinirCores(const QColor &fundo, const QColor &borda, const QColor &texto, int tamanhoDaLetra)
+{
+	coresProprias = true;
+	corFundo = fundo;
+	corBorda = borda;
+	corTexto = texto;
+	tamanhoLetra = tamanhoDaLetra;
+	update();
+}
+
+/* Cores do desenho aprovado: âmbar cheio na ação principal, contorno âmbar na segunda */
+void BWBotao::paintEvent(QPaintEvent *)
+{
+	QPainter pintor(this);
+	pintor.setRenderHint(QPainter::Antialiasing, true);
+
+	const QRectF quadro = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+	const QColor ambar = isDown() ? QColor(0xE0, 0x9A, 0x30) : QColor(0xFF, 0xB5, 0x47);
+	const QColor fundo(0x06, 0x08, 0x0D);
+
+	if (coresProprias) {
+		pintor.setPen(QPen(corBorda, 1.0));
+		pintor.setBrush(isDown() ? corFundo.lighter(130) : corFundo);
+		pintor.drawRoundedRect(quadro, 6.0, 6.0);
+
+		QFont letraPropria("Inter");
+		letraPropria.setPixelSize(tamanhoLetra);
+		letraPropria.setWeight(QFont::DemiBold);
+		pintor.setFont(letraPropria);
+		pintor.setPen(corTexto);
+		pintor.drawText(rect(), Qt::AlignCenter, text());
+		return;
+	}
+
+	if (cheio) {
+		pintor.setPen(Qt::NoPen);
+		pintor.setBrush(ambar);
+	} else {
+		pintor.setPen(QPen(ambar, 1.0));
+		pintor.setBrush(isDown() ? QColor(0x1B, 0x1F, 0x29) : fundo);
+	}
+	pintor.drawRoundedRect(quadro, 6.0, 6.0);
+
+	QFont letra("Inter");
+	letra.setPixelSize(cheio ? 20 : 15);
+	letra.setWeight(QFont::Bold);
+	pintor.setFont(letra);
+	pintor.setPen(cheio ? fundo : ambar);
+	pintor.drawText(rect(), Qt::AlignCenter, text());
+}
+
+/* ------------------------------------------------------------------------- */
+
 void BWMesa::Instalar(QMainWindow *janela)
 {
 	QWidget *central = janela ? janela->centralWidget() : nullptr;
@@ -432,6 +503,13 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	gravar->setObjectName("bwGravar");
 	transmitir = new QPushButton(this);
 	transmitir->setObjectName("bwTransmitir");
+	/* números que mudam ficam com largura fixa (recurso "tnum" da Inter): o texto não dança */
+	for (QWidget *numero : {static_cast<QWidget *>(quadros), static_cast<QWidget *>(disco), static_cast<QWidget *>(rede),
+				static_cast<QWidget *>(gravar), static_cast<QWidget *>(transmitir)}) {
+		QFont letra = numero->font();
+		letra.setFeature("tnum", 1);
+		numero->setFont(letra);
+	}
 	connect(gravar, &QPushButton::clicked, this, &BWMesa::AlternarGravacao);
 	connect(transmitir, &QPushButton::clicked, this, &BWMesa::AlternarTransmissao);
 
@@ -543,19 +621,21 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	linhaBotoes = new QBoxLayout(QBoxLayout::TopToBottom, quadroBotoes);
 	linhaBotoes->setContentsMargins(0, 0, 0, 0);
 	linhaBotoes->setSpacing(10);
+	/* o quadro dos botões segue o formato; a altura de cada botão é acertada em AcertarBotoes */
+	linhaBotoes->setSizeConstraint(QLayout::SetNoConstraint);
+	quadroBotoes->setMinimumSize(0, 0);
+	quadroBotoes->installEventFilter(this);
 
-	cortar = new QPushButton(T("CORTAR"), quadroBotoes);
+	cortar = new BWBotao(T("CORTAR"), true, quadroBotoes);
 	cortar->setObjectName("bwCortar");
 	cortar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	cortar->setMinimumSize(80, 40);
 	cortar->setToolTip(T("Põe a PRÉVIA no ar, com corte seco (Enter)"));
-	fusao = new QPushButton(T("FUSÃO"), quadroBotoes);
+	fusao = new BWBotao(T("FUSÃO"), false, quadroBotoes);
 	fusao->setObjectName("bwFusao");
 	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	fusao->setMinimumSize(80, 32);
 	fusao->setToolTip(T("Põe a PRÉVIA no ar, com fusão"));
-	linhaBotoes->addWidget(cortar, 3);
-	linhaBotoes->addWidget(fusao, 2);
 	connect(cortar, &QPushButton::clicked, this, [this]() { Cortar("cut_transition"); });
 	connect(fusao, &QPushButton::clicked, this, [this]() { Cortar("fade_transition"); });
 
@@ -906,12 +986,46 @@ void BWMesa::Arrumar()
 	for (size_t i = 0; i < fontes.size(); i++) {
 		gradeFontes->addWidget(fontes[i], int(i) / colunas, int(i) % colunas);
 	}
+	AcertarBotoes();
+
 	const int linhas = std::max(1, (int(fontes.size()) + colunas - 1) / colunas);
 	for (int c = 0; c < colunas; c++) {
 		gradeFontes->setColumnStretch(c, 1);
 	}
 	for (int l = 0; l < linhas; l++) {
 		gradeFontes->setRowStretch(l, 1);
+	}
+}
+
+bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
+{
+	if (alvo == quadroBotoes && evento->type() == QEvent::Resize) {
+		AcertarBotoes();
+	}
+
+	return QWidget::eventFilter(alvo, evento);
+}
+
+/* Como no desenho: os botões ocupam o quadro inteiro. Empilhados, CORTAR fica com o dobro da FUSÃO.
+ * A posição é posta à mão (sem layout): as medidas do estilo brigavam com a altura pedida. */
+void BWMesa::AcertarBotoes()
+{
+	if (!cortar || !fusao) {
+		return;
+	}
+
+	const int largura = quadroBotoes->width();
+	const int altura = quadroBotoes->height();
+	const int espaco = 10;
+
+	if (linhaBotoes->direction() == QBoxLayout::TopToBottom) {
+		const int alturaCortar = std::max(36, (altura - espaco) * 2 / 3);
+		cortar->setGeometry(0, 0, largura, alturaCortar);
+		fusao->setGeometry(0, alturaCortar + espaco, largura, std::max(36, altura - espaco - alturaCortar));
+	} else {
+		const int larguraCortar = std::max(60, (largura - espaco) * 3 / 5);
+		cortar->setGeometry(0, 0, larguraCortar, altura);
+		fusao->setGeometry(larguraCortar + espaco, 0, std::max(60, largura - espaco - larguraCortar), altura);
 	}
 }
 
