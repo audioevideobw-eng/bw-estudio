@@ -1,0 +1,69 @@
+﻿=== PROVA 2.4 em 2026-12-25 14:59:00Z ===
+maquina sem placa de video
+--- A. mesa e formatos
+[PASSOU] BW abriu com a mesa e continua aberto 
+  titulo: 'BW Estúdio 0.2.0 teste - Perfil: Sem nome - Cenas: Convenção anual'
+[PASSOU] titulo BW Estudio 0.2.0 teste 
+[PASSOU] botao 'Lado a lado' na tela 
+[PASSOU] botao 'Programa grande' na tela 
+[PASSOU] botao 'Mosaico' na tela 
+[PASSOU] botao 'Corte direto' na tela 
+[PASSOU] botao 'CORTAR' na tela 
+[PASSOU] botao 'FUSÃO' na tela 
+[PASSOU] botao 'GRAVAR' na tela 
+[PASSOU] botao 'TRANSMITIR' na tela 
+[PASSOU] botao 'Montar cenas' na tela 
+[PASSOU] botao 'Ajustes' na tela 
+[PASSOU] na mesa o menu de cima some 
+[PASSOU] fonte 'Palco aberto' na mesa 
+[PASSOU] fonte 'Plateia' na mesa 
+[PASSOU] fonte 'Notebook do palco' na mesa 
+[PASSOU] palavras NO AR e PRÉVIA escritas (nao so a cor) 
+[PASSOU] quadros perdidos e disco a vista 
+[PASSOU] 1600x900 Lado a lado : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 338 a 338 px, base das fontes em 795 de 852)
+[PASSOU] 1600x900 Programa grande : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 160 a 161 px, base das fontes em 795 de 852)
+[PASSOU] 1600x900 Mosaico : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 338 a 338 px, base das fontes em 597 de 852)
+[PASSOU] 1600x900 Corte direto : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 141 a 142 px, base das fontes em 795 de 852)
+[PASSOU] 1600x900 Lado a lado : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 279 a 280 px, base das fontes em 663 de 720)
+[PASSOU] 1600x900 Programa grande : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 128 a 129 px, base das fontes em 663 de 720)
+[PASSOU] 1600x900 Mosaico : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 279 a 280 px, base das fontes em 503 de 720)
+[PASSOU] 1600x900 Corte direto : fontes com a mesma largura e inteiras na tela (8 fontes=True, larguras de 112 a 113 px, base das fontes em 663 de 720)
+--- B. corte
+[PASSOU] tocar numa fonte NAO muda o que esta no ar (vai para a previa) 
+[PASSOU] CORTAR pos a Plateia no ar 
+[PASSOU] FUSAO pos os Slides no ar 
+[PASSOU] tecla 7 escolhe e Enter corta (no ar: Vídeo de abertura)
+[PASSOU] Enter segurado 3 s faz 1 corte so (1 corte(s); no ar: Câmera do púlpito)
+[PASSOU] tecla 5 segurada 3 s nao poe nada no ar 
+[PASSOU] Corte direto: tocar na fonte ja poe no ar 
+--- B2. confirmacoes, Ajustes e montagem
+[PASSOU] TRANSMITIR pergunta antes de entrar ao vivo 
+[PASSOU] a pergunta some sozinha e NAO entra ao vivo 
+[PASSOU] Ajustes abre as Configuracoes 
+[PASSOU] Montar cenas: o menu volta 
+  Ferramentas: Gerenciador de plugins / Configurações do servidor WebSocket
+[PASSOU] Ferramentas sem assistente, legendas, temporizador, troca automatica e scripts ()
+[PASSOU] F9 volta para a mesa 
+[PASSOU] fechou sozinho, sem travar 
+--- C. gravacao de 60 s, mesa desligada
+  mesa desligada (controle): quadros gravados=2011; atraso de desenho=0 (linha ausente); pulados na codificacao=0 (linha ausente)
+--- C. gravacao de 60 s, parado
+[PASSOU] gravacao comecou (parado) 
+[PASSOU] encerrar a gravacao pede confirmacao (parado) 
+[PASSOU] a gravacao encerrou depois do sim (parado) 
+  parado : trocas de formato pedidas=0, registradas=0; quadros gravados=2219; atraso de desenho=0 (linha ausente); pulados na codificacao=0 (linha ausente)
+[PASSOU] trocar de formato nao mudou o que estava no ar (parado) (0 trocas de cena no registro)
+[PASSOU] arquivo gravado existe (parado) (2026-12-25 15-04-12.mp4, 55450877 bytes)
+--- C. gravacao de 60 s, trocando
+[PASSOU] gravacao comecou (trocando) 
+[PASSOU] encerrar a gravacao pergunta dentro da mesa, em portugues 
+[PASSOU] com a pergunta aberta da para cortar 
+[PASSOU] sem resposta, a pergunta some e a gravacao continua 
+[PASSOU] encerrar a gravacao pede confirmacao (trocando) 
+[FALHOU] a gravacao encerrou depois do sim (trocando) 
+  (nao fechou sozinho em 25 s; encerrado a forca)
+  trocando : trocas de formato pedidas=20, registradas=21; quadros gravados=?; atraso de desenho=0 (linha ausente); pulados na codificacao=0 (linha ausente)
+[PASSOU] trocar de formato nao mudou o que estava no ar (trocando) (0 trocas de cena no registro)
+[PASSOU] arquivo gravado existe (trocando) (2026-12-25 15-06-04.mp4, 112541736 bytes)
+=== FIM: 1 falha(s) ===
+  falhou: a gravacao encerrou depois do sim (trocando)
