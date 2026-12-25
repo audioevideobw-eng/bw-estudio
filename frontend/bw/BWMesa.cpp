@@ -53,11 +53,12 @@ const char *const kEstilo = R"(
 #bwMesa QPushButton#bwTransmitir[ativo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa QPushButton#bwCortar {
 	background: #FFB547; color: #06080D; border: none; border-radius: 8px; font-size: 20px; font-weight: 800;
+	min-height: 56px; max-height: 4000px;
 }
 #bwMesa QPushButton#bwCortar:pressed { background: #E09A30; }
 #bwMesa QPushButton#bwFusao {
 	background: #06080D; color: #FFB547; border: 1px solid #FFB547; border-radius: 8px; font-size: 15px;
-	font-weight: 700;
+	font-weight: 700; min-height: 44px; max-height: 4000px;
 }
 #bwMesa #bwAviso {
 	background: #11141B; border-radius: 8px; padding: 16px; font-size: 17px; font-weight: 600;
