@@ -539,6 +539,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	pilha->addWidget(adicionar);
 	pilha->setCurrentWidget(conteudo);
 	connect(adicionar, &BWAdicionarFonte::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+	/* o programa avisa da cena nova ANTES de a tela Adicionar fonte guardar a ordem nela: refaz depois também */
+	connect(adicionar, &BWAdicionarFonte::Mudou, this, [this]() {
+		if (mesaVisivel) {
+			RefazerFontes();
+		}
+	});
 
 	previa = new BWVideo(BWVideo::Tipo::Previa, area);
 	noAr = new BWVideo(BWVideo::Tipo::NoAr, area);

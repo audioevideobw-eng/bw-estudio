@@ -36,6 +36,8 @@ public:
 
 signals:
 	void Voltar();
+	/* uma fonte entrou ou saiu: a mesa refaz a lista (a ordem dela depende do que foi guardado na cena) */
+	void Mudou();
 
 private:
 	struct Item {
