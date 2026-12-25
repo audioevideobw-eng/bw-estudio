@@ -123,5 +123,6 @@ private:
 	QTimer *relogio = nullptr;
 	qint64 inicioGravacao = 0;
 	qint64 inicioTransmissao = 0;
+	QString ultimoNoAr;
 	std::vector<std::pair<QPointer<QWidget>, bool>> escondidos;
 };

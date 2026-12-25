@@ -11,6 +11,7 @@
 #include <qt-wrappers.hpp>
 #include <media-io/video-io.h>
 #include <util/config-file.h>
+#include <util/util.hpp>
 
 #include <QAction>
 #include <QBoxLayout>
@@ -132,6 +133,8 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 
 	esquerda = new QLabel(faixa);
 	direita = new QLabel(faixa);
+	esquerda->setObjectName(tipo == Tipo::NoAr ? "bwNoArPalavra" : (tipo == Tipo::Previa ? "bwPreviaPalavra" : "bwFonteNumero"));
+	direita->setObjectName(tipo == Tipo::NoAr ? "bwNoArNome" : (tipo == Tipo::Previa ? "bwPreviaNome" : "bwFonteNome"));
 	linha->addWidget(esquerda);
 	if (tipo == Tipo::Fonte) {
 		linha->addWidget(direita, 1);
@@ -769,7 +772,13 @@ void BWMesa::MarcarFontes()
 		}
 	}
 
-	noAr->DefinirTextos(T("NO AR"), ponteiroAr ? QT_UTF8(obs_source_get_name(ponteiroAr)) : QString());
+	const QString nomeNoAr = ponteiroAr ? QT_UTF8(obs_source_get_name(ponteiroAr)) : QString();
+	if (nomeNoAr != ultimoNoAr) {
+		ultimoNoAr = nomeNoAr;
+		blog(LOG_INFO, "[BW mesa] no ar: '%s'", QT_TO_UTF8(nomeNoAr));
+	}
+
+	noAr->DefinirTextos(T("NO AR"), nomeNoAr);
 	previa->DefinirFonte(mesaVisivel ? ponteiroPrevia : nullptr);
 	previa->DefinirTextos(T("PRÉVIA"), ponteiroPrevia ? QT_UTF8(obs_source_get_name(ponteiroPrevia)) : QString());
 }
