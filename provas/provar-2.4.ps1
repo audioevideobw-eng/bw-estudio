@@ -135,7 +135,7 @@ $b = Botao $pb.Id '^Lado a lado$'; Clica $b | Out-Null
 
 # ---------- B. prévia, cortar, fusão, teclas e corte direto
 Diz "--- B. corte"
-function NoAr { @(Registro | Where-Object { $_ -match "User switched to scene '([^']+)'" } | ForEach-Object { if ($_ -match "User switched to scene '([^']+)'") { $Matches[1] } }) }
+function NoAr { @(Registro | ForEach-Object { if ($_ -match "\[BW mesa\] no ar: '([^']*)'") { $Matches[1] } }) }
 $antes = @(NoAr).Count
 $t = AchaPorNome $pb.Id '^Plateia$' 'Text'; Clica $t | Out-Null; Start-Sleep 2
 Confere 'tocar numa fonte NAO muda o que esta no ar (vai para a previa)' (@(NoAr).Count -eq $antes)
@@ -174,7 +174,7 @@ foreach ($modo in 'parado', 'trocando') {
         } else { Start-Sleep 2 }
     }
     if ($modo -eq 'trocando') { Foto 'gravando-e-trocando' }
-    $cenasNoAr = @(Registro | Where-Object { $_ -match "User switched to scene" }).Count
+    $cenasNoAr = @(Registro | Where-Object { $_ -match "\[BW mesa\] no ar: '" }).Count - 1
     Clica (Botao $pb.Id '^GRAVANDO ') | Out-Null; Start-Sleep 2
     if ($modo -eq 'trocando') { Foto 'confirmar-encerrar-gravacao' }
     $sim = AchaPorNome $pb.Id '^(Sim|Yes)$' 'Button'
