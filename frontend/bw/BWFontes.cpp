@@ -8,6 +8,7 @@
 #include <graphics/vec2.h>
 #include <qt-wrappers.hpp>
 
+#include <QDateTime>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
@@ -130,6 +131,7 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 		botao->setCheckable(true);
 		botao->setAutoExclusive(true);
 		botao->setFixedSize(260, 56);
+		botao->setMinimumHeight(56);
 		connect(botao, &QPushButton::clicked, this, [this, i]() { AbrirAba(Aba(i)); });
 		botoesAba[i] = botao;
 		tipos->addWidget(botao);
@@ -457,6 +459,8 @@ bool BWAdicionarFonte::Adicionar(const Item &item)
 	obs_data_set_string(guardado, "bw_fonte_tipo", item.tipo.c_str());
 	obs_data_set_string(guardado, "bw_fonte_chave", item.chave.c_str());
 	obs_data_set_string(guardado, "bw_fonte_entrada", QT_TO_UTF8(nomeEntrada));
+	/* a mesa põe as fontes adicionadas no fim, na ordem em que entraram */
+	obs_data_set_int(guardado, "bw_fonte_ordem", QDateTime::currentMSecsSinceEpoch());
 
 	/* o quadro inteiro, sem cortar borda, no meio da tela */
 	obs_sceneitem_t *peca = obs_scene_add(cena, entrada);
