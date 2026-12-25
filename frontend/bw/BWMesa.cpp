@@ -4,6 +4,8 @@
     Desenho aprovado: docs/estudio-bw/desenho (repositório da plataforma).
 ******************************************************************************/
 #include "BWMesa.hpp"
+#include "BWFontes.hpp"
+#include "BWSom.hpp"
 
 #include <bw/bw-marca.hpp>
 #include <widgets/OBSQTDisplay.hpp>
@@ -26,6 +28,7 @@
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QShortcut>
+#include <QStackedLayout>
 #include <QStorageInfo>
 #include <QStyle>
 #include <QTimer>
@@ -60,6 +63,28 @@ const char *const kEstilo = R"(
 	background: #06080D; color: #FFB547; border: 1px solid #FFB547; border-radius: 8px; font-size: 15px;
 	font-weight: 700; min-height: 32px; max-height: 4000px;
 }
+#bwMesa QPushButton#bwPainelBotao { background: #06080D; color: #B4B8C2; border: 1px solid #4A5060; }
+#bwMesa QPushButton#bwPainelBotao:checked { color: #CFF5E2; border-color: #7FE0B0; }
+#bwMesa #bwPainel { background: #11141B; border-radius: 6px; }
+#bwMesa #bwPainelTitulo { font-size: 16px; font-weight: 600; }
+#bwMesa #bwPainelVazio { color: #B4B8C2; font-size: 13px; }
+#bwMesa #bwSomNome { font-size: 13px; font-weight: 500; }
+#bwMesa QPushButton#bwSomBotao { background: #11141B; border: 1px solid #4A5060; padding: 0; font-size: 13px; }
+#bwMesa QPushButton#bwSomBotao[mudo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
+#bwMesa #bwAdicionar { background: #06080D; }
+#bwMesa #bwTitulo { font-size: 28px; font-weight: 600; }
+#bwMesa #bwDica { color: #B4B8C2; font-size: 16px; }
+#bwMesa #bwRecado { color: #FFB547; font-size: 15px; font-weight: 700; }
+#bwMesa QPushButton#bwVoltar { background: #06080D; border: 1px solid #4A5060; padding: 12px 20px; font-size: 15px; }
+#bwMesa QPushButton#bwTipo { background: #11141B; border: none; text-align: left; padding: 0 20px; font-size: 16px; }
+#bwMesa QPushButton#bwTipo:checked { background: #FFB547; color: #06080D; }
+#bwMesa QPushButton#bwEscolher { background: #06080D; color: #FFB547; border: 1px solid #FFB547; padding: 12px 18px; font-size: 15px; }
+#bwMesa #bwRolagem, #bwMesa #bwMiolo { background: #06080D; }
+#bwMesa #bwCartao { background: #11141B; border-radius: 6px; }
+#bwMesa #bwCartaoNome { font-size: 15px; font-weight: 600; }
+#bwMesa #bwCartaoDetalhe { color: #B4B8C2; font-size: 13px; }
+#bwMesa QPushButton#bwCartaoBotao { background: #11141B; color: #FFB547; border: 1px solid #FFB547; padding: 0; font-size: 15px; font-weight: 700; }
+#bwMesa QPushButton#bwCartaoBotao[naMesa="true"] { background: #FFB547; color: #06080D; }
 #bwMesa #bwPergunta { color: #FFB547; font-size: 14px; font-weight: 700; }
 #bwMesa QPushButton#bwSim { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa #bwAviso {
@@ -162,7 +187,12 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 	tela->SetDisplayBackgroundColor(QColor(6, 8, 13));
 	tela->installEventFilter(this);
 
-	if (tipo == Tipo::Fonte) {
+	if (tipo == Tipo::Miniatura) {
+		coluna->setContentsMargins(0, 0, 0, 0);
+		coluna->addWidget(tela, 1);
+		faixa->hide();
+		setObjectName("bwMiniatura");
+	} else if (tipo == Tipo::Fonte) {
 		coluna->addWidget(tela, 1);
 		coluna->addWidget(faixa);
 		setCursor(Qt::PointingHandCursor);
@@ -214,6 +244,13 @@ void BWVideo::DefinirFonte(obs_source_t *nova)
 	if (ponteiroAntigo) {
 		obs_source_dec_showing(ponteiroAntigo);
 	}
+}
+
+void BWVideo::DefinirFonteDona(obs_source_t *nova)
+{
+	OBSSource antiga = dona;
+	DefinirFonte(nova);
+	dona = nova;
 }
 
 void BWVideo::DefinirTextos(const QString &textoEsquerda, const QString &textoDireita)
@@ -339,7 +376,13 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	setStyleSheet(kEstilo);
 	setFocusPolicy(Qt::StrongFocus);
 
-	QVBoxLayout *coluna = new QVBoxLayout(this);
+	/* a mesa e a tela Adicionar fonte ficam uma atrás da outra; só uma aparece por vez */
+	pilha = new QStackedLayout(this);
+	pilha->setContentsMargins(0, 0, 0, 0);
+	conteudo = new QWidget(this);
+	pilha->addWidget(conteudo);
+
+	QVBoxLayout *coluna = new QVBoxLayout(conteudo);
 	coluna->setContentsMargins(16, 10, 16, 14);
 	coluna->setSpacing(10);
 
@@ -355,6 +398,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	QPushButton *montar = new QPushButton(T("Montar cenas"), this);
 	montar->setToolTip(T("Volta para a tela de montagem. Para voltar à mesa: menu Visualizar, Mesa BW (F9)."));
 	connect(montar, &QPushButton::clicked, this, [this]() { MostrarMesa(false); });
+
+	QPushButton *maisFonte = new QPushButton(T("Adicionar fonte"), this);
+	maisFonte->setToolTip(T("Câmeras e placas, tela e janelas, vídeos e imagens"));
+	connect(maisFonte, &QPushButton::clicked, this, [this]() { MostrarAdicionarFonte(true); });
 
 	QPushButton *ajustes = new QPushButton(T("Ajustes"), this);
 	ajustes->setToolTip(T("Abre as Configurações do programa"));
@@ -382,6 +429,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	topo->addWidget(nome);
 	topo->addWidget(colecao);
 	topo->addWidget(montar);
+	topo->addWidget(maisFonte);
 	topo->addWidget(ajustes);
 	topo->addStretch(1);
 	topo->addWidget(quadros);
@@ -405,6 +453,14 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		botoesFormato[i] = botao;
 		linhaFormatos->addWidget(botao);
 	}
+	/* painéis que ligam e desligam em qualquer formato (na primeira versão: Som) */
+	botaoSom = new QPushButton(T("Som"), this);
+	botaoSom->setObjectName("bwPainelBotao");
+	botaoSom->setCheckable(true);
+	botaoSom->setToolTip(T("Mostra ou esconde o painel Som"));
+	connect(botaoSom, &QPushButton::clicked, this, [this](bool marcado) { LigarPainelSom(marcado); });
+	linhaFormatos->addSpacing(16);
+	linhaFormatos->addWidget(botaoSom);
 	linhaFormatos->addStretch(1);
 
 	barraConfirma = new QWidget(this);
@@ -443,7 +499,27 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	grade = new QGridLayout(area);
 	grade->setContentsMargins(0, 0, 0, 0);
 	grade->setSpacing(12);
-	coluna->addWidget(area, 1);
+
+	QHBoxLayout *corpo = new QHBoxLayout();
+	corpo->setContentsMargins(0, 0, 0, 0);
+	corpo->setSpacing(12);
+	corpo->addWidget(area, 1);
+
+	QVBoxLayout *lateral = new QVBoxLayout();
+	lateral->setContentsMargins(0, 0, 0, 0);
+	lateral->setSpacing(12);
+	som = new BWSom(this);
+	som->setFixedWidth(284);
+	som->hide();
+	lateral->addWidget(som);
+	lateral->addStretch(1);
+	corpo->addLayout(lateral);
+	coluna->addLayout(corpo, 1);
+
+	adicionar = new BWAdicionarFonte(this);
+	pilha->addWidget(adicionar);
+	pilha->setCurrentWidget(conteudo);
+	connect(adicionar, &BWAdicionarFonte::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
 
 	previa = new BWVideo(BWVideo::Tipo::Previa, area);
 	noAr = new BWVideo(BWVideo::Tipo::NoAr, area);
@@ -501,6 +577,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		acaoMesa = visualizar->addAction(T("Mesa BW (formatos)"));
 		acaoMesa->setCheckable(true);
 		acaoMesa->setShortcut(QKeySequence(Qt::Key_F9));
+		/* o menu some na mesa; presa também na janela, a tecla F9 continua valendo */
+		janela->addAction(acaoMesa);
 		connect(acaoMesa, &QAction::triggered, this, [this](bool marcado) { MostrarMesa(marcado); });
 	}
 
@@ -512,6 +590,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	int guardado = int(config_get_int(config, "BWEstudio", "Formato"));
 	formato = (guardado >= 0 && guardado < TotalDeFormatos) ? Formato(guardado) : LadoALado;
 	botoesFormato[formato]->setChecked(true);
+	config_set_default_bool(config, "BWEstudio", "PainelSom", true);
+	painelSom = config_get_bool(config, "BWEstudio", "PainelSom");
+	botaoSom->setChecked(painelSom);
 
 	Arrumar();
 	AtualizarEstado();
@@ -618,12 +699,16 @@ void BWMesa::MostrarMesa(bool mostrar)
 
 		mesaVisivel = true;
 		show();
+		som->setVisible(painelSom);
+		som->Ligar(painelSom);
 		RefazerFontes();
 		relogio->start();
 		setFocus();
 	} else {
+		MostrarAdicionarFonte(false);
 		mesaVisivel = false;
 		relogio->stop();
+		som->Ligar(false);
 		hide();
 		LimparFontes();
 		previa->DefinirFonte(nullptr);
@@ -664,6 +749,48 @@ void BWMesa::MostrarMesa(bool mostrar)
 	config_save_safe(config, "tmp", nullptr);
 
 	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "mesa na tela" : "tela de montagem");
+}
+
+/* Com a tela Adicionar fonte na frente, os quadros da mesa param de ser desenhados; o que está no ar segue igual */
+void BWMesa::MostrarAdicionarFonte(bool mostrar)
+{
+	if (mostrar == adicionando || (mostrar && !mesaVisivel)) {
+		return;
+	}
+
+	adicionando = mostrar;
+	FecharConfirmacao();
+
+	previa->LigarImagem(!mostrar);
+	noAr->LigarImagem(!mostrar);
+	for (BWVideo *video : fontes) {
+		video->LigarImagem(!mostrar);
+	}
+
+	if (mostrar) {
+		pilha->setCurrentWidget(adicionar);
+		adicionar->Abrir();
+	} else {
+		adicionar->Fechar();
+		pilha->setCurrentWidget(conteudo);
+		setFocus();
+	}
+
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Adicionar fonte" : "de volta para a mesa");
+}
+
+void BWMesa::LigarPainelSom(bool ligar)
+{
+	painelSom = ligar;
+	botaoSom->setChecked(ligar);
+	som->setVisible(ligar && mesaVisivel);
+	som->Ligar(ligar && mesaVisivel);
+
+	config_t *config = obs_frontend_get_user_config();
+	config_set_bool(config, "BWEstudio", "PainelSom", ligar);
+	config_save_safe(config, "tmp", nullptr);
+
+	blog(LOG_INFO, "[BW mesa] painel Som %s", ligar ? "ligado" : "desligado");
 }
 
 void BWMesa::DefinirFormato(Formato novo)
@@ -782,7 +909,7 @@ void BWMesa::LimparFontes()
 	fontes.clear();
 }
 
-/* Cada cena do programa é uma fonte da mesa, numerada de 1 a 8 */
+/* Cada cena do programa é uma fonte da mesa. Até 16 aparecem; as teclas 1 a 8 escolhem as 8 primeiras. */
 void BWMesa::RefazerFontes()
 {
 	LimparFontes();
@@ -790,20 +917,20 @@ void BWMesa::RefazerFontes()
 	obs_frontend_source_list lista = {};
 	obs_frontend_get_scenes(&lista);
 
-	const size_t total = std::min<size_t>(lista.sources.num, 8);
+	const size_t total = std::min<size_t>(lista.sources.num, 16);
 	for (size_t i = 0; i < total; i++) {
 		obs_source_t *cena = lista.sources.array[i];
 		BWVideo *video = new BWVideo(BWVideo::Tipo::Fonte, quadroFontes);
 		video->DefinirFonte(cena);
 		video->DefinirTextos(QString::number(i + 1), QT_UTF8(obs_source_get_name(cena)));
-		video->LigarImagem(mesaVisivel);
+		video->LigarImagem(mesaVisivel && !adicionando);
 		const int indice = int(i);
 		connect(video, &BWVideo::Tocado, this, [this, indice]() { TocarFonte(indice); });
 		fontes.push_back(video);
 	}
 
-	if (lista.sources.num > 8) {
-		blog(LOG_INFO, "[BW mesa] %d cenas; a mesa mostra as 8 primeiras", int(lista.sources.num));
+	if (lista.sources.num > 16) {
+		blog(LOG_INFO, "[BW mesa] %d cenas; a mesa mostra as 16 primeiras", int(lista.sources.num));
 	}
 
 	obs_frontend_source_list_free(&lista);
@@ -853,7 +980,7 @@ void BWMesa::MarcarFontes()
 
 void BWMesa::TocarFonte(int indice)
 {
-	if (!mesaVisivel || indice < 0 || indice >= int(fontes.size())) {
+	if (!mesaVisivel || adicionando || indice < 0 || indice >= int(fontes.size())) {
 		return;
 	}
 
@@ -878,7 +1005,7 @@ void BWMesa::TocarFonte(int indice)
 
 void BWMesa::Cortar(const char *transicao)
 {
-	if (!mesaVisivel || formato == CorteDireto || !obs_frontend_preview_program_mode_active()) {
+	if (!mesaVisivel || adicionando || formato == CorteDireto || !obs_frontend_preview_program_mode_active()) {
 		return;
 	}
 
@@ -981,6 +1108,8 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 /* Uma vez por segundo: quadros perdidos, disco, rede e os relógios dos botões */
 void BWMesa::AtualizarEstado()
 {
+	som->Atualizar();
+
 	/* quadros perdidos: o pior entre desenhar, codificar e enviar, nos ÚLTIMOS 60 SEGUNDOS.
 	 * O total desde o início da gravação ou transmissão aparece ao passar o mouse. */
 	const bool transmitindo = obs_frontend_streaming_active();

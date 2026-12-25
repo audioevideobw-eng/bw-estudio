@@ -20,6 +20,8 @@
 #include <mutex>
 #include <vector>
 
+class BWAdicionarFonte;
+class BWSom;
 class OBSQTDisplay;
 class QAction;
 class QBoxLayout;
@@ -27,6 +29,7 @@ class QGridLayout;
 class QLabel;
 class QMainWindow;
 class QPushButton;
+class QStackedLayout;
 class QTimer;
 
 /* Um quadro de vídeo: faixa com palavra e nome + imagem inteira, sem cortar borda */
@@ -34,12 +37,14 @@ class BWVideo : public QFrame {
 	Q_OBJECT
 
 public:
-	enum class Tipo { NoAr, Previa, Fonte };
+	enum class Tipo { NoAr, Previa, Fonte, Miniatura };
 
 	explicit BWVideo(Tipo tipo, QWidget *parent = nullptr);
 	~BWVideo();
 
 	void DefinirFonte(obs_source_t *fonte);
+	/* igual, mas o quadro segura a fonte viva (miniatura de fonte que só existe para ser mostrada) */
+	void DefinirFonteDona(obs_source_t *fonte);
 	void DefinirTextos(const QString &esquerda, const QString &direita);
 	void DefinirEstado(const char *estado);
 	void LigarImagem(bool ligar);
@@ -63,6 +68,7 @@ private:
 
 	std::mutex trava;
 	OBSWeakSource fonte;
+	OBSSource dona;
 	bool imagemLigada = true;
 };
 
@@ -98,6 +104,8 @@ private:
 	void Avisar(const QString &texto);
 	void FecharConfirmacao();
 	void EsconderForaDaPrimeiraVersao();
+	void MostrarAdicionarFonte(bool mostrar);
+	void LigarPainelSom(bool ligar);
 
 	QPointer<QMainWindow> janela;
 	QPointer<QAction> acaoMesa;
@@ -112,6 +120,14 @@ private:
 	QPushButton *gravar = nullptr;
 	QPushButton *transmitir = nullptr;
 	QPushButton *botoesFormato[TotalDeFormatos] = {};
+
+	QStackedLayout *pilha = nullptr;
+	QWidget *conteudo = nullptr;
+	BWAdicionarFonte *adicionar = nullptr;
+	bool adicionando = false;
+	BWSom *som = nullptr;
+	QPushButton *botaoSom = nullptr;
+	bool painelSom = true;
 
 	QWidget *area = nullptr;
 	QGridLayout *grade = nullptr;
