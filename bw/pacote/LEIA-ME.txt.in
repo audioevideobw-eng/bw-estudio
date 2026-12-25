@@ -1,0 +1,34 @@
+BW Estúdio @BW_VERSAO_PACOTE@
+BW Audiovisual
+
+O QUE É
+O BW Estúdio é uma versão modificada do OBS Studio 32.2.2, de Lain Bailey e dos
+colaboradores do OBS Project. Modificado pela BW Audiovisual, a partir de 25/12/2026.
+Este programa não é feito, aprovado nem mantido pelo OBS Project.
+
+VERSÃO DE TESTE
+Esta é uma versão de teste, ainda em bancada. Não use em evento.
+
+LICENÇA
+É software livre, sob a Licença Pública Geral GNU (GPL), versão 2 ou posterior.
+Como este pacote leva o FFmpeg compilado com as opções da versão 3, o conjunto
+distribuído segue a GPL versão 3 ou posterior. Você pode usar, copiar, modificar e
+repassar, nos termos da licença. Não há nenhuma garantia.
+Os textos das licenças e a lista dos componentes de terceiros estão na pasta "licencas".
+Os autores do OBS Studio estão em licencas\AUTORES-DO-OBS.txt e na tela Sobre.
+
+CÓDIGO-FONTE
+O código-fonte completo desta edição, com as nossas mudanças, está em
+  https://github.com/audioevideobw-eng/bw-estudio
+Este pacote foi compilado do commit
+  @BW_COMMIT@
+As bibliotecas prontas (FFmpeg, x264, Qt e outras) são as do pacote obs-deps de
+15/07/2026 e do CEF 6533, do OBS Project, sem mudança nossa:
+  https://github.com/obsproject/obs-deps
+Se você recebeu este programa e não consegue baixar o código, peça à BW Audiovisual:
+a licença garante o seu direito a ele.
+
+O QUE ESTE PACOTE NÃO FAZ SOZINHO
+Não se atualiza pela internet e não envia registros de erro para ninguém.
+A pasta de configuração é própria (%APPDATA%\bw-estudio): cenas, perfis e chaves do
+OBS Studio instalado no mesmo computador não são lidos nem alterados.
