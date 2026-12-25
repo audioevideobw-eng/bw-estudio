@@ -17,6 +17,8 @@
 
 #include "OBSApp.hpp"
 
+#include <bw/bw-marca.hpp>
+
 #include <components/Multiview.hpp>
 #include <dialogs/LogUploadDialog.hpp>
 #include <plugin-manager/PluginManager.hpp>
@@ -950,7 +952,7 @@ OBSApp::OBSApp(int &argc, char **argv, profiler_name_store_t *store)
 		crashHandler_ = std::make_unique<OBS::CrashHandler>(appLaunchUUID_);
 	}
 
-	sleepInhibitor = os_inhibit_sleep_create("OBS Video/audio");
+	sleepInhibitor = os_inhibit_sleep_create(BW_NOME_ASCII " Video/audio");
 
 #ifndef __APPLE__
 	setWindowIcon(QIcon::fromTheme("obs", QIcon(":/res/images/obs.png")));
@@ -1142,7 +1144,9 @@ void OBSApp::checkForUncleanShutdown()
 	bool hasNewCrashLog = crashHandler_->hasNewCrashLog();
 
 	if (hasUncleanShutdown) {
-		UncleanLaunchAction launchAction = handleUncleanShutdown(hasNewCrashLog);
+		/* BW 25/12/2026: sem oferta de envio de relatório aos servidores do OBS */
+		UNUSED_PARAMETER(hasNewCrashLog);
+		UncleanLaunchAction launchAction = handleUncleanShutdown(false);
 
 		safe_mode = launchAction.useSafeMode;
 
@@ -1364,7 +1368,8 @@ bool OBSApp::IsPortableMode()
 
 bool OBSApp::IsUpdaterDisabled()
 {
-	return opt_disable_updater;
+	/* BW 25/12/2026: esta edição não tem atualizador (versão congelada em evento) */
+	return true;
 }
 
 bool OBSApp::IsMissingFilesCheckDisabled()
@@ -1433,7 +1438,7 @@ void OBSApp::uploadCurrentAppLog() const
 
 void OBSApp::uploadLastCrashLog()
 {
-	crashHandler_->uploadLastCrashLog();
+	/* BW 25/12/2026: nada é enviado aos servidores do OBS (antes: crashHandler_->uploadLastCrashLog()) */
 }
 
 OBS::LogFileState OBSApp::getLogFileState(OBS::LogFileType type) const
@@ -1716,6 +1721,18 @@ vector<pair<string, string>> GetLocaleNames()
 
 #define CONFIG_PATH BASE_PATH "/config"
 
+/* BW 25/12/2026: toda a configuração fica numa raiz própria (%APPDATA%\\bw-estudio e
+ * %ProgramData%\\bw-estudio), para nunca ler nem gravar na pasta do OBS instalado. */
+static std::string BWRaizPropria(const char *name)
+{
+	std::string s = BW_PASTA_CONFIG;
+	if (name && *name) {
+		s += "/";
+		s += name;
+	}
+	return s;
+}
+
 #if defined(ENABLE_PORTABLE_CONFIG) || defined(_WIN32)
 #define ALLOW_PORTABLE_MODE 1
 #else
@@ -1732,10 +1749,10 @@ int GetAppConfigPath(char *path, size_t size, const char *name)
 			return snprintf(path, size, CONFIG_PATH);
 		}
 	} else {
-		return os_get_config_path(path, size, name);
+		return os_get_config_path(path, size, BWRaizPropria(name).c_str());
 	}
 #else
-	return os_get_config_path(path, size, name);
+	return os_get_config_path(path, size, BWRaizPropria(name).c_str());
 #endif
 }
 
@@ -1751,21 +1768,21 @@ char *GetAppConfigPathPtr(const char *name)
 			return NULL;
 		}
 	} else {
-		return os_get_config_path_ptr(name);
+		return os_get_config_path_ptr(BWRaizPropria(name).c_str());
 	}
 #else
-	return os_get_config_path_ptr(name);
+	return os_get_config_path_ptr(BWRaizPropria(name).c_str());
 #endif
 }
 
 int GetProgramDataPath(char *path, size_t size, const char *name)
 {
-	return os_get_program_data_path(path, size, name);
+	return os_get_program_data_path(path, size, BWRaizPropria(name).c_str());
 }
 
 char *GetProgramDataPathPtr(const char *name)
 {
-	return os_get_program_data_path_ptr(name);
+	return os_get_program_data_path_ptr(BWRaizPropria(name).c_str());
 }
 
 bool GetFileSafeName(const char *name, std::string &file)

@@ -1,0 +1,22 @@
+/******************************************************************************
+    BW Estúdio ao vivo: nomes próprios desta edição.
+    Versão modificada do OBS Studio 32.2.2 (GPL v2 ou posterior).
+    Criado em 25/12/2026 pela BW Audiovisual. Tudo que identifica o programa
+    para o usuário ou para o Windows fica aqui, num lugar só.
+******************************************************************************/
+#pragma once
+
+/* Nome na tela (UTF-8) e nome sem acento, para as APIs do Windows que não aceitam UTF-8 */
+#define BW_NOME "BW Est\xC3\xBA" "dio"
+#define BW_NOME_ASCII "BW Estudio"
+#define BW_EMPRESA "BW Audiovisual"
+
+/* Raiz própria em %APPDATA% e %ProgramData%. O programa nunca lê nem grava na pasta do OBS. */
+#define BW_PASTA_CONFIG "bw-estudio"
+
+/* Trava de "já está aberto": nome próprio, para abrir ao lado do OBS */
+#define BW_MUTEX_NORMAL "BWEstudioCore"
+#define BW_MUTEX_PORTATIL "BWEstudioPortable"
+
+/* Onde está o código-fonte desta edição */
+#define BW_URL_CODIGO "https://github.com/audioevideobw-eng/bw-estudio"

@@ -18,6 +18,8 @@
 #include "platform.hpp"
 
 #include <OBSApp.hpp>
+#include <bw/bw-marca.hpp>
+
 
 #include <util/windows/ComPtr.hpp>
 #include <util/windows/WinHandle.hpp>
@@ -305,7 +307,7 @@ RunOnceMutex CheckIfAlreadyRunning(bool &already_running)
 	string name;
 
 	if (!portable_mode) {
-		name = "OBSStudioCore";
+		name = BW_MUTEX_NORMAL; /* BW 25/12/2026: nome próprio, abre ao lado do OBS */
 	} else {
 		char path[500];
 		char absPath[512];
@@ -313,7 +315,7 @@ RunOnceMutex CheckIfAlreadyRunning(bool &already_running)
 		*absPath = 0;
 		GetAppConfigPath(path, sizeof(path), "");
 		os_get_abs_path(path, absPath, sizeof(absPath));
-		name = "OBSStudioPortable";
+		name = BW_MUTEX_PORTATIL;
 		name += absPath;
 	}
 
