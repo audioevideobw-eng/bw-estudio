@@ -34,16 +34,23 @@ function Abre([string]$raiz, [string]$exe, [string[]]$argumentos = @()) {
 function Mata($p) { if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2 }
     Get-Process obs-browser-page, obs-ffmpeg-mux -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
 function TextosDaTela([int]$idProcesso) {
+    # tudo que o programa mostra, em qualquer janela dele (inclusive menus abertos), lido pela acessibilidade do Windows
     $raiz = [System.Windows.Automation.AutomationElement]::RootElement
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $idProcesso)
-    $janelas = $raiz.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
     $linhas = New-Object System.Collections.Generic.List[string]
-    foreach ($j in $janelas) {
-        $linhas.Add("JANELA|" + $j.Current.Name)
-        $todos = $j.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-        foreach ($e in $todos) {
-            try { $n = $e.Current.Name; if ($n) { $linhas.Add(($e.Current.ControlType.ProgrammaticName -replace 'ControlType\.', '') + '|' + $n + '|' + $e.Current.AutomationId) } } catch {}
-        }
+    foreach ($e in $raiz.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)) {
+        try {
+            $tipo = ($e.Current.ControlType.ProgrammaticName -replace 'ControlType\.', '')
+            $n = $e.Current.Name
+            if ($n) { $linhas.Add($tipo + '|' + $n + '|' + $e.Current.AutomationId) }
+            if ($tipo -eq 'Document' -or $tipo -eq 'Edit') {
+                $p = $null
+                if ($e.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$p)) {
+                    $t = ($p.DocumentRange.GetText(4000) -replace '\s+', ' ').Trim()
+                    if ($t) { $linhas.Add('Texto|' + $t + '|' + $e.Current.AutomationId) }
+                }
+            }
+        } catch {}
     }
     return $linhas
 }
@@ -178,15 +185,23 @@ try {
         $e = AchaPorNome $pb.Id ('^' + [regex]::Escape(($m -replace '&', '')) + '$') 'MenuItem'
         if ($e -and (Clica $e)) {
             $t = TextosDaTela $pb.Id; $n0 = $tudo.Count
-            $t | Where-Object { $_ -match '^MenuItem\|' -and $_ -notmatch 'menubar' } | ForEach-Object { $tudo.Add("menu $m|$_") }
-            Diz "  menu '$m': $($tudo.Count - $n0) itens"
+            $itens = @($t | Where-Object { $_ -match '^MenuItem\|' -and $tela -notcontains $_ })
             if ($m -match '^(Ajuda|Help)') {
                 Foto '4-bw-menu-ajuda'
-                $itens = @($t | Where-Object { $_ -match '^MenuItem\|' -and $_ -notmatch 'menubar' })
+                foreach ($sub in 'Arquivos de registro|Log Files', 'Relat.rios de erros|Crash Reports') {
+                    $es = AchaPorNome $pb.Id "^($sub)( \(.\))?`$" 'MenuItem'
+                    if ($es -and (Clica $es)) {
+                        $t2 = TextosDaTela $pb.Id
+                        $itens += @($t2 | Where-Object { $_ -match '^MenuItem\|' -and $tela -notcontains $_ -and $itens -notcontains $_ })
+                        Tecla '{LEFT}'
+                    }
+                }
                 $ruins = @($itens | Where-Object { $_ -match 'Atualiza|Update|Discord|Website|Visitar|Portal|Notas|Release|Reparar|Repair|Integridade|Enviar|Upload|Novidades|What' })
                 $itens | ForEach-Object { Diz ("    " + ($_ -split '\|')[1]) }
-                Confere 'menu Ajuda sem atualizacao, paginas do OBS e envio de registros' ($ruins.Count -eq 0 -and $itens.Count -gt 0) "($($ruins.Count) de $($itens.Count))"
+                Confere 'menu Ajuda sem atualizacao, paginas do OBS e envio de registros' ($ruins.Count -eq 0 -and $itens.Count -ge 4) "($($ruins.Count) de $($itens.Count))"
             }
+            $itens | ForEach-Object { $tudo.Add("menu $m|$_") }
+            Diz "  menu '$m': $($itens.Count) itens"
             Tecla '{ESC}'; Tecla '{ESC}'
         } else { Diz "  menu '$m': nao abriu" }
     }
