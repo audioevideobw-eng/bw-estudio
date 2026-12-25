@@ -58,12 +58,20 @@ function AchaPorNome([int]$idProcesso, [string]$padrao, [string]$tipo = '') {
     }
     return $null
 }
-function Aciona($e) {
-    $p = $null
-    if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke(); return $true }
-    if ($e.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$p)) { $p.Expand(); return $true }
-    return $false
+Add-Type -Namespace BW -Name Mouse -MemberDefinition @"
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, System.UIntPtr e);
+"@
+function Clica($e) {
+    $r = $e.Current.BoundingRectangle
+    if ($r.IsEmpty -or $r.Width -lt 2) { return $false }
+    [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null
+    Start-Sleep -Milliseconds 200
+    [BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 1200
+    return $true
 }
+function Tecla([string]$t) { [System.Windows.Forms.SendKeys]::SendWait($t); Start-Sleep -Milliseconds 700 }
 $soOBS = '(?<![A-Za-z0-9])OBS(?![A-Za-z0-9])'
 $appOBS = Join-Path $env:APPDATA 'obs-studio'; $pdOBS = Join-Path $env:ProgramData 'obs-studio'
 $appBW = Join-Path $env:APPDATA 'bw-estudio'; $pdBW = Join-Path $env:ProgramData 'bw-estudio'
@@ -161,26 +169,70 @@ $achados = @($tela | Where-Object { $_ -cmatch $soOBS })
 Diz "  textos lidos da tela principal (janela e menus): $($tela.Count); com OBS: $($achados.Count)"
 $achados | ForEach-Object { Diz "    $_" }
 Confere 'tela principal sem a palavra OBS' ($achados.Count -eq 0)
-# menu Ajuda e janela Sobre
+# todos os menus, a janela Sobre e as Configurações: tudo que aparece é lido e guardado
+$tudo = New-Object System.Collections.Generic.List[string]
+$tela | ForEach-Object { $tudo.Add("principal|$_") }
 try {
-    $ajuda = AchaPorNome $pb.Id '^(Ajuda|Help)$' 'MenuItem'
-    if ($ajuda -and (Aciona $ajuda)) {
-        Start-Sleep 2; Foto '4-bw-menu-ajuda'
-        $menu = TextosDaTela $pb.Id; $menu | Set-Content "$Saida\tela-menu-ajuda.txt" -Encoding UTF8
-        $itens = @($menu | Where-Object { $_ -match '^MenuItem\|' })
-        $ruins = @($itens | Where-Object { $_ -match 'Atualiza|Update|Discord|Website|Site|Portal|Notas|Release|Reparar|Repair|Enviar|Upload|Novidades|New' })
-        Diz "  itens de menu visiveis: $($itens.Count); de atualizacao, paginas do OBS ou envio: $($ruins.Count)"
-        $ruins | ForEach-Object { Diz "    $_" }
-        $sobre = AchaPorNome $pb.Id '^(Sobre|About)$' 'MenuItem'
-        if ($sobre -and (Aciona $sobre)) {
-            Start-Sleep 3; Foto '5-bw-sobre'
+    $menus = @($tela | Where-Object { $_ -match '^MenuItem\|.*\|OBSApp\.OBSBasic\.menubar' } | ForEach-Object { ($_ -split '\|')[1] })
+    foreach ($m in $menus) {
+        $e = AchaPorNome $pb.Id ('^' + [regex]::Escape(($m -replace '&', '')) + '$') 'MenuItem'
+        if ($e -and (Clica $e)) {
+            $t = TextosDaTela $pb.Id; $n0 = $tudo.Count
+            $t | Where-Object { $_ -match '^MenuItem\|' -and $_ -notmatch 'menubar' } | ForEach-Object { $tudo.Add("menu $m|$_") }
+            Diz "  menu '$m': $($tudo.Count - $n0) itens"
+            if ($m -match '^(Ajuda|Help)') {
+                Foto '4-bw-menu-ajuda'
+                $itens = @($t | Where-Object { $_ -match '^MenuItem\|' -and $_ -notmatch 'menubar' })
+                $ruins = @($itens | Where-Object { $_ -match 'Atualiza|Update|Discord|Website|Visitar|Portal|Notas|Release|Reparar|Repair|Integridade|Enviar|Upload|Novidades|What' })
+                $itens | ForEach-Object { Diz ("    " + ($_ -split '\|')[1]) }
+                Confere 'menu Ajuda sem atualizacao, paginas do OBS e envio de registros' ($ruins.Count -eq 0 -and $itens.Count -gt 0) "($($ruins.Count) de $($itens.Count))"
+            }
+            Tecla '{ESC}'; Tecla '{ESC}'
+        } else { Diz "  menu '$m': nao abriu" }
+    }
+    # Sobre
+    $e = AchaPorNome $pb.Id '^(Ajuda|Help)( \(.\))?$' 'MenuItem'
+    if ($e -and (Clica $e)) {
+        $s = AchaPorNome $pb.Id '^(Sobre|About)( \(.\))?$' 'MenuItem'
+        if ($s -and (Clica $s)) {
+            Start-Sleep 2; Foto '5-bw-sobre'
             $ts = TextosDaTela $pb.Id; $ts | Set-Content "$Saida\tela-sobre.txt" -Encoding UTF8
-            $cred = @($ts | Where-Object { $_ -cmatch $soOBS })
-            Diz "  janela Sobre aberta; linhas com OBS (o credito): $($cred.Count)"
-            $cred | ForEach-Object { Diz ("    " + $_.Substring(0, [Math]::Min(160, $_.Length))) }
-        } else { Diz '  NAO consegui abrir o Sobre pelo menu' }
-    } else { Diz '  NAO consegui abrir o menu Ajuda' }
-} catch { Diz "  menu/Sobre: erro $($_.Exception.Message)" }
+            $doSobre = @($ts | Where-Object { $tela -notcontains $_ })
+            $doSobre | ForEach-Object { $tudo.Add("SOBRE|$_") }
+            $cred = @($doSobre | Where-Object { $_ -cmatch $soOBS })
+            Diz "  janela Sobre: $($doSobre.Count) textos; com OBS (o credito): $($cred.Count)"
+            $cred | ForEach-Object { Diz ("    " + $_.Substring(0, [Math]::Min(170, $_.Length))) }
+            Confere 'Sobre mostra o credito ao OBS Studio e o nome BW Estudio' (($cred.Count -ge 1) -and [bool]($doSobre -match 'BW Est.dio'))
+            $link = @($doSobre | Where-Object { $_ -match 'obsproject|Doar|Donate|Patreon|Contribu' })
+            Confere 'Sobre sem pedido de doacao nem pagina do OBS' ($link.Count -eq 0) "($($link.Count))"
+            Tecla '{ESC}'
+        } else { Diz '  NAO consegui abrir o Sobre'; Tecla '{ESC}' }
+    }
+    # Configurações, página por página
+    $cfgB = AchaPorNome $pb.Id '^(Configura..es|Settings)$' 'Button'
+    if ($cfgB -and (Clica $cfgB)) {
+        Start-Sleep 3; Foto '7-bw-configuracoes'
+        $t0 = TextosDaTela $pb.Id
+        $paginas = @($t0 | Where-Object { $_ -match '^ListItem\|.*OBSBasicSettings' } | ForEach-Object { ($_ -split '\|')[1] })
+        Diz "  Configuracoes: paginas $($paginas -join ', ')"
+        foreach ($pg in $paginas) {
+            $e = AchaPorNome $pb.Id ('^' + [regex]::Escape($pg) + '$') 'ListItem'
+            if ($e -and (Clica $e)) {
+                TextosDaTela $pb.Id | Where-Object { $_ -match 'OBSBasicSettings' } | ForEach-Object { $tudo.Add("config $pg|$_") }
+                if ($pg -match '^(Geral|General)$') { Foto '8-bw-configuracoes-geral' }
+            }
+        }
+        $at = @($tudo | Where-Object { $_ -match '^config ' -and $_ -match 'atualiza|update' })
+        Confere 'Configuracoes sem opcoes de atualizacao automatica' ($at.Count -eq 0) "($($at.Count))"
+        $at | Select-Object -First 5 | ForEach-Object { Diz "    $_" }
+        Tecla '{ESC}'
+    } else { Diz '  NAO consegui abrir as Configuracoes' }
+} catch { Diz "  menus/Sobre/Configuracoes: erro $($_.Exception.Message)" }
+$tudo | Set-Content "$Saida\tela-tudo.txt" -Encoding UTF8
+$fora = @($tudo | Where-Object { $_ -notmatch '^SOBRE\|' -and $_ -cmatch $soOBS })
+Diz "  BUSCA POR OBS: $($tudo.Count) textos lidos (tela principal, menus, Sobre e Configuracoes); fora do Sobre com OBS: $($fora.Count)"
+$fora | Select-Object -First 30 | ForEach-Object { Diz ("    " + $_.Substring(0, [Math]::Min(200, $_.Length))) }
+Confere 'a palavra OBS so aparece no Sobre' ($fora.Count -eq 0 -and $tudo.Count -gt 300) "($($tudo.Count) textos)"
 Mata $pb
 $dnsB = @(Get-DnsClientCache -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Entry -Unique)
 Diz "  nomes que a maquina procurou na rede enquanto o BW esteve aberto: $($dnsB -join ', ')"
