@@ -148,7 +148,7 @@ Confere 'titulo BW Estudio 0.2.0 teste' ($pb.MainWindowTitle -match '^BW Est.dio
 Maximiza $pb.Id
 $tela = TextosDaTela $pb.Id
 $tela | Set-Content "$Saida\tela-mesa.txt" -Encoding UTF8
-foreach ($f in $formatos + 'CORTAR', 'FUSÃO', 'GRAVAR', 'TRANSMITIR', 'Montar cenas', 'Adicionar fonte', 'Ajustes', 'Som') { Confere "botao '$f' na tela" ([bool]($tela -match "^(Radio)?Button\|$([regex]::Escape($f))\|")) }
+foreach ($f in $formatos + 'CORTAR', 'FUSÃO', 'GRAVAR', 'TRANSMITIR', 'Montar cenas', 'Adicionar fonte', 'Ajustes', 'Som') { Confere "botao '$f' na tela" ([bool]($tela -match "^(RadioButton|Button|CheckBox)\|$([regex]::Escape($f))\|")) }
 Confere 'na mesa o menu de cima some' (-not ($tela -match '^MenuItem\|(Arquivo|Editar|Ferramentas)'))
 foreach ($n in 'Palco aberto', 'Plateia', 'Notebook do palco') { Confere "fonte '$n' na mesa" ([bool]($tela -match "^Text\|$([regex]::Escape($n))\|")) }
 Confere 'palavras NO AR e PRÉVIA escritas (nao so a cor)' ([bool]($tela -match '^Text\|NO AR\|') -and [bool]($tela -match '^Text\|PRÉVIA\|'))
@@ -262,11 +262,11 @@ if ($sons.Count -ge 1) {
     Confere "botao liga '$alvo' de novo" ([bool](Botao $pb.Id ('^' + [regex]::Escape($alvo) + ': Ligado$')))
 } else { Diz '  (esta maquina nao tem nenhuma fonte com som: botao Ligado/Mudo NAO provado aqui)' }
 $m1 = MedeFontes $pb.Id
-Clica (Botao $pb.Id '^Som$') | Out-Null; Start-Sleep 2
+Clica (AchaPorNome $pb.Id '^Som$' 'CheckBox') | Out-Null; Start-Sleep 2
 $t = TextosDaTela $pb.Id
 $m2 = MedeFontes $pb.Id
-Confere 'botao Som esconde o painel e os quadros ganham o espaco' (-not ($t -match '^Text\|Som\|') -and $m2.ok) "(antes: $($m1.texto); depois: $($m2.texto))"
-Clica (Botao $pb.Id '^Som$') | Out-Null; Start-Sleep 2
+Confere 'botao Som esconde o painel e os quadros ganham o espaco' (-not ($t -match '^Text\|Som\|') -and $m2.ok -and $m2.texto -ne $m1.texto) "(antes: $($m1.texto); depois: $($m2.texto))"
+Clica (AchaPorNome $pb.Id '^Som$' 'CheckBox') | Out-Null; Start-Sleep 2
 Confere 'botao Som mostra o painel de novo' ([bool]((TextosDaTela $pb.Id) -match '^Text\|Som\|'))
 foreach ($f in $formatos) { Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$')) | Out-Null; Start-Sleep 1; $m = MedeFontes $pb.Id; Confere "com o painel Som, $f : fontes iguais e inteiras" $m.ok "($($m.texto))" }
 Clica (Botao $pb.Id '^Lado a lado$') | Out-Null
@@ -310,6 +310,8 @@ Foto 'adicionar-escolher-arquivo'
 Tecla '%n'; Tecla '^v'; Tecla '{ENTER}'; Start-Sleep 5
 Confere 'imagem escolhida entrou na mesa' ((Adicionadas) -contains 'tela de espera BW') "(adicionadas: $((Adicionadas) -join ' / '))"
 Foto 'adicionar-arquivos'
+$alt = @(Todos $pb.Id | Where-Object { try { $_.Current.AutomationId -match 'bwTipo$' } catch { $false } } | ForEach-Object { [int]$_.Current.BoundingRectangle.Height })
+Confere 'botoes de tipo com a altura do desenho (56 a 60)' ($alt.Count -eq 3 -and ($alt | Measure-Object -Minimum).Minimum -ge 54) "($($alt -join ', '))"
 $c0 = Cortes; Clica (AchaPorNome $pb.Id '^Adicionar fonte$' 'Text') | Out-Null; Tecla '{ENTER}'; Tecla '3'; Start-Sleep 1
 Confere 'Enter e teclas de fonte nao fazem nada com a tela Adicionar fonte na frente' ((Cortes) -eq $c0)
 Confere 'adicionar fontes nao mudou o que estava no ar' (@(NoAr).Count -eq $arAntes)
@@ -318,6 +320,9 @@ $t = TextosDaTela $pb.Id
 $nFontes = @($t | Where-Object { $_ -match '\|[^|]*bwFonteNome$' }).Count
 $esperadas = 8 + @(Adicionadas).Count
 Confere 'as fontes novas aparecem na mesa' ($nFontes -eq $esperadas -and $nFontes -gt 8) "($nFontes fontes na mesa; esperadas $esperadas)"
+$ordem = @($t | Where-Object { $_ -match '\|[^|]*bwFonteNome$' } | ForEach-Object { ($_ -split '\|')[1] })
+Diz "  ordem na mesa: $($ordem -join ' / ')"
+Confere 'fonte nova entra no FIM: as 8 primeiras continuam com o mesmo numero' ($ordem.Count -ge 9 -and $ordem[0] -eq 'Palco aberto' -and $ordem[7] -eq 'Notebook do palco' -and $ordem[-1] -eq 'tela de espera BW')
 Foto 'mesa-com-fontes-novas'
 foreach ($f in $formatos) { Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$')) | Out-Null; Start-Sleep 1; Foto "mesa-fontes-novas-$($f -replace ' ', '-')" }
 Clica (Botao $pb.Id '^Lado a lado$') | Out-Null
