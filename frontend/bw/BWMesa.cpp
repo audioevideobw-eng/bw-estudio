@@ -71,21 +71,30 @@ const char *const kEstilo = R"(
 #bwMesa #bwPainelTitulo { font-size: 16px; font-weight: 600; }
 #bwMesa #bwPainelVazio { color: #B4B8C2; font-size: 13px; }
 #bwMesa #bwSomNome { font-size: 13px; font-weight: 500; }
-#bwMesa QPushButton#bwSomBotao { background: #11141B; border: 1px solid #4A5060; padding: 0; font-size: 13px; }
+#bwMesa QPushButton#bwSomBotao {
+	background: #11141B; border: 1px solid #4A5060; padding: 0; font-size: 13px;
+	min-height: 38px; max-height: 38px; min-width: 74px; max-width: 74px;
+}
 #bwMesa QPushButton#bwSomBotao[mudo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa #bwAdicionar { background: #06080D; }
 #bwMesa #bwTitulo { font-size: 28px; font-weight: 600; }
 #bwMesa #bwDica { color: #B4B8C2; font-size: 16px; }
 #bwMesa #bwRecado { color: #FFB547; font-size: 15px; font-weight: 700; }
 #bwMesa QPushButton#bwVoltar { background: #06080D; border: 1px solid #4A5060; padding: 12px 20px; font-size: 15px; }
-#bwMesa QPushButton#bwTipo { background: #11141B; border: none; text-align: left; padding: 0 20px; font-size: 16px; }
+#bwMesa QPushButton#bwTipo {
+	background: #11141B; border: none; text-align: left; padding: 0 20px; font-size: 16px;
+	min-height: 56px; max-height: 56px; min-width: 220px; max-width: 220px;
+}
 #bwMesa QPushButton#bwTipo:checked { background: #FFB547; color: #06080D; }
 #bwMesa QPushButton#bwEscolher { background: #06080D; color: #FFB547; border: 1px solid #FFB547; padding: 12px 18px; font-size: 15px; }
 #bwMesa #bwRolagem, #bwMesa #bwMiolo { background: #06080D; }
 #bwMesa #bwCartao { background: #11141B; border-radius: 6px; }
 #bwMesa #bwCartaoNome { font-size: 15px; font-weight: 600; }
 #bwMesa #bwCartaoDetalhe { color: #B4B8C2; font-size: 13px; }
-#bwMesa QPushButton#bwCartaoBotao { background: #11141B; color: #FFB547; border: 1px solid #FFB547; padding: 0; font-size: 15px; font-weight: 700; }
+#bwMesa QPushButton#bwCartaoBotao {
+	background: #11141B; color: #FFB547; border: 1px solid #FFB547; padding: 0; font-size: 15px; font-weight: 700;
+	min-height: 42px; max-height: 42px; min-width: 110px; max-width: 110px;
+}
 #bwMesa QPushButton#bwCartaoBotao[naMesa="true"] { background: #FFB547; color: #06080D; }
 #bwMesa #bwPergunta { color: #FFB547; font-size: 14px; font-weight: 700; }
 #bwMesa QPushButton#bwSim { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
@@ -926,9 +935,21 @@ void BWMesa::RefazerFontes()
 	obs_frontend_source_list lista = {};
 	obs_frontend_get_scenes(&lista);
 
-	const size_t total = std::min<size_t>(lista.sources.num, 16);
+	/* Ordem da mesa: primeiro as cenas da montagem, na ordem delas; depois as que entraram pelo
+	 * Adicionar fonte, na ordem em que entraram. Assim uma fonte nova nunca muda o número das outras. */
+	std::vector<std::pair<long long, obs_source_t *>> ordenadas;
+	for (size_t i = 0; i < lista.sources.num; i++) {
+		OBSDataAutoRelease guardado = obs_source_get_private_settings(lista.sources.array[i]);
+		ordenadas.emplace_back(obs_data_get_int(guardado, "bw_fonte_ordem"), lista.sources.array[i]);
+	}
+	std::stable_sort(ordenadas.begin(), ordenadas.end(),
+			 [](const std::pair<long long, obs_source_t *> &a, const std::pair<long long, obs_source_t *> &b) {
+				 return a.first < b.first;
+			 });
+
+	const size_t total = std::min<size_t>(ordenadas.size(), 16);
 	for (size_t i = 0; i < total; i++) {
-		obs_source_t *cena = lista.sources.array[i];
+		obs_source_t *cena = ordenadas[i].second;
 		BWVideo *video = new BWVideo(BWVideo::Tipo::Fonte, quadroFontes);
 		video->DefinirFonte(cena);
 		video->DefinirTextos(QString::number(i + 1), QT_UTF8(obs_source_get_name(cena)));
