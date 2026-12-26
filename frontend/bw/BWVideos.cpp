@@ -275,9 +275,6 @@ int BWVideos::SeguinteQueExiste(int depoisDe) const
 			}
 			candidato -= total;
 		}
-		if (candidato == depoisDe && total > 1) {
-			continue;
-		}
 		if (QFileInfo::exists(lista.at(candidato))) {
 			return candidato;
 		}
