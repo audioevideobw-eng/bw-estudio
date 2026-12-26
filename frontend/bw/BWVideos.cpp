@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: vídeos e playlist. Veja BWVideos.hpp.
 ******************************************************************************/
 #include "BWVideos.hpp"
+#include "BWAbertura.hpp"
 #include "BWMesa.hpp"
 
 #include <obs-frontend-api.h>
@@ -221,6 +222,18 @@ void BWVideos::Segurar(bool segurarNoFim)
 void BWVideos::AoComecar()
 {
 	if (!NoAr()) {
+		return;
+	}
+	/* Evento abrindo com a fonte Vídeos no ar: a lista NUNCA começa a tocar sozinha. Fica pausada no começo,
+	 * com o primeiro quadro na tela; o operador toca em Continuar ou em Tocar do começo. */
+	if (BWAbertura::Abrindo()) {
+		OBSSource entrada = Entrada();
+		if (entrada && obs_source_media_get_state(entrada) == OBS_MEDIA_STATE_PLAYING) {
+			obs_source_media_play_pause(entrada, true);
+			obs_source_media_set_time(entrada, 0);
+			blog(LOG_INFO, "[BW videos] evento abrindo com a fonte no ar: a lista fica pronta no primeiro quadro, sem tocar");
+			emit Mudou();
+		}
 		return;
 	}
 	const int atual = Atual();
