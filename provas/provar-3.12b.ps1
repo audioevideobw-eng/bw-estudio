@@ -220,11 +220,12 @@ function Iguais($a, $b) { $dif = @(); foreach ($k in $a.Keys) { if ("$($a[$k])" 
 function CorDaTela($e) {
     # cor media do miolo do quadro, lida da tela (a capa e desenhada pelo programa, nao vai para a gravacao)
     $r = $e.Current.BoundingRectangle
-    $w = [int]($r.Width * 0.4); $h = [int]($r.Height * 0.3); $x = [int]($r.X + $r.Width * 0.3); $y = [int]($r.Y + $r.Height * 0.2)
+    # so o miolo: a capa cabe inteira no quadro, com faixas escuras dos lados quando o quadro e largo
+    $w = [Math]::Max(8, [int]($r.Width * 0.08)); $h = [Math]::Max(8, [int]($r.Height * 0.12)); $x = [int]($r.X + $r.Width * 0.5 - $w / 2); $y = [int]($r.Y + ($r.Height - 30) * 0.5 - $h / 2)
     $bmp = New-Object System.Drawing.Bitmap $w, $h; $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size $w, $h)); $g.Dispose()
     $sr = 0; $sg = 0; $sb = 0; $nm = 0
-    for ($i = 2; $i -lt $w; $i += 6) { for ($j = 2; $j -lt $h; $j += 6) { $c = $bmp.GetPixel($i, $j); $sr += $c.R; $sg += $c.G; $sb += $c.B; $nm++ } }
+    for ($i = 1; $i -lt $w; $i += 2) { for ($j = 1; $j -lt $h; $j += 2) { $c = $bmp.GetPixel($i, $j); $sr += $c.R; $sg += $c.G; $sb += $c.B; $nm++ } }
     $bmp.Dispose(); return @([int]($sr / $nm), [int]($sg / $nm), [int]($sb / $nm))
 }
 function CapasTiradas { return @(Registro | Where-Object { $_ -match '\[BW midia\] capa tirada' }).Count }
@@ -310,8 +311,7 @@ Diz "  capas tiradas ate aqui: $tiradas1 (7 arquivos de midia na mesa; a imagem 
 Confere 'cada arquivo foi aberto uma vez so para a capa' ($tiradas1 -ge 6 -and $tiradas1 -le 7) "($tiradas1)"
 Start-Sleep 20
 Confere '20 s depois, com a mesa parada, nenhum arquivo foi aberto de novo' ((CapasTiradas) -eq $tiradas1) "($(CapasTiradas))"
-Remove-Item $m['clipe-d.mp4'] -Force; Start-Sleep 9
-Confere 'arquivo apagado do disco: o quadro diz Arquivo nao encontrado, com o nome' (Frase $id 'arquivo não encontrado (clipe-d.mp4)') "($(Frase1 $id 'clipe-d'))"
+# (com o programa aberto o Windows nao deixa apagar um video que esta na mesa: o arquivo sumido e provado na parte H, ao abrir de novo)
 Foto 'capas'
 # no ar: imagem viva; acabou: capa de novo
 Clica (Cartao $id 'clipe-b') | Out-Null; Start-Sleep 1
@@ -423,7 +423,14 @@ Confere 'nenhum botao procurado ficou sem achar' ($script:semControle -eq 0) "($
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
 Registro | Set-Content "$Saida\registro-1.txt" -Encoding UTF8
+Remove-Item $m['clipe-d.mp4'] -Force -ErrorAction SilentlyContinue
+Confere 'com o programa fechado, o arquivo clipe-d.mp4 foi apagado do disco (de proposito)' (-not (Test-Path $m['clipe-d.mp4']))
 $pb = Start-Process (Join-Path $exe 'bw-estudio.exe') -WorkingDirectory $exe -PassThru; Start-Sleep 30; $id = $pb.Id
+$janelas = @(Nomes $id | Where-Object { $_ -match '^Window\|' })
+Diz "  janelas ao abrir com um arquivo faltando: $($janelas -join ' ; ')"
+if ($janelas.Count -gt 1) { Foto 'aviso-arquivo-em-falta'; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 2 }
+Start-Sleep 6
+Confere 'evento aberto com um arquivo sumido: o quadro diz Arquivo nao encontrado, com o nome' (Frase $id 'arquivo não encontrado (clipe-d.mp4)') "($(Frase1 $id 'clipe-d'))"
 $ordem2 = @(Cartoes $id | ForEach-Object { ($_ -replace '^Fonte \d+: ', '') -replace ';.*$', '' })
 Confere 'as fontes voltaram na mesma ordem' (($ordem2 -join '|') -eq ($ordem1 -join '|')) "($($ordem2 -join ', '))"
 Confere 'o video parado ja abre com a capa' ((Frase1 $id 'Abertura') -match 'vídeo; capa' -and (Frase $id 'Capa: VÍDEO 00:08'))
