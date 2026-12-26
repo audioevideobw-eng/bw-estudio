@@ -174,6 +174,13 @@ void BWVideos::Religar()
 		const int pedido = int(config_get_int(config, "BWEstudio", "VideosAtrasoDoSomMs"));
 		const int atraso = pedido < 0 ? 0 : (pedido > 200 ? 200 : pedido);
 		obs_source_set_sync_offset(nova, int64_t(atraso) * 1000000LL);
+		/* 3.14: esse atraso foi medido para a GRAVAÇÃO e a transmissão (a mistura do programa). Nas saídas físicas
+		 * (Sala, Fone, Telão), que pegam o som direto da fonte, ele empurraria o som para fora dos 40 ms
+		 * (medido: +31 a +57 ms com ele, -20 a +28 sem). A marca abaixo diz às tomadas para não aplicá-lo. */
+		{
+			OBSDataAutoRelease marcas = obs_source_get_private_settings(nova);
+			obs_data_set_bool(marcas, "bw_atraso_so_na_mistura", true);
+		}
 		blog(LOG_INFO, "[BW videos] som da lista atrasado em %d ms (sincronia com a imagem)", atraso);
 		ligada = OBSGetWeakRef(nova);
 	} else {

@@ -2487,6 +2487,17 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 	}
 
 	blog(LOG_INFO, "[BW mesa] ferramentas fora da primeira versao escondidas: %d", escondidas);
+
+	/* Com o controle remoto dentro do programa (3.8), o menu Ferramentas ficou sem nenhum item. Menu vazio não abre
+	 * e deixa a barra de menus "armada" (o clique seguinte só desarma): some da barra. */
+	bool sobrou = false;
+	for (QAction *acao : menu->actions()) {
+		sobrou = sobrou || (acao->isVisible() && !acao->isSeparator());
+	}
+	if (!sobrou) {
+		menu->menuAction()->setVisible(false);
+		blog(LOG_INFO, "[BW mesa] menu Ferramentas vazio: escondido");
+	}
 }
 
 /* Uma vez por segundo: quadros perdidos, disco, rede e os relógios dos botões */
