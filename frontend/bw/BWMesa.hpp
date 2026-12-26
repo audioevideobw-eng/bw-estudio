@@ -11,6 +11,8 @@
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 
+#include "BWMidia.hpp"
+
 #include <QAbstractButton>
 #include <QColor>
 #include <QFrame>
@@ -34,6 +36,11 @@ class BWControlePainel;
 class BWVinhetaPainel;
 class OBSQTDisplay;
 class QAction;
+class QContextMenuEvent;
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QDropEvent;
+class QKeyEvent;
 class QBoxLayout;
 class QGridLayout;
 class QLabel;
@@ -66,6 +73,16 @@ public:
 	void PermitirRenomear(bool permitir);
 	/* para de desenhar este quadro por um instante (troca de formato), sem mexer na fonte nem no que está no ar */
 	void Pausar(bool pausar);
+	/* 3.12b: capa no lugar da imagem (mídia parada ou arquivo sumido); com a capa, a imagem viva nem é desenhada */
+	BWCapa *Capa() { return capa; }
+	void MostrarCapa(bool mostrar);
+	bool CapaNaTela() const { return capaNaTela; }
+	/* selecionada é diferente de estar na prévia: contorno próprio */
+	void Selecionar(bool sim);
+	/* nos quadros de fonte: o toque vale ao soltar o botão, para dar para arrastar um quadro sobre o outro */
+	void PermitirArrastar(bool permitir, int indiceNaMesa);
+	void Renomear();
+	void Descrever(const QString &texto);
 
 signals:
 	void Tocado();
@@ -73,11 +90,19 @@ signals:
 	void Renomeando(bool escrevendo);
 	void Recado(const QString &texto);
 	void Renomeada();
+	void MenuPedido(const QPoint &naTela);
+	/* outro quadro de fonte foi solto em cima deste */
+	void Solta(int deIndice);
 
 protected:
 	bool eventFilter(QObject *alvo, QEvent *evento) override;
 	void mousePressEvent(QMouseEvent *evento) override;
+	void mouseMoveEvent(QMouseEvent *evento) override;
+	void mouseReleaseEvent(QMouseEvent *evento) override;
 	void mouseDoubleClickEvent(QMouseEvent *evento) override;
+	void contextMenuEvent(QContextMenuEvent *evento) override;
+	void dragEnterEvent(QDragEnterEvent *evento) override;
+	void dropEvent(QDropEvent *evento) override;
 
 private:
 	static void Desenhar(void *dados, uint32_t cx, uint32_t cy);
@@ -98,6 +123,16 @@ private:
 	OBSSource dona;
 	bool imagemLigada = true;
 	bool pausado = false;
+
+	bool Rato(QEvent *evento);
+	void AcertarTela();
+	BWCapa *capa = nullptr;
+	QStackedLayout *pilhaDaImagem = nullptr;
+	bool capaNaTela = false;
+	bool arrastavel = false;
+	int indice = -1;
+	bool apertado = false;
+	QPoint pontoDoToque;
 };
 
 /* CORTAR e FUSÃO: botão desenhado por nós, para ocupar o quadro inteiro como no desenho.
@@ -134,6 +169,11 @@ public:
 
 protected:
 	bool eventFilter(QObject *alvo, QEvent *evento) override;
+	bool event(QEvent *evento) override;
+	void keyPressEvent(QKeyEvent *evento) override;
+	void dragEnterEvent(QDragEnterEvent *evento) override;
+	void dragMoveEvent(QDragMoveEvent *evento) override;
+	void dropEvent(QDropEvent *evento) override;
 
 private slots:
 	void AtualizarEstado();
@@ -155,6 +195,18 @@ private:
 	void PedirConfirmacao(const QString &pergunta, const QString &botao, std::function<void()> acao);
 	void Avisar(const QString &texto);
 	void AcertarAlertas();
+	/* 3.12b: mídia na mesa */
+	void Selecionar(obs_source_t *cena);
+	int IndiceDaSelecionada();
+	void AcertarCapas();
+	void AbrirMenuDaFonte(int indice, const QPoint &naTela);
+	void RemoverSelecionada(bool confirmado);
+	void DesfazerRemocao();
+	void DuplicarSelecionada();
+	void RenomearSelecionada();
+	void TrocarArquivoDaSelecionada();
+	void MudarOrdem(int de, int para);
+	static bool TeclaDaMidia(QKeyEvent *evento);
 	void FecharConfirmacao();
 	void EsconderForaDaPrimeiraVersao();
 	void MostrarAdicionarFonte(bool mostrar);
@@ -223,6 +275,12 @@ private:
 	QWidget *quadroFontes = nullptr;
 	QGridLayout *gradeFontes = nullptr;
 	std::vector<BWVideo *> fontes;
+	std::vector<BWMidia::DaCena> midias;
+	std::vector<OBSWeakSource> ordemAtual;
+	OBSWeakSource selecionada;
+	std::vector<OBSData> removidas;
+	BWMidia::DaCena midiaDaPrevia;
+	QString ultimaPastaDeMidia;
 
 	QTimer *relogio = nullptr;
 	qint64 inicioGravacao = 0;
