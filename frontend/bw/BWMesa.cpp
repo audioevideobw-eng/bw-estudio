@@ -28,6 +28,7 @@
 #include <QDateTime>
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QDir>
 #include <QDockWidget>
 #include <QDrag>
 #include <QDropEvent>
@@ -981,6 +982,14 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		config_save_safe(obs_frontend_get_user_config(), "tmp", nullptr);
 	});
 
+	/* 3.12b: arquivo solto do Windows em qualquer lugar da mesa vira fonte NOVA (nunca camada de cena que já existe) */
+	setAcceptDrops(true);
+	connect(BWCapas::Motor(), &BWCapas::Pronta, this, [this](const QString &) {
+		if (mesaVisivel) {
+			AcertarCapas();
+		}
+	});
+
 	tempoConfirma = new QTimer(this);
 	tempoConfirma->setSingleShot(true);
 	tempoConfirma->setInterval(5000);
@@ -1633,6 +1642,7 @@ void BWMesa::LimparFontes()
 		delete video;
 	}
 	fontes.clear();
+	midias.clear();
 }
 
 /* Cada cena do programa é uma fonte da mesa. Até 16 aparecem; as teclas 1 a 8 escolhem as 8 primeiras. */
@@ -1655,6 +1665,11 @@ void BWMesa::RefazerFontes()
 				 return a.first < b.first;
 			 });
 
+	ordemAtual.clear();
+	for (auto &par : ordenadas) {
+		ordemAtual.push_back(OBSGetWeakRef(par.second));
+	}
+
 	const size_t total = std::min<size_t>(ordenadas.size(), 16);
 	for (size_t i = 0; i < total; i++) {
 		obs_source_t *cena = ordenadas[i].second;
@@ -1663,7 +1678,17 @@ void BWMesa::RefazerFontes()
 		video->DefinirTextos(QString::number(i + 1), QT_UTF8(obs_source_get_name(cena)));
 		video->LigarImagem(mesaVisivel && !adicionando);
 		const int indice = int(i);
-		connect(video, &BWVideo::Tocado, this, [this, indice]() { TocarFonte(indice); });
+		midias.push_back(BWMidia::Ler(cena));
+		/* fora do Corte direto o toque vale ao soltar o botão: dá para arrastar um quadro sobre o outro */
+		video->PermitirArrastar(formato != CorteDireto, indice);
+		connect(video, &BWVideo::Tocado, this, [this, indice]() {
+			if (indice < int(fontes.size())) {
+				Selecionar(fontes[size_t(indice)]->Fonte());
+			}
+			TocarFonte(indice);
+		});
+		connect(video, &BWVideo::MenuPedido, this, [this, indice](const QPoint &naTela) { AbrirMenuDaFonte(indice, naTela); });
+		connect(video, &BWVideo::Solta, this, [this, indice](int de) { MudarOrdem(de, indice); });
 		/* no Corte direto o primeiro clique já põe no ar: lá não se troca nome */
 		video->PermitirRenomear(formato != CorteDireto);
 		/* enquanto o nome é escrito, Enter e as teclas 1 a 8 são da caixa de texto, não da mesa */
@@ -1727,6 +1752,14 @@ void BWMesa::MarcarFontes()
 		blog(LOG_INFO, "[BW mesa] no ar: '%s'", QT_TO_UTF8(nomeNoAr));
 	}
 
+	OBSSource marcada = OBSGetStrongRef(selecionada);
+	for (BWVideo *video : fontes) {
+		OBSSource origem = video->Fonte();
+		video->Selecionar(marcada && origem.Get() == marcada.Get());
+	}
+	midiaDaPrevia = (mesaVisivel && ponteiroPrevia) ? BWMidia::Ler(ponteiroPrevia) : BWMidia::DaCena();
+	AcertarCapas();
+
 	noAr->DefinirTextos(T("NO AR"), nomeNoAr);
 	previa->DefinirFonte(mesaVisivel ? ponteiroPrevia : nullptr);
 	previa->DefinirTextos(T("PRÉVIA"), ponteiroPrevia ? QT_UTF8(obs_source_get_name(ponteiroPrevia)) : QString());
@@ -1776,6 +1809,484 @@ void BWMesa::Cortar(const char *transicao)
 }
 
 /* Confirmação dentro da mesa: não trava o corte, é em português e some sozinha em 5 s sem fazer nada */
+/* ------------------------------------------------------------------------- */
+/* 3.12b · mídia na mesa                                                     */
+
+namespace {
+bool MidiaTocando(const BWMidia::DaCena &midia)
+{
+	if (!midia.entrada || midia.tipo == BWMidia::Imagem) {
+		return false;
+	}
+	switch (obs_source_media_get_state(midia.entrada)) {
+	case OBS_MEDIA_STATE_PLAYING:
+	case OBS_MEDIA_STATE_OPENING:
+	case OBS_MEDIA_STATE_BUFFERING:
+	case OBS_MEDIA_STATE_PAUSED:
+		return true;
+	default:
+		return false;
+	}
+}
+
+/* devolve true se a capa deve ficar na frente */
+bool PorCapa(BWVideo *video, const BWMidia::DaCena &midia)
+{
+	if (!video->Capa()) {
+		return false;
+	}
+	if (midia.tipo == BWMidia::Nenhum) {
+		video->MostrarCapa(false);
+		return false;
+	}
+	const BWCapas::Capa capa = BWCapas::Motor()->Pedir(midia.caminho, midia.tipo);
+	const bool sumido = capa.pronta && !capa.existe;
+	/* imagem parada já aparece viva; vídeo e áudio só têm imagem viva enquanto tocam */
+	const bool mostrar = sumido || (midia.tipo != BWMidia::Imagem && !MidiaTocando(midia));
+	video->Capa()->Definir(midia.tipo, capa, QFileInfo(midia.caminho).fileName());
+	video->MostrarCapa(mostrar);
+	return mostrar;
+}
+} // namespace
+
+void BWMesa::AcertarCapas()
+{
+	if (!mesaVisivel) {
+		return;
+	}
+
+	OBSSource marcada = OBSGetStrongRef(selecionada);
+	for (size_t i = 0; i < fontes.size() && i < midias.size(); i++) {
+		const bool comCapa = PorCapa(fontes[i], midias[i]);
+		OBSSource origem = fontes[i]->Fonte();
+		if (!origem) {
+			continue;
+		}
+		const BWMidia::DaCena &m = midias[i];
+		QString frase = T("Fonte %1: %2").arg(i + 1).arg(QT_UTF8(obs_source_get_name(origem)));
+		const QString estado = fontes[i]->property("estado").toString();
+		frase += estado == "ar" ? T("; NO AR") : (estado == "previa" ? T("; PRÉVIA") : T("; livre"));
+		if (marcada && origem.Get() == marcada.Get()) {
+			frase += T("; selecionada");
+		}
+		if (m.tipo != BWMidia::Nenhum) {
+			frase += T("; ") + BWMidia::NomeDoTipo(m.tipo).toLower() + (comCapa ? T("; capa") : T("; imagem viva"));
+		}
+		fontes[i]->Descrever(frase);
+	}
+	PorCapa(previa, midiaDaPrevia);
+}
+
+void BWMesa::Selecionar(obs_source_t *cena)
+{
+	OBSSource antes = OBSGetStrongRef(selecionada);
+	if (antes.Get() == cena) {
+		return;
+	}
+	selecionada = cena ? OBSGetWeakRef(cena) : OBSWeakSource();
+	for (BWVideo *video : fontes) {
+		OBSSource origem = video->Fonte();
+		video->Selecionar(cena && origem.Get() == cena);
+	}
+	blog(LOG_INFO, "[BW mesa] selecionada: '%s'", cena ? obs_source_get_name(cena) : "");
+	AcertarCapas();
+	setFocus();
+}
+
+int BWMesa::IndiceDaSelecionada()
+{
+	OBSSource marcada = OBSGetStrongRef(selecionada);
+	if (!marcada) {
+		return -1;
+	}
+	for (size_t i = 0; i < fontes.size(); i++) {
+		OBSSource origem = fontes[i]->Fonte();
+		if (origem.Get() == marcada.Get()) {
+			return int(i);
+		}
+	}
+	return -1;
+}
+
+/* Botão direito: só o que se aplica ao tipo. Abrir o menu seleciona a fonte e NUNCA muda o ar nem a prévia. */
+void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
+{
+	if (!mesaVisivel || adicionando || indice < 0 || indice >= int(fontes.size())) {
+		return;
+	}
+	OBSSource cena = fontes[size_t(indice)]->Fonte();
+	if (!cena) {
+		return;
+	}
+	Selecionar(cena);
+
+	const BWMidia::DaCena midia = indice < int(midias.size()) ? midias[size_t(indice)] : BWMidia::DaCena();
+	const bool comPrevia = obs_frontend_preview_program_mode_active() && formato != CorteDireto;
+	const bool temImagem = midia.tipo != BWMidia::Audio;
+	const bool temSom = midia.tipo == BWMidia::Video || midia.tipo == BWMidia::Audio || midia.tipo == BWMidia::Nenhum;
+	const bool eArquivo = midia.tipo != BWMidia::Nenhum;
+
+	QMenu *menu = new QMenu(this);
+	menu->setAttribute(Qt::WA_DeleteOnClose);
+	menu->setAccessibleName(T("Menu da fonte"));
+	blog(LOG_INFO, "[BW mesa] menu da fonte aberto: '%s'", obs_source_get_name(cena));
+
+	if (comPrevia) {
+		connect(menu->addAction(T("Pôr na prévia")), &QAction::triggered, this, [this, indice]() { TocarFonte(indice); });
+	}
+	if (temImagem) {
+		connect(menu->addAction(T("Ajustar imagem")), &QAction::triggered, this, [this, cena]() {
+			if (!ajustar) {
+				ajustar = new BWAjustar(window());
+			}
+			ajustar->Abrir(cena);
+		});
+	}
+	if (temSom) {
+		connect(menu->addAction(T("Som e rotas")), &QAction::triggered, botaoRotas, &QPushButton::click);
+	}
+	if (midia.tipo == BWMidia::Video || midia.tipo == BWMidia::Audio) {
+		QAction *repetir = menu->addAction(T("Repetir"));
+		repetir->setCheckable(true);
+		repetir->setChecked(BWMidia::Repete(cena));
+		connect(repetir, &QAction::triggered, this, [this, cena](bool marcado) {
+			BWMidia::DefinirRepetir(cena, marcado);
+			Avisar(marcado ? T("Repetir ligado: ao chegar no fim, volta ao começo.") : T("Repetir desligado: toca uma vez."));
+		});
+	}
+	menu->addSeparator();
+	if (formato != CorteDireto) {
+		QAction *renomear = menu->addAction(T("Renomear"));
+		renomear->setShortcut(QKeySequence(Qt::Key_F2));
+		renomear->setShortcutVisibleInContextMenu(true);
+		connect(renomear, &QAction::triggered, this, &BWMesa::RenomearSelecionada);
+	}
+	if (eArquivo) {
+		connect(menu->addAction(T("Trocar arquivo")), &QAction::triggered, this, &BWMesa::TrocarArquivoDaSelecionada);
+	}
+	QAction *duplicar = menu->addAction(T("Duplicar"));
+	duplicar->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_D));
+	duplicar->setShortcutVisibleInContextMenu(true);
+	connect(duplicar, &QAction::triggered, this, &BWMesa::DuplicarSelecionada);
+	if (eArquivo) {
+		const QString caminho = midia.caminho;
+		connect(menu->addAction(T("Abrir a pasta")), &QAction::triggered, this, [this, caminho]() {
+			if (!QProcess::startDetached("explorer.exe", {"/select,", QDir::toNativeSeparators(caminho)})) {
+				Avisar(T("Não consegui abrir a pasta."));
+			}
+		});
+	}
+	menu->addSeparator();
+	QAction *remover = menu->addAction(T("Remover"));
+	remover->setShortcut(QKeySequence(Qt::Key_Delete));
+	remover->setShortcutVisibleInContextMenu(true);
+	connect(remover, &QAction::triggered, this, [this]() { RemoverSelecionada(false); });
+
+	menu->popup(naTela);
+}
+
+/* Delete. O que está NO AR não sai: avisa e não faz nada. Prévia e PIP pedem confirmação na barra da mesa.
+ * Remover da mesa nunca apaga o arquivo do disco. */
+void BWMesa::RemoverSelecionada(bool confirmado)
+{
+	OBSSource cena = OBSGetStrongRef(selecionada);
+	if (!mesaVisivel || adicionando) {
+		return;
+	}
+	if (!cena || IndiceDaSelecionada() < 0) {
+		Avisar(T("Nenhuma fonte selecionada. Toque numa fonte primeiro."));
+		return;
+	}
+	const QString nome = QT_UTF8(obs_source_get_name(cena));
+
+	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
+	if (cena.Get() == cenaNoAr.Get()) {
+		blog(LOG_INFO, "[BW mesa] remover recusado: '%s' esta NO AR", QT_TO_UTF8(nome));
+		Avisar(T("%1 está NO AR: não foi removida. Corte para outra fonte antes.").arg(nome));
+		return;
+	}
+	BWPip *pipDoPrograma = BWPip::Motor();
+	const bool noPip = pipDoPrograma && pipDoPrograma->Fonte() == nome;
+	if (noPip && pipDoPrograma->NoAr()) {
+		blog(LOG_INFO, "[BW mesa] remover recusado: '%s' esta NO AR no PIP", QT_TO_UTF8(nome));
+		Avisar(T("%1 está NO AR no PIP: não foi removida. Tire o PIP do ar antes.").arg(nome));
+		return;
+	}
+	if (ordemAtual.size() <= 1) {
+		Avisar(T("É a única fonte da mesa: não dá para remover."));
+		return;
+	}
+
+	OBSSourceAutoRelease cenaPrevia = obs_frontend_preview_program_mode_active() ? obs_frontend_get_current_preview_scene()
+										      : nullptr;
+	const bool naPrevia = cena.Get() == cenaPrevia.Get();
+	if ((naPrevia || noPip) && !confirmado) {
+		blog(LOG_INFO, "[BW mesa] remover pede confirmacao: '%s' esta %s", QT_TO_UTF8(nome), naPrevia ? "na PREVIA" : "no PIP");
+		PedirConfirmacao(naPrevia ? T("%1 está na PRÉVIA. Remover da mesa?").arg(nome) : T("%1 é a fonte do PIP. Remover da mesa?").arg(nome),
+				 T("Remover"), [this]() { RemoverSelecionada(true); });
+		return;
+	}
+
+	if (naPrevia && cenaNoAr) {
+		/* a prévia não pode ficar apontando para uma fonte que vai sumir: passa a mostrar o que está no ar */
+		obs_frontend_set_current_preview_scene(cenaNoAr);
+	}
+
+	removidas.push_back(BWMidia::Guardar(cena));
+	if (removidas.size() > 20) {
+		removidas.erase(removidas.begin());
+	}
+	selecionada = OBSWeakSource();
+	BWMidia::Remover(cena);
+	cena = nullptr;
+	RefazerFontes();
+	Avisar(T("%1 saiu da mesa (Ctrl+Z desfaz). O arquivo continua no disco.").arg(nome));
+}
+
+void BWMesa::DesfazerRemocao()
+{
+	if (!mesaVisivel || adicionando) {
+		return;
+	}
+	if (removidas.empty()) {
+		Avisar(T("Nada para desfazer."));
+		return;
+	}
+	OBSData guardado = removidas.back();
+	removidas.pop_back();
+	OBSSource voltou = BWMidia::Devolver(guardado);
+	if (!voltou) {
+		Avisar(T("Não deu para desfazer: já existe outra fonte com esse nome."));
+		return;
+	}
+	RefazerFontes();
+	Selecionar(voltou);
+	Avisar(T("%1 voltou para a mesa.").arg(QT_UTF8(obs_source_get_name(voltou))));
+}
+
+void BWMesa::DuplicarSelecionada()
+{
+	OBSSource cena = OBSGetStrongRef(selecionada);
+	if (!mesaVisivel || adicionando || !cena || IndiceDaSelecionada() < 0) {
+		return;
+	}
+	QString erro;
+	OBSSource nova = BWMidia::Duplicar(cena, &erro);
+	if (!nova) {
+		Avisar(erro.isEmpty() ? T("Não consegui duplicar a fonte.") : erro);
+		return;
+	}
+	RefazerFontes();
+	Selecionar(nova);
+	Avisar(T("%1 criada. Nada foi para o ar.").arg(QT_UTF8(obs_source_get_name(nova))));
+}
+
+void BWMesa::RenomearSelecionada()
+{
+	const int indice = IndiceDaSelecionada();
+	if (mesaVisivel && !adicionando && indice >= 0) {
+		fontes[size_t(indice)]->Renomear();
+	}
+}
+
+void BWMesa::TrocarArquivoDaSelecionada()
+{
+	OBSSource cena = OBSGetStrongRef(selecionada);
+	if (!mesaVisivel || !cena) {
+		return;
+	}
+	const BWMidia::DaCena midia = BWMidia::Ler(cena);
+	if (midia.tipo == BWMidia::Nenhum) {
+		return;
+	}
+	const QString nome = QT_UTF8(obs_source_get_name(cena));
+	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
+	if (cena.Get() == cenaNoAr.Get()) {
+		Avisar(T("%1 está NO AR: o arquivo não foi trocado. Corte para outra fonte antes.").arg(nome));
+		return;
+	}
+
+	/* janela de escolher arquivo SEM travar o programa: a mesa continua funcionando por trás */
+	const QString pasta = ultimaPastaDeMidia.isEmpty() ? QFileInfo(midia.caminho).absolutePath() : ultimaPastaDeMidia;
+	QFileDialog *janelaDeArquivo = new QFileDialog(window(), T("Trocar o arquivo de %1").arg(nome), pasta);
+	janelaDeArquivo->setAttribute(Qt::WA_DeleteOnClose);
+	janelaDeArquivo->setFileMode(QFileDialog::ExistingFile);
+	janelaDeArquivo->setNameFilters({midia.tipo == BWMidia::Imagem ? T("Imagens (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tga)")
+								      : T("Vídeos e áudios (*.mp4 *.mov *.mkv *.avi *.webm *.ts *.m4v *.mpg *.wmv "
+									  "*.mp3 *.wav *.m4a *.aac *.ogg *.flac)"),
+					 T("Todos os arquivos (*)")});
+	janelaDeArquivo->setModal(false);
+	OBSWeakSource fraca = OBSGetWeakRef(cena);
+	connect(janelaDeArquivo, &QFileDialog::fileSelected, this, [this, fraca](const QString &arquivo) {
+		OBSSource alvo = OBSGetStrongRef(fraca);
+		if (arquivo.isEmpty() || !alvo) {
+			return;
+		}
+		ultimaPastaDeMidia = QFileInfo(arquivo).absolutePath();
+		OBSSourceAutoRelease noArAgora = obs_frontend_get_current_scene();
+		if (alvo.Get() == noArAgora.Get()) {
+			Avisar(T("A fonte entrou NO AR: o arquivo não foi trocado."));
+			return;
+		}
+		if (!BWMidia::TrocarArquivo(alvo, arquivo)) {
+			Avisar(T("%1: formato não aceito nesta fonte.").arg(QFileInfo(arquivo).fileName()));
+			return;
+		}
+		RefazerFontes();
+		Avisar(T("Arquivo trocado. Nada foi para o ar."));
+	});
+	janelaDeArquivo->show();
+}
+
+/* Arrastar um quadro de fonte sobre outro: a arrastada passa a ocupar o lugar da outra. Só muda a ordem na mesa. */
+void BWMesa::MudarOrdem(int de, int para)
+{
+	if (de == para || de < 0 || para < 0 || de >= int(ordemAtual.size()) || para >= int(ordemAtual.size())) {
+		return;
+	}
+	std::vector<OBSWeakSource> nova = ordemAtual;
+	OBSWeakSource movida = nova[size_t(de)];
+	nova.erase(nova.begin() + de);
+	nova.insert(nova.begin() + para, movida);
+
+	long long lugar = 1;
+	for (OBSWeakSource &fraca : nova) {
+		OBSSource cena = OBSGetStrongRef(fraca);
+		if (cena) {
+			OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
+			obs_data_set_int(guardado, "bw_fonte_ordem", lugar++);
+		}
+	}
+	OBSSource cenaMovida = OBSGetStrongRef(movida);
+	blog(LOG_INFO, "[BW mesa] ordem mudada: '%s' do lugar %d para o lugar %d", cenaMovida ? obs_source_get_name(cenaMovida) : "", de + 1,
+	     para + 1);
+	RefazerFontes();
+}
+
+/* Delete, F2, Ctrl+D e Ctrl+Z são da mesa (e não do programa por baixo). Enquanto um nome é escrito, o foco está
+ * na caixa de texto e estas teclas são dela: nem chegam aqui. */
+bool BWMesa::TeclaDaMidia(QKeyEvent *evento)
+{
+	const Qt::KeyboardModifiers mods = evento->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier);
+	if (mods == Qt::NoModifier) {
+		return evento->key() == Qt::Key_Delete || evento->key() == Qt::Key_F2;
+	}
+	if (mods == Qt::ControlModifier) {
+		return evento->key() == Qt::Key_D || evento->key() == Qt::Key_Z;
+	}
+	return false;
+}
+
+bool BWMesa::event(QEvent *evento)
+{
+	if (evento->type() == QEvent::ShortcutOverride && mesaVisivel && !adicionando &&
+	    TeclaDaMidia(static_cast<QKeyEvent *>(evento))) {
+		evento->accept();
+		return true;
+	}
+	return QWidget::event(evento);
+}
+
+void BWMesa::keyPressEvent(QKeyEvent *evento)
+{
+	if (!mesaVisivel || adicionando || !TeclaDaMidia(evento)) {
+		QWidget::keyPressEvent(evento);
+		return;
+	}
+	if (evento->isAutoRepeat()) {
+		return;
+	}
+	switch (evento->key()) {
+	case Qt::Key_Delete:
+		RemoverSelecionada(false);
+		break;
+	case Qt::Key_F2:
+		RenomearSelecionada();
+		break;
+	case Qt::Key_D:
+		DuplicarSelecionada();
+		break;
+	case Qt::Key_Z:
+		DesfazerRemocao();
+		break;
+	default:
+		break;
+	}
+}
+
+void BWMesa::dragEnterEvent(QDragEnterEvent *evento)
+{
+	if (mesaVisivel && evento->mimeData()->hasUrls()) {
+		evento->setDropAction(Qt::CopyAction);
+		evento->accept();
+	} else {
+		evento->ignore();
+	}
+}
+
+void BWMesa::dragMoveEvent(QDragMoveEvent *evento)
+{
+	if (mesaVisivel && evento->mimeData()->hasUrls()) {
+		evento->setDropAction(Qt::CopyAction);
+		evento->accept();
+	} else {
+		evento->ignore();
+	}
+}
+
+/* Arquivo solto do Windows: cada um vira uma fonte NOVA. Nenhuma cena que já existe é mexida, nada vai para o ar
+ * nem para a prévia. O evento é aceito aqui, então não chega à janela do programa (que poria o arquivo dentro da cena). */
+void BWMesa::dropEvent(QDropEvent *evento)
+{
+	if (!mesaVisivel || !evento->mimeData()->hasUrls()) {
+		evento->ignore();
+		return;
+	}
+	evento->setDropAction(Qt::CopyAction);
+	evento->accept();
+
+	int novas = 0;
+	QStringList recusados;
+	OBSSource ultima;
+	for (const QUrl &endereco : evento->mimeData()->urls()) {
+		const QString caminho = endereco.toLocalFile();
+		const QFileInfo info(caminho);
+		if (caminho.isEmpty() || !info.isFile() || BWMidia::TipoDoArquivo(caminho) == BWMidia::Nenhum) {
+			recusados.append(caminho.isEmpty() ? endereco.toString() : info.fileName());
+			continue;
+		}
+		QString erro;
+		OBSSource criada = BWMidia::Criar(caminho, &erro);
+		if (criada) {
+			novas++;
+			ultima = criada;
+		} else {
+			recusados.append(info.fileName());
+		}
+	}
+
+	blog(LOG_INFO, "[BW mesa] arquivos soltos na mesa: %d fonte(s) nova(s), %d recusado(s)", novas, int(recusados.size()));
+	if (novas > 0) {
+		RefazerFontes();
+		Selecionar(ultima);
+	}
+
+	QString frase;
+	if (novas > 0) {
+		frase = novas == 1 ? T("1 fonte nova na mesa. Nada foi para o ar.") : T("%1 fontes novas na mesa. Nada foi para o ar.").arg(novas);
+		if (ordemAtual.size() > 16) {
+			frase += T(" A mesa mostra as 16 primeiras.");
+		}
+	}
+	if (!recusados.isEmpty()) {
+		const QString quais = recusados.size() <= 2 ? recusados.join(", ") : T("%1 e mais %2").arg(recusados.first()).arg(recusados.size() - 1);
+		frase += (frase.isEmpty() ? QString() : QString(" ")) + T("Formato não aceito: %1.").arg(quais);
+	}
+	if (!frase.isEmpty()) {
+		Avisar(frase);
+	}
+}
+
 void BWMesa::PedirConfirmacao(const QString &pergunta, const QString &botao, std::function<void()> acao)
 {
 	acaoConfirma = std::move(acao);
@@ -1919,6 +2430,7 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 void BWMesa::AtualizarEstado()
 {
 	som->Atualizar();
+	AcertarCapas();
 	AcertarAlertas();
 
 	/* quadros perdidos: o pior entre desenhar, codificar e enviar, nos ÚLTIMOS 60 SEGUNDOS.
