@@ -5,6 +5,7 @@
 #include "BWMesa.hpp"
 
 #include <obs-frontend-api.h>
+#include <util/config-file.h>
 #include <qt-wrappers.hpp>
 
 #include <QApplication>
@@ -164,6 +165,15 @@ void BWVideos::Religar()
 		signal_handler_connect(avisos, "deactivate", BWVideos::SaiuDoAr, this);
 	}
 	if (nova) {
+		/* Sincronia (medida na prova 3.6): tocado pela fonte de mídia, o som sai de 12 a 62 ms ADIANTADO em relação
+		 * à imagem, sempre para o mesmo lado. O som desta fonte é atrasado num valor fixo, pelo ajuste de sincronia
+		 * que toda fonte de som do programa já tem. 35 ms de fábrica; de 0 a 200 em VideosAtrasoDoSomMs. */
+		config_t *config = obs_frontend_get_user_config();
+		config_set_default_int(config, "BWEstudio", "VideosAtrasoDoSomMs", 35);
+		const int pedido = int(config_get_int(config, "BWEstudio", "VideosAtrasoDoSomMs"));
+		const int atraso = pedido < 0 ? 0 : (pedido > 200 ? 200 : pedido);
+		obs_source_set_sync_offset(nova, int64_t(atraso) * 1000000LL);
+		blog(LOG_INFO, "[BW videos] som da lista atrasado em %d ms (sincronia com a imagem)", atraso);
 		ligada = OBSGetWeakRef(nova);
 	} else {
 		ligada = nullptr;
@@ -392,7 +402,23 @@ void BWVideos::AoAcabar()
 	blog(LOG_INFO, "[BW videos] acabou o video %d de %d", Atual() + 1, int(Lista().size()));
 	/* Antes de escolher o próximo, confere os arquivos (fora da linha da tela). Enquanto isso o último quadro
 	 * fica na tela; com disco normal são poucos milésimos. */
-	Conferir([this]() { DepoisDoFim(); });
+	const quint64 esteFim = ++fimEmCurso;
+	fimResolvido = false;
+	Conferir([this, esteFim]() {
+		if (fimEmCurso == esteFim && !fimResolvido) {
+			fimResolvido = true;
+			DepoisDoFim();
+		}
+	});
+	/* Caminho de rede morto pode demorar muito a responder. A sequência não espera: passados 300 ms, segue com
+	 * o último resultado conhecido. */
+	QTimer::singleShot(300, this, [this, esteFim]() {
+		if (fimEmCurso == esteFim && !fimResolvido) {
+			fimResolvido = true;
+			blog(LOG_WARNING, "[BW videos] a conferencia dos arquivos passou de 300 ms: seguindo com o ultimo resultado");
+			DepoisDoFim();
+		}
+	});
 }
 
 void BWVideos::DepoisDoFim()

@@ -95,6 +95,8 @@ private:
 	std::vector<std::function<void()>> esperando;
 	bool conferindo = false;
 	bool refazer = false;
+	quint64 fimEmCurso = 0; /* conta os fins de vídeo: resposta atrasada de um fim antigo é ignorada */
+	bool fimResolvido = true;
 	void Religar();
 	void AoAcabar();
 	void Guardar(const QStringList &lista, int atual);
