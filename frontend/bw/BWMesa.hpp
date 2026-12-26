@@ -47,6 +47,9 @@ class QLabel;
 class QLineEdit;
 class QMainWindow;
 class QPushButton;
+class QScrollArea;
+class QEnterEvent;
+class QPaintEvent;
 class QShortcut;
 class QStackedLayout;
 class QTimer;
@@ -156,6 +159,33 @@ private:
 	int tamanhoLetra = 15;
 };
 
+/* 3.12c: divisória que se arrasta entre duas áreas da mesa. Dois cliques voltam ao padrão. */
+class BWDivisoria : public QWidget {
+	Q_OBJECT
+
+public:
+	BWDivisoria(Qt::Orientation barra, const QString &nome, QWidget *parent = nullptr);
+
+signals:
+	void Arrastada(const QPoint &naTela);
+	void Solta();
+	void Padrao();
+
+protected:
+	void mousePressEvent(QMouseEvent *evento) override;
+	void mouseMoveEvent(QMouseEvent *evento) override;
+	void mouseReleaseEvent(QMouseEvent *evento) override;
+	void mouseDoubleClickEvent(QMouseEvent *evento) override;
+	void enterEvent(QEnterEvent *evento) override;
+	void leaveEvent(QEvent *evento) override;
+	void paintEvent(QPaintEvent *evento) override;
+
+private:
+	Qt::Orientation barra;
+	bool arrastando = false;
+	bool porCima = false;
+};
+
 class BWMesa : public QWidget {
 	Q_OBJECT
 
@@ -207,6 +237,16 @@ private:
 	void TrocarArquivoDaSelecionada();
 	void MudarOrdem(int de, int para);
 	static bool TeclaDaMidia(QKeyEvent *evento);
+	/* 3.12c: tamanho das áreas */
+	void LerDivisorias();
+	void AplicarDivisorias();
+	void MoverDivisoria(int qual, const QPoint &naTela);
+	void SoltarDivisoria(int qual);
+	void DivisoriaPadrao(int qual);
+	void ArrumarFontes();
+	void MudarTamanhoDosQuadros(int passo);
+	void VoltarFontesAosPoucos();
+	static double FracaoPadrao(int formato, int qual);
 	void FecharConfirmacao();
 	void EsconderForaDaPrimeiraVersao();
 	void MostrarAdicionarFonte(bool mostrar);
@@ -273,6 +313,22 @@ private:
 	BWBotao *fusao = nullptr;
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;
+	QWidget *painelFontes = nullptr;
+	QScrollArea *rolagemFontes = nullptr;
+	QLabel *textoTamanho = nullptr;
+	BWDivisoria *divH = nullptr;
+	BWDivisoria *divV = nullptr;
+	BWDivisoria *divSom = nullptr;
+	/* por formato: [0] a divisória principal, [1] a segunda (só o Programa grande tem) */
+	double fracao[TotalDeFormatos][2] = {};
+	int tamanhoDosQuadros[TotalDeFormatos] = {};
+	int larguraDoSom = 284;
+	bool arrastandoDivisoria = false;
+	bool divisoriaPendente = false;
+	QTimer *tempoDaDivisoria = nullptr;
+	uint32_t atrasadosAntesDaDivisoria = 0;
+	uint32_t desenhadosAntesDaDivisoria = 0;
+	bool arrumandoFontes = false;
 	QGridLayout *gradeFontes = nullptr;
 	std::vector<BWVideo *> fontes;
 	std::vector<BWMidia::DaCena> midias;

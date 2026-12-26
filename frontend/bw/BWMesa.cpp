@@ -30,6 +30,7 @@
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QDockWidget>
+#include <QEnterEvent>
 #include <QDrag>
 #include <QDropEvent>
 #include <QFileDialog>
@@ -49,6 +50,8 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QShortcut>
 #include <QStackedLayout>
 #include <QStorageInfo>
@@ -58,6 +61,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <string>
 
 namespace {
 
@@ -129,6 +133,10 @@ const char *const kEstilo = R"(
 #bwMesa #bwAviso {
 	background: #11141B; border-radius: 8px; padding: 16px; font-size: 17px; font-weight: 600;
 }
+#bwMesa #bwTituloFontes { color: #7C8290; font-size: 12px; font-weight: 700; }
+#bwMesa QPushButton#bwTamanho { background: #06080D; color: #B4B8C2; border: 1px solid #4A5060; border-radius: 4px;
+	min-height: 22px; max-height: 22px; min-width: 26px; padding: 0 6px; font-size: 13px; font-weight: 700; }
+#bwMesa QScrollArea#bwRolagem { background: transparent; border: 0; }
 #bwMesa #bwAlerta { background: #11141B; border: 1px solid #FFB547; border-radius: 6px; }
 #bwMesa #bwAlerta QLabel { color: #FFB547; font-size: 14px; font-weight: 700; }
 #bwMesa #bwVideo { background: #11141B; border: 2px solid #2A2F3A; }
@@ -659,6 +667,82 @@ void BWVideo::Desenhar(void *dados, uint32_t cx, uint32_t cy)
 
 /* ------------------------------------------------------------------------- */
 
+BWDivisoria::BWDivisoria(Qt::Orientation barra_, const QString &nome, QWidget *parent) : QWidget(parent), barra(barra_)
+{
+	setAccessibleName(nome);
+	setToolTip(QString::fromUtf8("Arraste para mudar o tamanho. Dois cliques voltam ao padrão."));
+	if (barra == Qt::Horizontal) {
+		setFixedHeight(12);
+		setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+		setCursor(Qt::SplitVCursor);
+	} else {
+		setFixedWidth(12);
+		setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
+		setCursor(Qt::SplitHCursor);
+	}
+	setFocusPolicy(Qt::NoFocus);
+}
+
+void BWDivisoria::mousePressEvent(QMouseEvent *evento)
+{
+	if (evento->button() == Qt::LeftButton) {
+		arrastando = true;
+		update();
+	}
+}
+
+void BWDivisoria::mouseMoveEvent(QMouseEvent *evento)
+{
+	if (arrastando && (evento->buttons() & Qt::LeftButton)) {
+		emit Arrastada(evento->globalPosition().toPoint());
+	}
+}
+
+void BWDivisoria::mouseReleaseEvent(QMouseEvent *evento)
+{
+	if (evento->button() == Qt::LeftButton && arrastando) {
+		arrastando = false;
+		update();
+		emit Solta();
+	}
+}
+
+void BWDivisoria::mouseDoubleClickEvent(QMouseEvent *evento)
+{
+	if (evento->button() == Qt::LeftButton) {
+		arrastando = false;
+		emit Padrao();
+	}
+}
+
+void BWDivisoria::enterEvent(QEnterEvent *)
+{
+	porCima = true;
+	update();
+}
+
+void BWDivisoria::leaveEvent(QEvent *)
+{
+	porCima = false;
+	update();
+}
+
+void BWDivisoria::paintEvent(QPaintEvent *)
+{
+	QPainter p(this);
+	p.setRenderHint(QPainter::Antialiasing, true);
+	const QColor cor = (arrastando || porCima) ? QColor(0xFF, 0xB5, 0x47) : QColor(0x2A, 0x2F, 0x3A);
+	p.setPen(Qt::NoPen);
+	p.setBrush(cor);
+	if (barra == Qt::Horizontal) {
+		p.drawRoundedRect(QRectF(width() / 2.0 - 24, height() / 2.0 - 1.5, 48, 3), 1.5, 1.5);
+	} else {
+		p.drawRoundedRect(QRectF(width() / 2.0 - 1.5, height() / 2.0 - 24, 3, 48), 1.5, 1.5);
+	}
+}
+
+/* ------------------------------------------------------------------------- */
+
 BWBotao::BWBotao(const QString &texto, bool cheio_, QWidget *parent) : QAbstractButton(parent), cheio(cheio_)
 {
 	setText(texto);
@@ -1081,7 +1165,14 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	som->hide();
 	lateral->addWidget(som);
 	lateral->addStretch(1);
+	divSom = new BWDivisoria(Qt::Vertical, T("Divisória do painel Som"), this);
+	divSom->hide();
+	corpo->setSpacing(0);
+	corpo->addWidget(divSom);
 	corpo->addLayout(lateral);
+	connect(divSom, &BWDivisoria::Arrastada, this, [this](const QPoint &p) { MoverDivisoria(2, p); });
+	connect(divSom, &BWDivisoria::Solta, this, [this]() { SoltarDivisoria(2); });
+	connect(divSom, &BWDivisoria::Padrao, this, [this]() { DivisoriaPadrao(2); });
 	coluna->addLayout(corpo, 1);
 
 	adicionar = new BWAdicionarFonte(this);
@@ -1109,13 +1200,11 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	cortar = new BWBotao(T("CORTAR"), true, quadroBotoes);
 	cortar->setObjectName("bwCortar");
-	cortar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	cortar->setMinimumSize(80, 40);
+	cortar->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 	cortar->setToolTip(T("Põe a PRÉVIA no ar, com corte seco (Enter)"));
 	fusao = new BWBotao(T("FUSÃO"), false, quadroBotoes);
 	fusao->setObjectName("bwFusao");
-	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	fusao->setMinimumSize(80, 32);
+	fusao->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 	fusao->setToolTip(T("Põe a PRÉVIA no ar, com fusão"));
 	connect(cortar, &QPushButton::clicked, this, [this]() { Cortar("cut_transition"); });
 	connect(fusao, &QPushButton::clicked, this, [this]() { Cortar("fade_transition"); });
@@ -1127,13 +1216,82 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	avisoDireto->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 	avisoDireto->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
 	avisoDireto->setMinimumSize(0, 0);
-	quadroBotoes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	/* 3.12c: CORTAR e FUSÃO de tamanho fixo (120 x 44), numa coluna estreita; o espaço que sobra é das telas */
+	quadroBotoes->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
+	quadroBotoes->setFixedWidth(140);
 
-	quadroFontes = new QWidget(area);
+	/* 3.12c: a área das mídias tem título, controle do tamanho dos quadros e rolagem */
+	painelFontes = new QWidget(area);
+	painelFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	QVBoxLayout *colunaFontes = new QVBoxLayout(painelFontes);
+	colunaFontes->setContentsMargins(0, 0, 0, 0);
+	colunaFontes->setSpacing(6);
+	QHBoxLayout *linhaTamanho = new QHBoxLayout();
+	linhaTamanho->setContentsMargins(0, 0, 0, 0);
+	linhaTamanho->setSpacing(6);
+	QLabel *tituloFontes = new QLabel(T("FONTES E MÍDIAS"), painelFontes);
+	tituloFontes->setObjectName("bwTituloFontes");
+	textoTamanho = new QLabel(T("Tamanho: automático"), painelFontes);
+	textoTamanho->setObjectName("bwTituloFontes");
+	QPushButton *menor = new QPushButton(QString::fromUtf8("−"), painelFontes);
+	QPushButton *automatico = new QPushButton(T("Auto"), painelFontes);
+	QPushButton *maior = new QPushButton("+", painelFontes);
+	menor->setAccessibleName(T("Quadros menores"));
+	automatico->setAccessibleName(T("Tamanho automático dos quadros"));
+	maior->setAccessibleName(T("Quadros maiores"));
+	menor->setToolTip(T("Quadros menores (cabem mais na tela)"));
+	automatico->setToolTip(T("Os quadros dividem o espaço, como antes"));
+	maior->setToolTip(T("Quadros maiores"));
+	for (QPushButton *b : {menor, automatico, maior}) {
+		b->setObjectName("bwTamanho");
+		b->setFocusPolicy(Qt::NoFocus);
+	}
+	connect(menor, &QPushButton::clicked, this, [this]() { MudarTamanhoDosQuadros(-1); });
+	connect(maior, &QPushButton::clicked, this, [this]() { MudarTamanhoDosQuadros(1); });
+	connect(automatico, &QPushButton::clicked, this, [this]() { MudarTamanhoDosQuadros(0); });
+	linhaTamanho->addWidget(tituloFontes);
+	linhaTamanho->addStretch(1);
+	linhaTamanho->addWidget(textoTamanho);
+	linhaTamanho->addWidget(menor);
+	linhaTamanho->addWidget(automatico);
+	linhaTamanho->addWidget(maior);
+	colunaFontes->addLayout(linhaTamanho);
+
+	rolagemFontes = new QScrollArea(painelFontes);
+	rolagemFontes->setObjectName("bwRolagem");
+	rolagemFontes->setWidgetResizable(true);
+	rolagemFontes->setFrameShape(QFrame::NoFrame);
+	rolagemFontes->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	rolagemFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	rolagemFontes->setFocusPolicy(Qt::NoFocus);
+	rolagemFontes->viewport()->setAutoFillBackground(false);
+	quadroFontes = new QWidget();
 	gradeFontes = new QGridLayout(quadroFontes);
 	gradeFontes->setContentsMargins(0, 0, 0, 0);
 	gradeFontes->setSpacing(12);
 	quadroFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	rolagemFontes->setWidget(quadroFontes);
+	rolagemFontes->viewport()->installEventFilter(this);
+	colunaFontes->addWidget(rolagemFontes, 1);
+
+	divH = new BWDivisoria(Qt::Horizontal, T("Divisória entre as telas e as fontes"), area);
+	divV = new BWDivisoria(Qt::Vertical, T("Divisória ao lado das fontes"), area);
+	connect(divH, &BWDivisoria::Arrastada, this, [this](const QPoint &p) { MoverDivisoria(formato == ProgramaGrande ? 1 : 0, p); });
+	connect(divH, &BWDivisoria::Solta, this, [this]() { SoltarDivisoria(formato == ProgramaGrande ? 1 : 0); });
+	connect(divH, &BWDivisoria::Padrao, this, [this]() { DivisoriaPadrao(formato == ProgramaGrande ? 1 : 0); });
+	connect(divV, &BWDivisoria::Arrastada, this, [this](const QPoint &p) { MoverDivisoria(0, p); });
+	connect(divV, &BWDivisoria::Solta, this, [this]() { SoltarDivisoria(0); });
+	connect(divV, &BWDivisoria::Padrao, this, [this]() { DivisoriaPadrao(0); });
+	tempoDaDivisoria = new QTimer(this);
+	tempoDaDivisoria->setSingleShot(true);
+	tempoDaDivisoria->setInterval(40);
+	connect(tempoDaDivisoria, &QTimer::timeout, this, [this]() {
+		if (divisoriaPendente) {
+			divisoriaPendente = false;
+			AplicarDivisorias();
+		}
+	});
+	LerDivisorias();
 
 	/* ----- teclas: 1 a 8 escolhem, Enter corta ----- */
 	for (int i = 0; i < 8; i++) {
@@ -1301,6 +1459,7 @@ void BWMesa::MostrarMesa(bool mostrar)
 		show();
 		som->setVisible(painelSom);
 		som->Ligar(painelSom);
+		divSom->setVisible(painelSom);
 		RefazerFontes();
 		relogio->start();
 		setFocus();
@@ -1396,6 +1555,9 @@ void BWMesa::LigarPainelSom(bool ligar)
 	botaoSom->setChecked(ligar);
 	som->setVisible(ligar && mesaVisivel);
 	som->Ligar(ligar && mesaVisivel);
+	if (divSom) {
+		divSom->setVisible(ligar && mesaVisivel);
+	}
 
 	config_t *config = obs_frontend_get_user_config();
 	config_set_bool(config, "BWEstudio", "PainelSom", ligar);
@@ -1508,89 +1670,336 @@ void BWMesa::Arrumar()
 	while (QLayoutItem *item = grade->takeAt(0)) {
 		delete item;
 	}
-	while (QLayoutItem *item = gradeFontes->takeAt(0)) {
-		delete item;
-	}
 	for (int i = 0; i < 8; i++) {
 		grade->setColumnStretch(i, 0);
 		grade->setRowStretch(i, 0);
-		gradeFontes->setColumnStretch(i, 0);
-		gradeFontes->setRowStretch(i, 0);
 	}
 
-	int colunas = 4;
 	bool comPrevia = true;
+	grade->setVerticalSpacing(0);
+	grade->setHorizontalSpacing(12);
 
+	/* 3.12c: entre as áreas há uma divisória que se arrasta. A linha (ou coluna) dela não estica; as vizinhas
+	 * dividem o espaço pela fração guardada para o formato (AplicarDivisorias). */
 	switch (formato) {
 	case ProgramaGrande:
-		colunas = 2;
-		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
-		grade->addWidget(quadroFontes, 0, 0, 2, 1);
-		grade->addWidget(noAr, 0, 1, 1, 2);
-		grade->addWidget(previa, 1, 1);
-		grade->addWidget(quadroBotoes, 1, 2);
-		grade->setColumnStretch(0, 3);
-		grade->setColumnStretch(1, 3);
-		grade->setColumnStretch(2, 5);
-		grade->setRowStretch(0, 3);
-		grade->setRowStretch(1, 1);
+		grade->setHorizontalSpacing(0);
+		grade->addWidget(painelFontes, 0, 0, 3, 1);
+		grade->addWidget(divV, 0, 1, 3, 1);
+		grade->addWidget(noAr, 0, 2, 1, 2);
+		grade->addWidget(divH, 1, 2, 1, 2);
+		grade->addWidget(previa, 2, 2);
+		grade->addWidget(quadroBotoes, 2, 3);
 		break;
 	case Mosaico:
-		colunas = 4;
-		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
-		grade->addWidget(quadroFontes, 0, 0, 1, 3);
-		grade->addWidget(previa, 1, 0);
-		grade->addWidget(quadroBotoes, 1, 1);
-		grade->addWidget(noAr, 1, 2);
-		grade->setColumnStretch(0, 3);
-		grade->setColumnStretch(1, 5);
-		grade->setColumnStretch(2, 3);
-		grade->setRowStretch(0, 5);
-		grade->setRowStretch(1, 2);
+		grade->addWidget(painelFontes, 0, 0, 1, 3);
+		grade->addWidget(divH, 1, 0, 1, 3);
+		grade->addWidget(previa, 2, 0);
+		grade->addWidget(quadroBotoes, 2, 1);
+		grade->addWidget(noAr, 2, 2);
 		break;
 	case CorteDireto:
-		colunas = 8;
 		comPrevia = false;
 		grade->addWidget(noAr, 0, 0);
 		grade->addWidget(avisoDireto, 0, 1);
-		grade->addWidget(quadroFontes, 1, 0, 1, 2);
-		grade->setColumnStretch(0, 4);
-		grade->setColumnStretch(1, 1);
-		grade->setRowStretch(0, 4);
-		grade->setRowStretch(1, 1);
+		grade->addWidget(divH, 1, 0, 1, 2);
+		grade->addWidget(painelFontes, 2, 0, 1, 2);
 		break;
 	case LadoALado:
 	default:
-		colunas = 4;
-		linhaBotoes->setDirection(QBoxLayout::TopToBottom);
 		grade->addWidget(previa, 0, 0);
 		grade->addWidget(quadroBotoes, 0, 1);
 		grade->addWidget(noAr, 0, 2);
-		grade->addWidget(quadroFontes, 1, 0, 1, 3);
-		grade->setColumnStretch(0, 4);
-		grade->setColumnStretch(1, 1);
-		grade->setColumnStretch(2, 4);
-		grade->setRowStretch(0, 1);
-		grade->setRowStretch(1, 1);
+		grade->addWidget(divH, 1, 0, 1, 3);
+		grade->addWidget(painelFontes, 2, 0, 1, 3);
 		break;
 	}
 
 	previa->setVisible(comPrevia);
 	quadroBotoes->setVisible(comPrevia);
 	avisoDireto->setVisible(!comPrevia);
+	divH->show();
+	divV->setVisible(formato == ProgramaGrande);
 
-	for (size_t i = 0; i < fontes.size(); i++) {
-		gradeFontes->addWidget(fontes[i], int(i) / colunas, int(i) % colunas);
-	}
+	AplicarDivisorias();
+	ArrumarFontes();
 	AcertarBotoes();
+}
 
-	const int linhas = std::max(1, (int(fontes.size()) + colunas - 1) / colunas);
-	for (int c = 0; c < colunas; c++) {
-		gradeFontes->setColumnStretch(c, 1);
+double BWMesa::FracaoPadrao(int qualFormato, int qual)
+{
+	/* as mesmas proporções de antes das divisórias */
+	switch (qualFormato) {
+	case ProgramaGrande:
+		return qual == 0 ? 3.0 / 11.0 : 0.75;
+	case Mosaico:
+		return 5.0 / 7.0;
+	case CorteDireto:
+		return 0.8;
+	case LadoALado:
+	default:
+		return 0.5;
 	}
-	for (int l = 0; l < linhas; l++) {
-		gradeFontes->setRowStretch(l, 1);
+}
+
+void BWMesa::LerDivisorias()
+{
+	config_t *config = obs_frontend_get_user_config();
+	for (int f = 0; f < TotalDeFormatos; f++) {
+		for (int q = 0; q < 2; q++) {
+			const std::string chave = "Divisoria" + std::to_string(f) + "_" + std::to_string(q);
+			const double lida = config_has_user_value(config, "BWEstudio", chave.c_str())
+						    ? config_get_double(config, "BWEstudio", chave.c_str())
+						    : 0.0;
+			fracao[f][q] = (lida >= 0.1 && lida <= 0.9) ? lida : FracaoPadrao(f, q);
+		}
+		const std::string chave = "TamanhoDosQuadros" + std::to_string(f);
+		const int lido = config_has_user_value(config, "BWEstudio", chave.c_str())
+					 ? int(config_get_int(config, "BWEstudio", chave.c_str()))
+					 : 0;
+		tamanhoDosQuadros[f] = (lido >= 120 && lido <= 480) ? lido : 0;
 	}
+	const int largura = config_has_user_value(config, "BWEstudio", "LarguraDoSom")
+				    ? int(config_get_int(config, "BWEstudio", "LarguraDoSom"))
+				    : 284;
+	larguraDoSom = std::clamp(largura, 240, 420);
+	som->setFixedWidth(larguraDoSom);
+}
+
+/* Só muda quanto cada área pega do espaço. Nenhum quadro é criado nem destruído; o que está no ar não passa por aqui. */
+void BWMesa::AplicarDivisorias()
+{
+	const int a0 = std::clamp(int(fracao[formato][0] * 1000.0), 100, 900);
+	const int a1 = std::clamp(int(fracao[formato][1] * 1000.0), 100, 900);
+
+	switch (formato) {
+	case ProgramaGrande:
+		grade->setColumnStretch(0, a0);
+		grade->setColumnStretch(2, 1000 - a0);
+		grade->setRowStretch(0, a1);
+		grade->setRowStretch(2, 1000 - a1);
+		break;
+	case Mosaico:
+		grade->setColumnStretch(0, 1);
+		grade->setColumnStretch(2, 1);
+		grade->setRowStretch(0, a0);
+		grade->setRowStretch(2, 1000 - a0);
+		break;
+	case CorteDireto:
+		grade->setColumnStretch(0, 4);
+		grade->setColumnStretch(1, 1);
+		grade->setRowStretch(0, a0);
+		grade->setRowStretch(2, 1000 - a0);
+		break;
+	case LadoALado:
+	default:
+		grade->setColumnStretch(0, 1);
+		grade->setColumnStretch(2, 1);
+		grade->setRowStretch(0, a0);
+		grade->setRowStretch(2, 1000 - a0);
+		break;
+	}
+	if (som->width() != larguraDoSom) {
+		som->setFixedWidth(larguraDoSom);
+	}
+}
+
+/* qual: 0 = divisória principal do formato, 1 = a segunda do Programa grande, 2 = a do painel Som.
+ * Enquanto arrasta, os quadros de fonte param de ser desenhados (PRÉVIA e NO AR continuam) e a tela é
+ * arrumada no máximo 25 vezes por segundo; ao soltar, os quadros voltam um por quadro de vídeo, como na troca de formato. */
+void BWMesa::MoverDivisoria(int qual, const QPoint &naTela)
+{
+	if (!mesaVisivel || adicionando) {
+		return;
+	}
+	if (!arrastandoDivisoria) {
+		arrastandoDivisoria = true;
+		atrasadosAntesDaDivisoria = obs_get_lagged_frames();
+		desenhadosAntesDaDivisoria = obs_get_total_frames();
+		tempoDeVolta->stop();
+		filaDeVolta.clear();
+		for (BWVideo *video : fontes) {
+			video->Pausar(true);
+		}
+	}
+
+	if (qual == 2) {
+		const int direita = som->mapToGlobal(QPoint(som->width(), 0)).x();
+		larguraDoSom = std::clamp(direita - naTela.x() - divSom->width() / 2, 240, 420);
+	} else {
+		const QPoint p = area->mapFromGlobal(naTela);
+		const bool deLado = formato == ProgramaGrande && qual == 0;
+		const double total = double(deLado ? area->width() : area->height());
+		if (total < 320.0) {
+			return;
+		}
+		/* mínimo de cada lado, para nenhuma área sumir */
+		const double minimo = std::max(0.15, 150.0 / total);
+		const double nova = double(deLado ? p.x() : p.y()) / total;
+		fracao[formato][qual] = (minimo > 0.5) ? 0.5 : std::clamp(nova, minimo, 1.0 - minimo);
+	}
+	divisoriaPendente = true;
+	if (!tempoDaDivisoria->isActive()) {
+		tempoDaDivisoria->start();
+	}
+}
+
+void BWMesa::SoltarDivisoria(int qual)
+{
+	tempoDaDivisoria->stop();
+	divisoriaPendente = false;
+	AplicarDivisorias();
+
+	config_t *config = obs_frontend_get_user_config();
+	if (qual == 2) {
+		config_set_int(config, "BWEstudio", "LarguraDoSom", larguraDoSom);
+		blog(LOG_INFO, "[BW mesa] divisoria do painel Som: %d pontos", larguraDoSom);
+	} else {
+		const std::string chave = "Divisoria" + std::to_string(int(formato)) + "_" + std::to_string(qual);
+		config_set_double(config, "BWEstudio", chave.c_str(), fracao[formato][qual]);
+		blog(LOG_INFO, "[BW mesa] divisoria %d do formato %d: %d%%", qual, int(formato), int(fracao[formato][qual] * 100.0 + 0.5));
+	}
+	tempoDeGuardar->start();
+
+	if (arrastandoDivisoria) {
+		arrastandoDivisoria = false;
+		const uint32_t atrasados = obs_get_lagged_frames() - atrasadosAntesDaDivisoria;
+		const uint32_t desenhados = obs_get_total_frames() - desenhadosAntesDaDivisoria;
+		blog(LOG_INFO, "[BW mesa] divisoria arrastada: %u quadros atrasados no desenho em %u quadros (durante o arrasto)", atrasados,
+		     desenhados);
+		VoltarFontesAosPoucos();
+	}
+}
+
+void BWMesa::DivisoriaPadrao(int qual)
+{
+	if (qual == 2) {
+		larguraDoSom = 284;
+	} else {
+		fracao[formato][qual] = FracaoPadrao(int(formato), qual);
+	}
+	blog(LOG_INFO, "[BW mesa] divisoria %d voltou ao padrao", qual);
+	for (BWVideo *video : fontes) {
+		video->Pausar(true);
+	}
+	arrastandoDivisoria = true;
+	atrasadosAntesDaDivisoria = obs_get_lagged_frames();
+	desenhadosAntesDaDivisoria = obs_get_total_frames();
+	SoltarDivisoria(qual);
+}
+
+void BWMesa::VoltarFontesAosPoucos()
+{
+	tempoDeVolta->stop();
+	filaDeVolta.clear();
+	for (BWVideo *video : fontes) {
+		filaDeVolta.push_back(video);
+	}
+	quadrosNaFila = int(filaDeVolta.size());
+	if (filaDeVolta.empty()) {
+		return;
+	}
+	const int quadroMs = int((obs_get_frame_interval_ns() + 999999ULL) / 1000000ULL);
+	tempoDeVolta->start(std::clamp(quadroMs + 2, 12, 60));
+}
+
+/* Os quadros de fonte dentro da área com rolagem.
+ * Automático (padrão): dividem o espaço, como antes; se ficarem baixos demais, a área rola.
+ * Tamanho escolhido: todos do mesmo tamanho, quantos couberem por linha, e a área rola. */
+void BWMesa::ArrumarFontes()
+{
+	if (arrumandoFontes) {
+		return;
+	}
+	arrumandoFontes = true;
+
+	while (QLayoutItem *item = gradeFontes->takeAt(0)) {
+		delete item;
+	}
+	for (int i = 0; i < 64; i++) {
+		gradeFontes->setColumnStretch(i, 0);
+		gradeFontes->setRowStretch(i, 0);
+	}
+
+	const int total = int(fontes.size());
+	const int tamanho = tamanhoDosQuadros[formato];
+	const int espaco = 12;
+
+	if (tamanho <= 0) {
+		int colunas = 4;
+		if (formato == ProgramaGrande) {
+			colunas = 2;
+		} else if (formato == CorteDireto) {
+			colunas = 8;
+		}
+		const int linhas = std::max(1, (total + colunas - 1) / colunas);
+		for (int i = 0; i < total; i++) {
+			fontes[size_t(i)]->setMinimumSize(48, 48);
+			fontes[size_t(i)]->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+			gradeFontes->addWidget(fontes[size_t(i)], i / colunas, i % colunas);
+		}
+		for (int c = 0; c < colunas; c++) {
+			gradeFontes->setColumnStretch(c, 1);
+		}
+		for (int l = 0; l < linhas; l++) {
+			gradeFontes->setRowStretch(l, 1);
+		}
+		/* cada linha com pelo menos 96 de altura: passou disso, rola */
+		quadroFontes->setMinimumHeight(linhas * 96 + (linhas - 1) * espaco);
+		textoTamanho->setText(T("Tamanho: automático"));
+	} else {
+		const int largura = std::max(tamanho, rolagemFontes->viewport()->width());
+		const int colunas = std::clamp((largura + espaco) / (tamanho + espaco), 1, 60);
+		const int altura = tamanho * 9 / 16 + 30;
+		const int linhas = std::max(1, (total + colunas - 1) / colunas);
+		for (int i = 0; i < total; i++) {
+			fontes[size_t(i)]->setFixedSize(tamanho, altura);
+			gradeFontes->addWidget(fontes[size_t(i)], i / colunas, i % colunas, Qt::AlignLeft | Qt::AlignTop);
+		}
+		gradeFontes->setColumnStretch(colunas, 1);
+		gradeFontes->setRowStretch(linhas, 1);
+		quadroFontes->setMinimumHeight(linhas * altura + (linhas - 1) * espaco);
+		textoTamanho->setText(T("Tamanho: %1").arg(tamanho));
+	}
+
+	arrumandoFontes = false;
+}
+
+/* passo: -1 menor, +1 maior, 0 volta ao automático. Guardado por formato. */
+void BWMesa::MudarTamanhoDosQuadros(int passo)
+{
+	int tamanho = tamanhoDosQuadros[formato];
+	if (passo == 0) {
+		tamanho = 0;
+	} else {
+		if (tamanho <= 0) {
+			tamanho = fontes.empty() ? 240 : (fontes[0]->width() / 20) * 20;
+		}
+		tamanho = std::clamp(tamanho + passo * 40, 120, 480);
+	}
+	if (tamanho == tamanhoDosQuadros[formato]) {
+		return;
+	}
+	tamanhoDosQuadros[formato] = tamanho;
+
+	const bool aosPoucos = mesaVisivel && !adicionando;
+	if (aosPoucos) {
+		tempoDeVolta->stop();
+		filaDeVolta.clear();
+		for (BWVideo *video : fontes) {
+			video->Pausar(true);
+		}
+	}
+	ArrumarFontes();
+	if (aosPoucos) {
+		VoltarFontesAosPoucos();
+	}
+
+	config_t *config = obs_frontend_get_user_config();
+	const std::string chave = "TamanhoDosQuadros" + std::to_string(int(formato));
+	config_set_int(config, "BWEstudio", chave.c_str(), tamanho);
+	tempoDeGuardar->start();
+	blog(LOG_INFO, "[BW mesa] tamanho dos quadros no formato %d: %d (0 = automatico)", int(formato), tamanho);
 }
 
 bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
@@ -1598,31 +2007,31 @@ bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
 	if (alvo == quadroBotoes && evento->type() == QEvent::Resize) {
 		AcertarBotoes();
 	}
+	/* com tamanho escolhido, quantos quadros cabem por linha depende da largura da área */
+	if (rolagemFontes && alvo == rolagemFontes->viewport() && evento->type() == QEvent::Resize && tamanhoDosQuadros[formato] > 0 &&
+	    !arrastandoDivisoria) {
+		ArrumarFontes();
+	}
 
 	return QWidget::eventFilter(alvo, evento);
 }
 
-/* Como no desenho: os botões ocupam o quadro inteiro. Empilhados, CORTAR fica com o dobro da FUSÃO.
- * A posição é posta à mão (sem layout): as medidas do estilo brigavam com a altura pedida. */
+/* 3.12c (pedido do dono): CORTAR e FUSÃO de tamanho fixo, 120 x 44, um em cima do outro, no meio da coluna.
+ * CORTAR continua em destaque (âmbar cheio). A posição é posta à mão: o tema do programa mexe na altura dos botões. */
 void BWMesa::AcertarBotoes()
 {
 	if (!cortar || !fusao) {
 		return;
 	}
 
-	const int largura = quadroBotoes->width();
-	const int altura = quadroBotoes->height();
+	const int largura = 120;
+	const int altura = 44;
 	const int espaco = 10;
+	const int x = std::max(0, (quadroBotoes->width() - largura) / 2);
+	const int y = std::max(0, (quadroBotoes->height() - (2 * altura + espaco)) / 2);
 
-	if (linhaBotoes->direction() == QBoxLayout::TopToBottom) {
-		const int alturaCortar = std::max(36, (altura - espaco) * 2 / 3);
-		cortar->setGeometry(0, 0, largura, alturaCortar);
-		fusao->setGeometry(0, alturaCortar + espaco, largura, std::max(36, altura - espaco - alturaCortar));
-	} else {
-		const int larguraCortar = std::max(60, (largura - espaco) * 3 / 5);
-		cortar->setGeometry(0, 0, larguraCortar, altura);
-		fusao->setGeometry(larguraCortar + espaco, 0, std::max(60, largura - espaco - larguraCortar), altura);
-	}
+	cortar->setGeometry(x, y, largura, altura);
+	fusao->setGeometry(x, y + altura + espaco, largura, altura);
 }
 
 void BWMesa::LimparFontes()
@@ -1670,7 +2079,7 @@ void BWMesa::RefazerFontes()
 		ordemAtual.push_back(OBSGetWeakRef(par.second));
 	}
 
-	const size_t total = std::min<size_t>(ordenadas.size(), 16);
+	const size_t total = std::min<size_t>(ordenadas.size(), 32);
 	for (size_t i = 0; i < total; i++) {
 		obs_source_t *cena = ordenadas[i].second;
 		BWVideo *video = new BWVideo(BWVideo::Tipo::Fonte, quadroFontes);
@@ -1708,8 +2117,8 @@ void BWMesa::RefazerFontes()
 		fontes.push_back(video);
 	}
 
-	if (lista.sources.num > 16) {
-		blog(LOG_INFO, "[BW mesa] %d cenas; a mesa mostra as 16 primeiras", int(lista.sources.num));
+	if (lista.sources.num > 32) {
+		blog(LOG_INFO, "[BW mesa] %d cenas; a mesa mostra as 32 primeiras", int(lista.sources.num));
 	}
 
 	obs_frontend_source_list_free(&lista);
@@ -2274,8 +2683,8 @@ void BWMesa::dropEvent(QDropEvent *evento)
 	QString frase;
 	if (novas > 0) {
 		frase = novas == 1 ? T("1 fonte nova na mesa. Nada foi para o ar.") : T("%1 fontes novas na mesa. Nada foi para o ar.").arg(novas);
-		if (ordemAtual.size() > 16) {
-			frase += T(" A mesa mostra as 16 primeiras.");
+		if (ordemAtual.size() > 32) {
+			frase += T(" A mesa mostra as 32 primeiras.");
 		}
 	}
 	if (!recusados.isEmpty()) {
