@@ -69,109 +69,96 @@ function Pede([string]$tipo, $dados) {
 function Trilhas([string]$fonte) { $r = Pede 'GetInputAudioTracks' @{ inputName = $fonte }; if (-not $r.requestStatus.result) { return 'ERRO' }; return (1..6 | ForEach-Object { if ($r.responseData.inputAudioTracks."$_") { $_ } }) -join ',' }
 Diz "=== PROVA 3.14 fase 1 (saidas direto da fonte: som contra imagem) em $(Get-Date -Format u) ==="
 New-Item $pasta -ItemType Directory -Force | Out-Null
-& python -W ignore (Join-Path $PSScriptRoot 'gerar-videos.py') ($pasta -replace '\\', '/') 'longa' | Out-Null
-$videoCurto = Join-Path $pasta 'sincronia-30.mkv'          # 12 s, repetindo: a cada volta a imagem cai num ponto diferente do quadro do programa
-$videoLongo = Join-Path $pasta 'sincronia-30-longa.mkv'    # 80 s sem repetir: uma fase so, para ver se a diferenca cresce
-$video = $videoLongo
+& python -W ignore (Join-Path $PSScriptRoot 'gerar-videos.py') ($pasta -replace '\\', '/') 'longa' 630 | Out-Null
+$videoCurto = Join-Path $pasta 'sincronia-30.mkv'          # 12 s, repetindo
+$videoLongo = Join-Path $pasta 'sincronia-30-longa.mkv'    # 10 minutos e meio sem repetir
 $arqClaroes = Join-Path $pasta 'claroes.txt'
 $arqBips = "$arqSala.bips.txt"
-Confere 'video de prova gerado (um clarao e um bip no mesmo instante, a cada segundo)' (Test-Path $video)
+Confere 'videos de prova gerados (um clarao e um bip no mesmo instante, a cada segundo)' ((Test-Path $videoCurto) -and (Test-Path $videoLongo))
 
-function Horas([string]$arq) { if (-not (Test-Path $arq)) { return @() }; return @(Get-Content $arq | Where-Object { $_ -match '^\d+$' } | ForEach-Object { [double]$_ / 1e6 }) }
-# para cada bip, o clarao mais perto: diferenca em ms (positivo = o som saiu DEPOIS da imagem)
-function Diferencas($bips, $claroes) {
-    $d = New-Object System.Collections.Generic.List[double]
-    foreach ($b in $bips) {
-        $melhor = $null
-        foreach ($c in $claroes) { $x = $b - $c; if ($null -eq $melhor -or [Math]::Abs($x) -lt [Math]::Abs($melhor)) { $melhor = $x } }
-        if ($null -ne $melhor -and [Math]::Abs($melhor) -le 500) { $d.Add([Math]::Round($melhor, 1)) }
-    }
-    return $d
-}
-function Media($l) { if (-not $l -or $l.Count -eq 0) { return 0 }; return [Math]::Round((($l | Measure-Object -Average).Average), 1) }
-
-function Roda([string]$nome, [string]$mais, [string]$video = $videoLongo, [int]$atrasoDaFonteMs = 0) {
+function Num([string]$texto, [string]$chave) { if ($texto -match "$chave=(-?[\d.]+)") { return [double]$Matches[1] }; return $null }
+function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int]$atrasoDaFonteMs = 0) {
     Diz "--- $nome"
+    $curto = ($nome -replace '[^a-z0-9]', ''); if ($curto.Length -gt 28) { $curto = $curto.Substring(0, 28) }
     Remove-Item $arqSala, $arqClaroes, $arqBips -Force -ErrorAction SilentlyContinue
     Prepara ("SaidasDeBancada=true`nSaidaSala=arquivo:$arqSala`nSaidasDeBancadaClaroes=$arqClaroes`nSaidasDeBancadaReservaMs=600`n" + $mais)
     $pb = Abre; Start-Sleep 25
     $ligou = Liga
     # cena so com o video de prova, esticado na tela inteira (o clarao tem de clarear a imagem toda)
     Pede 'CreateScene' @{ sceneName = 'Sinc' } | Out-Null
-    $criada = Pede 'CreateInput' @{ sceneName = 'Sinc'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($video -replace '\\', '/'); is_local_file = $true; looping = $true; restart_on_activate = $false } }
+    $criada = Pede 'CreateInput' @{ sceneName = 'Sinc'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($video -replace '\\', '/'); is_local_file = $true; looping = $true; restart_on_activate = $true } }
     Pede 'SetSceneItemTransform' @{ sceneName = 'Sinc'; sceneItemId = [int]$criada.responseData.sceneItemId; sceneItemTransform = @{ boundsType = 'OBS_BOUNDS_STRETCH'; boundsWidth = 1280; boundsHeight = 720; boundsAlignment = 0 } } | Out-Null
     if ($atrasoDaFonteMs -gt 0) { Pede 'SetInputAudioSyncOffset' @{ inputName = 'Sincronia'; inputAudioSyncOffset = $atrasoDaFonteMs } | Out-Null }
     Pede 'SetInputAudioTracks' @{ inputName = 'Sincronia'; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
     Start-Sleep 14
     $reserva = 0
     foreach ($l in (Registro)) { if ($l -match 'total audio buffering is now (\d+) milliseconds') { $reserva = [Math]::Max($reserva, [int]$Matches[1]) } }
-    $antes = (Horas $arqBips).Count
+    $antes = @(Get-Content $arqBips -ErrorAction SilentlyContinue).Count
+    $e0 = (Pede 'GetStats' $null).responseData
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Sinc' } | Out-Null
-    Start-Sleep 64
+    Start-Sleep $segundos
+    $e1 = (Pede 'GetStats' $null).responseData
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
-    Start-Sleep 2
-    $noCorte = (Horas $arqBips).Count
+    Start-Sleep 3
+    $noCorte = @(Get-Content $arqBips -ErrorAction SilentlyContinue).Count
     Start-Sleep 6
-    $depois = (Horas $arqBips).Count
+    $depois = @(Get-Content $arqBips -ErrorAction SilentlyContinue).Count
     try { $script:ws.Dispose() } catch {}
     $fechou = Fecha $pb
     $reg = Registro
-    $reg | Set-Content (Join-Path $Saida "registro-$($nome -replace '[^a-z0-9]', '').txt") -Encoding UTF8
-    Copy-Item $arqClaroes (Join-Path $Saida "claroes-$($nome -replace '[^a-z0-9]', '').txt") -ErrorAction SilentlyContinue
-    Copy-Item $arqBips (Join-Path $Saida "bips-$($nome -replace '[^a-z0-9]', '').txt") -ErrorAction SilentlyContinue
-    $bips = @(Horas $arqBips); $claroes = @(Horas $arqClaroes)
-    $bipsNoAr = @($bips | Select-Object -Skip $antes -First ($noCorte - $antes))
-    $dif = Diferencas $bipsNoAr $claroes
-    $ord = @($dif | Sort-Object)
+    $reg | Set-Content (Join-Path $Saida "registro-$curto.txt") -Encoding UTF8
+    Copy-Item $arqClaroes (Join-Path $Saida "claroes-$curto.txt") -ErrorAction SilentlyContinue
+    Copy-Item $arqBips (Join-Path $Saida "bips-$curto.txt") -ErrorAction SilentlyContinue
+    $linhas = @(& python -W ignore (Join-Path $PSScriptRoot 'analisar-som-imagem.py') $arqClaroes $arqBips)
+    $linhas | Set-Content (Join-Path $Saida "analise-$curto.txt") -Encoding UTF8
+    $r = "$(@($linhas | Where-Object { $_ -match '^RESULTADO' })[0])"
+    Diz "  reserva da mistura do programa, forcada: $reserva ms"
+    $linhas | Select-Object -First 14 | ForEach-Object { Diz "  $_" }
+    $linhas | Where-Object { $_ -match '^(QUEM|PATAMARES|POR MINUTO)' } | ForEach-Object { Diz "  $_" }
+    $atrasados = [int]$e1.renderSkippedFrames - [int]$e0.renderSkippedFrames; $desenhados = [int]$e1.renderTotalFrames - [int]$e0.renderTotalFrames
+    Diz "  quadros da imagem no periodo: $desenhados desenhados, $atrasados atrasados (a maquina de prova nao tem placa de video)"
+    $resumoDaSaida = "$(@($reg | Where-Object { $_ -match '\[BW saidas\] Sala: atraso da saida' })[-1])" -replace '^[\d:.]+ ', ''
+    Diz "  $resumoDaSaida"
     return @{
-        ligou = $ligou; fechou = $fechou; reserva = $reserva; claroes = $claroes.Count; bips = $bipsNoAr.Count; antes = $antes; depoisDoCorte = ($depois - $noCorte)
-        dif = $dif; menor = $(if ($ord.Count) { $ord[0] } else { 0 }); maior = $(if ($ord.Count) { $ord[-1] } else { 0 }); mediana = $(if ($ord.Count) { $ord[[int]($ord.Count / 2)] } else { 0 })
-        primeiros = (Media @($dif | Select-Object -First 5)); ultimos = (Media @($dif | Select-Object -Last 5)); media = (Media $dif)
+        ligou = $ligou; fechou = $fechou; reserva = $reserva; antes = $antes; depoisDoCorte = ($depois - $noCorte)
+        pares = (Num $r 'pares'); menor = (Num $r 'menor'); maior = (Num $r 'maior'); media = (Num $r 'media'); tendencia = (Num $r 'tendencia_ms_por_minuto'); minutos = (Num $r 'minutos')
         buracos = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: (BURACO|AJUSTE)' }).Count
         caminho = "$(@($reg | Where-Object { $_ -match '\[BW saidas\] Sala: (som tirado direto de cada fonte|caminho ANTIGO)' })[0])" -replace '^[\d:.]+ ', ''
-        resumo = "$(@($reg | Where-Object { $_ -match '\[BW saidas\] Sala: atraso da saida' })[-1])" -replace '^[\d:.]+ ', ''
+        atrasados = $atrasados
     }
 }
+function Dentro($x) { return ($null -ne $x.menor -and [Math]::Abs($x.menor) -le 40 -and [Math]::Abs($x.maior) -le 40) }
 
-$novo = Roda 'caminho novo, video de 80 s sem repetir' ''
-Diz "  $($novo.caminho)"
-Diz "  reserva da mistura do programa, forcada: $($novo.reserva) ms; claroes anotados: $($novo.claroes); bips no ar: $($novo.bips)"
-Diz "  som menos imagem, em ms (positivo = som depois): menor $($novo.menor); mediana $($novo.mediana); maior $($novo.maior); media dos 5 primeiros $($novo.primeiros); dos 5 ultimos $($novo.ultimos)"
-Diz "  todas: $($novo.dif -join ' ')"
-Diz "  $($novo.resumo)"
-Confere 'controle remoto da prova ligou' $novo.ligou
-Confere 'a saida da Sala esta no caminho novo (som direto de cada fonte)' ($novo.caminho -match 'som tirado direto de cada fonte')
-Confere 'a reserva da mistura do programa cresceu a 550 ms ou mais (o defeito do PC do dono, de proposito)' ($novo.reserva -ge 550) "($($novo.reserva) ms)"
-Confere 'pelo menos 50 bips medidos em 64 s no ar' ($novo.bips -ge 50 -and $novo.dif.Count -ge 50) "($($novo.bips) bips; $($novo.dif.Count) com clarao por perto)"
-Confere 'ALVO DO LIDER: em todos os bips o som esta a no maximo 40 ms da imagem' ($novo.dif.Count -ge 50 -and [Math]::Abs($novo.menor) -le 40 -and [Math]::Abs($novo.maior) -le 40) "(de $($novo.menor) a $($novo.maior) ms)"
-Confere 'a diferenca NAO cresce com o tempo (5 ultimos contra 5 primeiros: ate 5 ms; do menor ao maior: ate 8 ms)' ($novo.dif.Count -ge 50 -and [Math]::Abs($novo.ultimos - $novo.primeiros) -le 5 -and ($novo.maior - $novo.menor) -le 8) "($($novo.primeiros) -> $($novo.ultimos) ms; espalhamento $([Math]::Round($novo.maior - $novo.menor, 1)) ms)"
-Confere 'fora do ar a fonte nao soa na Sala: nenhum bip antes de ir para o ar' ($novo.antes -eq 0) "($($novo.antes))"
-Confere 'cortou para outra fonte: nenhum bip na Sala depois do corte (o video continuava tocando fora do ar)' ($novo.depoisDoCorte -eq 0) "($($novo.depoisDoCorte))"
-Confere 'nenhum buraco nem ajuste de uma vez na Sala' ($novo.buracos -eq 0) "($($novo.buracos))"
-Confere 'fechou sozinho' $novo.fechou
+# 1) 10 minutos, video sem repetir: uma fase so. Cresce ou nao cresce?
+$longo = Roda 'novo: 10 minutos sem repetir' '' $videoLongo 605
+Confere 'controle remoto da prova ligou' $longo.ligou
+Confere 'a saida da Sala esta no caminho novo (som direto de cada fonte)' ($longo.caminho -match 'som tirado direto de cada fonte')
+Confere 'a reserva da mistura do programa cresceu a 550 ms ou mais (o defeito do PC do dono, de proposito)' ($longo.reserva -ge 550) "($($longo.reserva) ms)"
+Confere '10 minutos: pelo menos 580 pares de clarao e bip' ($longo.pares -ge 580) "($($longo.pares))"
+Confere 'CRITERIO DO LIDER (10 minutos sem repetir): todos os pares dentro de 40 ms' (Dentro $longo) "(de $($longo.menor) a $($longo.maior) ms)"
+Confere 'CRITERIO DO LIDER (10 minutos sem repetir): tendencia menor que 1 ms por minuto' ($null -ne $longo.tendencia -and [Math]::Abs($longo.tendencia) -lt 1.0) "($($longo.tendencia) ms por minuto)"
+Confere 'fora do ar a fonte nao soa na Sala: nenhum bip antes de ir para o ar' ($longo.antes -eq 0) "($($longo.antes))"
+Confere 'cortou para outra fonte: nenhum bip na Sala depois do corte' ($longo.depoisDoCorte -eq 0) "($($longo.depoisDoCorte))"
+Confere 'nenhum buraco nem ajuste de uma vez na Sala em 10 minutos' ($longo.buracos -eq 0) "($($longo.buracos))"
+Confere 'fechou sozinho' $longo.fechou
 
-# o mesmo video de 12 s repetindo: a cada volta a imagem cai noutro ponto do quadro do programa (a imagem so muda de 33 em 33 ms).
-# Serve para ver a faixa inteira em que a diferenca pode cair, e nao so a sorte de uma rodada.
-$voltas = Roda 'caminho novo, video de 12 s repetindo (varias fases da imagem)' '' $videoCurto 0
-Diz "  som menos imagem: menor $($voltas.menor); mediana $($voltas.mediana); maior $($voltas.maior); media $($voltas.media)"
-Diz "  todas: $($voltas.dif -join ' ')"
-Confere 'fonte solta, todas as fases: o som fica a no maximo 40 ms da imagem' ($voltas.dif.Count -ge 45 -and [Math]::Abs($voltas.menor) -le 40 -and [Math]::Abs($voltas.maior) -le 40) "(de $($voltas.menor) a $($voltas.maior) ms; $($voltas.dif.Count) bips)"
-Confere 'fonte solta repetindo: nenhum buraco nem ajuste' ($voltas.buracos -eq 0) "($($voltas.buracos))"
+# 2) 10 minutos, video de 12 s repetindo: a cada volta o video recomeca noutro ponto do quadro do programa (o dente de serra)
+$voltas = Roda 'novo: 10 minutos, video de 12 s repetindo' '' $videoCurto 605
+Confere '10 minutos repetindo: pelo menos 450 pares' ($voltas.pares -ge 450) "($($voltas.pares))"
+Confere 'CRITERIO DO LIDER (repetindo, todas as fases): todos os pares dentro de 40 ms' (Dentro $voltas) "(de $($voltas.menor) a $($voltas.maior) ms)"
+Confere 'CRITERIO DO LIDER (repetindo): tendencia menor que 1 ms por minuto' ($null -ne $voltas.tendencia -and [Math]::Abs($voltas.tendencia) -lt 1.0) "($($voltas.tendencia) ms por minuto)"
+Confere 'repetindo: nenhum buraco nem ajuste' ($voltas.buracos -eq 0) "($($voltas.buracos))"
 
-# a lista de Videos poe 35 ms de atraso no som da fonte dela (acerto feito para a gravacao). Aqui a MESMA fonte de video
-# com os mesmos 35 ms (posta pelo controle remoto, nao pela janela Videos): mede o que esse atraso faz nas saidas.
-$com35 = Roda 'caminho novo, a mesma fonte com os 35 ms de atraso que a lista de Videos usa' '' $videoCurto 35
-Diz "  som menos imagem: menor $($com35.menor); mediana $($com35.mediana); maior $($com35.maior); media $($com35.media)"
-Diz "  todas: $($com35.dif -join ' ')"
-Confere 'com os 35 ms da lista de Videos: o som fica a no maximo 40 ms da imagem' ($com35.dif.Count -ge 45 -and [Math]::Abs($com35.menor) -le 40 -and [Math]::Abs($com35.maior) -le 40) "(de $($com35.menor) a $($com35.maior) ms; $($com35.dif.Count) bips)"
-Diz "  o atraso de 35 ms deslocou a media em $([Math]::Round($com35.media - $voltas.media, 1)) ms (esperado: perto de +35)"
+# 3) a lista de Videos poe 35 ms de atraso no som da fonte dela. Aqui a MESMA fonte de video com os mesmos 35 ms
+#    (postos pelo controle remoto, nao pela janela Videos): o que esse atraso faz nas saidas.
+$com35 = Roda 'novo: com os 35 ms de atraso da lista de Videos' '' $videoCurto 125 35
+Confere 'com os 35 ms da lista de Videos: todos os pares dentro de 40 ms' (Dentro $com35) "(de $($com35.menor) a $($com35.maior) ms; $($com35.pares) pares)"
+Diz "  os 35 ms deslocaram a media em $([Math]::Round($com35.media - $voltas.media, 1)) ms (esperado: perto de +35)"
 
-$velho = Roda 'caminho antigo (pela mistura), para conferir a medida' "SaidasPelaMistura=true`n"
-Diz "  $($velho.caminho)"
-Diz "  reserva forcada: $($velho.reserva) ms; bips no ar: $($velho.bips)"
-Diz "  som menos imagem (o clarao mais perto; com 600 ms de atraso o mais perto e o SEGUINTE, e a conta da uns -400): menor $($velho.menor); mediana $($velho.mediana); maior $($velho.maior)"
+# 4) o caminho antigo, para conferir que a medida enxerga o defeito
+$velho = Roda 'antigo: pela mistura do programa' "SaidasPelaMistura=true`n" $videoCurto 64
 Confere 'o caminho antigo esta mesmo ligado nesta rodada' ($velho.caminho -match 'caminho ANTIGO')
-Confere 'A MEDIDA ENXERGA O DEFEITO: pelo caminho antigo o som fica a mais de 300 ms da imagem' ($velho.dif.Count -ge 30 -and [Math]::Abs($velho.mediana) -ge 300) "(mediana $($velho.mediana) ms)"
+Confere 'A MEDIDA ENXERGA O DEFEITO: pelo caminho antigo o som fica a mais de 300 ms da imagem' ($velho.pares -ge 30 -and [Math]::Abs($velho.media) -ge 300) "(media $($velho.media) ms; o clarao mais perto de um bip 600 ms atrasado e o SEGUINTE, por isso o sinal)"
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
