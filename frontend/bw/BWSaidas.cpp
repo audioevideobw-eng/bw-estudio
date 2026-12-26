@@ -11,6 +11,7 @@
 #include <util/config-file.h>
 #include <util/platform.h>
 #include <util/threading.h>
+#include <graphics/graphics.h>
 
 #include <atomic>
 #include <chrono>
@@ -19,7 +20,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <mutex>
+#include <string>
+#include <unordered_map>
+#include <algorithm>
 #include <thread>
 #include <vector>
 
@@ -65,7 +70,11 @@ const char *const kPrefixoArquivo = "arquivo:";
  * entra em rampa. Os dois são contados e vão para o registro. */
 class BWSeguidor {
 public:
-	explicit BWSeguidor(uint32_t taxa_, uint32_t alvoMs = kFilaAlvoMs) : taxa(taxa_ ? taxa_ : 48000)
+	/* fontePodeParar: o seguidor recebe o som de UMA fonte (3.14), e fonte para de mandar som por conta própria
+	 * (o vídeo acabou). Mais de 150 ms sem entrega é "parada da fonte": não conta buraco nem sobe o alvo. */
+	explicit BWSeguidor(uint32_t taxa_, uint32_t alvoMs = kFilaAlvoMs, bool fontePodeParar_ = false)
+		: taxa(taxa_ ? taxa_ : 48000),
+		  fontePodeParar(fontePodeParar_)
 	{
 		anel.assign(size_t(kCapacidade) * 2, 0.0f);
 		alvoDeFabrica = double(taxa) * alvoMs / 1000.0;
@@ -101,6 +110,12 @@ public:
 			const uint64_t agora = os_gettime_ns();
 			pausaDaEntrada = ultimaEntrada ? agora - ultimaEntrada : 0;
 			ultimaEntrada = agora;
+			if (pendente) {
+				/* o som voltou logo: a falta foi buraco de verdade */
+				pendente = false;
+				buracos++;
+				Ocorreu('b', pendenteFila);
+			}
 		}
 		for (size_t i = 0; i < n; i++) {
 			const size_t onde = size_t(escritos & kMascara) * 2;
@@ -132,8 +147,31 @@ public:
 			ultimaSaida = agora;
 		}
 
-		/* nível médio da fila (cerca de 1 s): os blocos chegam de 21 em 21 ms e fariam o nível dançar */
-		media += (nivel - media) * (passou < 1.0 ? passou : 1.0);
+		/* faltou som e ele não voltou em 150 ms: a fonte parou (não é buraco). Desfaz a subida de alvo que a
+		 * parada tenha causado e deixa o seguidor pronto para recomeçar do zero quando o som voltar. */
+		if (pendente && ultimaSaida - ultimaEntrada > 150000000ULL) {
+			pendente = false;
+			paradas++;
+			Ocorreu('p', pendenteFila);
+			if (subiuEm && ultimaSaida - subiuEm < 1000000000ULL && alvo > alvoDeFabrica) {
+				alvo -= 0.010 * taxa;
+				maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
+				subidasDoAlvo--;
+			}
+			subiuEm = 0;
+			razao = 1.0;
+			seguindo = false;
+			lido = double(escritos);
+			media = alvo;
+		}
+
+		/* nível médio da fila (cerca de 1 s): os blocos chegam de 21 em 21 ms e fariam o nível dançar.
+		 * Enquanto a fila enche (fonte parada ou recomeçando), a média fica no alvo: não há o que seguir. */
+		if (enchendo && fontePodeParar) {
+			media = alvo;
+		} else {
+			media += (nivel - media) * (passou < 1.0 ? passou : 1.0);
+		}
 
 		/* O som está chegando aos trancos (máquina carregada, o programa aumentou a própria fila): depois de
 		 * entregar este pedaço sobrariam menos de 12 ms. O alvo sobe 10 ms e o seguidor enche a fila devagar.
@@ -146,6 +184,7 @@ public:
 			seguindo = true;
 			subidasDoAlvo++;
 			quadrosDesdeASubida = 0;
+			subiuEm = ultimaSaida;
 		}
 
 		const double erro = media - alvo;
@@ -191,9 +230,14 @@ public:
 					continue;
 				}
 			} else if (resta < double(kMeio + 2) + (pulando ? pulo : 0.0)) {
-				/* faltou som: buraco */
-				Ocorreu('b', resta);
-				buracos++;
+				/* faltou som: buraco. Com uma fonte só, espera 150 ms para saber se foi buraco ou se a fonte parou */
+				if (fontePodeParar) {
+					pendente = true;
+					pendenteFila = resta;
+				} else {
+					Ocorreu('b', resta);
+					buracos++;
+				}
 				enchendo = true;
 				pulando = 0;
 				destino[i * 2] = 0.0f;
@@ -257,6 +301,7 @@ public:
 	bool Enchendo() const { return enchendo; }
 	long ajustes = 0;
 	long buracos = 0;
+	long paradas = 0;
 
 	/* Cada buraco ou ajuste fica anotado com o tamanho da fila logo antes e com o tempo que a linha de som do
 	 * programa (quem põe) e a linha da saída (quem tira) ficaram sem rodar. Serve para separar "a máquina travou"
@@ -354,6 +399,10 @@ private:
 	}
 
 	const uint32_t taxa;
+	const bool fontePodeParar;
+	bool pendente = false;
+	double pendenteFila = 0.0;
+	uint64_t subiuEm = 0;
 	std::vector<float> anel;
 	std::vector<float> tabela;
 	uint64_t escritos = 0;
@@ -384,21 +433,511 @@ bool JuntarAparelho(void *dados, const char *nome, const char *id)
 } // namespace
 
 /* ------------------------------------------------------------------------- */
+/* 3.14 · Saídas direto da fonte.
+ * O som de cada saída física é tirado de cada FONTE (antes da mistura do programa, que tem uma reserva que só cresce)
+ * e somado aqui. Plano: docs/estudio-bw/entregas/3.14-saidas-direto-da-fonte.md no repositório da pasta compartilhada. */
+
+/* Uma fonte ligada numa saída: a fila com o seguidor de relógio dela e o ganho em rampa. */
+struct BWEntrada {
+	BWEntrada(uint32_t taxa, uint32_t alvoMs, const std::string &nome_, std::atomic<bool> *aberta_)
+		: seguidor(taxa, alvoMs, true),
+		  nome(nome_),
+		  aberta(aberta_)
+	{
+	}
+	std::mutex trava;
+	BWSeguidor seguidor;
+	const std::string nome;
+	/* a saída está tocando? fechada, a tomada nem guarda o som */
+	std::atomic<bool> *aberta;
+	std::atomic<float> alvoDoGanho{0.0f};
+	std::atomic<bool> calada{true};
+	/* só a linha do aparelho mexe */
+	float ganho = 0.0f;
+};
+
+/* Um por saída. Roda na linha do aparelho: puxa de cada entrada, aplica o ganho em rampa e soma. */
+class BWMisturador {
+public:
+	BWMisturador(uint32_t taxa_, uint32_t alvoMs_, int rampaMs) : taxa(taxa_ ? taxa_ : 48000), alvoMs(alvoMs_)
+	{
+		const int ms = rampaMs < 1 ? 1 : rampaMs;
+		passoDoGanho = 1000.0f / (float(taxa) * float(ms));
+	}
+
+	std::shared_ptr<BWEntrada> Nova(const std::string &nome)
+	{
+		auto entrada = std::make_shared<BWEntrada>(taxa, alvoMs, nome, &aberta);
+		std::lock_guard<std::mutex> guarda(travaDaLista);
+		entradas.push_back(entrada);
+		return entrada;
+	}
+
+	void Tirar(const std::shared_ptr<BWEntrada> &entrada)
+	{
+		std::lock_guard<std::mutex> guarda(travaDaLista);
+		for (size_t i = 0; i < entradas.size(); i++) {
+			if (entradas[i] == entrada) {
+				std::lock_guard<std::mutex> dela(entrada->trava);
+				ajustesDasQueSairam += entrada->seguidor.ajustes;
+				buracosDasQueSairam += entrada->seguidor.buracos;
+				entradas.erase(entradas.begin() + ptrdiff_t(i));
+				break;
+			}
+		}
+	}
+
+	void Abrir(bool sim)
+	{
+		aberta.store(sim);
+		std::lock_guard<std::mutex> guarda(travaDaLista);
+		for (auto &entrada : entradas) {
+			std::lock_guard<std::mutex> dela(entrada->trava);
+			entrada->seguidor.Limpar();
+			entrada->seguidor.ajustes = 0;
+			entrada->seguidor.buracos = 0;
+			entrada->seguidor.subidasDoAlvo = 0;
+			entrada->seguidor.ocorrencias.clear();
+			entrada->ganho = 0.0f;
+		}
+		ajustesDasQueSairam = 0;
+		buracosDasQueSairam = 0;
+	}
+
+	struct Anotada {
+		std::string fonte;
+		BWSeguidor::Ocorrencia o;
+	};
+
+	/* sempre entrega n quadros (2 canais intercalados) */
+	void Sair(float *destino, size_t n)
+	{
+		std::fill(destino, destino + n * 2, 0.0f);
+		{
+			std::lock_guard<std::mutex> guarda(travaDaLista);
+			copia = entradas;
+		}
+		if (rascunho.size() < n * 2) {
+			rascunho.resize(n * 2);
+		}
+
+		int tocando = 0;
+		double maiorMedia = 0.0, maiorAlvo = 0.0, razaoMaisLonge = 1.0;
+		bool algumaSeguindo = false;
+		long somaAjustes = ajustesDasQueSairam, somaBuracos = buracosDasQueSairam, somaSubidas = 0;
+
+		for (auto &entrada : copia) {
+			const float alvo = entrada->alvoDoGanho.load();
+			bool enchendo;
+			{
+				std::lock_guard<std::mutex> dela(entrada->trava);
+				entrada->seguidor.Sair(rascunho.data(), n);
+				for (const auto &o : entrada->seguidor.ocorrencias) {
+					if (anotadas.size() < 64) {
+						anotadas.push_back({entrada->nome, o});
+					}
+				}
+				entrada->seguidor.ocorrencias.clear();
+				enchendo = entrada->seguidor.Enchendo();
+				somaAjustes += entrada->seguidor.ajustes;
+				somaBuracos += entrada->seguidor.buracos;
+				somaSubidas += entrada->seguidor.subidasDoAlvo;
+				if (!enchendo) {
+					tocando++;
+					maiorMedia = std::max(maiorMedia, entrada->seguidor.MediaMs());
+					maiorAlvo = std::max(maiorAlvo, entrada->seguidor.AlvoMs());
+					algumaSeguindo = algumaSeguindo || entrada->seguidor.Seguindo();
+					const double r = entrada->seguidor.Razao();
+					if (fabs(r - 1.0) > fabs(razaoMaisLonge - 1.0)) {
+						razaoMaisLonge = r;
+					}
+				}
+			}
+
+			float g = entrada->ganho;
+			if (g == 0.0f && alvo == 0.0f) {
+				entrada->calada.store(true);
+				continue;
+			}
+			entrada->calada.store(false);
+			const float *de = rascunho.data();
+			for (size_t i = 0; i < n; i++) {
+				if (g < alvo) {
+					g = (g + passoDoGanho > alvo) ? alvo : g + passoDoGanho;
+				} else if (g > alvo) {
+					g = (g - passoDoGanho < alvo) ? alvo : g - passoDoGanho;
+				}
+				destino[i * 2] += de[i * 2] * g;
+				destino[i * 2 + 1] += de[i * 2 + 1] * g;
+			}
+			entrada->ganho = g;
+		}
+		copia.clear();
+
+		nenhumaTocando = tocando == 0;
+		mediaMs = tocando ? maiorMedia : double(alvoMs);
+		alvoAgoraMs = tocando ? maiorAlvo : double(alvoMs);
+		razao = razaoMaisLonge;
+		seguindo = algumaSeguindo;
+		ajustes = somaAjustes;
+		buracos = somaBuracos;
+		subidasDoAlvo = somaSubidas;
+		fontes = int(tocando);
+	}
+
+	/* lidos pela saída com a trava dela na mão, logo depois de Sair */
+	bool nenhumaTocando = true;
+	double mediaMs = 0.0;
+	double alvoAgoraMs = 0.0;
+	double razao = 1.0;
+	bool seguindo = false;
+	long ajustes = 0;
+	long buracos = 0;
+	long subidasDoAlvo = 0;
+	int fontes = 0;
+	std::vector<Anotada> anotadas;
+
+private:
+	const uint32_t taxa;
+	const uint32_t alvoMs;
+	float passoDoGanho = 0.01f;
+	std::atomic<bool> aberta{false};
+	std::mutex travaDaLista;
+	std::vector<std::shared_ptr<BWEntrada>> entradas;
+	std::vector<std::shared_ptr<BWEntrada>> copia;
+	std::vector<float> rascunho;
+	long ajustesDasQueSairam = 0;
+	long buracosDasQueSairam = 0;
+};
+
+/* As tomadas: uma por fonte com som. E a linha do mapa, que a cada 5 ms diz quanto de cada fonte está no ar. */
+class BWTomadas {
+public:
+	static BWTomadas &Unica()
+	{
+		static BWTomadas unica;
+		return unica;
+	}
+
+	void Registrar(int mistura, BWMisturador *misturador)
+	{
+		std::lock_guard<std::mutex> guarda(trava);
+		misturadores[mistura] = misturador;
+		if (!rodando) {
+			rodando = true;
+			parar.store(false);
+			fio = std::thread([this]() { Mapa(); });
+		}
+	}
+
+	/* a saída vai acabar: nenhuma tomada pode continuar apontando para as entradas dela */
+	void Soltar(int mistura)
+	{
+		std::lock_guard<std::mutex> guarda(trava);
+		for (auto &par : tomadas) {
+			std::lock_guard<std::mutex> dela(par.second->trava);
+			par.second->destinos[mistura].reset();
+		}
+		misturadores[mistura] = nullptr;
+	}
+
+	/* fim do programa: tira as tomadas das fontes que ainda existem */
+	void Encerrar()
+	{
+		{
+			std::lock_guard<std::mutex> guarda(trava);
+			if (!rodando) {
+				return;
+			}
+			parar.store(true);
+		}
+		if (fio.joinable()) {
+			fio.join();
+		}
+		std::lock_guard<std::mutex> guarda(trava);
+		rodando = false;
+		for (auto &par : tomadas) {
+			OBSSource fonte = OBSGetStrongRef(par.second->fonte);
+			if (fonte && !par.second->morta.load()) {
+				obs_source_remove_audio_capture_callback(fonte, Som, par.second.get());
+				signal_handler_disconnect(obs_source_get_signal_handler(fonte), "destroy", Destruida, par.second.get());
+			}
+		}
+		tomadas.clear();
+	}
+
+private:
+	struct Tomada {
+		OBSWeakSource fonte;
+		std::string nome;
+		std::mutex trava;
+		std::shared_ptr<BWEntrada> destinos[6];
+		std::vector<float> intercalado;
+		std::atomic<bool> muda{false};
+		std::atomic<bool> morta{false};
+		uint64_t mortaEm = 0;
+		uint64_t semRotaDesde[6] = {};
+	};
+
+	/* linha de som da fonte: vira 2 canais e entrega a cada saída ligada. Não espera por ninguém. */
+	static void Som(void *param, obs_source_t *, const struct audio_data *dados, bool muda)
+	{
+		Tomada *tomada = static_cast<Tomada *>(param);
+		tomada->muda.store(muda);
+		if (!dados || !dados->data[0] || !dados->frames) {
+			return;
+		}
+
+		std::lock_guard<std::mutex> guarda(tomada->trava);
+		bool alguma = false;
+		for (auto &destino : tomada->destinos) {
+			alguma = alguma || (destino && destino->aberta->load());
+		}
+		if (!alguma) {
+			return;
+		}
+
+		const size_t n = size_t(dados->frames);
+		const float *esquerda = reinterpret_cast<const float *>(dados->data[0]);
+		const float *direita = dados->data[1] ? reinterpret_cast<const float *>(dados->data[1]) : esquerda;
+		if (tomada->intercalado.size() < n * 2) {
+			tomada->intercalado.resize(n * 2);
+		}
+		float *junto = tomada->intercalado.data();
+		for (size_t i = 0; i < n; i++) {
+			junto[i * 2] = esquerda[i];
+			junto[i * 2 + 1] = direita[i];
+		}
+		for (auto &destino : tomada->destinos) {
+			if (destino && destino->aberta->load()) {
+				std::lock_guard<std::mutex> dela(destino->trava);
+				destino->seguidor.Entrar(junto, n);
+			}
+		}
+	}
+
+	static void Destruida(void *param, calldata_t *)
+	{
+		static_cast<Tomada *>(param)->morta.store(true);
+	}
+
+	void Garantir(obs_source_t *fonte)
+	{
+		if (!fonte || (obs_source_get_output_flags(fonte) & OBS_SOURCE_AUDIO) == 0 || tomadas.count(fonte)) {
+			return;
+		}
+		/* cenas e transições somam o som dos filhos; a tomada é só nas fontes de verdade */
+		const enum obs_source_type tipo = obs_source_get_type(fonte);
+		if (tipo != OBS_SOURCE_TYPE_INPUT) {
+			return;
+		}
+		auto tomada = std::make_unique<Tomada>();
+		tomada->fonte = OBSGetWeakRef(fonte);
+		tomada->nome = obs_source_get_name(fonte) ? obs_source_get_name(fonte) : "";
+		signal_handler_connect(obs_source_get_signal_handler(fonte), "destroy", Destruida, tomada.get());
+		obs_source_add_audio_capture_callback(fonte, Som, tomada.get());
+		tomadas[fonte] = std::move(tomada);
+	}
+
+	struct NoAr {
+		/* referência segura: a fonte não some no meio da volta */
+		std::vector<std::pair<OBSSource, float>> lista;
+		float ganho = 1.0f;
+	};
+
+	static void Juntar(NoAr *noAr, obs_source_t *fonte)
+	{
+		if (!fonte || (obs_source_get_output_flags(fonte) & OBS_SOURCE_AUDIO) == 0) {
+			return;
+		}
+		for (auto &par : noAr->lista) {
+			if (par.first.Get() == fonte) {
+				par.second = std::max(par.second, noAr->ganho);
+				return;
+			}
+		}
+		OBSSource segura(fonte);
+		if (segura) {
+			noAr->lista.emplace_back(segura, noAr->ganho);
+		}
+	}
+
+	static void Somar(NoAr *noAr, obs_source_t *raiz, float ganho)
+	{
+		if (!raiz || ganho <= 0.0f) {
+			return;
+		}
+		noAr->ganho = ganho;
+		Juntar(noAr, raiz);
+		obs_source_enum_active_tree(
+			raiz, [](obs_source_t *, obs_source_t *filha, void *dados) { Juntar(static_cast<NoAr *>(dados), filha); }, noAr);
+	}
+
+	/* Quanto de cada fonte está no ar AGORA, pelo que o programa mostra na imagem (e não pela reserva do som):
+	 * canais de som fixos e vinheta valem 1; em fusão, quem sai vale 1 - t e quem entra vale t. */
+	void OlharOPrograma(NoAr &noAr)
+	{
+		for (uint32_t canal : {1u, 2u, 3u, 4u, 5u, 6u, 30u}) {
+			OBSSourceAutoRelease fonte = obs_get_output_source(canal);
+			Somar(&noAr, fonte, 1.0f);
+		}
+		OBSSourceAutoRelease programa = obs_get_output_source(0);
+		if (!programa) {
+			return;
+		}
+		if (obs_source_get_type(programa) == OBS_SOURCE_TYPE_TRANSITION) {
+			OBSSourceAutoRelease sai = obs_transition_get_source(programa, OBS_TRANSITION_SOURCE_A);
+			OBSSourceAutoRelease entra = obs_transition_get_source(programa, OBS_TRANSITION_SOURCE_B);
+			if (entra) {
+				float t = obs_transition_get_time(programa);
+				t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+				Somar(&noAr, sai, 1.0f - t);
+				Somar(&noAr, entra, t);
+			} else {
+				Somar(&noAr, sai, 1.0f);
+			}
+		} else {
+			Somar(&noAr, programa, 1.0f);
+		}
+	}
+
+	void Mapa()
+	{
+		os_set_thread_name("bw-mapa-do-som");
+		int volta = 0;
+		NoAr noAr;
+
+		while (!parar.load()) {
+			os_sleep_ms(5);
+			std::lock_guard<std::mutex> guarda(trava);
+			const uint64_t agora = os_gettime_ns();
+
+			noAr.lista.clear();
+			OlharOPrograma(noAr);
+
+			/* fontes novas: as do programa, a cada 250 ms; as que estão no ar (a vinheta é particular), sempre */
+			if (volta++ % 50 == 0) {
+				obs_enum_sources(
+					[](void *dados, obs_source_t *fonte) {
+						static_cast<BWTomadas *>(dados)->Garantir(fonte);
+						return true;
+					},
+					this);
+			}
+			for (auto &par : noAr.lista) {
+				Garantir(par.first.Get());
+			}
+
+			for (auto it = tomadas.begin(); it != tomadas.end();) {
+				Tomada *tomada = it->second.get();
+				if (tomada->morta.load()) {
+					/* a fonte acabou: solta as entradas já e joga a tomada fora 2 s depois */
+					if (!tomada->mortaEm) {
+						tomada->mortaEm = agora;
+						std::lock_guard<std::mutex> dela(tomada->trava);
+						for (int m = 0; m < 6; m++) {
+							if (tomada->destinos[m] && misturadores[m]) {
+								misturadores[m]->Tirar(tomada->destinos[m]);
+							}
+							tomada->destinos[m].reset();
+						}
+					}
+					if (agora - tomada->mortaEm > 2000000000ULL) {
+						it = tomadas.erase(it);
+						continue;
+					}
+					++it;
+					continue;
+				}
+
+				OBSSource fonte = OBSGetStrongRef(tomada->fonte);
+				if (!fonte) {
+					++it;
+					continue;
+				}
+				float noArAgora = 0.0f;
+				for (auto &par : noAr.lista) {
+					if (par.first.Get() == fonte.Get()) {
+						noArAgora = par.second;
+						break;
+					}
+				}
+				const float volume = obs_source_get_volume(fonte);
+				const bool muda = tomada->muda.load() || obs_source_muted(fonte);
+				const uint32_t chaves = obs_source_get_audio_mixers(fonte);
+
+				for (int m = 0; m < 6; m++) {
+					BWMisturador *misturador = misturadores[m];
+					if (!misturador) {
+						continue;
+					}
+					const bool ligada = (chaves & (1u << m)) != 0;
+					std::shared_ptr<BWEntrada> entrada = tomada->destinos[m];
+					if (ligada && !entrada) {
+						entrada = misturador->Nova(tomada->nome);
+						std::lock_guard<std::mutex> dela(tomada->trava);
+						tomada->destinos[m] = entrada;
+					}
+					if (!entrada) {
+						continue;
+					}
+					entrada->alvoDoGanho.store(ligada && !muda ? noArAgora * volume : 0.0f);
+					if (ligada) {
+						tomada->semRotaDesde[m] = 0;
+					} else if (!tomada->semRotaDesde[m]) {
+						tomada->semRotaDesde[m] = agora;
+					} else if (agora - tomada->semRotaDesde[m] > 300000000ULL && entrada->calada.load()) {
+						/* a chave foi desligada e a rampa já desceu: a entrada sai */
+						{
+							std::lock_guard<std::mutex> dela(tomada->trava);
+							tomada->destinos[m].reset();
+						}
+						misturador->Tirar(entrada);
+						tomada->semRotaDesde[m] = 0;
+					}
+				}
+				++it;
+			}
+		}
+	}
+
+	std::mutex trava;
+	BWMisturador *misturadores[6] = {};
+	std::unordered_map<obs_source_t *, std::unique_ptr<Tomada>> tomadas;
+	std::thread fio;
+	std::atomic<bool> parar{false};
+	bool rodando = false;
+};
+
+/* ------------------------------------------------------------------------- */
 /* Uma mistura tocando num aparelho.                                          */
 
 class BWSaidaDeSom {
 public:
-	BWSaidaDeSom(int mistura_, const std::string &id_, const std::string &nome_, double relogioDeBancada_, uint32_t alvoMs)
+	BWSaidaDeSom(int mistura_, const std::string &id_, const std::string &nome_, double relogioDeBancada_, uint32_t alvoMs,
+		     bool pelaMistura_, int rampaMs)
 		: mistura(mistura_),
 		  id(id_),
 		  nomeDoAparelho(nome_),
-		  relogioDeBancada(relogioDeBancada_)
+		  relogioDeBancada(relogioDeBancada_),
+		  pelaMistura(pelaMistura_)
 	{
 		audio = obs_get_audio();
 		taxa = audio ? audio_output_get_sample_rate(audio) : 48000;
 		if (taxa == 0) {
 			taxa = 48000;
 		}
+		if (!pelaMistura) {
+			/* 3.14: o som vem de cada fonte, pelas tomadas; a mistura do programa não é usada por esta saída */
+			misturador = std::make_unique<BWMisturador>(taxa, alvoMs, rampaMs);
+			BWTomadas::Unica().Registrar(mistura, misturador.get());
+			blog(LOG_INFO, "[BW saidas] %s: som tirado direto de cada fonte (fila de %u ms por fonte)", Nome(), alvoMs);
+			estado.store(BWSaidas::Procurando);
+			fio = std::thread([this]() { Trabalhar(); });
+			return;
+		}
+		blog(LOG_WARNING, "[BW saidas] %s: caminho ANTIGO, pela mistura do programa (SaidasPelaMistura=true): herda a reserva dela",
+		     Nome());
 		seguidor = std::make_unique<BWSeguidor>(taxa, alvoMs);
 
 		struct audio_convert_info pedido = {};
@@ -419,6 +958,9 @@ public:
 	{
 		if (ligadaNaMistura) {
 			audio_output_disconnect(audio, size_t(mistura), Chegou, this);
+		}
+		if (misturador) {
+			BWTomadas::Unica().Soltar(mistura);
 		}
 		{
 			std::lock_guard<std::mutex> guarda(travaDoSono);
@@ -460,7 +1002,11 @@ private:
 	{
 		std::lock_guard<std::mutex> guarda(travaDaFila);
 		recebendo = sim;
-		seguidor->Limpar();
+		if (misturador) {
+			misturador->Abrir(sim);
+		} else {
+			seguidor->Limpar();
+		}
 		contas = 0;
 		menorMs = 1000000;
 		maiorMs = -1;
@@ -481,6 +1027,24 @@ private:
 	/* escreve no registro as ocorrências do seguidor (chamado com a trava da fila na mão, depois de Sair) */
 	void Ocorrencias()
 	{
+		if (misturador) {
+			for (const auto &a : misturador->anotadas) {
+				const auto &o = a.o;
+				if (o.tipo == 'p') {
+					blog(LOG_INFO, "[BW saidas] %s: a fonte '%s' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)", Nome(),
+					     a.fonte.c_str());
+					continue;
+				}
+				blog(LOG_WARNING,
+				     "[BW saidas] %s: %s; fonte '%s'; fila logo antes: %.1f ms; a fonte estava ha %.1f ms sem entregar (entre as duas ultimas entregas: %.1f ms); entre as duas ultimas retiradas da saida: %.1f ms",
+				     Nome(),
+				     o.tipo == 'b' ? "BURACO (faltou som na fila)"
+						   : (o.tipo == 'a' ? "AJUSTE de uma vez (fila alta demais)" : "AJUSTE de uma vez (a saida nao puxava)"),
+				     a.fonte.c_str(), o.filaMs, o.desdeAEntradaMs, o.pausaDaEntradaMs, o.pausaDaSaidaMs);
+			}
+			misturador->anotadas.clear();
+			return;
+		}
 		if (!seguidor || seguidor->ocorrencias.empty()) {
 			return;
 		}
@@ -495,19 +1059,32 @@ private:
 		seguidor->ocorrencias.clear();
 	}
 
+	/* o mesmo pedido serve aos dois caminhos: pelas fontes (misturador) ou pela mistura do programa (seguidor) */
+	void Puxar(float *destino, size_t n)
+	{
+		if (misturador) {
+			misturador->Sair(destino, n);
+		} else {
+			seguidor->Sair(destino, n);
+		}
+	}
+	bool SemSom() const { return misturador ? misturador->nenhumaTocando : seguidor->Enchendo(); }
+	double FilaMediaMs() const { return misturador ? misturador->mediaMs : seguidor->MediaMs(); }
+	double RazaoAgora() const { return misturador ? misturador->razao : seguidor->Razao(); }
+
 	void Anotar(int noAparelhoMs)
 	{
-		const int daFila = int(seguidor->MediaMs() + 0.5);
+		const int daFila = int(FilaMediaMs() + 0.5);
 		filaMs.store(daFila);
 		aparelhoMs.store(noAparelhoMs);
 		atrasoMs.store(daFila + noAparelhoMs);
 
 		/* os 5 primeiros segundos são o arranque e ficam fora do mínimo e do máximo */
-		if (++contas > 1000 && !seguidor->Enchendo()) {
+		if (++contas > 1000 && !SemSom()) {
 			const int total = daFila + noAparelhoMs;
 			menorMs = total < menorMs ? total : menorMs;
 			maiorMs = total > maiorMs ? total : maiorMs;
-			const double razao = seguidor->Razao();
+			const double razao = RazaoAgora();
 			menorRazao = razao < menorRazao ? razao : menorRazao;
 			maiorRazao = razao > maiorRazao ? razao : maiorRazao;
 		}
@@ -568,11 +1145,19 @@ private:
 		int alvoAgora;
 		{
 			std::lock_guard<std::mutex> guarda(travaDaFila);
-			ajustes = seguidor->ajustes;
-			buracos = seguidor->buracos + buracosDoAparelho;
-			seguindo = seguidor->Seguindo();
-			subidas = seguidor->subidasDoAlvo;
-			alvoAgora = int(seguidor->AlvoMs() + 0.5);
+			if (misturador) {
+				ajustes = misturador->ajustes;
+				buracos = misturador->buracos + buracosDoAparelho;
+				seguindo = misturador->seguindo;
+				subidas = misturador->subidasDoAlvo;
+				alvoAgora = int(misturador->alvoAgoraMs + 0.5);
+			} else {
+				ajustes = seguidor->ajustes;
+				buracos = seguidor->buracos + buracosDoAparelho;
+				seguindo = seguidor->Seguindo();
+				subidas = seguidor->subidasDoAlvo;
+				alvoAgora = int(seguidor->AlvoMs() + 0.5);
+			}
 		}
 		blog(LOG_INFO,
 		     "[BW saidas] %s: atraso da saida de %d a %d ms (alvo %d na fila, subiu %ld vezes por som chegando aos trancos; + ate %d no aparelho); a mistura chega %d ms depois do som entrar; %ld ajustes de uma vez; %ld buracos; relogio do aparelho %s (reamostragem de %+.4f%% a %+.4f%%)",
@@ -601,6 +1186,9 @@ private:
 		const uint64_t inicio = os_gettime_ns();
 		uint64_t entregues = 0;
 		bool bem = true;
+		const std::string nomeDosBips = std::string(id.c_str() + strlen(kPrefixoArquivo)) + ".bips.txt";
+		FILE *bips = os_fopen(nomeDosBips.c_str(), "wb");
+		uint64_t quietos = 0;
 		while (bem && Dormir(5)) {
 			const double segundos = double(os_gettime_ns() - inicio) / 1000000000.0;
 			const uint64_t devidos = uint64_t(segundos * relogio);
@@ -614,9 +1202,25 @@ private:
 			pedaco.resize(vai * 2);
 			{
 				std::lock_guard<std::mutex> guarda(travaDaFila);
-				seguidor->Sair(pedaco.data(), vai);
+				Puxar(pedaco.data(), vai);
 				Ocorrencias();
 				Anotar(0);
+			}
+			/* bancada: a hora exata em que cada bip chega ao "aparelho" (para medir som contra imagem) */
+			if (bips) {
+				for (size_t i = 0; i < vai; i++) {
+					const float v = fabsf(pedaco[i * 2]);
+					if (v > 0.05f) {
+						if (quietos > uint64_t(relogio * 0.3)) {
+							const uint64_t quando = inicio + uint64_t(double(entregues + i) * 1000000000.0 / relogio);
+							fprintf(bips, "%llu\n", (unsigned long long)quando);
+							fflush(bips);
+						}
+						quietos = 0;
+					} else {
+						quietos++;
+					}
+				}
 			}
 			entregues = devidos;
 			bem = fwrite(pedaco.data(), sizeof(float), pedaco.size(), saida) == pedaco.size();
@@ -625,6 +1229,9 @@ private:
 		Resumo();
 		Receber(false);
 		fclose(saida);
+		if (bips) {
+			fclose(bips);
+		}
 		return true;
 	}
 
@@ -734,12 +1341,12 @@ private:
 			}
 			{
 				std::lock_guard<std::mutex> guarda(travaDaFila);
-				seguidor->Sair(reinterpret_cast<float *>(destino), size_t(vai));
+				Puxar(reinterpret_cast<float *>(destino), size_t(vai));
 				/* o aparelho esvaziou entre duas entregas: tocou silêncio por um instante */
-				if (alimentou && cheio == 0 && !seguidor->Enchendo()) {
+				if (alimentou && cheio == 0 && !SemSom()) {
 					buracosDoAparelho++;
 				}
-				alimentou = !seguidor->Enchendo();
+				alimentou = !SemSom();
 				Ocorrencias();
 				Anotar(noAparelho);
 			}
@@ -766,6 +1373,9 @@ private:
 	/* a trava da fila guarda o seguidor e as anotações abaixo */
 	std::mutex travaDaFila;
 	std::unique_ptr<BWSeguidor> seguidor;
+	/* 3.14: no caminho novo, quem entrega é o misturador (um seguidor por fonte) */
+	std::unique_ptr<BWMisturador> misturador;
+	const bool pelaMistura;
 	bool recebendo = false;
 	long contas = 0;
 	int menorMs = 1000000;
@@ -931,7 +1541,13 @@ void BWSaidas::Ligar()
 	config_set_default_int(config, "BWEstudio", "SaidasAlvoMs", kFilaAlvoMs);
 	const int pedido = int(config_get_int(config, "BWEstudio", "SaidasAlvoMs"));
 	alvoMs = uint32_t(pedido < 30 ? 30 : (pedido > 200 ? 200 : pedido));
+	/* 3.14: de fábrica o som das saídas sai direto de cada fonte. "SaidasPelaMistura=true" volta ao caminho
+	 * antigo (pela mistura do programa), para medir um contra o outro. */
+	pelaMistura = config_get_bool(config, "BWEstudio", "SaidasPelaMistura");
 	ligado = true;
+	if (deBancada) {
+		BancadaDeSincronia(config);
+	}
 
 	/* só na bancada: ensaio do seguidor de relógio em tempo simulado, numa linha de trabalho à parte */
 	const char *ensaio = deBancada ? config_get_string(config, "BWEstudio", "SaidasEnsaioDeRelogio") : nullptr;
@@ -980,8 +1596,144 @@ void BWSaidas::Desligar()
 	for (auto &saida : saidas) {
 		saida.reset();
 	}
+	BWTomadas::Unica().Encerrar();
+	FimDaBancadaDeSincronia();
 	if (linhaDoEnsaio.joinable()) {
 		linhaDoEnsaio.join();
+	}
+}
+
+/* ------------------------------------------------------------------------- */
+/* Só na bancada: a prova de som contra imagem (3.14).
+ * (1) "SaidasDeBancadaClaroes=<arquivo>": a cada quadro, lê um ponto da imagem do programa (a mesma que vai para a
+ *     tela e para o telão) e anota a hora em que ela clareia.
+ * (2) "SaidasDeBancadaReservaMs=<ms>": uma fonte de prova entrega som com esse atraso, que é o que faz o programa
+ *     crescer a reserva da mistura. Serve para provar que as saídas não herdam mais essa reserva. */
+namespace {
+struct Olheiro {
+	FILE *arquivo = nullptr;
+	gs_texrender_t *desenho = nullptr;
+	gs_stagesurf_t *palco = nullptr;
+	bool eraClaro = false;
+};
+Olheiro olheiro;
+std::thread linhaDaReserva;
+
+void OlharAImagem(void *)
+{
+	gs_texture_t *imagem = obs_get_main_texture();
+	if (!imagem || !olheiro.arquivo) {
+		return;
+	}
+	if (!olheiro.desenho) {
+		olheiro.desenho = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
+		olheiro.palco = gs_stagesurface_create(4, 4, GS_RGBA);
+	}
+	const uint32_t largura = gs_texture_get_width(imagem);
+	const uint32_t altura = gs_texture_get_height(imagem);
+	gs_texrender_reset(olheiro.desenho);
+	if (!gs_texrender_begin(olheiro.desenho, 4, 4)) {
+		return;
+	}
+	gs_ortho(0.0f, float(largura), 0.0f, float(altura), -100.0f, 100.0f);
+	gs_blend_state_push();
+	gs_enable_blending(false);
+	gs_effect_t *efeito = obs_get_base_effect(OBS_EFFECT_DEFAULT);
+	gs_effect_set_texture(gs_effect_get_param_by_name(efeito, "image"), imagem);
+	while (gs_effect_loop(efeito, "Draw")) {
+		gs_draw_sprite(imagem, 0, largura, altura);
+	}
+	gs_blend_state_pop();
+	gs_texrender_end(olheiro.desenho);
+
+	gs_stage_texture(olheiro.palco, gs_texrender_get_texture(olheiro.desenho));
+	uint8_t *pontos = nullptr;
+	uint32_t passo = 0;
+	if (!gs_stagesurface_map(olheiro.palco, &pontos, &passo)) {
+		return;
+	}
+	int soma = 0;
+	for (int y = 0; y < 4; y++) {
+		for (int x = 0; x < 4; x++) {
+			soma += pontos[y * passo + x * 4] + pontos[y * passo + x * 4 + 1] + pontos[y * passo + x * 4 + 2];
+		}
+	}
+	gs_stagesurface_unmap(olheiro.palco);
+
+	const bool claro = soma / 48 > 128;
+	if (claro && !olheiro.eraClaro) {
+		fprintf(olheiro.arquivo, "%llu\n", (unsigned long long)os_gettime_ns());
+		fflush(olheiro.arquivo);
+	}
+	olheiro.eraClaro = claro;
+}
+} // namespace
+
+void BWSaidas::BancadaDeSincronia(config_t *config)
+{
+	const char *claroes = config_get_string(config, "BWEstudio", "SaidasDeBancadaClaroes");
+	if (claroes && *claroes && !olheiro.arquivo) {
+		olheiro.arquivo = os_fopen(claroes, "wb");
+		if (olheiro.arquivo) {
+			obs_add_main_rendered_callback(OlharAImagem, nullptr);
+			blog(LOG_WARNING, "[BW saidas] BANCADA: anotando a hora dos claroes da imagem do programa");
+		}
+	}
+
+	const int reservaMs = int(config_get_int(config, "BWEstudio", "SaidasDeBancadaReservaMs"));
+	if (reservaMs > 0 && reservaMs <= 900 && !linhaDaReserva.joinable()) {
+		blog(LOG_WARNING, "[BW saidas] BANCADA: forcando a reserva da mistura do programa a crescer %d ms", reservaMs);
+		linhaDaReserva = std::thread([reservaMs]() {
+			os_set_thread_name("bw-bancada-reserva");
+			OBSSourceAutoRelease fonte = obs_source_create_private("audio_line", "bw-bancada-reserva", nullptr);
+			if (!fonte) {
+				return;
+			}
+			obs_set_output_source(40, fonte);
+			std::vector<float> silencio(1024, 0.0f);
+			struct obs_source_audio som = {};
+			som.data[0] = reinterpret_cast<const uint8_t *>(silencio.data());
+			som.frames = 1024;
+			som.speakers = SPEAKERS_MONO;
+			som.format = AUDIO_FORMAT_FLOAT_PLANAR;
+			som.samples_per_sec = 48000;
+			const uint64_t inicio = os_gettime_ns();
+			uint64_t blocos = 0;
+			bool atrasou = false;
+			/* 2 s no ritmo certo, uma parada do tamanho pedido, e mais 4 s com tudo chegando atrasado */
+			while (blocos < 282) {
+				const uint64_t devido = inicio + blocos * 1024ULL * 1000000000ULL / 48000ULL + (atrasou ? uint64_t(reservaMs) * 1000000ULL : 0);
+				const uint64_t agora = os_gettime_ns();
+				if (agora < devido) {
+					os_sleepto_ns(devido);
+				}
+				som.timestamp = inicio + blocos * 1024ULL * 1000000000ULL / 48000ULL;
+				obs_source_output_audio(fonte, &som);
+				blocos++;
+				if (blocos == 94) {
+					atrasou = true;
+				}
+			}
+			obs_set_output_source(40, nullptr);
+		});
+	}
+}
+
+void BWSaidas::FimDaBancadaDeSincronia()
+{
+	if (linhaDaReserva.joinable()) {
+		linhaDaReserva.join();
+	}
+	if (olheiro.arquivo) {
+		obs_remove_main_rendered_callback(OlharAImagem, nullptr);
+		obs_enter_graphics();
+		gs_texrender_destroy(olheiro.desenho);
+		gs_stagesurface_destroy(olheiro.palco);
+		obs_leave_graphics();
+		olheiro.desenho = nullptr;
+		olheiro.palco = nullptr;
+		fclose(olheiro.arquivo);
+		olheiro.arquivo = nullptr;
 	}
 }
 
@@ -1010,7 +1762,9 @@ void BWSaidas::DefinirAparelho(int mistura, const std::string &id)
 				nome = aparelho.nome;
 			}
 		}
-		saidas[mistura] = std::make_unique<BWSaidaDeSom>(mistura, id, nome, arquivo ? relogioDeBancada : 0.0, alvoMs);
+		const int rampa = BWRotas::Motor() ? BWRotas::Motor()->RampaMs() : 15;
+		saidas[mistura] = std::make_unique<BWSaidaDeSom>(mistura, id, nome, arquivo ? relogioDeBancada : 0.0, alvoMs, pelaMistura,
+								 rampa > 0 ? rampa : 15);
 	} else if (id.empty()) {
 		blog(LOG_INFO, "[BW saidas] %s: desligada", kNomesSemAcento[mistura]);
 	}

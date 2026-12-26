@@ -12,6 +12,7 @@
 #pragma once
 
 #include <obs.hpp>
+#include <util/config-file.h>
 
 #include <QObject>
 
@@ -64,6 +65,10 @@ private:
 	std::unique_ptr<BWSaidaDeSom> saidas[kTotal];
 	bool ligado = false;
 	bool deBancada = false;
+	/* 3.14: false (de fábrica) = o som das saídas sai direto de cada fonte; true = caminho antigo, pela mistura */
+	bool pelaMistura = false;
+	void BancadaDeSincronia(config_t *config);
+	void FimDaBancadaDeSincronia();
 	double relogioDeBancada = 0.0;
 	uint32_t alvoMs = 60;
 	std::thread linhaDoEnsaio;
