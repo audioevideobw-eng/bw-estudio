@@ -1,0 +1,63 @@
+﻿Window|BW Estúdio 0.2.0 teste - Perfil: Untitled - Cenas: Untitled|OBSApp.OBSBasic
+TitleBar|BW Estúdio 0.2.0 teste - Perfil: Untitled - Cenas: Untitled|TitleBar
+MenuBar|System Menu Bar|SystemMenuBar
+MenuItem|System|Item 1
+Button|Minimize|Minimize
+Button|Maximize|Maximize
+Button|Close|Close
+Text|Pré-visualização: Scene|OBSApp.OBSBasic.centralwidget.canvasEditor.previewContainer.previewLabel
+Button|Reduzir|OBSApp.OBSBasic.centralwidget.canvasEditor.previewContainer.previewXContainer.previewZoomOutButton
+Text|23%|OBSApp.OBSBasic.centralwidget.canvasEditor.previewContainer.previewXContainer.previewScalePercent
+Button|Ampliar|OBSApp.OBSBasic.centralwidget.canvasEditor.previewContainer.previewXContainer.previewZoomInButton
+Button|Transição|OBSApp.OBSBasic.centralwidget.canvasEditor.QWidget.QPushButton
+Text|Transições rápidas|OBSApp.OBSBasic.centralwidget.canvasEditor.QWidget.QLabel
+Text|Programa: Scene|OBSApp.OBSBasic.centralwidget.canvasEditor.QWidget.QLabel
+Text|Nenhuma fonte selecionada|OBSApp.OBSBasic.centralwidget.contextContainer.contextSubContainer.contextSourceLabel
+Button|Propriedades|OBSApp.OBSBasic.centralwidget.contextContainer.contextSubContainer.sourcePropertiesButton
+Button|Filtros|OBSApp.OBSBasic.centralwidget.contextContainer.contextSubContainer.sourceFiltersButton
+MenuItem|Arquivo (F)|OBSApp.OBSBasic.menubar.QAction
+MenuItem|Editar|OBSApp.OBSBasic.menubar.QAction
+MenuItem|Visualizar|OBSApp.OBSBasic.menubar.QAction
+MenuItem|Painéis (D)|OBSApp.OBSBasic.menubar.QAction
+MenuItem|Perfil|OBSApp.OBSBasic.menubar.QAction
+MenuItem|Coleção de cenas|OBSApp.OBSBasic.menubar.QAction
+MenuItem|Ferramentas (T)|OBSApp.OBSBasic.menubar.QAction
+MenuItem|Ajuda (H)|OBSApp.OBSBasic.menubar.QAction
+Text|00:00:00|OBSApp.OBSBasic.statusbar.StatusBarWidget.streamFrame.streamTime
+Text|00:00:00|OBSApp.OBSBasic.statusbar.StatusBarWidget.recordFrame.recordTime
+Text|CPU: 4.4%|OBSApp.OBSBasic.statusbar.StatusBarWidget.cpuFrame.cpuUsage
+Text|30.00 / 30.00 FPS|OBSApp.OBSBasic.statusbar.StatusBarWidget.fpsFrame.fpsCurrent
+Pane|Cenas|OBSApp.OBSBasic.scenesDock
+ListItem|Scene|OBSApp.OBSBasic.scenesDock.dockWidgetContents_2.scenesFrame.scenes
+Button|Adicionar|OBSApp.OBSBasic.scenesDock.dockWidgetContents_2.scenesFrame.scenesToolbar.QToolButton
+Button|Remover|OBSApp.OBSBasic.scenesDock.dockWidgetContents_2.scenesFrame.scenesToolbar.QToolButton
+Button|Abrir filtros de cena|OBSApp.OBSBasic.scenesDock.dockWidgetContents_2.scenesFrame.scenesToolbar.QToolButton
+Button|Mover para cima|OBSApp.OBSBasic.scenesDock.dockWidgetContents_2.scenesFrame.scenesToolbar.QToolButton
+Button|Mover para baixo|OBSApp.OBSBasic.scenesDock.dockWidgetContents_2.scenesFrame.scenesToolbar.QToolButton
+Button|Float|OBSApp.OBSBasic.scenesDock.qt_dockwidget_floatbutton
+Pane|Fontes|OBSApp.OBSBasic.sourcesDock
+Button|Adicionar|OBSApp.OBSBasic.sourcesDock.dockWidgetContents_6.sourcesFrame.sourcesToolbar.QToolButton
+Button|Remover|OBSApp.OBSBasic.sourcesDock.dockWidgetContents_6.sourcesFrame.sourcesToolbar.QToolButton
+Button|Propriedades|OBSApp.OBSBasic.sourcesDock.dockWidgetContents_6.sourcesFrame.sourcesToolbar.QToolButton
+Button|Mover para cima|OBSApp.OBSBasic.sourcesDock.dockWidgetContents_6.sourcesFrame.sourcesToolbar.QToolButton
+Button|Mover para baixo|OBSApp.OBSBasic.sourcesDock.dockWidgetContents_6.sourcesFrame.sourcesToolbar.QToolButton
+Button|Float|OBSApp.OBSBasic.sourcesDock.qt_dockwidget_floatbutton
+Pane|Mixer de áudio|OBSApp.OBSBasic.mixerDock
+CheckBox|0 oculto|OBSApp.OBSBasic.mixerDock.AudioMixer.QToolBar.QPushButton
+Button|Propriedades de áudio avançadas|OBSApp.OBSBasic.mixerDock.AudioMixer.QToolBar.QToolButton
+Button|Opções|OBSApp.OBSBasic.mixerDock.AudioMixer.QToolBar.QPushButton
+Button|Float|OBSApp.OBSBasic.mixerDock.qt_dockwidget_floatbutton
+Pane|Transições de cena|OBSApp.OBSBasic.transitionsDock
+ComboBox|Transição|OBSApp.OBSBasic.transitionsDock.dockWidgetContents_5.transitionsFrame.transitions
+Text|Duração|OBSApp.OBSBasic.transitionsDock.dockWidgetContents_5.transitionsFrame.transitionDurationLabel
+Spinner|Duração|OBSApp.OBSBasic.transitionsDock.dockWidgetContents_5.transitionsFrame.transitionDuration
+Button|Adicionar transição configurável|OBSApp.OBSBasic.transitionsDock.dockWidgetContents_5.transitionsFrame.transitionAdd
+Button|Remover transição configurável|OBSApp.OBSBasic.transitionsDock.dockWidgetContents_5.transitionsFrame.transitionRemove
+Button|Propriedades da transição|OBSApp.OBSBasic.transitionsDock.dockWidgetContents_5.transitionsFrame.transitionProps
+Button|Float|OBSApp.OBSBasic.transitionsDock.qt_dockwidget_floatbutton
+Pane|Controles|OBSApp.OBSBasic.controlsDock
+Button|Iniciar transmissão|OBSApp.OBSBasic.controlsDock.OBSBasicControls.controlsFrame.streamButton
+Button|Iniciar gravação|OBSApp.OBSBasic.controlsDock.OBSBasicControls.controlsFrame.recordButton
+Button|Modo estúdio|OBSApp.OBSBasic.controlsDock.OBSBasicControls.controlsFrame.modeSwitch
+Button|Configurações|OBSApp.OBSBasic.controlsDock.OBSBasicControls.controlsFrame.settingsButton
+Button|Float|OBSApp.OBSBasic.controlsDock.qt_dockwidget_floatbutton
