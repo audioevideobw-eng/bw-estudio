@@ -110,6 +110,22 @@ public:
 			const uint64_t agora = os_gettime_ns();
 			pausaDaEntrada = ultimaEntrada ? agora - ultimaEntrada : 0;
 			ultimaEntrada = agora;
+			/* Cada fonte entrega o som em blocos do tamanho dela: um vídeo comum, 21 ms; um arquivo WAV, 85 ms
+			 * (medido na prova 3.14b: com a fila de 60 ms, o WAV esvaziava a fila a cada bloco). A fila desta
+			 * fonte tem de caber o maior bloco dela mais 25 ms de folga. Só sobe; nunca passa de 250 ms. */
+			if (fontePodeParar && double(n) > maiorBloco) {
+				maiorBloco = double(n);
+				const double preciso = std::min(maiorBloco + 0.025 * taxa, 0.250 * taxa);
+				if (preciso > alvoDeFabrica) {
+					alvoDeFabrica = preciso;
+					if (alvo < alvoDeFabrica) {
+						alvo = alvoDeFabrica;
+						maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
+						media = alvo;
+					}
+					blocoMudou = true;
+				}
+			}
 			if (pendente) {
 				/* o som voltou logo: a falta foi buraco de verdade */
 				pendente = false;
@@ -302,6 +318,9 @@ public:
 	long ajustes = 0;
 	long buracos = 0;
 	long paradas = 0;
+	/* a fila desta fonte subiu por causa do tamanho do bloco dela: quem chama anota no registro e apaga */
+	bool blocoMudou = false;
+	double BlocoMs() const { return maiorBloco * 1000.0 / double(taxa); }
 
 	/* Cada buraco ou ajuste fica anotado com o tamanho da fila logo antes e com o tempo que a linha de som do
 	 * programa (quem põe) e a linha da saída (quem tira) ficaram sem rodar. Serve para separar "a máquina travou"
@@ -400,6 +419,7 @@ private:
 
 	const uint32_t taxa;
 	const bool fontePodeParar;
+	double maiorBloco = 0.0;
 	bool pendente = false;
 	double pendenteFila = 0.0;
 	uint64_t subiuEm = 0;
@@ -538,6 +558,10 @@ public:
 					}
 				}
 				entrada->seguidor.ocorrencias.clear();
+				if (entrada->seguidor.blocoMudou) {
+					entrada->seguidor.blocoMudou = false;
+					blocos.push_back({entrada->nome, entrada->seguidor.BlocoMs(), entrada->seguidor.AlvoMs()});
+				}
 				enchendo = entrada->seguidor.Enchendo();
 				somaAjustes += entrada->seguidor.ajustes;
 				somaBuracos += entrada->seguidor.buracos;
@@ -596,6 +620,12 @@ public:
 	long subidasDoAlvo = 0;
 	int fontes = 0;
 	std::vector<Anotada> anotadas;
+	struct Bloco {
+		std::string fonte;
+		double blocoMs;
+		double filaMs;
+	};
+	std::vector<Bloco> blocos;
 
 private:
 	const uint32_t taxa;
@@ -1131,6 +1161,11 @@ private:
 				     a.fonte.c_str(), o.filaMs, o.desdeAEntradaMs, o.pausaDaEntradaMs, o.pausaDaSaidaMs);
 			}
 			misturador->anotadas.clear();
+			for (const auto &b : misturador->blocos) {
+				blog(LOG_INFO, "[BW saidas] %s: a fonte '%s' entrega o som em blocos de %.0f ms; a fila dela nesta saida passa a %.0f ms", Nome(),
+				     b.fonte.c_str(), b.blocoMs, b.filaMs);
+			}
+			misturador->blocos.clear();
 			return;
 		}
 		if (!seguidor || seguidor->ocorrencias.empty()) {
