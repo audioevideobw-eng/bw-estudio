@@ -97,14 +97,15 @@ void PorFiltro(obs_source_t *cena, const char *nome, const char *tipo, obs_data_
 	obs_source_set_enabled(novo, true);
 }
 
+/* Filtro que deixou de ser usado fica DESLIGADO na cena, em vez de ser apagado: ligar de novo depois não precisa
+ * montar o filtro outra vez (montar custa quadros; medido na bancada). Desligado, o programa pula o filtro. */
 void TirarFiltro(obs_source_t *cena, const char *nome)
 {
 	OBSSourceAutoRelease filtro = obs_source_get_filter_by_name(cena, nome);
-	if (filtro) {
-		obs_source_filter_remove(cena, filtro);
+	if (filtro && obs_source_enabled(filtro)) {
+		obs_source_set_enabled(filtro, false);
 	}
 }
-
 } // namespace
 
 /* ------------------------------------------------------------------------- */
