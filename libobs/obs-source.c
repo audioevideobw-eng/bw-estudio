@@ -4837,6 +4837,28 @@ void obs_source_set_audio_mixers(obs_source_t *source, uint32_t mixers)
 	source->audio_mixers = mixers;
 }
 
+/* BW Estudio (26/12/2026): rampa por mistura. Veja obs.h. */
+void obs_source_set_audio_mix_fade(obs_source_t *source, uint32_t ms)
+{
+	if (!obs_source_valid(source, "obs_source_set_audio_mix_fade"))
+		return;
+	if ((source->info.output_flags & OBS_SOURCE_AUDIO) == 0)
+		return;
+	if (ms > 1000)
+		ms = 1000;
+	if (source->audio_mix_fade_ms == ms)
+		return;
+
+	/* os ganhos sao acertados pela thread de som no primeiro bloco depois de ligar */
+	source->audio_mix_gain_ready = false;
+	source->audio_mix_fade_ms = ms;
+}
+
+uint32_t obs_source_get_audio_mix_fade(const obs_source_t *source)
+{
+	return obs_source_valid(source, "obs_source_get_audio_mix_fade") ? source->audio_mix_fade_ms : 0;
+}
+
 uint32_t obs_source_get_audio_mixers(const obs_source_t *source)
 {
 	if (!obs_source_valid(source, "obs_source_get_audio_mixers"))
@@ -5251,6 +5273,63 @@ static inline void apply_audio_action(obs_source_t *source, const struct audio_a
 	}
 }
 
+/* BW Estudio: a mistura ainda esta descendo (chave desligada, ganho maior que zero) */
+static inline bool mix_fading(const obs_source_t *source, size_t mix)
+{
+	return source->audio_mix_fade_ms != 0 && source->audio_mix_gain_ready && source->audio_mix_gain[mix] > 0.0f;
+}
+
+static inline bool mix_audible(const obs_source_t *source, size_t mix)
+{
+	return (source->audio_mixers & (1 << mix)) != 0 || mix_fading(source, mix);
+}
+
+/* BW Estudio: no lugar do corte seco, o ganho de cada mistura anda de 0 a 1 (ou de 1 a 0) em rampa suave.
+ * So roda nos blocos em que alguma mistura esta mudando. */
+static void apply_mix_fade(obs_source_t *source, uint32_t source_mixers, uint32_t mixers, size_t channels,
+			   size_t sample_rate)
+{
+	const float step = 1000.0f / ((float)source->audio_mix_fade_ms * (float)sample_rate);
+	float ramp[AUDIO_OUTPUT_FRAMES];
+
+	for (size_t mix = 0; mix < MAX_AUDIO_MIXES; mix++) {
+		const bool on = (source_mixers & (1 << mix)) != 0;
+		const float target = on ? 1.0f : 0.0f;
+		float gain = source->audio_mix_gain[mix];
+
+		if (gain == target)
+			continue;
+
+		/* mistura que ninguem esta ouvindo neste bloco: ja foi zerada; o ganho vai direto ao destino */
+		if ((mixers & (1 << mix)) == 0) {
+			source->audio_mix_gain[mix] = target;
+			continue;
+		}
+
+		for (size_t frame = 0; frame < AUDIO_OUTPUT_FRAMES; frame++) {
+			if (on) {
+				gain += step;
+				if (gain > 1.0f)
+					gain = 1.0f;
+			} else {
+				gain -= step;
+				if (gain < 0.0f)
+					gain = 0.0f;
+			}
+			/* curva em S: comeca e termina sem quina */
+			ramp[frame] = gain * gain * (3.0f - 2.0f * gain);
+		}
+
+		for (size_t ch = 0; ch < channels; ch++) {
+			float *out = source->audio_output_buf[mix][ch];
+			for (size_t frame = 0; frame < AUDIO_OUTPUT_FRAMES; frame++)
+				out[frame] *= ramp[frame];
+		}
+
+		source->audio_mix_gain[mix] = gain;
+	}
+}
+
 static void apply_audio_actions(obs_source_t *source, size_t channels, size_t sample_rate)
 {
 	float vol_data[AUDIO_OUTPUT_FRAMES];
@@ -5290,7 +5369,7 @@ static void apply_audio_actions(obs_source_t *source, size_t channels, size_t sa
 	pthread_mutex_unlock(&source->audio_actions_mutex);
 
 	for (size_t mix = 0; mix < MAX_AUDIO_MIXES; mix++) {
-		if ((source->audio_mixers & (1 << mix)) != 0)
+		if (mix_audible(source, mix))
 			multiply_vol_data(source, mix, channels, vol_data);
 	}
 }
@@ -5330,7 +5409,7 @@ static void apply_audio_volume(obs_source_t *source, uint32_t mixers, size_t cha
 
 	for (size_t mix = 0; mix < MAX_AUDIO_MIXES; mix++) {
 		uint32_t mix_and_val = (1 << mix);
-		if ((source->audio_mixers & mix_and_val) != 0 && (mixers & mix_and_val) != 0)
+		if (mix_audible(source, mix) && (mixers & mix_and_val) != 0)
 			multiply_output_audio(source, mix, channels, vol);
 	}
 }
@@ -5406,6 +5485,15 @@ static inline void process_audio_source_tick(obs_source_t *source, uint32_t mixe
 					     size_t size)
 {
 	bool audio_submix = !!(source->info.output_flags & OBS_SOURCE_SUBMIX);
+	/* BW Estudio: rampa por mistura (0 = corte seco original). As chaves sao lidas uma vez por bloco. */
+	const bool mix_fade = source->audio_mix_fade_ms != 0 && !audio_submix;
+	const uint32_t source_mixers = source->audio_mixers;
+
+	if (mix_fade && !source->audio_mix_gain_ready) {
+		for (size_t mix = 0; mix < MAX_AUDIO_MIXES; mix++)
+			source->audio_mix_gain[mix] = (source_mixers & (1 << mix)) != 0 ? 1.0f : 0.0f;
+		source->audio_mix_gain_ready = true;
+	}
 
 	pthread_mutex_lock(&source->audio_buf_mutex);
 
@@ -5431,7 +5519,14 @@ static inline void process_audio_source_tick(obs_source_t *source, uint32_t mixe
 			mix_and_val = 1;
 		}
 
-		if ((source->audio_mixers & mix_and_val) == 0 || (mixers & mix_and_val) == 0) {
+		if (mix_fade) {
+			/* com rampa: a mistura desligada so e zerada quando o ganho ja chegou a zero */
+			if (((source_mixers & mix_and_val) == 0 && source->audio_mix_gain[mix] <= 0.0f) ||
+			    (mixers & mix_and_val) == 0) {
+				memset(source->audio_output_buf[mix][0], 0, size * channels);
+				continue;
+			}
+		} else if ((source->audio_mixers & mix_and_val) == 0 || (mixers & mix_and_val) == 0) {
 			memset(source->audio_output_buf[mix][0], 0, size * channels);
 			continue;
 		}
@@ -5445,8 +5540,14 @@ static inline void process_audio_source_tick(obs_source_t *source, uint32_t mixe
 		return;
 	}
 
-	if ((source->audio_mixers & 1) == 0 || (mixers & 1) == 0)
+	if (mix_fade) {
+		if (((source_mixers & 1) == 0 && source->audio_mix_gain[0] <= 0.0f) || (mixers & 1) == 0)
+			memset(source->audio_output_buf[0][0], 0, size * channels);
+
+		apply_mix_fade(source, source_mixers, mixers, channels, sample_rate);
+	} else if ((source->audio_mixers & 1) == 0 || (mixers & 1) == 0) {
 		memset(source->audio_output_buf[0][0], 0, size * channels);
+	}
 
 	apply_audio_volume(source, mixers, channels, sample_rate);
 	source->audio_pending = false;

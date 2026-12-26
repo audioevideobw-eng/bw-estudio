@@ -880,6 +880,11 @@ struct obs_source {
 	struct obs_audio_data audio_data;
 	size_t audio_storage_size;
 	uint32_t audio_mixers;
+	/* BW Estudio (26/12/2026): rampa por mistura ao ligar ou desligar uma rota.
+	 * audio_mix_fade_ms == 0 (padrao) mantem o corte seco original. */
+	uint32_t audio_mix_fade_ms;
+	bool audio_mix_gain_ready;
+	float audio_mix_gain[MAX_AUDIO_MIXES];
 	float user_volume;
 	float volume;
 	int64_t sync_offset;
