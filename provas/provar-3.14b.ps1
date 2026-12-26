@@ -180,6 +180,11 @@ for ($i = 1; $i -le 12; $i++) {
     # As outras 11 passam pelo mesmo caminho inteiro (tomada, fila, seguidor) com volume zero; buraco em qualquer uma vai para o registro.
     if ($i -gt 1) { Pede 'SetInputVolume' @{ inputName = "Fonte $i"; inputVolumeMul = 0.0 } | Out-Null }
 }
+# corte seco para entrar: com a fusao de fabrica (300 ms) o som SOBE durante a fusao, e o comeco da medida (200 ms depois do primeiro som)
+# caia dentro da subida: eram as "quedas" aos 90,08 s, iguais nas tres saidas e nas tres rodadas (51978963117, 51984407507, 51990953845)
+$transC = @((Pede 'GetSceneTransitionList' $null).responseData.transitions)
+Diz "  transicao em uso ao entrar: $((Pede 'GetCurrentSceneTransition' $null).responseData.transitionName) ($((Pede 'GetCurrentSceneTransition' $null).responseData.transitionDuration) ms)"
+Pede 'SetCurrentSceneTransition' @{ transitionName = "$(@($transC | Where-Object { $_.transitionKind -eq 'cut_transition' })[0].transitionName)" } | Out-Null
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Doze' } | Out-Null
 Start-Sleep 10
 $p2 = (Get-Process -Id $pb.Id).TotalProcessorTime.TotalSeconds; $t2 = Get-Date
@@ -213,6 +218,7 @@ Liga | Out-Null
 Pede 'CreateScene' @{ sceneName = 'TD' } | Out-Null
 Tom 'TD' 'Tom do tranco' $tomLongo | Out-Null
 Pede 'SetInputAudioTracks' @{ inputName = 'Tom do tranco'; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
+Pede 'SetCurrentSceneTransition' @{ transitionName = "$(@(@((Pede 'GetSceneTransitionList' $null).responseData.transitions) | Where-Object { $_.transitionKind -eq 'cut_transition' })[0].transitionName)" } | Out-Null
 Pede 'SetCurrentProgramScene' @{ sceneName = 'TD' } | Out-Null
 Start-Sleep 70
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 2
