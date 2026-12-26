@@ -86,7 +86,7 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
     $ligou = Liga
     # cena so com o video de prova, esticado na tela inteira (o clarao tem de clarear a imagem toda)
     Pede 'CreateScene' @{ sceneName = 'Sinc' } | Out-Null
-    $criada = Pede 'CreateInput' @{ sceneName = 'Sinc'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($video -replace '\\', '/'); is_local_file = $true; looping = $true; restart_on_activate = $true } }
+    $criada = Pede 'CreateInput' @{ sceneName = 'Sinc'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($video -replace '\\', '/'); is_local_file = $true; looping = $true; restart_on_activate = $false } }
     Pede 'SetSceneItemTransform' @{ sceneName = 'Sinc'; sceneItemId = [int]$criada.responseData.sceneItemId; sceneItemTransform = @{ boundsType = 'OBS_BOUNDS_STRETCH'; boundsWidth = 1280; boundsHeight = 720; boundsAlignment = 0 } } | Out-Null
     if ($atrasoDaFonteMs -gt 0) { Pede 'SetInputAudioSyncOffset' @{ inputName = 'Sincronia'; inputAudioSyncOffset = $atrasoDaFonteMs } | Out-Null }
     Pede 'SetInputAudioTracks' @{ inputName = 'Sincronia'; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
