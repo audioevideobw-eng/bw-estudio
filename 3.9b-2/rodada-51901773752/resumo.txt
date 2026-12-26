@@ -1,0 +1,36 @@
+﻿=== PROVA 3.9b-2 (cada mistura num aparelho) em 2026-12-26 05:17:17Z ===
+maquina do GitHub, sem aparelho de som: as saidas vao para arquivos de bancada e uma delas para um aparelho que nao existe
+--- 1. de fabrica
+[PASSOU] de fabrica: motor das saidas ligado, 0 de 3 saidas escolhidas 
+  aparelhos de saida de som que o Windows desta maquina mostra: 0
+[PASSOU] de fabrica: fechou sozinho 
+--- 2. tres saidas: Sala e Fone tocando (em arquivo de bancada), Telao num aparelho que nao existe
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] rotas postas: Tom A so Sala, Tom B so Fone, Tom C na Sala e no Telao (4 | 5 | 4,6)
+[PASSOU] com um aparelho que nao existe, o programa continua gravando depois de 30 s 
+[PASSOU] e continua aberto e respondendo 
+[PASSOU] fechou sozinho com as tres saidas ligadas 
+    [BW saidas] Sala: saindo para um arquivo de bancada, a 48000 Hz
+    [BW saidas] Fone: saindo para um arquivo de bancada, a 48000 Hz
+    [BW saidas] Telao: aparelho nao encontrado; procurando de novo a cada 2 s, sem parar o programa
+    [BW saidas] motor ligado; 3 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som
+    [BW saidas] Sala: atraso da saida 0 ms (fila 0 ms + aparelho 0 ms); a mistura chega 21 ms depois do som entrar; 0 ajustes de fila
+    [BW saidas] Fone: atraso da saida 21 ms (fila 21 ms + aparelho 0 ms); a mistura chega 21 ms depois do som entrar; 0 ajustes de fila
+[PASSOU] registro: Sala e Fone saindo 
+[PASSOU] registro: Telao avisa uma vez que nao achou o aparelho e segue procurando 
+[PASSOU] registro: atraso anotado para Sala e Fone ao fechar 
+[PASSOU] nenhum ajuste de fila (nenhum pedaco de som jogado fora) em 30 s (0)
+  gravacao: 6 trilhas, 30.0 s; saida da Sala: 63.4 s; saida do Fone: 63.4 s
+[PASSOU] as duas saidas de bancada receberam som por mais de 15 s e a gravacao tem as 6 trilhas
+[PASSOU] saida Sala: Tom A ESTA (de -12.0 a -12.0 dB em 34 janelas)
+[PASSOU] saida Sala: Tom B NAO esta (abaixo de -60 dB) (o mais alto: -122.1 dB em 34 janelas)
+[PASSOU] saida Sala: Tom C ESTA (de -12.0 a -12.0 dB em 34 janelas)
+[PASSOU] saida Fone: Tom A NAO esta (abaixo de -60 dB) (o mais alto: -200.0 dB em 34 janelas)
+[PASSOU] saida Fone: Tom B ESTA (de -12.0 a -12.0 dB em 34 janelas)
+[PASSOU] saida Fone: Tom C NAO esta (abaixo de -60 dB) (o mais alto: -200.0 dB em 34 janelas)
+[PASSOU] saida Sala: 8 s seguidos iguais a trilha da mesma mistura, sem amostra faltando nem sobrando (diferenca: media -200.0 dB, pico -200.0 dB)
+[PASSOU] saida Fone: 8 s seguidos iguais a trilha da mesma mistura, sem amostra faltando nem sobrando (diferenca: media -200.0 dB, pico -200.0 dB)
+--- 3. sem a chave de bancada
+[PASSOU] sem SaidasDeBancada, a saida para arquivo nao liga e nenhum arquivo e criado 
+[PASSOU] fechou sozinho 
+=== FIM: 0 falha(s) ===
