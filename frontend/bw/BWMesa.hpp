@@ -28,6 +28,8 @@ class BWSom;
 class BWRotasPainel;
 class BWAjustar;
 class BWVideosPainel;
+class BWPipPainel;
+class BWVinhetaPainel;
 class OBSQTDisplay;
 class QAction;
 class QBoxLayout;
@@ -182,7 +184,11 @@ private:
 	QPushButton *botaoAjustar = nullptr;
 	BWAjustar *ajustar = nullptr;
 	QPushButton *botaoVideos = nullptr;
+	QPushButton *botaoPip = nullptr;
+	QPushButton *botaoVinheta = nullptr;
 	BWVideosPainel *videos = nullptr;
+	BWPipPainel *pip = nullptr;
+	BWVinhetaPainel *vinheta = nullptr;
 	bool painelSom = true;
 
 	QWidget *area = nullptr;

@@ -8,7 +8,9 @@
 #include "BWAjustar.hpp"
 #include "BWRotasPainel.hpp"
 #include "BWSom.hpp"
+#include "BWPip.hpp"
 #include "BWVideos.hpp"
+#include "BWVinheta.hpp"
 
 #include <bw/bw-marca.hpp>
 #include <widgets/OBSQTDisplay.hpp>
@@ -692,6 +694,32 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		videos->activateWindow();
 	});
 	linhaFormatos->addWidget(botaoVideos);
+	/* PIP: uma fonte pequena por cima do que está no ar */
+	botaoPip = new QPushButton(T("PIP"), this);
+	botaoPip->setObjectName("bwPainelBotao");
+	botaoPip->setToolTip(T("Imagem pequena de outra fonte por cima do que está no ar"));
+	connect(botaoPip, &QPushButton::clicked, this, [this]() {
+		if (!pip) {
+			pip = new BWPipPainel(window());
+		}
+		pip->show();
+		pip->raise();
+		pip->activateWindow();
+	});
+	linhaFormatos->addWidget(botaoPip);
+	/* Vinheta: vídeo curto que passa por cima na troca da prévia para o ar */
+	botaoVinheta = new QPushButton(T("Vinheta"), this);
+	botaoVinheta->setObjectName("bwPainelBotao");
+	botaoVinheta->setToolTip(T("Troca a prévia pelo que está no ar com uma vinheta animada"));
+	connect(botaoVinheta, &QPushButton::clicked, this, [this]() {
+		if (!vinheta) {
+			vinheta = new BWVinhetaPainel(window());
+		}
+		vinheta->show();
+		vinheta->raise();
+		vinheta->activateWindow();
+	});
+	linhaFormatos->addWidget(botaoVinheta);
 	/* a fonte Vídeos nasce pelo motor da lista, que é instalado logo depois da mesa: liga o aviso no próximo giro */
 	QTimer::singleShot(0, this, [this]() {
 		if (BWVideos *motor = BWVideos::Motor()) {
@@ -701,6 +729,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 				}
 			});
 			connect(motor, &BWVideos::Aviso, this, [this](const QString &texto) { Avisar(texto); });
+		}
+		if (BWVinheta *motorDaVinheta = BWVinheta::Motor()) {
+			connect(motorDaVinheta, &BWVinheta::Aviso, this, [this](const QString &texto) { Avisar(texto); });
 		}
 	});
 	linhaFormatos->addStretch(1);

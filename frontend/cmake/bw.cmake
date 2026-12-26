@@ -8,6 +8,8 @@ target_sources(
     bw/BWFontes.hpp
     bw/BWMesa.cpp
     bw/BWMesa.hpp
+    bw/BWPip.cpp
+    bw/BWPip.hpp
     bw/BWRotas.cpp
     bw/BWRotas.hpp
     bw/BWRotasPainel.cpp
@@ -18,5 +20,7 @@ target_sources(
     bw/BWSom.hpp
     bw/BWVideos.cpp
     bw/BWVideos.hpp
+    bw/BWVinheta.cpp
+    bw/BWVinheta.hpp
     bw/bw-marca.hpp
 )

@@ -27,7 +27,9 @@
 #include <bw/BWMesa.hpp>
 #include <bw/BWRotas.hpp>
 #include <bw/BWSaidas.hpp>
+#include <bw/BWPip.hpp>
 #include <bw/BWVideos.hpp>
+#include <bw/BWVinheta.hpp>
 #include <bw/bw-marca.hpp>
 
 
@@ -1142,6 +1144,11 @@ void OBSBasic::OBSInit()
 		UpdateContextBar(true);
 	}
 	UpdateEditMenu();
+
+	/* BW 26/12/2026: o PIP e a vinheta guardam a escolha junto com o evento, pelo aviso de salvar e abrir que o
+	 * programa dá aos módulos. Precisam estar instalados ANTES de o primeiro evento abrir. */
+	BWPip::Instalar(this);
+	BWVinheta::Instalar(this);
 
 	{
 		ProfileScope("OBSBasic::Load");
