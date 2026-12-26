@@ -664,6 +664,18 @@ bool OBSBasic::InitBasicConfigDefaults()
 	}
 
 	/* ----------------------------------------------------- */
+	/* BW Estudio: perfil feito antes das rotas de som trazia a transmissao na 1a mistura (a da gravacao).
+	 * Passa uma vez para a 2a, a mistura Transmissao. */
+	if (!config_has_user_value(activeConfiguration, "AdvOut", "BWTransmissaoNaMistura2")) {
+		if (config_has_user_value(activeConfiguration, "AdvOut", "TrackIndex") &&
+		    config_get_int(activeConfiguration, "AdvOut", "TrackIndex") == 1) {
+			config_set_int(activeConfiguration, "AdvOut", "TrackIndex", 2);
+		}
+		config_set_bool(activeConfiguration, "AdvOut", "BWTransmissaoNaMistura2", true);
+		changed = true;
+	}
+
+	/* ----------------------------------------------------- */
 	/* set twitch chat extensions to "both" if prev version  */
 	/* is under 24.1                                         */
 	if (config_get_bool(App()->GetUserConfig(), "General", "Pre24.1Defaults") &&
@@ -771,7 +783,8 @@ bool OBSBasic::InitBasicConfigDefaults()
 
 	config_set_default_bool(activeConfiguration, "AdvOut", "ApplyServiceSettings", true);
 	config_set_default_bool(activeConfiguration, "AdvOut", "UseRescale", false);
-	config_set_default_uint(activeConfiguration, "AdvOut", "TrackIndex", 1);
+	/* BW Estudio: a transmissao sai da mistura Transmissao (a 2a); a gravacao continua na 1a (RecTracks) */
+	config_set_default_uint(activeConfiguration, "AdvOut", "TrackIndex", 2);
 	config_set_default_uint(activeConfiguration, "AdvOut", "VodTrackIndex", 2);
 	config_set_default_string(activeConfiguration, "AdvOut", "Encoder", "obs_x264");
 
