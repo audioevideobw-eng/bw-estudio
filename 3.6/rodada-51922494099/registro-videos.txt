@@ -1,0 +1,674 @@
+﻿08:35:19.139: CPU Name: AMD EPYC 9V45 96-Core Processor                
+08:35:19.139: CPU Speed: 2596MHz
+08:35:19.139: Physical Cores: 2, Logical Cores: 4
+08:35:19.139: Physical Memory: 16378MB Total, 13600MB Free
+08:35:19.139: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+08:35:19.139: Running as administrator: true
+08:35:19.139: Windows 10/11 Gaming Features:
+08:35:19.139: 	Game Mode: Probably On (no reg key set)
+08:35:19.140: Current Date/Time: 2026-12-26, 08:35:19
+08:35:19.140: Browser Hardware Acceleration: true
+08:35:19.140: Hide OBS windows from screen capture: false
+08:35:19.142: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+08:35:19.142: Portable mode: false
+08:35:21.935: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+08:35:21.935: OBS 32.2.2-66-gc40ce4aff (64-bit, windows)
+08:35:21.935: ---------------------------------
+08:35:21.944: ---------------------------------
+08:35:21.944: audio settings reset:
+08:35:21.944: 	samples per sec: 48000
+08:35:21.944: 	speakers:        2
+08:35:21.944: 	max buffering:   960 milliseconds
+08:35:21.944: 	buffering type:  dynamically increasing
+08:35:21.947: ---------------------------------
+08:35:21.947: Initializing D3D11...
+08:35:21.947: Available Video Adapters: 
+08:35:21.952: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+08:35:21.955: D3D11 loaded successfully, feature level used: b000
+08:35:21.955: DXGI increase maximum frame latency success
+08:35:23.247: ---------------------------------
+08:35:23.247: video settings reset:
+08:35:23.247: 	base resolution:   1280x720
+08:35:23.247: 	output resolution: 640x360
+08:35:23.247: 	downscale filter:  Bicubic
+08:35:23.247: 	fps:               60/1
+08:35:23.247: 	format:            NV12
+08:35:23.247: 	YUV mode:          Rec. 709/Partial
+08:35:23.247: NV12 texture support not available
+08:35:23.247: P010 texture support not available
+08:35:23.248: Audio monitoring device:
+08:35:23.248: 	name: Padrão
+08:35:23.248: 	id: default
+08:35:23.258: ---------------------------------
+08:35:23.260: No AJA devices found, skipping loading AJA UI plugin
+08:35:23.260: Failed to initialize module 'aja-output-ui.dll'
+08:35:23.262: No AJA devices found, skipping loading AJA plugin
+08:35:23.262: Failed to initialize module 'aja.dll'
+08:35:23.262: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+08:35:23.263: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+08:35:23.264: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+08:35:23.265: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+08:35:23.269: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+08:35:23.269: Failed to initialize module 'decklink.dll'
+08:35:23.282: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+08:35:23.282: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+08:35:23.282: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+08:35:23.283: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+08:35:23.284: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+08:35:23.284: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+08:35:23.284: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+08:35:23.312: [obs-browser]: Version 2.26.9
+08:35:23.312: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+08:35:23.312: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+08:35:23.318: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+08:35:23.318:  (126)
+08:35:23.318: NVENC not supported
+08:35:23.318: Failed to initialize module 'obs-nvenc.dll'
+08:35:23.382: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+08:35:23.382: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+08:35:23.383: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+08:35:23.390: [obs-websocket] [obs_module_load] Module loaded.
+08:35:23.395: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+08:35:23.402: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+08:35:23.432: ---------------------------------
+08:35:23.432:   Loaded Modules:
+08:35:23.432:     win-wasapi.dll
+08:35:23.432:     win-dshow.dll
+08:35:23.432:     win-capture.dll
+08:35:23.432:     vlc-video.dll
+08:35:23.432:     text-freetype2.dll
+08:35:23.432:     rtmp-services.dll
+08:35:23.432:     obs-x264.dll
+08:35:23.432:     obs-websocket.dll
+08:35:23.432:     obs-webrtc.dll
+08:35:23.432:     obs-vst.dll
+08:35:23.432:     obs-transitions.dll
+08:35:23.432:     obs-text.dll
+08:35:23.432:     obs-qsv11.dll
+08:35:23.432:     obs-outputs.dll
+08:35:23.432:     obs-filters.dll
+08:35:23.432:     obs-ffmpeg.dll
+08:35:23.432:     obs-browser.dll
+08:35:23.432:     nv-filters.dll
+08:35:23.432:     image-source.dll
+08:35:23.432:     frontend-tools.dll
+08:35:23.432:     decklink-output-ui.dll
+08:35:23.432:     decklink-captions.dll
+08:35:23.433:     coreaudio-encoder.dll
+08:35:23.433: ---------------------------------
+08:35:23.433: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+08:35:23.433: [obs-websocket] [WebSocketServer::Start] Not locked to IPv4 bindings
+08:35:23.434: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+08:35:23.437: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455. Possible connect address: 192.168.0.1
+08:35:23.437: ---------------------------------
+08:35:23.437: Available Encoders:
+08:35:23.437:   Video Encoders:
+08:35:23.437: 	- ffmpeg_svt_av1 (SVT-AV1)
+08:35:23.437: 	- ffmpeg_aom_av1 (AOM AV1)
+08:35:23.437: 	- obs_x264 (x264)
+08:35:23.437:   Audio Encoders:
+08:35:23.437: 	- ffmpeg_aac (FFmpeg AAC)
+08:35:23.437: 	- ffmpeg_opus (FFmpeg Opus)
+08:35:23.437: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+08:35:23.437: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+08:35:23.437: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+08:35:23.437: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+08:35:23.437: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+08:35:23.437: ==== Startup complete ===============================================
+08:35:23.483: All scene data cleared
+08:35:23.483: ------------------------------------------------
+08:35:23.497: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+08:35:23.497: Deduplication logic is being applied to all monitored sources.
+08:35:23.497: [win-wasapi: 'Som do computador'] update settings:
+08:35:23.497: 	device id: default
+08:35:23.497: 	use device timing: 1
+08:35:23.498: [Loaded global audio device]: 'Som do computador'
+08:35:23.498: [win-wasapi: 'Mesa de som'] update settings:
+08:35:23.498: 	device id: default
+08:35:23.498: 	use device timing: 0
+08:35:23.498: [Loaded global audio device]: 'Mesa de som'
+08:35:23.498: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+08:35:23.498: WASAPI: Device 'default' failed to start (source: Som do computador)
+08:35:23.498: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+08:35:23.498: WASAPI: Device 'default' failed to start (source: Mesa de som)
+08:35:23.503: Switched to scene 'Palco aberto'
+08:35:23.503: ------------------------------------------------
+08:35:23.503: Loaded scenes:
+08:35:23.503: - scene 'Palco aberto':
+08:35:23.503:     - source: 'Cor 1' (color_source_v3)
+08:35:23.503: - scene 'Câmera do púlpito':
+08:35:23.503:     - source: 'Cor 2' (color_source_v3)
+08:35:23.503: - scene 'Plateia':
+08:35:23.503:     - source: 'Cor 3' (color_source_v3)
+08:35:23.503: - scene 'Celular BW':
+08:35:23.503:     - source: 'Cor 4' (color_source_v3)
+08:35:23.503: - scene 'Slides':
+08:35:23.503:     - source: 'Cor 5' (color_source_v3)
+08:35:23.503: - scene 'Reunião Teams':
+08:35:23.503:     - source: 'Cor 6' (color_source_v3)
+08:35:23.503: - scene 'Vídeo de abertura':
+08:35:23.503:     - source: 'Cor 7' (color_source_v3)
+08:35:23.503: - scene 'Notebook do palco':
+08:35:23.503:     - source: 'Cor 8' (color_source_v3)
+08:35:23.503: ------------------------------------------------
+08:35:23.506: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+08:35:23.506: Deduplication logic is being applied to all monitored sources.
+08:35:23.694: [BW saidas] motor ligado; 0 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+08:35:23.694: [BW rotas] motor ligado; subida e descida de 15 ms
+08:35:23.694: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+08:35:23.694: [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+08:35:23.694: [BW rotas] fontes de som preparadas: 2
+08:35:23.694: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+08:35:23.695: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:35:23.695: Switched to Preview/Program mode
+08:35:23.695: ------------------------------------------------
+08:35:23.736: [BW som] fontes com som no painel: 2
+08:35:23.742: [BW mesa] no ar: 'Palco aberto'
+08:35:23.747: [BW mesa] mesa na tela
+08:35:33.740: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+08:35:44.082: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from [::ffff:127.0.0.1]:56462
+08:35:56.084: [Media Source 'Vídeos (entrada)']: settings:
+08:35:56.084: 	input:                   
+08:35:56.084: 	input_format:            (null)
+08:35:56.084: 	speed:                   100
+08:35:56.084: 	is_looping:              no
+08:35:56.084: 	is_linear_alpha:         no
+08:35:56.084: 	is_hw_decoding:          no
+08:35:56.084: 	is_clear_on_media_end:   yes
+08:35:56.084: 	restart_on_activate:     yes
+08:35:56.084: 	close_when_inactive:     no
+08:35:56.084: 	full_decode:             no
+08:35:56.084: 	ffmpeg_options:          
+08:35:56.085: User added scene 'Vídeos'
+08:35:56.101: User added source 'Vídeos (entrada)' (ffmpeg_source) to scene 'Vídeos'
+08:35:56.101: [BW videos] fonte 'Vídeos' criada na mesa
+08:35:56.106: [BW videos] 3 video(s) na lista (+3)
+08:35:56.107: [Media Source 'Vídeos (entrada)']: settings:
+08:35:56.107: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:35:56.107: 	input_format:            (null)
+08:35:56.107: 	speed:                   100
+08:35:56.107: 	is_looping:              no
+08:35:56.107: 	is_linear_alpha:         no
+08:35:56.107: 	is_hw_decoding:          no
+08:35:56.107: 	is_clear_on_media_end:   yes
+08:35:56.107: 	restart_on_activate:     yes
+08:35:56.107: 	close_when_inactive:     no
+08:35:56.107: 	full_decode:             no
+08:35:56.107: 	ffmpeg_options:          
+08:35:56.117: [BW rotas] fonte nova 'Vídeos (entrada)': Gravacao e Transmissao ligadas, o resto desligado
+08:35:56.739: [BW som] fontes com som no painel: 3
+08:36:02.240: ---------------------------------
+08:36:02.240: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+08:36:02.240: [x264 encoder: 'advanced_video_recording'] settings:
+08:36:02.240: 	rate_control: CBR
+08:36:02.240: 	bitrate:      6000
+08:36:02.240: 	buffer size:  6000
+08:36:02.240: 	crf:          23
+08:36:02.240: 	fps_num:      60
+08:36:02.240: 	fps_den:      1
+08:36:02.240: 	width:        640
+08:36:02.240: 	height:       360
+08:36:02.240: 	keyint:       250
+08:36:02.240: 
+08:36:02.243: ---------------------------------
+08:36:02.243: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+08:36:02.243: 
+08:36:02.256: ==== Recording Start ===============================================
+08:36:02.256: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-26 08-36-02.mkv'...
+08:36:05.252: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:36:05.252: User switched Program to scene 'Vídeos'
+08:36:05.300: [Media Source 'Vídeos (entrada)']: settings:
+08:36:05.300: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:36:05.300: 	input_format:            (null)
+08:36:05.300: 	speed:                   100
+08:36:05.300: 	is_looping:              no
+08:36:05.300: 	is_linear_alpha:         no
+08:36:05.300: 	is_hw_decoding:          no
+08:36:05.300: 	is_clear_on_media_end:   no
+08:36:05.300: 	restart_on_activate:     yes
+08:36:05.300: 	close_when_inactive:     no
+08:36:05.300: 	full_decode:             no
+08:36:05.300: 	ffmpeg_options:          
+08:36:05.578: [BW mesa] no ar: 'Vídeos'
+08:36:06.857: [BW videos] video 3 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+08:36:06.875: [Media Source 'Vídeos (entrada)']: settings:
+08:36:06.875: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:36:06.875: 	input_format:            (null)
+08:36:06.875: 	speed:                   100
+08:36:06.875: 	is_looping:              no
+08:36:06.875: 	is_linear_alpha:         no
+08:36:06.875: 	is_hw_decoding:          no
+08:36:06.875: 	is_clear_on_media_end:   no
+08:36:06.875: 	restart_on_activate:     yes
+08:36:06.875: 	close_when_inactive:     no
+08:36:06.875: 	full_decode:             no
+08:36:06.875: 	ffmpeg_options:          
+08:36:11.283: [BW videos] acabou o video 1 de 3
+08:36:11.283: [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+08:36:11.296: [Media Source 'Vídeos (entrada)']: settings:
+08:36:11.296: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:36:11.296: 	input_format:            (null)
+08:36:11.296: 	speed:                   100
+08:36:11.296: 	is_looping:              no
+08:36:11.296: 	is_linear_alpha:         no
+08:36:11.296: 	is_hw_decoding:          no
+08:36:11.296: 	is_clear_on_media_end:   no
+08:36:11.296: 	restart_on_activate:     yes
+08:36:11.296: 	close_when_inactive:     no
+08:36:11.296: 	full_decode:             no
+08:36:11.296: 	ffmpeg_options:          
+08:36:11.317: [Media Source 'Vídeos (entrada)']: settings:
+08:36:11.317: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:36:11.317: 	input_format:            (null)
+08:36:11.317: 	speed:                   100
+08:36:11.317: 	is_looping:              no
+08:36:11.317: 	is_linear_alpha:         no
+08:36:11.317: 	is_hw_decoding:          no
+08:36:11.317: 	is_clear_on_media_end:   no
+08:36:11.317: 	restart_on_activate:     yes
+08:36:11.317: 	close_when_inactive:     no
+08:36:11.317: 	full_decode:             no
+08:36:11.317: 	ffmpeg_options:          
+08:36:23.298: [BW videos] acabou o video 3 de 3
+08:36:28.213: [BW videos] video 1 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+08:36:28.248: [Media Source 'Vídeos (entrada)']: settings:
+08:36:28.248: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:36:28.248: 	input_format:            (null)
+08:36:28.248: 	speed:                   100
+08:36:28.248: 	is_looping:              no
+08:36:28.248: 	is_linear_alpha:         no
+08:36:28.248: 	is_hw_decoding:          no
+08:36:28.248: 	is_clear_on_media_end:   no
+08:36:28.248: 	restart_on_activate:     yes
+08:36:28.248: 	close_when_inactive:     no
+08:36:28.248: 	full_decode:             no
+08:36:28.248: 	ffmpeg_options:          
+08:36:29.953: [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+08:36:29.995: [Media Source 'Vídeos (entrada)']: settings:
+08:36:29.995: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:36:29.995: 	input_format:            (null)
+08:36:29.995: 	speed:                   100
+08:36:29.995: 	is_looping:              no
+08:36:29.995: 	is_linear_alpha:         no
+08:36:29.995: 	is_hw_decoding:          no
+08:36:29.995: 	is_clear_on_media_end:   no
+08:36:29.995: 	restart_on_activate:     yes
+08:36:29.995: 	close_when_inactive:     no
+08:36:29.995: 	full_decode:             no
+08:36:29.995: 	ffmpeg_options:          
+08:36:29.997: [Media Source 'Vídeos (entrada)']: settings:
+08:36:29.997: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:36:29.997: 	input_format:            (null)
+08:36:29.997: 	speed:                   100
+08:36:29.997: 	is_looping:              no
+08:36:29.997: 	is_linear_alpha:         no
+08:36:29.997: 	is_hw_decoding:          no
+08:36:29.997: 	is_clear_on_media_end:   no
+08:36:29.997: 	restart_on_activate:     yes
+08:36:29.997: 	close_when_inactive:     no
+08:36:29.997: 	full_decode:             no
+08:36:29.997: 	ffmpeg_options:          
+08:36:35.998: [BW videos] acabou o video 1 de 3
+08:36:35.999: [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+08:36:36.044: [Media Source 'Vídeos (entrada)']: settings:
+08:36:36.044: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-2-azul.mp4
+08:36:36.044: 	input_format:            (null)
+08:36:36.044: 	speed:                   100
+08:36:36.044: 	is_looping:              no
+08:36:36.044: 	is_linear_alpha:         no
+08:36:36.044: 	is_hw_decoding:          no
+08:36:36.044: 	is_clear_on_media_end:   no
+08:36:36.044: 	restart_on_activate:     yes
+08:36:36.044: 	close_when_inactive:     no
+08:36:36.044: 	full_decode:             no
+08:36:36.044: 	ffmpeg_options:          
+08:36:36.046: [Media Source 'Vídeos (entrada)']: settings:
+08:36:36.046: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-2-azul.mp4
+08:36:36.046: 	input_format:            (null)
+08:36:36.046: 	speed:                   100
+08:36:36.046: 	is_looping:              no
+08:36:36.046: 	is_linear_alpha:         no
+08:36:36.046: 	is_hw_decoding:          no
+08:36:36.046: 	is_clear_on_media_end:   no
+08:36:36.046: 	restart_on_activate:     yes
+08:36:36.046: 	close_when_inactive:     no
+08:36:36.046: 	full_decode:             no
+08:36:36.046: 	ffmpeg_options:          
+08:36:38.622: [BW videos] no fim: tela preta
+08:36:38.634: [Media Source 'Vídeos (entrada)']: settings:
+08:36:38.634: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-2-azul.mp4
+08:36:38.634: 	input_format:            (null)
+08:36:38.634: 	speed:                   100
+08:36:38.634: 	is_looping:              no
+08:36:38.634: 	is_linear_alpha:         no
+08:36:38.634: 	is_hw_decoding:          no
+08:36:38.634: 	is_clear_on_media_end:   no
+08:36:38.634: 	restart_on_activate:     yes
+08:36:38.634: 	close_when_inactive:     no
+08:36:38.634: 	full_decode:             no
+08:36:38.634: 	ffmpeg_options:          
+08:36:42.044: [BW videos] acabou o video 2 de 3
+08:36:42.045: [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+08:36:42.070: [Media Source 'Vídeos (entrada)']: settings:
+08:36:42.070: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:36:42.070: 	input_format:            (null)
+08:36:42.070: 	speed:                   100
+08:36:42.070: 	is_looping:              no
+08:36:42.070: 	is_linear_alpha:         no
+08:36:42.070: 	is_hw_decoding:          no
+08:36:42.070: 	is_clear_on_media_end:   no
+08:36:42.070: 	restart_on_activate:     yes
+08:36:42.070: 	close_when_inactive:     no
+08:36:42.070: 	full_decode:             no
+08:36:42.070: 	ffmpeg_options:          
+08:36:42.106: [Media Source 'Vídeos (entrada)']: settings:
+08:36:42.106: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:36:42.106: 	input_format:            (null)
+08:36:42.106: 	speed:                   100
+08:36:42.106: 	is_looping:              no
+08:36:42.106: 	is_linear_alpha:         no
+08:36:42.106: 	is_hw_decoding:          no
+08:36:42.106: 	is_clear_on_media_end:   yes
+08:36:42.106: 	restart_on_activate:     yes
+08:36:42.106: 	close_when_inactive:     no
+08:36:42.106: 	full_decode:             no
+08:36:42.106: 	ffmpeg_options:          
+08:36:54.076: [BW videos] acabou o video 3 de 3
+08:36:58.391: [BW videos] no fim: segura o ultimo quadro
+08:36:59.072: [BW videos] tocar do comeco (a fonte esta no ar)
+08:36:59.091: [Media Source 'Vídeos (entrada)']: settings:
+08:36:59.091: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:36:59.091: 	input_format:            (null)
+08:36:59.091: 	speed:                   100
+08:36:59.091: 	is_looping:              no
+08:36:59.091: 	is_linear_alpha:         no
+08:36:59.091: 	is_hw_decoding:          no
+08:36:59.091: 	is_clear_on_media_end:   no
+08:36:59.091: 	restart_on_activate:     yes
+08:36:59.091: 	close_when_inactive:     no
+08:36:59.091: 	full_decode:             no
+08:36:59.091: 	ffmpeg_options:          
+08:37:00.763: [BW videos] parado
+08:37:03.821: [BW videos] o video que esta no ar nao sai da lista
+08:37:05.882: [BW videos] video 1 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+08:37:05.891: [Media Source 'Vídeos (entrada)']: settings:
+08:37:05.891: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:37:05.891: 	input_format:            (null)
+08:37:05.891: 	speed:                   100
+08:37:05.891: 	is_looping:              no
+08:37:05.891: 	is_linear_alpha:         no
+08:37:05.891: 	is_hw_decoding:          no
+08:37:05.891: 	is_clear_on_media_end:   no
+08:37:05.891: 	restart_on_activate:     yes
+08:37:05.891: 	close_when_inactive:     no
+08:37:05.891: 	full_decode:             no
+08:37:05.891: 	ffmpeg_options:          
+08:37:08.622: [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+08:37:08.627: [Media Source 'Vídeos (entrada)']: settings:
+08:37:08.627: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:37:08.627: 	input_format:            (null)
+08:37:08.627: 	speed:                   100
+08:37:08.627: 	is_looping:              no
+08:37:08.627: 	is_linear_alpha:         no
+08:37:08.627: 	is_hw_decoding:          no
+08:37:08.627: 	is_clear_on_media_end:   no
+08:37:08.627: 	restart_on_activate:     yes
+08:37:08.627: 	close_when_inactive:     no
+08:37:08.627: 	full_decode:             no
+08:37:08.627: 	ffmpeg_options:          
+08:37:08.642: [Media Source 'Vídeos (entrada)']: settings:
+08:37:08.642: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:37:08.642: 	input_format:            (null)
+08:37:08.642: 	speed:                   100
+08:37:08.642: 	is_looping:              no
+08:37:08.642: 	is_linear_alpha:         no
+08:37:08.642: 	is_hw_decoding:          no
+08:37:08.642: 	is_clear_on_media_end:   no
+08:37:08.642: 	restart_on_activate:     yes
+08:37:08.642: 	close_when_inactive:     no
+08:37:08.642: 	full_decode:             no
+08:37:08.642: 	ffmpeg_options:          
+08:37:08.672: Max audio buffering reached!
+08:37:08.672: adding 960 milliseconds of audio buffering, total audio buffering is now 960 milliseconds (source: Vídeos (entrada))
+08:37:08.672: 
+08:37:10.320: [BW videos] pausado
+08:37:13.438: [BW videos] o video que esta no ar nao sai da lista
+08:37:15.199: [BW videos] continuando
+08:37:15.226: [Media Source 'Vídeos (entrada)']: settings:
+08:37:15.226: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:37:15.226: 	input_format:            (null)
+08:37:15.226: 	speed:                   100
+08:37:15.226: 	is_looping:              no
+08:37:15.226: 	is_linear_alpha:         no
+08:37:15.226: 	is_hw_decoding:          no
+08:37:15.226: 	is_clear_on_media_end:   no
+08:37:15.226: 	restart_on_activate:     yes
+08:37:15.226: 	close_when_inactive:     no
+08:37:15.226: 	full_decode:             no
+08:37:15.226: 	ffmpeg_options:          
+08:37:16.242: [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+08:37:16.286: [Media Source 'Vídeos (entrada)']: settings:
+08:37:16.286: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-2-azul.mp4
+08:37:16.286: 	input_format:            (null)
+08:37:16.286: 	speed:                   100
+08:37:16.286: 	is_looping:              no
+08:37:16.286: 	is_linear_alpha:         no
+08:37:16.286: 	is_hw_decoding:          no
+08:37:16.286: 	is_clear_on_media_end:   no
+08:37:16.286: 	restart_on_activate:     yes
+08:37:16.286: 	close_when_inactive:     no
+08:37:16.286: 	full_decode:             no
+08:37:16.286: 	ffmpeg_options:          
+08:37:16.291: [Media Source 'Vídeos (entrada)']: settings:
+08:37:16.291: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-2-azul.mp4
+08:37:16.291: 	input_format:            (null)
+08:37:16.291: 	speed:                   100
+08:37:16.291: 	is_looping:              no
+08:37:16.291: 	is_linear_alpha:         no
+08:37:16.291: 	is_hw_decoding:          no
+08:37:16.291: 	is_clear_on_media_end:   no
+08:37:16.291: 	restart_on_activate:     yes
+08:37:16.291: 	close_when_inactive:     no
+08:37:16.291: 	full_decode:             no
+08:37:16.291: 	ffmpeg_options:          
+08:37:18.298: [BW videos] o video que esta no ar nao sai da lista
+08:37:19.013: [BW videos] repetir a lista: sim
+08:37:19.051: [Media Source 'Vídeos (entrada)']: settings:
+08:37:19.051: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-2-azul.mp4
+08:37:19.051: 	input_format:            (null)
+08:37:19.051: 	speed:                   100
+08:37:19.051: 	is_looping:              no
+08:37:19.051: 	is_linear_alpha:         no
+08:37:19.051: 	is_hw_decoding:          no
+08:37:19.051: 	is_clear_on_media_end:   no
+08:37:19.051: 	restart_on_activate:     yes
+08:37:19.051: 	close_when_inactive:     no
+08:37:19.051: 	full_decode:             no
+08:37:19.051: 	ffmpeg_options:          
+08:37:20.025: [BW videos] video 3 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+08:37:20.039: [Media Source 'Vídeos (entrada)']: settings:
+08:37:20.039: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-2-azul.mp4
+08:37:20.039: 	input_format:            (null)
+08:37:20.039: 	speed:                   100
+08:37:20.039: 	is_looping:              no
+08:37:20.039: 	is_linear_alpha:         no
+08:37:20.039: 	is_hw_decoding:          no
+08:37:20.039: 	is_clear_on_media_end:   no
+08:37:20.039: 	restart_on_activate:     yes
+08:37:20.039: 	close_when_inactive:     no
+08:37:20.039: 	full_decode:             no
+08:37:20.039: 	ffmpeg_options:          
+08:37:20.722: [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+08:37:20.736: [Media Source 'Vídeos (entrada)']: settings:
+08:37:20.736: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:37:20.736: 	input_format:            (null)
+08:37:20.736: 	speed:                   100
+08:37:20.736: 	is_looping:              no
+08:37:20.736: 	is_linear_alpha:         no
+08:37:20.736: 	is_hw_decoding:          no
+08:37:20.736: 	is_clear_on_media_end:   no
+08:37:20.736: 	restart_on_activate:     yes
+08:37:20.736: 	close_when_inactive:     no
+08:37:20.736: 	full_decode:             no
+08:37:20.736: 	ffmpeg_options:          
+08:37:20.737: [Media Source 'Vídeos (entrada)']: settings:
+08:37:20.737: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-3-branco.mp4
+08:37:20.737: 	input_format:            (null)
+08:37:20.737: 	speed:                   100
+08:37:20.737: 	is_looping:              no
+08:37:20.737: 	is_linear_alpha:         no
+08:37:20.737: 	is_hw_decoding:          no
+08:37:20.737: 	is_clear_on_media_end:   no
+08:37:20.737: 	restart_on_activate:     yes
+08:37:20.737: 	close_when_inactive:     no
+08:37:20.737: 	full_decode:             no
+08:37:20.737: 	ffmpeg_options:          
+08:37:32.738: [BW videos] acabou o video 3 de 3
+08:37:32.739: [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+08:37:32.783: [Media Source 'Vídeos (entrada)']: settings:
+08:37:32.783: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:37:32.783: 	input_format:            (null)
+08:37:32.783: 	speed:                   100
+08:37:32.783: 	is_looping:              no
+08:37:32.783: 	is_linear_alpha:         no
+08:37:32.783: 	is_hw_decoding:          no
+08:37:32.783: 	is_clear_on_media_end:   no
+08:37:32.783: 	restart_on_activate:     yes
+08:37:32.783: 	close_when_inactive:     no
+08:37:32.783: 	full_decode:             no
+08:37:32.783: 	ffmpeg_options:          
+08:37:32.803: [Media Source 'Vídeos (entrada)']: settings:
+08:37:32.803: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:37:32.803: 	input_format:            (null)
+08:37:32.803: 	speed:                   100
+08:37:32.803: 	is_looping:              no
+08:37:32.803: 	is_linear_alpha:         no
+08:37:32.803: 	is_hw_decoding:          no
+08:37:32.803: 	is_clear_on_media_end:   no
+08:37:32.803: 	restart_on_activate:     yes
+08:37:32.803: 	close_when_inactive:     no
+08:37:32.803: 	full_decode:             no
+08:37:32.803: 	ffmpeg_options:          
+08:37:33.319: [BW videos] parado
+08:37:34.820: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:37:34.820: User switched Program to scene 'Plateia'
+08:37:35.130: [BW mesa] no ar: 'Plateia'
+08:37:35.143: User switched to scene 'Vídeos'
+08:37:35.159: [Media Source 'Vídeos (entrada)']: settings:
+08:37:35.159: 	input:                   C:/Users/runneradmin/AppData/Local/Temp/bw-videos/video-1-vermelho.mp4
+08:37:35.159: 	input_format:            (null)
+08:37:35.159: 	speed:                   100
+08:37:35.159: 	is_looping:              no
+08:37:35.159: 	is_linear_alpha:         no
+08:37:35.159: 	is_hw_decoding:          no
+08:37:35.159: 	is_clear_on_media_end:   yes
+08:37:35.159: 	restart_on_activate:     yes
+08:37:35.159: 	close_when_inactive:     no
+08:37:35.159: 	full_decode:             no
+08:37:35.159: 	ffmpeg_options:          
+08:37:40.934: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-26 08-36-02.mkv' stopped
+08:37:40.934: Output 'adv_file_output': stopping
+08:37:40.934: Output 'adv_file_output': Total frames output: 5862
+08:37:40.934: Output 'adv_file_output': Total drawn frames: 4088 (5921 attempted)
+08:37:40.934: Output 'adv_file_output': Number of lagged frames due to rendering lag/stalls: 1833 (31.0%)
+08:37:40.935: ==== Recording Stop ================================================
+08:37:44.945: [obs-websocket] [WebSocketServer::onClose] WebSocket client `[::ffff:127.0.0.1]:56462` has disconnected with code `1006` and reason: End of File
+08:37:44.967: ==== Shutting down ==================================================
+08:37:45.005: Deduplication logic stopped.
+08:37:45.005: WASAPI: Device '' Terminated
+08:37:45.006: WASAPI: Device '' Terminated
+08:37:45.012: Tried to sort VolumeControl for 'Mesa de som' but source is null
+08:37:45.012: All scene data cleared
+08:37:45.012: ------------------------------------------------
+08:37:45.059: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:37:45.062: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:37:45.068: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:37:45.068: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:37:45.068: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:37:45.120: [obs-websocket] [obs_module_unload] Shutting down...
+08:37:45.120: [obs-websocket] [WebSocketServer::ServerRunner] IO thread exited.
+08:37:45.121: [obs-websocket] [WebSocketServer::Stop] Server stopped successfully
+08:37:45.121: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:37:45.121: [obs-websocket] [obs_module_unload] Finished shutting down.
+08:37:45.122: [Scripting] Total detached callbacks: 0
+08:37:45.122: Freeing OBS context data
+08:37:45.153: == Profiler Results =============================
+08:37:45.153: run_program_init: 4762.91 ms
+08:37:45.153:  ┣OBSApp::AppInit: 29.381 ms
+08:37:45.153:  ┃ ┗OBSApp::InitLocale: 2.299 ms
+08:37:45.153:  ┗OBSApp::OBSInit: 4617.06 ms
+08:37:45.153:    ┣obs_startup: 9.689 ms
+08:37:45.153:    ┗OBSBasic::OBSInit: 1812.38 ms
+08:37:45.153:      ┣OBSBasic::InitBasicConfig: 8.808 ms
+08:37:45.153:      ┣OBSBasic::ResetAudio: 0.234 ms
+08:37:45.153:      ┣OBSBasic::ResetVideo: 1303.37 ms
+08:37:45.153:      ┃ ┗obs_init_graphics: 1302.75 ms
+08:37:45.153:      ┃   ┗shader compilation: 1291.97 ms
+08:37:45.153:      ┣OBSBasic::InitOBSCallbacks: 0.014 ms
+08:37:45.153:      ┣OBSBasic::InitHotkeys: 0.086 ms
+08:37:45.153:      ┣obs_load_all_modules2: 174.619 ms
+08:37:45.153:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.2 ms
+08:37:45.153:      ┃ ┣obs_init_module(aja.dll): 0.157 ms
+08:37:45.153:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.48 ms
+08:37:45.153:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+08:37:45.153:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+08:37:45.153:      ┃ ┣obs_init_module(decklink.dll): 3.3 ms
+08:37:45.153:      ┃ ┣obs_init_module(frontend-tools.dll): 9.249 ms
+08:37:45.153:      ┃ ┣obs_init_module(image-source.dll): 0.012 ms
+08:37:45.153:      ┃ ┣obs_init_module(nv-filters.dll): 0.233 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-browser.dll): 0.653 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 1.299 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-filters.dll): 0.042 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.173 ms
+08:37:45.153:      ┃ ┃ ┗nvenc_check: 0.164 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-outputs.dll): 0.018 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-qsv11.dll): 53.897 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-text.dll): 0.395 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-transitions.dll): 0.012 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-vst.dll): 0.007 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.013 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-websocket.dll): 8.049 ms
+08:37:45.153:      ┃ ┣obs_init_module(obs-x264.dll): 0.002 ms
+08:37:45.153:      ┃ ┣obs_init_module(rtmp-services.dll): 0.022 ms
+08:37:45.153:      ┃ ┣obs_init_module(text-freetype2.dll): 0.544 ms
+08:37:45.153:      ┃ ┣obs_init_module(vlc-video.dll): 0.051 ms
+08:37:45.153:      ┃ ┣obs_init_module(win-capture.dll): 1.983 ms
+08:37:45.153:      ┃ ┣obs_init_module(win-dshow.dll): 30.06 ms
+08:37:45.153:      ┃ ┣obs_init_module(win-wasapi.dll): 0.799 ms
+08:37:45.154:      ┃ ┗reset_win32_symbol_paths: 0.23 ms
+08:37:45.154:      ┣OBSBasic::InitService: 2.466 ms
+08:37:45.154:      ┣OBSBasic::ResetOutputs: 0.302 ms
+08:37:45.154:      ┣OBSBasic::CreateHotkeys: 0.06 ms
+08:37:45.154:      ┣OBSBasic::InitPrimitives: 0.27 ms
+08:37:45.154:      ┗OBSBasic::Load: 63.888 ms
+08:37:45.154: obs_hotkey_thread(25 ms): min=0.003 ms, median=0.009 ms, max=10.643 ms, 99th percentile=0.165 ms, 100% below 25 ms
+08:37:45.154: audio_thread(Audio): min=0.007 ms, median=0.118 ms, max=48.244 ms, 99th percentile=34.73 ms
+08:37:45.154:  ┗receive_audio: min=0.003 ms, median=0.086 ms, max=12.362 ms, 99th percentile=6.925 ms, 0.682611 calls per parent call
+08:37:45.154:    ┣buffer_audio: min=0 ms, median=0.001 ms, max=0.044 ms, 99th percentile=0.002 ms
+08:37:45.154:    ┗do_encode: min=0.008 ms, median=0.082 ms, max=12.358 ms, 99th percentile=6.921 ms
+08:37:45.154:      ┣encode(Track1): min=0.004 ms, median=0.019 ms, max=0.094 ms, 99th percentile=0.033 ms
+08:37:45.154:      ┗send_packet: min=0.001 ms, median=0.061 ms, max=12.338 ms, 99th percentile=6.885 ms
+08:37:45.154: obs_graphics_thread(16.6667 ms): min=0.076 ms, median=2.312 ms, max=66.473 ms, 99th percentile=51.338 ms, 67.1608% below 16.667 ms
+08:37:45.154:  ┣tick_sources: min=0.001 ms, median=0.015 ms, max=31.759 ms, 99th percentile=0.569 ms
+08:37:45.154:  ┣output_frame: min=0.059 ms, median=0.261 ms, max=52.857 ms, 99th percentile=42.695 ms
+08:37:45.154:  ┃ ┣gs_context(video->graphics): min=0.059 ms, median=0.224 ms, max=50.573 ms, 99th percentile=39.536 ms
+08:37:45.154:  ┃ ┃ ┣render_video: min=0.017 ms, median=0.137 ms, max=22.222 ms, 99th percentile=10.601 ms
+08:37:45.154:  ┃ ┃ ┃ ┣render_main_texture: min=0.006 ms, median=0.084 ms, max=18.718 ms, 99th percentile=4.761 ms
+08:37:45.154:  ┃ ┃ ┃ ┣render_output_texture: min=0.018 ms, median=0.032 ms, max=15.408 ms, 99th percentile=1.239 ms, 0.612159 calls per parent call
+08:37:45.154:  ┃ ┃ ┃ ┣render_convert_texture: min=0.032 ms, median=0.047 ms, max=16.327 ms, 99th percentile=6.589 ms, 0.612159 calls per parent call
+08:37:45.154:  ┃ ┃ ┃ ┗stage_output_texture: min=0.005 ms, median=0.01 ms, max=11.554 ms, 99th percentile=0.781 ms, 0.612159 calls per parent call
+08:37:45.154:  ┃ ┃ ┣gs_flush: min=0.011 ms, median=0.041 ms, max=15.809 ms, 99th percentile=10.975 ms
+08:37:45.154:  ┃ ┃ ┗download_frame: min=0 ms, median=16.653 ms, max=46.644 ms, 99th percentile=33.191 ms, 0.612159 calls per parent call
+08:37:45.154:  ┃ ┗output_video_data: min=0.013 ms, median=0.03 ms, max=23.622 ms, 99th percentile=12.366 ms, 0.61201 calls per parent call
+08:37:45.154:  ┗render_displays: min=0 ms, median=0.655 ms, max=26.645 ms, 99th percentile=13.765 ms
+08:37:45.154: video_thread(video): min=0.21 ms, median=0.534 ms, max=15.63 ms, 99th percentile=10.539 ms
+08:37:45.154:  ┗receive_video: min=0.164 ms, median=0.322 ms, max=13.923 ms, 99th percentile=7.875 ms, 1.4485 calls per parent call
+08:37:45.154:    ┗do_encode: min=0.163 ms, median=0.32 ms, max=13.921 ms, 99th percentile=7.852 ms
+08:37:45.154:      ┣encode(advanced_video_recording): min=0.153 ms, median=0.235 ms, max=13.299 ms, 99th percentile=4.087 ms
+08:37:45.154:      ┗send_packet: min=0.001 ms, median=0.057 ms, max=12.554 ms, 99th percentile=5.329 ms
+08:37:45.154: =================================================
+08:37:45.154: == Profiler Time Between Calls ==================
+08:37:45.154: obs_hotkey_thread(25 ms): min=24.095 ms, median=26.282 ms, max=61.972 ms, 25.7127% within ±2% of 25 ms (0.88147% lower, 73.4059% higher)
+08:37:45.154: obs_graphics_thread(16.6667 ms): min=1.873 ms, median=16.667 ms, max=66.497 ms, 60.0719% within ±2% of 16.667 ms (6.46997% lower, 33.4581% higher)
+08:37:45.154: =================================================
+08:37:45.194: Number of memory leaks: 0
