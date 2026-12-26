@@ -99,12 +99,12 @@ def por_fonte(nome, x, partes):
         if len(a) < n or len(total) < n + 2 * SR:
             confere(f'saida {nome} ({qual}): trecho para comparar', False, '(curto demais)'); return
         m = 1 << int(np.ceil(np.log2(len(total) + SR)))
-        c = np.fft.irfft(np.fft.rfft(total, m) * np.conj(np.fft.rfft(a[:SR], m)), m)[:len(total) - n - 200]
-        pos = max(int(np.argmax(c)), 100)
+        c = np.fft.irfft(np.fft.rfft(total, m) * np.conj(np.fft.rfft(a[:SR], m)), m)[:len(total) - n - 600]
+        pos = max(int(np.argmax(c)), 600)
         resto = a.copy(); desl = []
         for rot, parte in partes:
             melhor, onde = None, 0
-            for d in range(-60, 61):
+            for d in range(-480, 481):   # ate 10 ms para cada lado
                 v = float(np.dot(a, parte[pos + d:pos + d + n]))
                 if melhor is None or v > melhor + 1e-9 or (abs(v - melhor) <= 1e-9 and abs(d) < abs(onde)): melhor, onde = v, d
             desl.append(onde); resto = resto - parte[pos + onde:pos + onde + n]

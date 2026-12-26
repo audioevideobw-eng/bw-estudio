@@ -78,7 +78,11 @@ $py = @"
 import numpy as np, wave, sys
 for nome, f in (('tom-a', 440.0), ('tom-b', 1000.0), ('tom-c', 2500.0)):
     t = np.arange(48000 * 690) / 48000.0
-    x = (0.25 * np.sin(2 * np.pi * f * t) * 32767.0).astype('<i2')
+    y = 0.25 * np.sin(2 * np.pi * f * t)
+    # Tom A e Tom C levam um chiado baixinho (-46 dB), diferente em cada um: tom puro se repete e esconde um deslocamento
+    # de periodos inteiros entre duas fontes (foi assim que 4,5 ms pareceram "0 amostra" em 26/12). O Tom B fica puro.
+    if nome != 'tom-b': y = y + 0.005 * np.random.default_rng(int(f)).uniform(-1.0, 1.0, len(t))
+    x = (y * 32767.0).astype('<i2')
     w = wave.open(sys.argv[1] + '/' + nome + '.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
     w.writeframes(np.column_stack([x, x]).tobytes()); w.close()
 "@
