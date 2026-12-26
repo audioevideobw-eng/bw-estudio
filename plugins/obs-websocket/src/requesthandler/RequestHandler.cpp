@@ -19,6 +19,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #ifdef PLUGIN_TESTS
 #include <util/profiler.hpp>
+#include <util/config-file.h>
+#include <unordered_set>
 #endif
 
 #include "RequestHandler.h"
@@ -206,6 +208,68 @@ const std::unordered_map<std::string, RequestMethodHandler> RequestHandler::_han
 
 RequestHandler::RequestHandler(SessionPtr session) : _session(session) {}
 
+/* BW Estudio (versao modificada): o controle remoto serve para OPERAR (corte, cena, som, gravar, transmitir, atalhos).
+ * Sai da lista tudo o que le ou muda segredo e ajuste, grava arquivo, ou cria, remove, renomeia e reconfigura fontes.
+ * Os dois pedidos da chave de transmissao nao voltam nem na bancada. O resto so volta com ControleDeBancada=true
+ * na secao [BWEstudio] do user.ini, que e como as provas automaticas montam as cenas delas. */
+static const std::unordered_set<std::string> bwNunca = {"GetStreamServiceSettings", "SetStreamServiceSettings"};
+static const std::unordered_set<std::string> bwCortados = {
+	"GetProfileParameter",
+	"SetProfileParameter",
+	"SetRecordDirectory",
+	"SaveSourceScreenshot",
+	"CallVendorRequest",
+	"BroadcastCustomEvent",
+	"GetPersistentData",
+	"SetPersistentData",
+	"SetCurrentSceneCollection",
+	"CreateSceneCollection",
+	"SetCurrentProfile",
+	"CreateProfile",
+	"RemoveProfile",
+	"SetVideoSettings",
+	"GetOutputSettings",
+	"SetOutputSettings",
+	"GetSourcePrivateSettings",
+	"SetSourcePrivateSettings",
+	"GetSceneItemPrivateSettings",
+	"SetSceneItemPrivateSettings",
+	"CreateScene",
+	"RemoveScene",
+	"SetSceneName",
+	"CreateInput",
+	"RemoveInput",
+	"SetInputName",
+	"GetInputSettings",
+	"SetInputSettings",
+	"PressInputPropertiesButton",
+	"SetCurrentSceneTransitionSettings",
+	"CreateSourceFilter",
+	"RemoveSourceFilter",
+	"SetSourceFilterName",
+	"SetSourceFilterSettings",
+	"CreateSceneItem",
+	"RemoveSceneItem",
+	"DuplicateSceneItem",
+};
+
+bool RequestHandler::BwPedidoCortado(const std::string &tipo)
+{
+	if (bwNunca.count(tipo))
+		return true;
+	if (!bwCortados.count(tipo))
+		return false;
+
+	static int deBancada = -1;
+	if (deBancada < 0) {
+		config_t *config = obs_frontend_get_user_config();
+		deBancada = (config && config_get_bool(config, "BWEstudio", "ControleDeBancada")) ? 1 : 0;
+		if (deBancada)
+			blog(LOG_WARNING, "[BW controle] BANCADA: o controle remoto aceita os pedidos de montar cena (so para prova)");
+	}
+	return deBancada == 0;
+}
+
 RequestResult RequestHandler::ProcessRequest(const Request &request)
 {
 #ifdef PLUGIN_TESTS
@@ -217,6 +281,10 @@ RequestResult RequestHandler::ProcessRequest(const Request &request)
 
 	if (request.RequestType.empty())
 		return RequestResult::Error(RequestStatus::MissingRequestType, "Your request's `requestType` may not be empty.");
+
+	/* BW Estudio (versao modificada): pedido cortado responde como pedido que nao existe */
+	if (BwPedidoCortado(request.RequestType))
+		return RequestResult::Error(RequestStatus::UnknownRequestType, "Your request type is not valid.");
 
 	RequestMethodHandler handler;
 	try {
@@ -232,8 +300,10 @@ RequestResult RequestHandler::ProcessRequest(const Request &request)
 std::vector<std::string> RequestHandler::GetRequestList()
 {
 	std::vector<std::string> ret;
-	for (auto const &[key, val] : _handlerMap)
-		ret.push_back(key);
+	for (auto const &[key, val] : _handlerMap) {
+		if (!BwPedidoCortado(key))
+			ret.push_back(key);
+	}
 
 	return ret;
 }
