@@ -671,6 +671,11 @@ bool OBSBasic::InitBasicConfigDefaults()
 		    config_get_int(activeConfiguration, "AdvOut", "TrackIndex") == 1) {
 			config_set_int(activeConfiguration, "AdvOut", "TrackIndex", 2);
 		}
+		/* o mesmo para SRT e RIST, que usam uma soma de chaves em vez do numero da trilha */
+		if (config_has_user_value(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes") &&
+		    config_get_int(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes") == 1) {
+			config_set_int(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes", 2);
+		}
 		config_set_bool(activeConfiguration, "AdvOut", "BWTransmissaoNaMistura2", true);
 		changed = true;
 	}
@@ -796,7 +801,8 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_uint(activeConfiguration, "AdvOut", "RecTracks", (1 << 0));
 	config_set_default_string(activeConfiguration, "AdvOut", "RecEncoder", "none");
 	config_set_default_uint(activeConfiguration, "AdvOut", "FLVTrack", 1);
-	config_set_default_uint(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes", 1);
+	/* BW Estudio: SRT e RIST escolhem as misturas por soma de chaves; de fabrica, so a Transmissao (a 2a = 2) */
+	config_set_default_uint(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes", 2);
 	config_set_default_bool(activeConfiguration, "AdvOut", "FFOutputToFile", true);
 	config_set_default_string(activeConfiguration, "AdvOut", "FFFilePath", GetDefaultVideoSavePath().c_str());
 	config_set_default_string(activeConfiguration, "AdvOut", "FFExtension", "mp4");
