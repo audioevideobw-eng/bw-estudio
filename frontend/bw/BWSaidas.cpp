@@ -946,7 +946,10 @@ private:
 					/* de 0 a 500 ms; atraso negativo não existe aqui (não dá para adiantar o som) */
 					const int64_t pedido = obs_source_get_sync_offset(fonte);
 					const int64_t limitado = pedido < 0 ? 0 : (pedido > 500000000LL ? 500000000LL : pedido);
-					tomada->atrasoEmQuadros.store(int(limitado * 48000LL / 1000000000LL));
+					/* na taxa do programa (48.000 ou 44.100), que é a do som que a tomada recebe */
+					audio_t *somDoPrograma = obs_get_audio();
+					const int64_t taxaDoPrograma = somDoPrograma ? int64_t(audio_output_get_sample_rate(somDoPrograma)) : 48000LL;
+					tomada->atrasoEmQuadros.store(int(limitado * (taxaDoPrograma ? taxaDoPrograma : 48000LL) / 1000000000LL));
 				}
 				const uint32_t chaves = obs_source_get_audio_mixers(fonte);
 
