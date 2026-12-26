@@ -5,6 +5,7 @@
 ******************************************************************************/
 #include "BWMesa.hpp"
 #include "BWTelaPreta.hpp"
+#include "BWOverlay.hpp"
 #include "BWFontes.hpp"
 #include "BWAjustar.hpp"
 #include "BWRotasPainel.hpp"
@@ -256,6 +257,25 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 	} else if (tipo == Tipo::Fonte) {
 		coluna->addWidget(imagem, 1);
 		coluna->addWidget(faixa);
+		/* 3.12c (desenho MesaNova): os números de 1 a 8 embaixo de cada fonte. O primeiro toque num número só
+		 * escolhe; tocar no número escolhido põe no ar por cima; tocar de novo tira. */
+		linhaDosNumeros = new QWidget(this);
+		QHBoxLayout *linhaN = new QHBoxLayout(linhaDosNumeros);
+		linhaN->setContentsMargins(5, 0, 5, 5);
+		linhaN->setSpacing(2);
+		for (int n = 1; n <= 8; n++) {
+			QPushButton *botao = new QPushButton(QString::number(n), linhaDosNumeros);
+			botao->setFixedHeight(26);
+			botao->setMinimumWidth(0);
+			botao->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+			botao->setFocusPolicy(Qt::NoFocus);
+			botao->setCursor(Qt::PointingHandCursor);
+			connect(botao, &QPushButton::clicked, this, [this, n]() { emit NumeroTocado(n); });
+			linhaN->addWidget(botao, 1);
+			numeros[n - 1] = botao;
+		}
+		coluna->addWidget(linhaDosNumeros);
+		PintarNumeros(0, false);
 		setCursor(Qt::PointingHandCursor);
 		setAcceptDrops(true);
 	} else {
@@ -409,6 +429,28 @@ void BWVideo::PermitirArrastar(bool permitir, int indiceNaMesa)
 {
 	arrastavel = permitir;
 	indice = indiceNaMesa;
+}
+
+void BWVideo::PintarNumeros(int meu, bool noAr)
+{
+	/* cores do desenho: livre = fio cinza; escolhido = âmbar; no ar = vermelho cheio */
+	static const char *const livre =
+		"QPushButton { padding: 0; border: 1px solid #4A5060; border-radius: 4px; background: transparent; color: #B4B8C2; font-size: 13px; font-weight: 700; }";
+	static const char *const escolhido =
+		"QPushButton { padding: 0; border: 2px solid #FFB547; border-radius: 4px; background: transparent; color: #FFB547; font-size: 13px; font-weight: 700; }";
+	static const char *const ar =
+		"QPushButton { padding: 0; border: 1px solid #C4262E; border-radius: 4px; background: #C4262E; color: #FFFFFF; font-size: 13px; font-weight: 700; }";
+	for (int n = 1; n <= 8; n++) {
+		QPushButton *botao = numeros[n - 1];
+		if (!botao) {
+			continue;
+		}
+		const bool eMeu = n == meu;
+		botao->setStyleSheet(eMeu ? (noAr ? ar : escolhido) : livre);
+		botao->setAccessibleName(eMeu ? (noAr ? QString::fromUtf8("Overlay %1: esta fonte está NO AR por cima").arg(n)
+						      : QString::fromUtf8("Overlay %1: escolhido para esta fonte; toque para pôr no ar").arg(n))
+					      : QString::fromUtf8("Overlay %1").arg(n));
+	}
 }
 
 void BWVideo::Descrever(const QString &texto)
@@ -1127,6 +1169,31 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	corpo->addLayout(lateral);
 	coluna->addLayout(corpo, 1);
 
+	/* ----- 3.12c: barra OVERLAY (desenho MesaNova): os 8 números com o nome da fonte de cada um -----
+	 * Fica numa linha própria acima do corpo até a mesa inteira passar para o desenho novo (lá ela vai ao lado
+	 * do CORTAR). O 1 é o Nome e o 2 é o Logo, do motor das camadas; do 3 ao 8, qualquer fonte da mesa. */
+	barraDoOverlay = new QWidget(this);
+	barraDoOverlay->setObjectName("bwBarraDoOverlay");
+	{
+		QHBoxLayout *linhaO = new QHBoxLayout(barraDoOverlay);
+		linhaO->setContentsMargins(0, 0, 0, 0);
+		linhaO->setSpacing(6);
+		QLabel *rotulo = new QLabel(T("OVERLAY"), barraDoOverlay);
+		rotulo->setStyleSheet("font-size: 12px; font-weight: 700; color: #B4B8C2;");
+		linhaO->addWidget(rotulo);
+		for (int n = 1; n <= 8; n++) {
+			QPushButton *botao = new QPushButton(barraDoOverlay);
+			botao->setFixedHeight(46);
+			botao->setMinimumWidth(0);
+			botao->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+			botao->setFocusPolicy(Qt::NoFocus);
+			connect(botao, &QPushButton::clicked, this, [this, n]() { TocarBarraDoOverlay(n); });
+			linhaO->addWidget(botao, 1);
+			botoesDoOverlay[n - 1] = botao;
+		}
+	}
+	coluna->insertWidget(coluna->count() - 1, barraDoOverlay);
+
 	adicionar = new BWAdicionarFonte(this);
 	pilha->addWidget(adicionar);
 	pilha->setCurrentWidget(conteudo);
@@ -1661,6 +1728,112 @@ bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
 	return QWidget::eventFilter(alvo, evento);
 }
 
+/* ----- 3.12c: overlay de 1 a 8 ----- */
+void BWMesa::TocarNumero(int indiceDaFonte, int numero)
+{
+	if (indiceDaFonte < 0 || indiceDaFonte >= int(fontes.size())) {
+		return;
+	}
+	OBSSource fonte = fontes[size_t(indiceDaFonte)]->Fonte();
+	if (!fonte) {
+		return;
+	}
+	const QString nome = QT_UTF8(obs_source_get_name(fonte));
+	if (numero < BWOverlay::PRIMEIRO_LIVRE) {
+		Avisar(T("O 1 é o Nome e o 2 é o Logo. Para pôr uma fonte por cima, use do 3 ao 8."));
+		return;
+	}
+
+	QString porque;
+	if (BWOverlay::NumeroDa(fonte) != numero) {
+		/* primeiro toque: só escolhe */
+		if (BWOverlay::Definir(fonte, numero, &porque)) {
+			Avisar(QString::fromUtf8("%1 ficou no overlay %2. Toque de novo no %2 para pôr no ar por cima.").arg(nome).arg(numero));
+		} else if (!porque.isEmpty()) {
+			Avisar(porque);
+		}
+	} else {
+		const bool ligou = BWOverlay::Alternar(numero, &porque);
+		if (!porque.isEmpty()) {
+			Avisar(porque);
+		} else {
+			Avisar(ligou ? QString::fromUtf8("%1 entrou ao vivo, por cima. Número %2.").arg(nome).arg(numero)
+				     : QString::fromUtf8("%1 saiu do ar. Número %2.").arg(nome).arg(numero));
+		}
+	}
+	AcertarOverlay();
+}
+
+void BWMesa::TocarBarraDoOverlay(int numero)
+{
+	QString porque;
+	if (numero == 1 || numero == 2) {
+		BWCamadas *camadas = BWCamadas::Motor();
+		if (!camadas) {
+			return;
+		}
+		if (numero == 1) {
+			const bool ligou = camadas->PorNome(!camadas->NomeNoAr());
+			Avisar(ligou ? T("Nome entrou ao vivo, por cima. Número 1.") : T("Nome saiu do ar. Número 1."));
+		} else {
+			const bool ligou = camadas->PorLogo(!camadas->LogoNoAr());
+			Avisar(ligou ? T("Logo entrou ao vivo, por cima. Número 2.") : T("Logo saiu do ar. Número 2."));
+		}
+	} else {
+		OBSSource fonte = BWOverlay::FonteDo(numero);
+		const QString nome = fonte ? QT_UTF8(obs_source_get_name(fonte)) : QString();
+		const bool ligou = BWOverlay::Alternar(numero, &porque);
+		if (!porque.isEmpty()) {
+			Avisar(porque);
+		} else {
+			Avisar(ligou ? QString::fromUtf8("%1 entrou ao vivo, por cima. Número %2.").arg(nome).arg(numero)
+				     : QString::fromUtf8("%1 saiu do ar. Número %2.").arg(nome).arg(numero));
+		}
+	}
+	AcertarOverlay();
+}
+
+void BWMesa::AcertarOverlay()
+{
+	for (BWVideo *video : fontes) {
+		OBSSource fonte = video->Fonte();
+		const int meu = BWOverlay::NumeroDa(fonte);
+		video->PintarNumeros(meu, meu && BWOverlay::NoAr(meu));
+	}
+
+	BWCamadas *camadas = BWCamadas::Motor();
+	for (int n = 1; n <= 8; n++) {
+		QPushButton *botao = botoesDoOverlay[n - 1];
+		if (!botao) {
+			continue;
+		}
+		QString nome = T("Livre");
+		bool tem = false, noAr = false;
+		if (n == 1) {
+			nome = T("Nome");
+			tem = true;
+			noAr = camadas && camadas->NomeNoAr();
+		} else if (n == 2) {
+			nome = T("Logo");
+			tem = true;
+			noAr = camadas && camadas->LogoNoAr();
+		} else {
+			OBSSource fonte = BWOverlay::FonteDo(n);
+			if (fonte) {
+				nome = QT_UTF8(obs_source_get_name(fonte));
+				tem = true;
+			}
+			noAr = BWOverlay::NoAr(n);
+		}
+		botao->setText(QString::number(n) + "\n" + nome);
+		botao->setAccessibleName(QString::fromUtf8("Overlay %1: %2; %3").arg(n).arg(nome).arg(noAr ? "NO AR" : (tem ? "fora do ar" : "livre")));
+		botao->setStyleSheet(
+			noAr ? "QPushButton { text-align: left; padding: 0 7px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 12px; font-weight: 700; }"
+			     : (tem ? "QPushButton { text-align: left; padding: 0 7px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 12px; font-weight: 700; }"
+				    : "QPushButton { text-align: left; padding: 0 7px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 12px; font-weight: 700; }"));
+	}
+}
+
 /* Como no desenho: os botões ocupam o quadro inteiro. Empilhados, CORTAR fica com o dobro da FUSÃO.
  * A posição é posta à mão (sem layout): as medidas do estilo brigavam com a altura pedida. */
 void BWMesa::AcertarBotoes()
@@ -1756,6 +1929,7 @@ void BWMesa::RefazerFontes()
 			TocarFonte(indice);
 		});
 		connect(video, &BWVideo::MenuPedido, this, [this, indice](const QPoint &naTela) { AbrirMenuDaFonte(indice, naTela); });
+		connect(video, &BWVideo::NumeroTocado, this, [this, indice](int numero) { TocarNumero(indice, numero); });
 		connect(video, &BWVideo::Solta, this, [this, indice](int de) { MudarOrdem(de, indice); });
 		/* no Corte direto o primeiro clique já põe no ar: lá não se troca nome */
 		video->PermitirRenomear(formato != CorteDireto);
@@ -1831,6 +2005,7 @@ void BWMesa::MarcarFontes()
 	noAr->DefinirTextos(T("NO AR"), nomeNoAr);
 	previa->DefinirFonte(mesaVisivel ? ponteiroPrevia : nullptr);
 	previa->DefinirTextos(T("PRÉVIA"), ponteiroPrevia ? QT_UTF8(obs_source_get_name(ponteiroPrevia)) : QString());
+	AcertarOverlay();
 }
 
 void BWMesa::TocarFonte(int indice)

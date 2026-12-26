@@ -85,6 +85,8 @@ public:
 	void PermitirArrastar(bool permitir, int indiceNaMesa);
 	void Renomear();
 	void Descrever(const QString &texto);
+	/* 3.12c: os números de overlay embaixo do quadro. meu = número desta fonte (0 = nenhum); noAr = este número está no ar */
+	void PintarNumeros(int meu, bool noAr);
 	/* A3 (prévia branca no PC do dono): medir antes de consertar. Quantas vezes este quadro foi desenhado,
 	 * se a tela de vídeo dele existe, de que tamanho, e refazer a tela se ela não nasceu. */
 	uint32_t Desenhos() const { return desenhos.load(); }
@@ -102,6 +104,7 @@ signals:
 	void MenuPedido(const QPoint &naTela);
 	/* outro quadro de fonte foi solto em cima deste */
 	void Solta(int deIndice);
+	void NumeroTocado(int numero);
 
 protected:
 	bool eventFilter(QObject *alvo, QEvent *evento) override;
@@ -126,6 +129,8 @@ private:
 	QLabel *esquerda = nullptr;
 	QLabel *direita = nullptr;
 	QWidget *faixa = nullptr;
+	QWidget *linhaDosNumeros = nullptr;
+	QPushButton *numeros[8] = {};
 
 	std::mutex trava;
 	OBSWeakSource fonte;
@@ -222,6 +227,10 @@ private:
 	void MostrarAdicionarFonte(bool mostrar);
 	void LigarPainelSom(bool ligar);
 	void AcertarBotoes();
+	/* 3.12c: overlay de 1 a 8 */
+	void TocarNumero(int indiceDaFonte, int numero);
+	void TocarBarraDoOverlay(int numero);
+	void AcertarOverlay();
 	void VoltarUmQuadro();
 	void MedirTroca(int de, int para);
 
@@ -286,6 +295,8 @@ private:
 	BWBotao *cortar = nullptr;
 	BWBotao *fusao = nullptr;
 	BWBotao *telaPreta = nullptr;
+	QWidget *barraDoOverlay = nullptr;
+	QPushButton *botoesDoOverlay[8] = {};
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;
 	QGridLayout *gradeFontes = nullptr;
