@@ -55,6 +55,9 @@ private:
 		QLabel *nome = nullptr;
 		BWNivel *barra = nullptr;
 		BWBotao *botao = nullptr;
+		/* A1: fonte que pode ter som mas está com ele desligado (janela de programa): aparece apagada, com o motivo */
+		bool semSom = false;
+		QLabel *motivo = nullptr;
 	};
 
 	static void Medido(void *dados, const float magnitude[MAX_AUDIO_CHANNELS], const float pico[MAX_AUDIO_CHANNELS],

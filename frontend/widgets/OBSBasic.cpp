@@ -864,13 +864,10 @@ bool OBSBasic::InitBasicConfigDefaults()
 	uint32_t scale_cx = cx;
 	uint32_t scale_cy = cy;
 
-	/* use a default scaled resolution that has a pixel count no higher
-	 * than 1280x720 */
-	while (((scale_cx * scale_cy) > (1280 * 720)) && scaled_vals[i] > 0.0) {
-		double scale = scaled_vals[i++];
-		scale_cx = uint32_t(double(cx) / scale);
-		scale_cy = uint32_t(double(cy) / scale);
-	}
+	/* BW 26/12/2026 (A4, pedido do dono): de fábrica a saída tem o tamanho inteiro da tela de trabalho
+	 * (1920 x 1080 numa tela Full HD). O programa original reduzia para 1280 x 720; aqui só reduz quem escolher. */
+	UNUSED_PARAMETER(i);
+	UNUSED_PARAMETER(scaled_vals);
 
 	config_set_default_uint(activeConfiguration, "Video", "OutputCX", scale_cx);
 	config_set_default_uint(activeConfiguration, "Video", "OutputCY", scale_cy);
@@ -881,6 +878,23 @@ bool OBSBasic::InitBasicConfigDefaults()
 	    !config_has_user_value(activeConfiguration, "Video", "OutputCY")) {
 		config_set_uint(activeConfiguration, "Video", "OutputCX", scale_cx);
 		config_set_uint(activeConfiguration, "Video", "OutputCY", scale_cy);
+		config_save_safe(activeConfiguration, "tmp", nullptr);
+	}
+
+	/* BW (A4): perfil criado antes desta mudança nasceu reduzido sem ninguém escolher. Uma vez só por perfil,
+	 * a saída volta ao tamanho inteiro; depois disso vale o que o operador puser nos ajustes. */
+	if (!config_get_bool(activeConfiguration, "BWEstudio", "SaidaInteiraConferida")) {
+		const uint64_t baseCX = config_get_uint(activeConfiguration, "Video", "BaseCX");
+		const uint64_t baseCY = config_get_uint(activeConfiguration, "Video", "BaseCY");
+		const uint64_t saidaCX = config_get_uint(activeConfiguration, "Video", "OutputCX");
+		const uint64_t saidaCY = config_get_uint(activeConfiguration, "Video", "OutputCY");
+		if (baseCX && baseCY && saidaCX * saidaCY < baseCX * baseCY) {
+			blog(LOG_INFO, "[BW] saida de video estava reduzida sem escolha do operador (%d x %d); passa a %d x %d", int(saidaCX),
+			     int(saidaCY), int(baseCX), int(baseCY));
+			config_set_uint(activeConfiguration, "Video", "OutputCX", baseCX);
+			config_set_uint(activeConfiguration, "Video", "OutputCY", baseCY);
+		}
+		config_set_bool(activeConfiguration, "BWEstudio", "SaidaInteiraConferida", true);
 		config_save_safe(activeConfiguration, "tmp", nullptr);
 	}
 

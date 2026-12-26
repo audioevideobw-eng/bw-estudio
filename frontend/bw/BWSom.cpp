@@ -2,6 +2,8 @@
     BW Estúdio ao vivo: painel Som da mesa. Veja BWSom.hpp.
 ******************************************************************************/
 #include "BWSom.hpp"
+#include <cstring>
+#include "BWFontes.hpp"
 #include "BWMesa.hpp"
 
 #include <obs-audio-controls.h>
@@ -25,12 +27,20 @@ inline QString T(const char *utf8)
 
 const size_t kMaximoDeLinhas = 8;
 
+/* janela de programa com o som do programa desligado: o som é possível, só não está ligado */
+bool JanelaSemSom(obs_source_t *fonte)
+{
+	const char *tipo = obs_source_get_unversioned_id(fonte);
+	return tipo && strcmp(tipo, "window_capture") == 0 && !obs_source_audio_active(fonte);
+}
+
 bool JuntarComSom(void *dados, obs_source_t *fonte)
 {
 	std::vector<OBSSource> *lista = static_cast<std::vector<OBSSource> *>(dados);
 
+	/* A1 (26/12): fonte com som possível mas desligado NÃO some da lista: aparece apagada, com o motivo */
 	if (lista->size() < kMaximoDeLinhas && (obs_source_get_output_flags(fonte) & OBS_SOURCE_AUDIO) != 0 &&
-	    obs_source_audio_active(fonte)) {
+	    (obs_source_audio_active(fonte) || JanelaSemSom(fonte))) {
 		lista->push_back(fonte);
 	}
 
@@ -175,6 +185,21 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 		linha->barra = new BWNivel(linha->quadro);
 		esquerda->addWidget(linha->nome);
 		esquerda->addWidget(linha->barra);
+		const char *tipoDaFonte = obs_source_get_unversioned_id(fonte);
+		const bool janela = tipoDaFonte && strcmp(tipoDaFonte, "window_capture") == 0;
+		linha->semSom = JanelaSemSom(fonte);
+		if (janela) {
+			linha->quadro->setMinimumHeight(60);
+			linha->motivo = new QLabel(linha->quadro);
+			linha->motivo->setObjectName("bwSomMotivo");
+			linha->motivo->setStyleSheet("color: #7C8290; font-size: 11px;");
+			linha->motivo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+			esquerda->addWidget(linha->motivo);
+		}
+		if (linha->semSom) {
+			linha->barra->setEnabled(false);
+			linha->nome->setStyleSheet("color: #7C8290;");
+		}
 
 		/* botão desenhado pela mesa: o tema do programa limita a altura dos botões comuns e cortava a borda */
 		linha->botao = new BWBotao(QString(), false, linha->quadro);
@@ -183,6 +208,21 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 		OBSWeakSource fraca = linha->fonte;
 		connect(linha->botao, &QAbstractButton::clicked, this, [this, fraca]() {
 			OBSSource alvo = OBSGetStrongRef(fraca);
+			if (alvo && JanelaSemSom(alvo)) {
+				/* liga o som do programa desta janela, se outra janela do mesmo programa já não o traz */
+				OBSDataAutoRelease atuais = obs_source_get_settings(alvo);
+				const QString outra = BWAdicionarFonte::SomDoProgramaJaEntraPor(alvo, obs_data_get_string(atuais, "window"));
+				if (outra.isEmpty()) {
+					OBSDataAutoRelease novo = obs_data_create();
+					obs_data_set_bool(novo, "capture_audio", true);
+					obs_source_update(alvo, novo);
+					blog(LOG_INFO, "[BW som] '%s': som do programa LIGADO pelo painel Som", obs_source_get_name(alvo));
+				} else {
+					blog(LOG_INFO, "[BW som] '%s': som do programa nao ligado (ja entra por outra fonte)", obs_source_get_name(alvo));
+				}
+				Atualizar();
+				return;
+			}
 			if (alvo) {
 				const bool mudo = !obs_source_muted(alvo);
 				obs_source_set_muted(alvo, mudo);
@@ -218,7 +258,7 @@ void BWSom::Atualizar()
 	bool igual = lista.size() == linhas.size();
 	for (size_t i = 0; igual && i < lista.size(); i++) {
 		OBSSource atual = OBSGetStrongRef(linhas[i]->fonte);
-		igual = atual.Get() == lista[i].Get();
+		igual = atual.Get() == lista[i].Get() && linhas[i]->semSom == JanelaSemSom(lista[i]);
 	}
 	if (!igual) {
 		Refazer(lista);
@@ -234,6 +274,31 @@ void BWSom::Atualizar()
 		if (linha->nome->text() != nome) {
 			linha->nome->setText(nome);
 			linha->nome->setToolTip(nome);
+		}
+
+		if (linha->motivo) {
+			QString motivo = T("Som do PROGRAMA INTEIRO (todas as janelas e abas dele)");
+			if (linha->semSom) {
+				OBSDataAutoRelease atuais = obs_source_get_settings(fonte);
+				const QString outra = BWAdicionarFonte::SomDoProgramaJaEntraPor(fonte, obs_data_get_string(atuais, "window"));
+				motivo = outra.isEmpty() ? T("Sem som: o som do programa está desligado nesta janela")
+							 : T("Sem som: o som desse programa já entra por %1").arg(outra);
+			}
+			if (linha->motivo->text() != motivo) {
+				linha->motivo->setText(motivo);
+				linha->motivo->setToolTip(motivo);
+				linha->motivo->setAccessibleName(T("%1: %2").arg(nome, motivo));
+			}
+		}
+		if (linha->semSom) {
+			const QString ligar = T("Ligar som");
+			if (linha->botao->text() != ligar) {
+				linha->botao->setText(ligar);
+				linha->botao->setToolTip(T("Liga o som do programa de %1 (o programa inteiro, não só esta janela)").arg(nome));
+				linha->botao->setAccessibleName(T("%1: ligar o som do programa").arg(nome));
+				linha->botao->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0x7C, 0x82, 0x90), 12);
+			}
+			continue;
 		}
 
 		const bool mudo = obs_source_muted(fonte);

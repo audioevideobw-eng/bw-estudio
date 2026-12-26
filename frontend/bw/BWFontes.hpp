@@ -35,6 +35,12 @@ public:
 	void Abrir();
 	void Fechar();
 
+	/* A1 (26/12): o som de uma janela é o som do PROGRAMA INTEIRO dela. Se outra fonte de janela do mesmo programa
+	 * já traz esse som, devolve o nome dela (duas somariam o som duas vezes); senão devolve vazio. */
+	static QString SomDoProgramaJaEntraPor(obs_source_t *menosEsta, const char *janela);
+	/* nome do programa de uma janela ("chrome", "notepad"), tirado do texto que identifica a janela */
+	static QString ProgramaDaJanela(const char *janela);
+
 signals:
 	void Voltar();
 	/* uma fonte entrou ou saiu: a mesa refaz a lista (a ordem dela depende do que foi guardado na cena) */

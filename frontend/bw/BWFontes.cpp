@@ -305,6 +305,49 @@ std::vector<BWAdicionarFonte::Item> BWAdicionarFonte::Listar(Aba qual)
 	return itens;
 }
 
+/* a janela é identificada por "título:classe:programa.exe"; o programa é o último pedaço */
+QString BWAdicionarFonte::ProgramaDaJanela(const char *janela)
+{
+	QString texto = QString::fromUtf8(janela ? janela : "");
+	const int corte = int(texto.lastIndexOf(':'));
+	QString programa = corte >= 0 ? texto.mid(corte + 1) : texto;
+	programa.replace("#3A", ":").replace("#22", "#");
+	if (programa.endsWith(".exe", Qt::CaseInsensitive)) {
+		programa.chop(4);
+	}
+	return programa.toLower();
+}
+
+QString BWAdicionarFonte::SomDoProgramaJaEntraPor(obs_source_t *menosEsta, const char *janela)
+{
+	struct Procura {
+		obs_source_t *menosEsta;
+		QString programa;
+		QString achada;
+	} procura = {menosEsta, ProgramaDaJanela(janela), QString()};
+	if (procura.programa.isEmpty()) {
+		return QString();
+	}
+
+	obs_enum_sources(
+		[](void *dados, obs_source_t *fonte) {
+			Procura *p = static_cast<Procura *>(dados);
+			const char *tipo = obs_source_get_unversioned_id(fonte);
+			if (fonte == p->menosEsta || !tipo || strcmp(tipo, "window_capture") != 0) {
+				return true;
+			}
+			OBSDataAutoRelease ajustes = obs_source_get_settings(fonte);
+			if (obs_data_get_bool(ajustes, "capture_audio") &&
+			    ProgramaDaJanela(obs_data_get_string(ajustes, "window")) == p->programa) {
+				p->achada = QString::fromUtf8(obs_source_get_name(fonte));
+				return false;
+			}
+			return true;
+		},
+		&procura);
+	return procura.achada;
+}
+
 OBSData BWAdicionarFonte::Ajustes(const Item &item)
 {
 	OBSDataAutoRelease ajustes = obs_data_create();
@@ -504,6 +547,16 @@ bool BWAdicionarFonte::Adicionar(const Item &item)
 	const QString nomeEntrada = NomeLivre(T("%1 (entrada)").arg(item.nome));
 
 	OBSData ajustes = Ajustes(item);
+	/* A1 (26/12): janela de programa entra COM o som do programa (antes nascia muda e a gravação saía sem som).
+	 * Só a fonte de verdade leva o som; a miniatura desta tela, não. Segunda janela do mesmo programa entra sem som. */
+	QString recadoDoSom;
+	if (item.tipo == "window_capture") {
+		const QString outra = SomDoProgramaJaEntraPor(nullptr, item.chave.c_str());
+		obs_data_set_bool(ajustes, "capture_audio", outra.isEmpty());
+		recadoDoSom = outra.isEmpty()
+				      ? T("%1 entrou com o som do PROGRAMA INTEIRO (todas as janelas e abas dele). Para tirar: painel Som.").arg(item.nome)
+				      : T("%1 entrou SEM som: o som desse programa já entra por \"%2\".").arg(item.nome, outra);
+	}
 	OBSSourceAutoRelease entrada = obs_source_create(id, QT_TO_UTF8(nomeEntrada), ajustes, nullptr);
 	if (!entrada) {
 		Dizer(T("Não consegui abrir %1.").arg(item.nome));
@@ -537,7 +590,15 @@ bool BWAdicionarFonte::Adicionar(const Item &item)
 	}
 
 	blog(LOG_INFO, "[BW fontes] adicionada a mesa: '%s' (%s)", QT_TO_UTF8(nomeCena), item.tipo.c_str());
+	if (item.tipo == "window_capture") {
+		OBSDataAutoRelease postos = obs_source_get_settings(entrada);
+		blog(LOG_INFO, "[BW fontes] janela '%s': som do programa %s", QT_TO_UTF8(nomeCena),
+		     obs_data_get_bool(postos, "capture_audio") ? "LIGADO" : "desligado (ja entra por outra fonte)");
+	}
 	emit Mudou();
+	if (!recadoDoSom.isEmpty()) {
+		Dizer(recadoDoSom);
+	}
 	return true;
 }
 
