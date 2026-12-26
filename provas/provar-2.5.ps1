@@ -1,4 +1,4 @@
-# Prova da tarefa 2.5: o pacote leva licencas, creditos e o endereco do codigo-fonte, e todo binario tem dono no inventario.
+﻿# Prova da tarefa 2.5: o pacote leva licencas, creditos e o endereco do codigo-fonte, e todo binario tem dono no inventario.
 # Uso: powershell -File provar-2.5.ps1 -Bw C:\p\bw -Saida C:\p\saida -Commit <commit do pacote>
 param([string]$Bw, [string]$Saida, [string]$Commit)
 $ErrorActionPreference = 'Stop'

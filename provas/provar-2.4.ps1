@@ -88,7 +88,7 @@ function Prepara {
     Remove-Item (Join-Path $env:APPDATA 'bw-estudio') -Recurse -Force -ErrorAction SilentlyContinue
     New-Item (Join-Path $appBW 'basic\scenes') -ItemType Directory -Force | Out-Null
     Copy-Item (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') (Join-Path $appBW 'basic\scenes\Convencao.json')
-    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`n`n[BWEstudio]`nControleDeBancada=true`n", $utf8)
 }
 function Botao([int]$id, [string]$padrao) { AchaPorNome $id $padrao 'Button' }
 # do pacote 3.12a em diante Montar cenas fica no menu Mais; antes era um botao da linha principal
@@ -451,7 +451,7 @@ try { if ($mapa -and -not $mapa.HasExited) { Stop-Process -Id $mapa.Id -Force } 
 foreach ($modo in 'mesa desligada', 'parado', 'trocando') {
     Diz "--- C. gravacao de 60 s, $modo"
     Prepara
-    if ($modo -eq 'mesa desligada') { Add-Content (Join-Path $appBW 'user.ini') "`n[BWEstudio]`nMesa=false`n" -Encoding UTF8 }
+    if ($modo -eq 'mesa desligada') { Add-Content (Join-Path $appBW 'user.ini') "Mesa=false`n" -Encoding UTF8 }
     $pb = Abre $Bw 'bw-estudio.exe'
     Start-Sleep 25
     Maximiza $pb.Id
@@ -520,7 +520,7 @@ $nRodada = 0
 foreach ($modoTroca in 'de uma vez', 'aos poucos', 'de uma vez', 'aos poucos') {
     $nRodada++
     Prepara
-    if ($modoTroca -eq 'de uma vez') { Add-Content (Join-Path $appBW 'user.ini') "`n[BWEstudio]`nTrocaDeUmaVez=true`n" -Encoding UTF8 }
+    if ($modoTroca -eq 'de uma vez') { Add-Content (Join-Path $appBW 'user.ini') "TrocaDeUmaVez=true`n" -Encoding UTF8 }
     $pb = Abre $Bw 'bw-estudio.exe'
     Start-Sleep 30
     Maximiza $pb.Id

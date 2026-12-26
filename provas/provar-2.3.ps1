@@ -88,7 +88,7 @@ function Prepara {
     Remove-Item (Join-Path $env:APPDATA 'bw-estudio') -Recurse -Force -ErrorAction SilentlyContinue
     New-Item (Join-Path $appBW 'basic\scenes') -ItemType Directory -Force | Out-Null
     Copy-Item (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') (Join-Path $appBW 'basic\scenes\Convencao.json')
-    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`n`n[BWEstudio]`nControleDeBancada=true`n", $utf8)
 }
 function Botao([int]$id, [string]$padrao) { AchaPorNome $id $padrao 'Button' }
 # do pacote 3.12a em diante Montar cenas fica no menu Mais; antes era um botao da linha principal

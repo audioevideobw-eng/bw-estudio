@@ -27,7 +27,7 @@ function Prepara([int]$rampaMs, [string]$perfil = 'trilhas') {
     New-Item (Join-Path $appBW 'plugin_config\obs-websocket') -ItemType Directory -Force | Out-Null
     # evento de exemplo + uma fonte "antiga": feita antes das rotas, com as trilhas 3 e 6 escolhidas a mao
     & python (Join-Path $pastaTons 'evento.py') (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') (Join-Path $appBW 'basic\scenes\Convencao.json') (Join-Path $pastaTons 'tom-a.wav')
-    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`nProfile=Rotas`nProfileDir=Rotas`n`n[BWEstudio]`nRotaSuaveMs=$rampaMs`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`nProfile=Rotas`nProfileDir=Rotas`n`n[BWEstudio]`nControleDeBancada=true`nRotaSuaveMs=$rampaMs`n", $utf8)
     $comum = "`n[Video]`nBaseCX=1280`nBaseCY=720`nOutputCX=640`nOutputCY=360`nFPSType=0`nFPSCommon=30`n`n[Audio]`nSampleRate=48000`nChannelSetup=Stereo`n"
     if ($perfil -eq 'trilhas') {
         # gravacao sem perda (PCM de 24 bits) com as 6 trilhas, para medir amostra por amostra

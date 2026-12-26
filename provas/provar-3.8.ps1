@@ -40,10 +40,12 @@ function Abre { return (Start-Process (Join-Path $exe 'bw-estudio.exe') -Working
 function Fecha($p) { $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(25000)) { $p.Refresh(); Diz "  (nao fechou sozinho em 25 s; janela da frente: '$($p.MainWindowTitle)'; encerrado a forca)"; try { Stop-Process -Id $p.Id -Force } catch {}; return $false }; return $true }
 
 $ct = [Threading.CancellationToken]::None
+$script:tudo = New-Object System.Text.StringBuilder   # tudo o que o controle remoto respondeu, para procurar a chave de mentira
 function Recebe {
     $buf = New-Object byte[] 262144; $ms = New-Object IO.MemoryStream
     do { $seg = New-Object 'ArraySegment[byte]' (, $buf); $t = $script:ws.ReceiveAsync($seg, $ct); if (-not $t.Wait(15000)) { throw 'controle remoto nao respondeu' }; $ms.Write($buf, 0, $t.Result.Count) } while (-not $t.Result.EndOfMessage)
-    return ([Text.Encoding]::UTF8.GetString($ms.ToArray()) | ConvertFrom-Json)
+    $txt = [Text.Encoding]::UTF8.GetString($ms.ToArray()); $script:tudo.Append($txt) | Out-Null
+    return ($txt | ConvertFrom-Json)
 }
 function Manda($obj) { $b = [Text.Encoding]::UTF8.GetBytes(($obj | ConvertTo-Json -Depth 8 -Compress)); $seg = New-Object 'ArraySegment[byte]' (, $b); $script:ws.SendAsync($seg, [Net.WebSockets.WebSocketMessageType]::Text, $true, $ct).Wait(5000) | Out-Null }
 function Sha([string]$t) { $h = [Security.Cryptography.SHA256]::Create(); return [Convert]::ToBase64String($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($t))) }
@@ -273,6 +275,50 @@ Confere 'o ajuste guardado passou a exigir senha e ganhou uma senha sorteada' ($
 Confere 'com a senha sorteada: entra' ((Tenta '127.0.0.1' "$($agora.server_password)") -eq 'ok')
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho (terceira abertura)' $ok
+
+# ---------- F. o controle remoto opera, mas nao entrega a chave nem deixa mexer em ajuste, arquivo ou montagem
+Diz "--- F. pedidos cortados respondem que nao existem; a chave de transmissao (de mentira) nao sai em resposta nenhuma"
+$chaveDeMentira = 'chave-de-mentira-' + [Guid]::NewGuid().ToString('N')
+$servico = @{ type = 'rtmp_custom'; settings = @{ server = 'rtmp://127.0.0.1/ao-vivo'; key = $chaveDeMentira; use_auth = $false } } | ConvertTo-Json
+[System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\service.json'), $servico, $utf8)
+$agora = Get-Content $cfg -Raw | ConvertFrom-Json
+$pb = Start-Process (Join-Path $exe 'bw-estudio.exe') -WorkingDirectory $exe -PassThru; Start-Sleep 25; $id = $pb.Id
+$senha = "$($agora.server_password)"
+Confere 'entra com a senha' ((Tenta '127.0.0.1' $senha) -eq 'ok')
+function Codigo([string]$tipo, $dados) {
+    $script:n++; $d = @{ requestType = $tipo; requestId = "p$($script:n)" }; if ($dados) { $d.requestData = $dados }
+    Manda @{ op = 6; d = $d }
+    for ($k = 0; $k -lt 20; $k++) { $r = Recebe; if ($r.op -eq 7 -and $r.d.requestId -eq "p$($script:n)") { return [int]$r.d.requestStatus.code } }
+    return -1
+}
+$nunca = 'GetStreamServiceSettings', 'SetStreamServiceSettings'
+$cortados = 'GetProfileParameter', 'SetProfileParameter', 'SetRecordDirectory', 'SaveSourceScreenshot', 'CallVendorRequest', 'BroadcastCustomEvent', 'GetPersistentData', 'SetPersistentData', 'SetCurrentSceneCollection', 'CreateSceneCollection', 'SetCurrentProfile', 'CreateProfile', 'RemoveProfile', 'SetVideoSettings', 'GetOutputSettings', 'SetOutputSettings', 'GetSourcePrivateSettings', 'SetSourcePrivateSettings', 'GetSceneItemPrivateSettings', 'SetSceneItemPrivateSettings', 'CreateScene', 'RemoveScene', 'SetSceneName', 'CreateInput', 'RemoveInput', 'SetInputName', 'GetInputSettings', 'SetInputSettings', 'PressInputPropertiesButton', 'SetCurrentSceneTransitionSettings', 'CreateSourceFilter', 'RemoveSourceFilter', 'SetSourceFilterName', 'SetSourceFilterSettings', 'CreateSceneItem', 'RemoveSceneItem', 'DuplicateSceneItem'
+$dadosDeTeste = @{ sceneName = 'Palco aberto'; inputName = 'Mesa de som'; sourceName = 'Palco aberto'; parameterCategory = 'Output'; parameterName = 'Mode'; realm = 'OBS_WEBSOCKET_DATA_REALM_PROFILE'; slotName = 'x'; outputName = 'adv_stream'; recordDirectory = 'C:\'; imageFormat = 'png'; imageFilePath = 'C:\p\saida\nao-pode.png'; streamServiceType = 'rtmp_custom'; streamServiceSettings = @{ server = 'rtmp://127.0.0.1/x'; key = 'outra' } }
+$naoCortou = @(); foreach ($q in ($nunca + $cortados)) { $c = Codigo $q $dadosDeTeste; if ($c -ne 204) { $naoCortou += "$q=$c" } }
+Confere "os $(($nunca + $cortados).Count) pedidos cortados respondem 'pedido nao existe' (codigo 204)" ($naoCortou.Count -eq 0) "($($naoCortou -join ', '))"
+Confere 'nenhum arquivo foi gravado pelo pedido de foto cortado' (-not (Test-Path 'C:\p\saida\nao-pode.png'))
+$versao = (Pede 'GetVersion' $null).responseData
+$naLista = @(($nunca + $cortados) | Where-Object { $versao.availableRequests -contains $_ })
+Confere 'os pedidos cortados nao aparecem na lista de pedidos do programa' ($naLista.Count -eq 0) "($($naLista -join ', '))"
+Diz "  pedidos que o controle remoto atende: $(@($versao.availableRequests).Count)"
+# o que o Stream Deck precisa continua valendo
+$precisa = 'GetSceneList', 'GetCurrentProgramScene', 'SetCurrentPreviewScene', 'TriggerStudioModeTransition', 'SetCurrentProgramScene', 'GetInputList', 'GetInputMute', 'SetInputMute', 'ToggleInputMute', 'GetInputVolume', 'SetInputVolume', 'GetRecordStatus', 'StartRecord', 'StopRecord', 'GetStreamStatus', 'StartStream', 'StopStream', 'GetHotkeyList', 'TriggerHotkeyByName', 'GetStudioModeEnabled', 'SetSceneItemEnabled', 'GetSourceScreenshot'
+$faltou = @($precisa | Where-Object { $versao.availableRequests -notcontains $_ })
+Confere 'corte, cena, som, gravar, transmitir e atalhos continuam na lista' ($faltou.Count -eq 0) "($($faltou -join ', '))"
+foreach ($q in 'GetSceneList', 'GetInputList', 'GetSpecialInputs', 'GetOutputList', 'GetStreamStatus', 'GetRecordStatus', 'GetProfileList', 'GetSceneCollectionList', 'GetVideoSettings', 'GetRecordDirectory', 'GetStats', 'GetHotkeyList', 'GetSceneTransitionList', 'GetMonitorList') { Codigo $q $null | Out-Null }
+foreach ($saida in 'adv_stream', 'simple_stream', 'adv_file_output') { Codigo 'GetOutputStatus' @{ outputName = $saida } | Out-Null }
+$antes = "$((Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName)"
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 1
+Confere 'o corte por controle remoto continua funcionando' ("$((Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName)" -eq 'Plateia') "(antes: $antes)"
+$respostas = $script:tudo.ToString()
+Diz "  respostas lidas nesta prova: $([int]($respostas.Length / 1024)) KB"
+Confere 'a chave de transmissao de mentira NAO aparece em nenhuma resposta do controle remoto' (-not $respostas.Contains($chaveDeMentira))
+$guardada = Get-Content (Join-Path $appBW 'basic\profiles\Rotas\service.json') -Raw
+Confere 'e a chave guardada no computador nao foi trocada pelo pedido cortado' ($guardada.Contains($chaveDeMentira))
+Confere 'a chave de mentira nao aparece no registro do programa' (-not [bool](@(Registro | Where-Object { $_.Contains($chaveDeMentira) }).Count))
+Confere 'o registro nao avisa modo de bancada (esta prova roda como no PC do dono)' (-not [bool](@(Registro | Where-Object { $_ -match 'BANCADA: o controle remoto' }).Count))
+try { $script:ws.Dispose() } catch {}
+$ok = Fecha $pb; Confere 'fechou sozinho (quarta abertura)' $ok
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
