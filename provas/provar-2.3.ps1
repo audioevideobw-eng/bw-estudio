@@ -88,7 +88,10 @@ function Prepara {
     Remove-Item (Join-Path $env:APPDATA 'bw-estudio') -Recurse -Force -ErrorAction SilentlyContinue
     New-Item (Join-Path $appBW 'basic\scenes') -ItemType Directory -Force | Out-Null
     Copy-Item (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') (Join-Path $appBW 'basic\scenes\Convencao.json')
-    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`n`n[BWEstudio]`nControleDeBancada=true`n", $utf8)
+    # perfil de bancada: a mesma tela de trabalho (1600 x 900) e a mesma saida (1280 x 720) que o programa escolhia sozinho antes do A4
+    New-Item (Join-Path $appBW 'basic\profiles\Bancada') -ItemType Directory -Force | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Bancada\basic.ini'), "[General]`nName=Bancada`n`n[Video]`nBaseCX=1600`nBaseCY=900`nOutputCX=1280`nOutputCY=720`n`n[BWEstudio]`nSaidaInteiraConferida=true`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`nProfile=Bancada`nProfileDir=Bancada`n`n[BWEstudio]`nControleDeBancada=true`n", $utf8)
 }
 function Botao([int]$id, [string]$padrao) { AchaPorNome $id $padrao 'Button' }
 # do pacote 3.12a em diante Montar cenas fica no menu Mais; antes era um botao da linha principal
