@@ -334,12 +334,19 @@ $script:raizCurta = $null
 Prepara $false
 $pb = Abre; Start-Sleep 25; $id = $pb.Id
 Confere 'controle remoto ligou (segunda abertura)' (Liga)
+$noArAoAbrir = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
+$previaAoAbrir = (Pede 'GetCurrentPreviewScene' $null).responseData.currentPreviewSceneName
+Diz "  ao abrir de novo, antes de tocar em qualquer coisa: no ar '$noArAoAbrir', previa '$previaAoAbrir' (fechou com Plateia no ar)"
+$script:recusados = 0
 Clica (Acha $id 'Vídeos' 'Button') | Out-Null; Start-Sleep 2
 $script:raizCurta = Acha $id 'Vídeos' 'Window'
+$noArDepoisDoBotao = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
+Confere 'abrir a janela Videos pelo botao da mesa nao muda o que esta no ar' ($noArDepoisDoBotao -eq $noArAoAbrir) "(antes: $noArAoAbrir; depois: $noArDepoisDoBotao)"
+if ($noArDepoisDoBotao -eq 'Vídeos') { Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 2 }
 $linhas = @(Linhas $id)
 Confere 'ao abrir de novo, a lista esta como ficou (2 videos)' ($linhas.Count -eq 2 -and $linhas[0] -match 'video-1-vermelho' -and $linhas[1] -match 'video-2-azul') "($($linhas -join ' | '))"
-$noArAoAbrir = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
-Confere 'ao abrir de novo, a fonte Videos NAO esta no ar (a medida comeca com ela fora do ar)' ($noArAoAbrir -ne 'Vídeos') "($noArAoAbrir)"
+$noArNaMedida = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
+Confere 'a medida do arquivo apagado comeca com a fonte Videos fora do ar' ($noArNaMedida -ne 'Vídeos') "($noArNaMedida)"
 Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
 Start-Sleep 3
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Vídeos' } | Out-Null

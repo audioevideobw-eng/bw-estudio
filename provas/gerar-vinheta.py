@@ -13,8 +13,8 @@ SR = 48000
 pasta = sys.argv[1]
 so_pisca = len(sys.argv) > 2 and sys.argv[2] == 'pisca'
 
-def som(c, segundos, hz):
-    a = c.add_stream('pcm_s16le', rate=SR); a.codec_context.layout = 'stereo'
+def som(c, a, segundos, hz):
+    # a trilha de som tem de ser criada ANTES do primeiro quadro ir para o arquivo
     i = np.arange(SR * segundos)
     x = (0.25 * np.sin(2 * np.pi * hz * i / SR) * 32767).astype(np.int16)
     for k in range(0, len(x), 1024):
@@ -29,13 +29,13 @@ if so_pisca:
     c = av.open(pasta + '/pisca.mp4', 'w')
     v = c.add_stream('libx264', rate=30); v.width = 640; v.height = 360; v.pix_fmt = 'yuv420p'
     v.codec_context.options = {'preset': 'veryfast', 'crf': '18', 'bf': '0', 'g': '30'}
+    a = c.add_stream('aac', rate=SR); a.codec_context.layout = 'stereo'
     verm = np.zeros((360, 640, 3), dtype=np.uint8); verm[:, :] = (255, 0, 0)
     azul = np.zeros((360, 640, 3), dtype=np.uint8); azul[:, :] = (0, 0, 255)
     for n in range(300):
         f = av.VideoFrame.from_ndarray(verm if (n // 30) % 2 == 0 else azul, format='rgb24'); f.pts = n; f.time_base = Fraction(1, 30)
         for p in v.encode(f): c.mux(p)
     for p in v.encode(None): c.mux(p)
-    a = c.add_stream('aac', rate=SR); a.codec_context.layout = 'stereo'
     i = np.arange(SR * 10); x = (0.25 * np.sin(2 * np.pi * 2500 * i / SR)).astype(np.float32)
     for k in range(0, len(x), 1024):
         ped = x[k:k + 1024]
@@ -48,13 +48,14 @@ if so_pisca:
 
 c = av.open(pasta + '/vinheta.mov', 'w')
 v = c.add_stream('png', rate=30); v.width = 1280; v.height = 720; v.pix_fmt = 'rgba'
+a = c.add_stream('pcm_s16le', rate=SR); a.codec_context.layout = 'stereo'
 img = np.zeros((720, 1280, 4), dtype=np.uint8)
 img[:, :640] = (0, 255, 0, 255)
 for n in range(60):
     f = av.VideoFrame.from_ndarray(img, format='rgba'); f.pts = n; f.time_base = Fraction(1, 30)
     for p in v.encode(f): c.mux(p)
 for p in v.encode(None): c.mux(p)
-som(c, 2, 2500)
+som(c, a, 2, 2500)
 c.close()
 
 # tom de 1 kHz comprido (2 minutos): toca em laco, e a emenda do laco nao pode cair dentro de uma medida
