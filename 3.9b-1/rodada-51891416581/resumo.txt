@@ -1,0 +1,76 @@
+﻿=== PROVA 3.9b-1 (motor das rotas de som) em 2026-12-26 03:37:56Z ===
+maquina do GitHub, sem aparelho de som: os tons vem de arquivos e a conferencia e feita na gravacao
+[PASSOU] tres arquivos de tom criados (440, 1000 e 2500 Hz, 4 minutos, -12 dB) 
+--- rodada 'rampa': RotaSuaveMs=15
+[PASSOU] [rampa] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] [rampa] motor das rotas ligado com 15 ms 
+[PASSOU] [rampa] abriu o evento de exemplo (cena 'Palco aberto') (Palco aberto)
+[PASSOU] [rampa] a cena com os tres tons esta no ar (Plateia)
+[PASSOU] fonte nova 'Tom A' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] fonte nova 'Tom B' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] fonte nova 'Tom C' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] captura do som do PC inteiro ('Som do computador'): nada ligado por padrao ()
+[PASSOU] entrada de som comum ('Mesa de som'): Gravacao e Transmissao (1,2)
+    [BW rotas] motor ligado; subida e descida de 15 ms
+    [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+    [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fontes de som preparadas: 2
+    [BW rotas] fonte nova 'Tom A': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fonte nova 'Tom B': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fonte nova 'Tom C': Gravacao e Transmissao ligadas, o resto desligado
+[PASSOU] [rampa] todos os comandos de rota foram aceitos (0 recusados)
+[PASSOU] [rampa] gravacao feita (2026-12-26 03-38-30.mkv, 72.1 MB)
+[PASSOU] [rampa] fechou sozinho 
+  [rampa] gravacao: 6 trilhas de som, 30.5 s; comandos ate 30.5 s
+[PASSOU] [rampa] a gravacao tem as 6 trilhas separadas (6)
+  [rampa] nivel de cada tom em cada trilha, longe das viradas (dB; o tom cheio da -12):
+    trilha 1: Tom A: ligado -12.0 (2), desligado -200.0 (1) | Tom B: ligado -12.0 (1), desligado - (0) | Tom C: ligado -12.0 (1), desligado - (0)
+    trilha 2: Tom A: ligado -12.0 (1), desligado - (0) | Tom B: ligado -12.0 (2), desligado -122.1 (1) | Tom C: ligado -12.0 (1), desligado - (0)
+    trilha 3: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 4: Tom A: ligado - (0), desligado -194.2 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado -12.0 (1), desligado -200.0 (2)
+    trilha 5: Tom A: ligado - (0), desligado -166.2 (1) | Tom B: ligado - (0), desligado -200.0 (2) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 6: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+[PASSOU] [rampa] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+[PASSOU] [rampa] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0000 dB, Tom B na trilha 1)
+  [rampa] viradas do Tom B na trilha 5: achadas 12 (comandos: 12)
+  [rampa] maior salto entre amostras em cada virada, em vezes o salto normal da onda: 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00
+  [rampa] SALTO: pior 1.00x, mediana 1.00x (1,00 = igual a onda parada)
+  [rampa] TEMPO da subida/descida (de 2% a 98%), ms: min 12.6, max 12.6; cada: 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6
+  [rampa] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes 0.000 amostra, depois 0.000 amostra
+[PASSOU] [rampa] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+--- salva com o evento: abre de novo e confere as rotas
+[PASSOU] ao abrir de novo, as rotas do Tom A voltaram como ficaram (1 e 6; a 2 desligada) (1,6)
+[PASSOU] e as do Tom B tambem (1 e 2) (1,2)
+[PASSOU] fonte que a mesa ja conhece nao volta para as rotas de fonte nova (0 linhas de fonte nova)
+--- rodada 'seco': RotaSuaveMs=0
+[PASSOU] [seco] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] [seco] motor das rotas ligado com 0 ms 
+[PASSOU] [seco] abriu o evento de exemplo (cena 'Palco aberto') (Palco aberto)
+[PASSOU] [seco] a cena com os tres tons esta no ar (Plateia)
+[PASSOU] [seco] todos os comandos de rota foram aceitos (0 recusados)
+[PASSOU] [seco] gravacao feita (2026-12-26 03-40-05.mkv, 71.8 MB)
+[PASSOU] [seco] fechou sozinho 
+  [seco] gravacao: 6 trilhas de som, 30.4 s; comandos ate 30.5 s
+[PASSOU] [seco] a gravacao tem as 6 trilhas separadas (6)
+  [seco] nivel de cada tom em cada trilha, longe das viradas (dB; o tom cheio da -12):
+    trilha 1: Tom A: ligado -12.0 (2), desligado -200.0 (1) | Tom B: ligado -12.0 (1), desligado - (0) | Tom C: ligado -12.0 (1), desligado - (0)
+    trilha 2: Tom A: ligado -12.0 (1), desligado - (0) | Tom B: ligado -12.0 (2), desligado -122.1 (1) | Tom C: ligado -12.0 (1), desligado - (0)
+    trilha 3: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 4: Tom A: ligado - (0), desligado -122.0 (1) | Tom B: ligado - (0), desligado -124.3 (1) | Tom C: ligado -12.0 (1), desligado -200.0 (2)
+    trilha 5: Tom A: ligado - (0), desligado -114.0 (1) | Tom B: ligado - (0), desligado -200.0 (2) | Tom C: ligado - (0), desligado -120.0 (1)
+    trilha 6: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+[PASSOU] [seco] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+[PASSOU] [seco] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0338 dB, Tom A na trilha 2)
+  [seco] viradas do Tom B na trilha 5: achadas 12 (comandos: 12)
+  [seco] maior salto entre amostras em cada virada, em vezes o salto normal da onda: 7.06 7.38 7.06 7.38 7.06 7.38 7.06 7.38 7.06 7.38 7.06 7.38
+  [seco] SALTO: pior 7.38x, mediana 7.22x (1,00 = igual a onda parada)
+  [seco] TEMPO da subida/descida (de 2% a 98%), ms: min 0.0, max 0.4; cada: 0.4 0.0 0.4 0.0 0.4 0.0 0.4 0.0 0.4 0.0 0.4 0.0
+  [seco] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes 0.000 amostra, depois 0.000 amostra
+[PASSOU] [seco] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+--- comparacao do salto entre amostras ao ligar e desligar
+  com rampa: pior salto 1.00x a onda parada; corte seco: pior 7.38x, mediana 7.38x
+[PASSOU] com rampa as 12 viradas foram achadas na gravacao (12)
+[PASSOU] com rampa, nenhum salto maior que o da propria onda (ate 1,10x) (1.00x)
+[PASSOU] corte seco, para comparar: da salto de verdade (pior acima de 2x) (7.38x)
+[PASSOU] subida e descida entre 10 e 20 ms (medida de 2% a 98%) (de 12.6 a 12.6 ms em 12 viradas)
+=== FIM: 0 falha(s) ===
