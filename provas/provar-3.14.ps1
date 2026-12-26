@@ -94,13 +94,16 @@ function Roda([string]$nome, [string]$mais) {
     Prepara ("SaidasDeBancada=true`nSaidaSala=arquivo:$arqSala`nSaidasDeBancadaClaroes=$arqClaroes`nSaidasDeBancadaReservaMs=600`n" + $mais)
     $pb = Abre; Start-Sleep 25
     $ligou = Liga
-    Pede 'CreateInput' @{ sceneName = 'Slides'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($video -replace '\\', '/'); is_local_file = $true; looping = $true; restart_on_activate = $false } } | Out-Null
+    # cena so com o video de prova, esticado na tela inteira (o clarao tem de clarear a imagem toda)
+    Pede 'CreateScene' @{ sceneName = 'Sinc' } | Out-Null
+    $criada = Pede 'CreateInput' @{ sceneName = 'Sinc'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($video -replace '\\', '/'); is_local_file = $true; looping = $true; restart_on_activate = $false } }
+    Pede 'SetSceneItemTransform' @{ sceneName = 'Sinc'; sceneItemId = [int]$criada.responseData.sceneItemId; sceneItemTransform = @{ boundsType = 'OBS_BOUNDS_STRETCH'; boundsWidth = 1280; boundsHeight = 720; boundsAlignment = 0 } } | Out-Null
     Pede 'SetInputAudioTracks' @{ inputName = 'Sincronia'; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
     Start-Sleep 14
     $reserva = 0
     foreach ($l in (Registro)) { if ($l -match 'total audio buffering is now (\d+) milliseconds') { $reserva = [Math]::Max($reserva, [int]$Matches[1]) } }
     $antes = (Horas $arqBips).Count
-    Pede 'SetCurrentProgramScene' @{ sceneName = 'Slides' } | Out-Null
+    Pede 'SetCurrentProgramScene' @{ sceneName = 'Sinc' } | Out-Null
     Start-Sleep 64
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
     Start-Sleep 2
