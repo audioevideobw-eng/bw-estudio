@@ -159,6 +159,24 @@ $com35 = Roda 'novo: com os 35 ms de atraso da lista de Videos' '' $videoCurto 1
 Confere 'fonte com os 35 ms da lista de Videos (marcados so para a mistura): todos os pares dentro de 40 ms' (Dentro $com35) "(de $($com35.menor) a $($com35.maior) ms; $($com35.pares) pares)"
 Diz "  media com os 35 ms marcados: $($com35.media) ms; sem atraso nenhum: $($voltas.media) ms (as saidas fisicas nao aplicam os 35 ms; a gravacao continua aplicando)"
 
+# 3b) o MESMO clarao e bip em MOV com som PCM de 24 bits (camera, e o "Maior qualidade" do REC) e em MP4 com AAC.
+#     Os dois repetindo 10 voltas, para passar por todas as fases do quadro do programa.
+$pcm = Roda 'novo: MOV com som PCM 24' '' (Join-Path $pasta 'sincronia-30-pcm24.mov') 125
+$aac = Roda 'novo: MP4 com som AAC' '' (Join-Path $pasta 'sincronia-30-aac.mp4') 125
+foreach ($l in @(Get-Content (Join-Path $Saida 'registro-novoMOV*.txt') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'entrega o som em blocos' } | Select-Object -First 1)) { Diz "  MOV PCM 24: $($l -replace '^[\d:.]+ ', '')" }
+Confere 'MOV com PCM 24: todos os pares dentro de 40 ms' ((Dentro $pcm) -and $pcm.pares -ge 90) "(de $($pcm.menor) a $($pcm.maior) ms; media $($pcm.media); $($pcm.pares) pares)"
+Confere 'MP4 com AAC: todos os pares dentro de 40 ms' ((Dentro $aac) -and $aac.pares -ge 90) "(de $($aac.menor) a $($aac.maior) ms; media $($aac.media); $($aac.pares) pares)"
+Confere 'MOV PCM 24 e MP4 AAC: menos de 20 ms de diferenca entre as medias' ($null -ne $pcm.media -and $null -ne $aac.media -and [Math]::Abs($pcm.media - $aac.media) -lt 20) "($([Math]::Round($pcm.media - $aac.media, 1)) ms)"
+# o MOV e entregue em blocos de 21 ms (o leitor de MOV corta o PCM em 1024 amostras). Video com som em bloco de 85 ms de verdade: MKV com PCM 24.
+$grande = Roda 'novo: MKV com PCM 24 em blocos de 85 ms' '' (Join-Path $pasta 'sincronia-30-pcm24-bloco-grande.mkv') 125
+$blocoVisto = "$(@(Get-Content (Join-Path $Saida 'registro-novoMKV*.txt') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'entrega o som em blocos' })[0])" -replace '^[\d:.]+ ', ''
+Diz "  $blocoVisto"
+Confere 'o video de bloco grande chegou mesmo em blocos de 80 ms ou mais' ($blocoVisto -match 'blocos de (8\d|9\d|1\d\d) ms') "($blocoVisto)"
+Confere 'video com som em blocos de 85 ms: todos os pares dentro de 40 ms' ((Dentro $grande) -and $grande.pares -ge 90) "(de $($grande.menor) a $($grande.maior) ms; media $($grande.media); $($grande.pares) pares)"
+Confere 'bloco de 85 ms e MP4 AAC: menos de 20 ms de diferenca entre as medias' ($null -ne $grande.media -and $null -ne $aac.media -and [Math]::Abs($grande.media - $aac.media) -lt 20) "($([Math]::Round($grande.media - $aac.media, 1)) ms)"
+Confere 'video com som em blocos de 85 ms: nenhum buraco nem ajuste' ($grande.buracos -eq 0) "($($grande.buracos))"
+Confere 'MOV PCM 24 e MP4 AAC: nenhum buraco nem ajuste' (($pcm.buracos + $aac.buracos) -eq 0) "($($pcm.buracos) e $($aac.buracos))"
+
 # 4) o caminho antigo, para conferir que a medida enxerga o defeito
 $velho = Roda 'antigo: pela mistura do programa' "SaidasPelaMistura=true`n" $videoCurto 64
 Confere 'o caminho antigo esta mesmo ligado nesta rodada' ($velho.caminho -match 'caminho ANTIGO')

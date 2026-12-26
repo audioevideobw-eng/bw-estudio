@@ -11,7 +11,10 @@ def gerar(caminho, segundos, fps, quadro_de, som_de, sem_perda=False):
     c = av.open(caminho, 'w')
     v = c.add_stream('libx264', rate=fps); v.width = 640; v.height = 360; v.pix_fmt = 'yuv420p'
     v.codec_context.options = {'preset': 'veryfast', 'crf': '18', 'bf': '0', 'g': str(fps)}
-    if sem_perda:
+    if sem_perda == 'pcm24':
+        # como o MOV das cameras e o "Maior qualidade" do REC: som PCM de 24 bits
+        a = c.add_stream('pcm_s24le', rate=SR); a.codec_context.layout = 'stereo'
+    elif sem_perda:
         a = c.add_stream('pcm_s16le', rate=SR); a.codec_context.layout = 'stereo'
     else:
         a = c.add_stream('aac', rate=SR); a.codec_context.layout = 'stereo'; a.codec_context.bit_rate = 192000
@@ -21,10 +24,14 @@ def gerar(caminho, segundos, fps, quadro_de, som_de, sem_perda=False):
         for p in v.encode(f): c.mux(p)
     for p in v.encode(None): c.mux(p)
     x = som_de(np.arange(segundos * SR)).astype(np.float32)
-    for i in range(0, len(x), 1024):
-        ped = x[i:i + 1024]
-        if len(ped) < 1024: ped = np.pad(ped, (0, 1024 - len(ped)))
-        if sem_perda:
+    passo = 4096 if sem_perda == 'pcm24' else 1024   # o PCM 24 vai gravado em pedacos grandes, como o WAV
+    for i in range(0, len(x), passo):
+        ped = x[i:i + passo]
+        if len(ped) < passo: ped = np.pad(ped, (0, passo - len(ped)))
+        if sem_perda == 'pcm24':
+            inteiro = (np.stack([ped, ped], axis=1) * 2147483000.0).astype(np.int32).reshape(1, -1)
+            f = av.AudioFrame.from_ndarray(inteiro, format='s32', layout='stereo')
+        elif sem_perda:
             inteiro = (np.stack([ped, ped], axis=1) * 32767.0).astype(np.int16).reshape(1, -1)
             f = av.AudioFrame.from_ndarray(inteiro, format='s16', layout='stereo')
         else:
@@ -58,4 +65,9 @@ gerar(pasta + '/sincronia-60.mkv', 12, 60, clarao(60), bip, True)
 # 80 s sem repetir: para ver se a diferenca entre som e imagem cresce com o tempo (prova 3.14)
 if len(sys.argv) > 2 and sys.argv[2] == 'longa':
     gerar(pasta + '/sincronia-30-longa.mkv', int(sys.argv[3]) if len(sys.argv) > 3 else 80, 30, clarao(30), bip, True)
+    # o mesmo clarao e bip em MOV com PCM 24 e em MP4 com AAC (pedido do lider, 26/12 14h05)
+    gerar(pasta + '/sincronia-30-pcm24.mov', 12, 30, clarao(30), bip, 'pcm24')
+    gerar(pasta + '/sincronia-30-aac.mp4', 12, 30, clarao(30), bip, False)
+    # o MOV e lido em blocos de 1024 amostras seja como for gravado; o MKV guarda o bloco grande (85 ms), como o WAV
+    gerar(pasta + '/sincronia-30-pcm24-bloco-grande.mkv', 12, 30, clarao(30), bip, 'pcm24')
 print('videos gerados')

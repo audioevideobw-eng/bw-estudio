@@ -15,7 +15,7 @@ permissions:
 jobs:
   provar:
     runs-on: windows-2025-vs2026
-    timeout-minutes: 55
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Baixar o BW compilado
