@@ -299,6 +299,15 @@ BWVinhetaPainel::BWVinhetaPainel(QWidget *parent) : QDialog(parent)
 			}
 		});
 	}
+	/* o arquivo pode sumir do computador com a janela aberta (pendrive tirado): confere uma vez por segundo */
+	QTimer *relogio = new QTimer(this);
+	relogio->setInterval(1000);
+	connect(relogio, &QTimer::timeout, this, [this]() {
+		if (isVisible()) {
+			Atualizar();
+		}
+	});
+	relogio->start();
 }
 
 void BWVinhetaPainel::showEvent(QShowEvent *evento)
