@@ -664,6 +664,7 @@ public:
 			}
 		}
 		tomadas.clear();
+		cemiterio.clear();
 	}
 
 private:
@@ -673,10 +674,15 @@ private:
 		std::mutex trava;
 		std::shared_ptr<BWEntrada> destinos[6];
 		std::vector<float> intercalado;
+		/* atraso de sincronia da própria fonte (a lista de Vídeos usa 35 ms): o som espera aqui antes de seguir */
+		std::vector<float> espera;
+		std::atomic<int> atrasoEmQuadros{0};
 		std::atomic<bool> muda{false};
 		std::atomic<bool> morta{false};
 		uint64_t mortaEm = 0;
 		uint64_t semRotaDesde[6] = {};
+		float noArDaVoltaAnterior = 0.0f;
+		float noArVisto = 0.0f;
 	};
 
 	/* linha de som da fonte: vira 2 canais e entrega a cada saída ligada. Não espera por ninguém. */
@@ -708,10 +714,28 @@ private:
 			junto[i * 2] = esquerda[i];
 			junto[i * 2 + 1] = direita[i];
 		}
+
+		const float *vai = junto;
+		size_t quantos = n;
+		const size_t atraso = size_t(tomada->atrasoEmQuadros.load());
+		if (atraso > 0 || !tomada->espera.empty()) {
+			tomada->espera.insert(tomada->espera.end(), junto, junto + n * 2);
+			const size_t guardados = tomada->espera.size() / 2;
+			quantos = guardados > atraso ? guardados - atraso : 0;
+			if (quantos == 0) {
+				return;
+			}
+			if (tomada->intercalado.size() < quantos * 2) {
+				tomada->intercalado.resize(quantos * 2);
+			}
+			std::copy(tomada->espera.begin(), tomada->espera.begin() + ptrdiff_t(quantos * 2), tomada->intercalado.begin());
+			tomada->espera.erase(tomada->espera.begin(), tomada->espera.begin() + ptrdiff_t(quantos * 2));
+			vai = tomada->intercalado.data();
+		}
 		for (auto &destino : tomada->destinos) {
 			if (destino && destino->aberta->load()) {
 				std::lock_guard<std::mutex> dela(destino->trava);
-				destino->seguidor.Entrar(junto, n);
+				destino->seguidor.Entrar(vai, quantos);
 			}
 		}
 	}
@@ -723,8 +747,29 @@ private:
 
 	void Garantir(obs_source_t *fonte)
 	{
-		if (!fonte || (obs_source_get_output_flags(fonte) & OBS_SOURCE_AUDIO) == 0 || tomadas.count(fonte)) {
+		if (!fonte || (obs_source_get_output_flags(fonte) & OBS_SOURCE_AUDIO) == 0) {
 			return;
+		}
+		auto achada = tomadas.find(fonte);
+		if (achada != tomadas.end()) {
+			if (!achada->second->morta.load()) {
+				return;
+			}
+			/* a fonte que morava neste endereço acabou e uma NOVA nasceu no mesmo lugar: a tomada velha sai da
+			 * frente na hora (fica guardada 2 s, por segurança) e a nova ganha a dela já */
+			Tomada *velha = achada->second.get();
+			{
+				std::lock_guard<std::mutex> dela(velha->trava);
+				for (int m = 0; m < 6; m++) {
+					if (velha->destinos[m] && misturadores[m]) {
+						misturadores[m]->Tirar(velha->destinos[m]);
+					}
+					velha->destinos[m].reset();
+				}
+			}
+			velha->mortaEm = os_gettime_ns();
+			cemiterio.push_back(std::move(achada->second));
+			tomadas.erase(achada);
 		}
 		/* cenas e transições somam o som dos filhos; a tomada é só nas fontes de verdade */
 		const enum obs_source_type tipo = obs_source_get_type(fonte);
@@ -741,8 +786,16 @@ private:
 
 	struct NoAr {
 		/* referência segura: a fonte não some no meio da volta */
-		std::vector<std::pair<OBSSource, float>> lista;
+		struct Uma {
+			OBSSource fonte;
+			float ganho;
+			int lado;
+		};
+		std::vector<Uma> lista;
 		float ganho = 1.0f;
+		/* cada raiz olhada é um "lado": dentro do mesmo lado vale o maior; lados diferentes SOMAM
+		 * (a mesma fonte na cena que sai e na que entra de uma fusão continua inteira: 1 - t + t) */
+		int lado = 0;
 	};
 
 	static void Juntar(NoAr *noAr, obs_source_t *fonte)
@@ -750,15 +803,20 @@ private:
 		if (!fonte || (obs_source_get_output_flags(fonte) & OBS_SOURCE_AUDIO) == 0) {
 			return;
 		}
-		for (auto &par : noAr->lista) {
-			if (par.first.Get() == fonte) {
-				par.second = std::max(par.second, noAr->ganho);
+		for (auto &uma : noAr->lista) {
+			if (uma.fonte.Get() == fonte) {
+				if (uma.lado == noAr->lado) {
+					uma.ganho = std::max(uma.ganho, noAr->ganho);
+				} else {
+					uma.ganho = std::min(1.0f, uma.ganho + noAr->ganho);
+					uma.lado = noAr->lado;
+				}
 				return;
 			}
 		}
 		OBSSource segura(fonte);
 		if (segura) {
-			noAr->lista.emplace_back(segura, noAr->ganho);
+			noAr->lista.push_back({segura, noAr->ganho, noAr->lado});
 		}
 	}
 
@@ -768,6 +826,7 @@ private:
 			return;
 		}
 		noAr->ganho = ganho;
+		noAr->lado++;
 		Juntar(noAr, raiz);
 		obs_source_enum_active_tree(
 			raiz, [](obs_source_t *, obs_source_t *filha, void *dados) { Juntar(static_cast<NoAr *>(dados), filha); }, noAr);
@@ -813,6 +872,7 @@ private:
 			const uint64_t agora = os_gettime_ns();
 
 			noAr.lista.clear();
+			noAr.lado = 0;
 			OlharOPrograma(noAr);
 
 			/* fontes novas: as do programa, a cada 250 ms; as que estão no ar (a vinheta é particular), sempre */
@@ -824,8 +884,16 @@ private:
 					},
 					this);
 			}
-			for (auto &par : noAr.lista) {
-				Garantir(par.first.Get());
+			for (auto &uma : noAr.lista) {
+				Garantir(uma.fonte.Get());
+			}
+
+			for (size_t i = 0; i < cemiterio.size();) {
+				if (agora - cemiterio[i]->mortaEm > 2000000000ULL) {
+					cemiterio.erase(cemiterio.begin() + ptrdiff_t(i));
+				} else {
+					i++;
+				}
 			}
 
 			for (auto it = tomadas.begin(); it != tomadas.end();) {
@@ -856,14 +924,30 @@ private:
 					continue;
 				}
 				float noArAgora = 0.0f;
-				for (auto &par : noAr.lista) {
-					if (par.first.Get() == fonte.Get()) {
-						noArAgora = par.second;
+				for (auto &uma : noAr.lista) {
+					if (uma.fonte.Get() == fonte.Get()) {
+						noArAgora = uma.ganho;
 						break;
 					}
 				}
+				/* O programa troca de cena entre uma leitura e outra desta volta: por um instante a fonte pode
+				 * parecer fora do ar sem estar. Uma queda só vale se a volta seguinte (5 ms depois) confirmar. */
+				if (noArAgora < tomada->noArDaVoltaAnterior) {
+					const float confirmado = std::max(noArAgora, tomada->noArVisto);
+					tomada->noArVisto = noArAgora;
+					noArAgora = confirmado;
+				} else {
+					tomada->noArVisto = noArAgora;
+				}
+				tomada->noArDaVoltaAnterior = noArAgora;
 				const float volume = obs_source_get_volume(fonte);
 				const bool muda = tomada->muda.load() || obs_source_muted(fonte);
+				{
+					/* de 0 a 500 ms; atraso negativo não existe aqui (não dá para adiantar o som) */
+					const int64_t pedido = obs_source_get_sync_offset(fonte);
+					const int64_t limitado = pedido < 0 ? 0 : (pedido > 500000000LL ? 500000000LL : pedido);
+					tomada->atrasoEmQuadros.store(int(limitado * 48000LL / 1000000000LL));
+				}
 				const uint32_t chaves = obs_source_get_audio_mixers(fonte);
 
 				for (int m = 0; m < 6; m++) {
@@ -904,6 +988,7 @@ private:
 	std::mutex trava;
 	BWMisturador *misturadores[6] = {};
 	std::unordered_map<obs_source_t *, std::unique_ptr<Tomada>> tomadas;
+	std::vector<std::unique_ptr<Tomada>> cemiterio;
 	std::thread fio;
 	std::atomic<bool> parar{false};
 	bool rodando = false;

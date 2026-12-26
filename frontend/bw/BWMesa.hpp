@@ -169,6 +169,10 @@ private:
 	QWidget *alertaSaida = nullptr;
 	QWidget *alertaMic = nullptr;
 	QWidget *alertaDisco = nullptr;
+	QWidget *alertaJanela = nullptr;
+	QLabel *textoAlertaJanela = nullptr;
+	QString janelaSemSom;
+	QString vistoJanela;
 	QLabel *textoAlertaDisco = nullptr;
 	bool vistoDisco = false;
 	std::deque<std::pair<qint64, qint64>> ritmoDoDisco;
