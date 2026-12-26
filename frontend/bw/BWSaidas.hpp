@@ -65,5 +65,6 @@ private:
 	bool ligado = false;
 	bool deBancada = false;
 	double relogioDeBancada = 0.0;
+	uint32_t alvoMs = 60;
 	std::thread linhaDoEnsaio;
 };
