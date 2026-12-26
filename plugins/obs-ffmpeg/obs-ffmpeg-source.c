@@ -47,6 +47,8 @@ struct ffmpeg_source {
 	bool is_hw_decoding;
 	bool full_decode;
 	bool is_clear_on_media_end;
+	/* BW Estudio: ao (re)comecar, nao mexe na imagem que esta na tela; o quadro atual fica ate chegar o primeiro do video novo */
+	bool bw_segurar_quadro;
 	bool restart_on_activate;
 	bool close_when_inactive;
 	bool seekable;
@@ -324,7 +326,9 @@ static void ffmpeg_source_start(struct ffmpeg_source *s)
 		return;
 
 	media_playback_play(s->media, s->is_looping, s->reconnecting);
-	if (s->is_local_file && media_playback_has_video(s->media) && (s->is_clear_on_media_end || s->is_looping))
+	if (s->bw_segurar_quadro && s->is_local_file) {
+		/* BW Estudio: troca de video no ar sem preto e sem quadro antigo pre-carregado */
+	} else if (s->is_local_file && media_playback_has_video(s->media) && (s->is_clear_on_media_end || s->is_looping))
 		obs_source_show_preloaded_video(s->source);
 	else
 		obs_source_output_video(s->source, NULL);
@@ -457,6 +461,7 @@ static void ffmpeg_source_update(void *data, obs_data_t *settings)
 	s->is_hw_decoding = is_hw_decoding;
 	s->full_decode = obs_data_get_bool(settings, "full_decode");
 	s->is_clear_on_media_end = obs_data_get_bool(settings, "clear_on_media_end");
+	s->bw_segurar_quadro = obs_data_get_bool(settings, "bw_segurar_quadro");
 	s->restart_on_activate = !astrcmpi_n(input, RIST_PROTO, sizeof(RIST_PROTO) - 1)
 					 ? false
 					 : obs_data_get_bool(settings, "restart_on_activate");
