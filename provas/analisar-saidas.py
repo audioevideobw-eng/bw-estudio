@@ -99,15 +99,25 @@ def por_fonte(nome, x, partes):
         if len(a) < n or len(total) < n + 2 * SR:
             confere(f'saida {nome} ({qual}): trecho para comparar', False, '(curto demais)'); return
         m = 1 << int(np.ceil(np.log2(len(total) + SR)))
-        c = np.fft.irfft(np.fft.rfft(total, m) * np.conj(np.fft.rfft(a[:SR], m)), m)[:len(total) - n - 600]
-        pos = max(int(np.argmax(c)), 600)
-        resto = a.copy(); desl = []
-        for rot, parte in partes:
-            melhor, onde = None, 0
-            for d in range(-480, 481):   # ate 10 ms para cada lado
-                v = float(np.dot(a, parte[pos + d:pos + d + n]))
-                if melhor is None or v > melhor + 1e-9 or (abs(v - melhor) <= 1e-9 and abs(d) < abs(onde)): melhor, onde = v, d
-            desl.append(onde); resto = resto - parte[pos + onde:pos + onde + n]
+        c = np.fft.irfft(np.fft.rfft(total, m) * np.conj(np.fft.rfft(a[:SR], m)), m)[:len(total) - n - 2400]
+        pos = max(int(np.argmax(c)), 1200)
+        def procura(pos):
+            desl = []
+            for rot, parte in partes:
+                melhor, onde = None, 0
+                for d in range(-480, 481):   # ate 10 ms para cada lado
+                    v = float(np.dot(a, parte[pos + d:pos + d + n]))
+                    if melhor is None or v > melhor + 1e-9 or (abs(v - melhor) <= 1e-9 and abs(d) < abs(onde)): melhor, onde = v, d
+                desl.append(onde)
+            return desl
+        # a primeira procura acha o lugar pelo tom (que se repete) e pode cair centenas de amostras ao lado: recentra pelo
+        # que a primeira fonte achou e procura de novo, ate duas vezes
+        desl = procura(pos)
+        for _ in range(2):
+            if max(abs(d) for d in desl) < 400: break
+            pos = max(pos + desl[0], 1200); desl = procura(pos)
+        resto = a.copy()
+        for (rot, parte), onde in zip(partes, desl): resto = resto - parte[pos + onde:pos + onde + n]
         pico = 20.0 * np.log10(max(float(np.max(np.abs(resto))), 1e-10))
         rms = 20.0 * np.log10(max(float(np.sqrt(np.mean(resto ** 2))), 1e-10))
         rel[qual] = (max(desl) - min(desl))

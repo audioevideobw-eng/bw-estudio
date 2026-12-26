@@ -27,7 +27,9 @@ def gerar(caminho, segundos, fps, quadro_de, som_de, sem_perda=False):
     passo = 4096 if sem_perda == 'pcm24' else 1024   # o PCM 24 vai gravado em pedacos grandes, como o WAV
     for i in range(0, len(x), passo):
         ped = x[i:i + passo]
-        if len(ped) < passo: ped = np.pad(ped, (0, passo - len(ped)))
+        # so o AAC precisa do ultimo pedaco completo. Com PCM, completar deixava o som mais comprido que a imagem (10,7 ou
+        # 32 ms) e, repetindo, a diferenca andava esse tanto a cada volta: o proprio video abria a faixa da medida.
+        if len(ped) < passo and not sem_perda: ped = np.pad(ped, (0, passo - len(ped)))
         if sem_perda == 'pcm24':
             inteiro = (np.stack([ped, ped], axis=1) * 2147483000.0).astype(np.int32).reshape(1, -1)
             f = av.AudioFrame.from_ndarray(inteiro, format='s32', layout='stereo')
