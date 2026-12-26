@@ -1,0 +1,98 @@
+﻿=== PROVA 3.6 (videos e playlist) em 2026-12-26 11:00:24Z ===
+maquina do GitHub, sem placa de video: videos de cor lisa feitos na hora; o que foi para o ar e lido na gravacao
+[PASSOU] videos de prova criados (3 de cor lisa e 2 de sincronia) 
+--- A. a lista, do zero
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] o evento de exemplo ainda nao tem a fonte Videos 
+[PASSOU] a mesa tem o botao Videos 
+[PASSOU] o botao abre a janela Videos 
+[PASSOU] lista vazia avisa o que fazer 
+[PASSOU] tres videos escolhidos na janela de arquivos do Windows (campo: True; botao Abrir: True)
+[PASSOU] a lista mostra os tres, na ordem, com o primeiro pronto (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4 | 3  video-3-branco.mp4)
+[PASSOU] a fonte Videos nasceu na mesa (uma so, para a lista inteira) 
+[PASSOU] antes do corte: pronto e fora do ar 
+[PASSOU] o som dos videos entra como fonte nova: so Gravacao e Transmissao (1,2)
+[PASSOU] a janela Videos e lida sozinha (leitura rapida para agir no meio do video) 
+--- B. no ar: Deixar pronto so marca, troca sem preto, fim segurando o ultimo quadro ou em preto
+    na janela: ListItem|1  video-1-vermelho.mp4   ← pronto
+    na janela: Button|Deixar pronto
+    na janela: Text|Faltam 00:03 (menos de 10 segundos)
+    na janela: Text|Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR
+[PASSOU] no ar: a janela diz Tocando, NO AR e quanto falta 
+  marcou o branco 2.1 s depois do corte (o vermelho tem 6 s)
+[PASSOU] Deixar pronto com a fonte NO AR so marca: a lista mostra o branco como proximo e o vermelho segue pronto (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4 | 3  video-3-branco.mp4   ← próximo)
+[PASSOU] depois de marcar, a janela continua dizendo que o vermelho esta tocando no ar 
+[PASSOU] quando o vermelho acaba, entra o video marcado (o branco), e nao o seguinte da lista 
+[PASSOU] com mais de 10 s para acabar, o Faltam esta normal (Text|Faltam 00:11)
+[PASSOU] faltando menos de 10 s do video no ar, o Faltam avisa (Text|Faltam 00:06 (menos de 10 segundos))
+[PASSOU] o Faltam fica ambar na tela nos ultimos 10 s (pontos na cor ambar na foto: 3415 antes, 4883 com o aviso)
+[PASSOU] depois do branco, sem repetir, a lista para nele 
+[PASSOU] com o video acabado mas a fonte no ar, Deixar pronto tambem so marca (1  video-1-vermelho.mp4   ← próximo | 2  video-2-azul.mp4 | 3  video-3-branco.mp4   ← pronto)
+[PASSOU] Tocar do comeco toca o video marcado (o vermelho) 
+[PASSOU] em sequencia, depois do vermelho entra o azul 
+[PASSOU] depois do azul entra o branco 
+--- C. comandos da janela
+[PASSOU] Tocar do comeco toca o video que esta pronto (o terceiro) 
+[PASSOU] Parar para, e parar NAO faz a lista andar sozinha 
+[PASSOU] o video da fonte que esta no ar, mesmo parado, nao sai da lista 
+[PASSOU] parado no ar, Deixar pronto marca, e marcar NAO faz a lista andar sozinha 
+[PASSOU] Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado (1766 ms e 1766 ms)
+[PASSOU] o video pausado no ar nao sai da lista 
+[PASSOU] Continuar segue de onde parou (1766 ms -> 2566 ms)
+[PASSOU] Proximo, com um video tocando, passa para o seguinte e continua tocando 
+[PASSOU] o video que esta tocando no ar nao sai da lista 
+[PASSOU] tocando o azul, marcar o branco e Tocar do comeco: toca o branco 
+[PASSOU] com Repetir, depois do ultimo video volta ao primeiro sozinho 
+[PASSOU] cortar para outra fonte nao faz a lista andar: o vermelho segue pronto, fora do ar 
+[PASSOU] Subir troca a ordem: o branco passa a ser o segundo (1  video-1-vermelho.mp4   ← pronto | 2  video-3-branco.mp4 | 3  video-2-azul.mp4)
+[PASSOU] Tirar da lista tira so aquele (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4)
+[PASSOU] o arquivo tirado da lista continua no computador 
+[PASSOU] todos os botoes e linhas foram achados (0 nao achados; 0 pedidos recusados)
+[PASSOU] fechou sozinho 
+    [BW videos] fonte 'Vídeos' criada na mesa
+    [BW videos] som da lista atrasado em 35 ms (sincronia com a imagem)
+    [BW videos] 3 video(s) na lista (+3)
+    [BW videos] video 3 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] video 1 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] no fim: tela preta
+    [BW videos] acabou o video 2 de 3
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] no fim: segura o ultimo quadro
+    [BW videos] tocar do comeco (a fonte esta no ar)
+    [BW videos] parado
+    [BW videos] o video que esta no ar nao sai da lista
+    [BW videos] video 1 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] pausado
+    [BW videos] o video que esta no ar nao sai da lista
+    [BW videos] continuando
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] o video que esta no ar nao sai da lista
+    [BW videos] repetir a lista: sim
+    [BW videos] video 3 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+  antes do corte (2,5 s): outra 2.62 s
+  gravacao a 60 quadros por segundo; 3316 quadros lidos; um quadro dura 16.7 ms
+  o que foi para o ar, trecho a trecho: vermelho 5.92 s (355 q) -> branco 18.75 s (1125 q) -> vermelho 6.05 s (363 q) -> azul 6.05 s (363 q) -> branco 11.97 s (718 q) -> preto 3.92 s (235 q)
+  do corte ate a primeira imagem do video: 130 ms
+[PASSOU] ordem no ar: vermelho, branco (o marcado), parado no branco, vermelho, azul, branco e so entao preto (['vermelho', 'branco', 'vermelho', 'azul', 'branco', 'preto'])
+[PASSOU] marcar outro video no meio do vermelho nao mudou o ar em NENHUM quadro: o vermelho tocou inteiro, sem quadro de outra cor (vermelho de 0.13 a 6.03 s depois do corte, 5.92 s, 355 quadros seguidos; marcou aos 2.09 s)
+[PASSOU] entre um video e o seguinte nao ha NENHUM quadro preto nem de outra cor (4 trocas) (0 quadros entre vermelho-branco, branco-vermelho, vermelho-azul e azul-branco; a ordem acima e de trechos colados)
+[PASSOU] no fim da lista, de fabrica, o ultimo quadro fica na tela ate o operador tocar outro (nada de preto) (branco na tela por 18.75 s: 12 s do video e 6.75 s parado no ultimo quadro; o operador tocou o proximo 7.23 s depois do fim)
+[PASSOU] em sequencia, vermelho e azul tocam inteiros (6 s cada) e o branco tambem (12 s) (6.05, 6.05 e 11.97 s)
+[PASSOU] com Tela preta no fim ligada, depois do ultimo video a tela vai para preto e fica (preto por 3.92 s ate o fim da medida)
+--- D. abre de novo: a lista ficou salva com o evento; um arquivo e apagado com a lista no ar
+[PASSOU] controle remoto ligou (segunda abertura) 
+  ao abrir de novo, antes de tocar em qualquer coisa: no ar 'Vídeos', previa 'Vídeos' (fechou com Plateia no ar)
+[PASSOU] abrir a janela Videos pelo botao da mesa nao muda o que esta no ar (antes: Vídeos; depois: Vídeos)
+[PASSOU] ao abrir de novo, a lista esta como ficou (2 videos) (1  video-1-vermelho.mp4 | 2  video-2-azul.mp4   ← pronto)
+[PASSOU] a medida do arquivo apagado comeca com a fonte Videos fora do ar (Plateia)
+  o pedido de corte para Videos levou 5 ms para responder
