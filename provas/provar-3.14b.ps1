@@ -78,14 +78,21 @@ for nome, f in (('tom-a', 440.0), ('tom-b', 1000.0)):
     i = np.arange(SR * 4); s = (0.25 * np.sin(2 * np.pi * f * i / SR) * 32767).astype(np.int16)
     w = wave.open(sys.argv[1] + '/' + nome + '.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes(np.stack([s, s], axis=1).tobytes()); w.close()
+# tom de 11 minutos SEM repetir, para a parte C. Com o arquivo de 4 s, os 10 minutos tinham 150 recomecos da fonte audivel,
+# e o recomeco de um arquivo nao e continuo na propria fonte (ela reabre o arquivo): a prova media isso, e nao as 12 fontes.
+i = np.arange(SR * 60); s = (0.25 * np.sin(2 * np.pi * 440.0 * i / SR) * 32767).astype(np.int16); um = np.stack([s, s], axis=1).tobytes()
+w = wave.open(sys.argv[1] + '/tom-longo.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+for _ in range(11): w.writeframes(um)
+w.close()
 '@ | Set-Content $py -Encoding ASCII
 & python -W ignore $py ($pasta -replace '\\', '/')
 $tomA = (Join-Path $pasta 'tom-a.wav') -replace '\\', '/'
 $arqTelao = Join-Path $pasta 'telao.f32'
 function Analisa([string]$modo, [string]$arq) { return "$(@(& python -W ignore (Join-Path $PSScriptRoot 'analisar-tomadas.py') $modo $arq) -join ' | ')" }
-function Tom([string]$cena, [string]$nome) {
+$tomLongo = (Join-Path $pasta 'tom-longo.wav') -replace '\\', '/'
+function Tom([string]$cena, [string]$nome, [string]$arquivo = $tomA) {
     # 440 Hz e multiplo inteiro do tamanho do arquivo (4 s): a repeticao nao tem emenda
-    return Pede 'CreateInput' @{ sceneName = $cena; inputName = $nome; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = $tomA; is_local_file = $true; looping = $true; restart_on_activate = $false } }
+    return Pede 'CreateInput' @{ sceneName = $cena; inputName = $nome; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = $arquivo; is_local_file = $true; looping = $true; restart_on_activate = $false } }
 }
 function Problemas([string]$saida) { return @(Registro | Where-Object { $_ -match "\[BW saidas\] $saida`: (BURACO|AJUSTE)" }).Count }
 
@@ -166,7 +173,8 @@ $p0 = (Get-Process -Id $pb.Id).TotalProcessorTime.TotalSeconds; Start-Sleep 60
 $p1 = (Get-Process -Id $pb.Id).TotalProcessorTime.TotalSeconds
 $semFontes = [Math]::Round(($p1 - $p0) / 60 * 100, 1)
 for ($i = 1; $i -le 12; $i++) {
-    Tom 'Doze' "Fonte $i" | Out-Null
+    # a Fonte 1 (a audivel) toca o tom de 11 minutos sem repetir; as outras 11 repetem o de 4 s (150 recomecos cada, pelo mesmo caminho)
+    if ($i -eq 1) { Tom 'Doze' "Fonte $i" $tomLongo | Out-Null } else { Tom 'Doze' "Fonte $i" | Out-Null }
     Pede 'SetInputAudioTracks' @{ inputName = "Fonte $i"; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $true; '6' = $true } } | Out-Null
     # so a Fonte 1 fica audivel: 12 tons iguais somados mudam de volume sozinhos quando a fase entre eles anda, e isso pareceria queda.
     # As outras 11 passam pelo mesmo caminho inteiro (tomada, fila, seguidor) com volume zero; buraco em qualquer uma vai para o registro.
