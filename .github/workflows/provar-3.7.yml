@@ -1,0 +1,57 @@
+# Prova da tarefa 3.7: PIP e vinheta.
+name: Provar 3.7
+on:
+  workflow_dispatch:
+    inputs:
+      rodada:
+        description: Rodada da compilação do ramo
+        required: true
+  push:
+    branches: [main]
+    paths: ['pedidos/provar-3.7.txt']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  provar:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Baixar o BW compilado
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENTRADA: ${{ inputs.rodada }}
+        run: |
+          $rodada = $env:ENTRADA; if (-not $rodada) { $rodada = (Get-Content pedidos/provar-3.7.txt -TotalCount 1).Trim() }
+          if ($rodada -notmatch '^\d+$') { throw 'rodada invalida' }
+          "RODADA=$rodada" >> $env:GITHUB_ENV
+          New-Item C:\p -ItemType Directory -Force | Out-Null
+          gh run download $rodada --repo $env:GITHUB_REPOSITORY --name bw-estudio-windows-x64 --dir C:\p\pacote
+          Get-Content C:\p\pacote\SHA256.txt
+          $z = Get-ChildItem C:\p\pacote -Filter bw-estudio-*.zip
+          if ((Get-Content C:\p\pacote\SHA256.txt -Raw) -notmatch (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()) { throw 'hash do pacote nao bate' }
+          Expand-Archive $z.FullName C:\p\bw
+          try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "resolucao: $($_.Exception.Message)" }
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      - name: Bibliotecas da análise (numpy e PyAV)
+        shell: pwsh
+        run: python -m pip install --quiet numpy av
+      - name: Provar
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File provas\provar-3.7.ps1 -Bw C:\p\bw -Saida C:\p\saida
+          Copy-Item C:\p\pacote\SHA256.txt C:\p\saida\pacote-SHA256.txt
+      - name: Guardar as provas no ramo provas
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "provas (automação)"; git config user.email "actions@users.noreply.github.com"
+          if git fetch -q origin provas 2>/dev/null; then git checkout -q -B provas origin/provas; else git checkout -q --orphan provas; git rm -rfq --cached . ; fi
+          dest="3.7/rodada-${GITHUB_RUN_ID}"; mkdir -p "$dest"; cp -r /c/p/saida/. "$dest"/ 2>/dev/null || true
+          echo "compilacao ${RODADA}" > "$dest/origem.txt"
+          git add -f 3.7 && git commit -q -m "Provas da 3.7, rodada ${GITHUB_RUN_ID} (compilação ${RODADA})" && git push -q origin provas
+          ls -la "$dest"
