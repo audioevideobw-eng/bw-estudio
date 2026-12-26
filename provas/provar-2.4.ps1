@@ -91,6 +91,9 @@ function Prepara {
     [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`n", $utf8)
 }
 function Botao([int]$id, [string]$padrao) { AchaPorNome $id $padrao 'Button' }
+# do pacote 3.12a em diante Montar cenas fica no menu Mais; antes era um botao da linha principal
+function BotaoMontar([int]$idp) { $b = AchaPorNome $idp '^Montar cenas$' 'Button'; if ($b) { return $b }; $m = AchaPorNome $idp '^Mais$' 'Button'; if ($m) { Clica $m | Out-Null; Start-Sleep -Milliseconds 900; return (AchaPorNome $idp '^Montar cenas$' 'MenuItem') }; return $null }
+
 function Registro { $l = Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1; Get-Content $l.FullName -Encoding UTF8 }
 function Fecha($p) {
     $p.CloseMainWindow() | Out-Null
@@ -174,7 +177,7 @@ Confere 'titulo BW Estudio 0.2.0 teste' ($pb.MainWindowTitle -match '^BW Est.dio
 Maximiza $pb.Id
 $tela = TextosDaTela $pb.Id
 $tela | Set-Content "$Saida\tela-mesa.txt" -Encoding UTF8
-foreach ($f in $formatos + 'CORTAR', 'FUSÃO', 'GRAVAR', 'TRANSMITIR', 'Montar cenas', 'Adicionar fonte', 'Ajustes', 'Som') { Confere "botao '$f' na tela" ([bool]($tela -match "^(RadioButton|Button|CheckBox)\|$([regex]::Escape($f))\|")) }
+foreach ($f in $formatos + 'CORTAR', 'FUSÃO', 'GRAVAR', 'TRANSMITIR', 'Adicionar fonte', 'Ajustes', 'Som') { Confere "botao '$f' na tela" ([bool]($tela -match "^(RadioButton|Button|CheckBox)\|$([regex]::Escape($f))\|")) }
 Confere 'na mesa o menu de cima some' (-not ($tela -match '^MenuItem\|(Arquivo|Editar|Ferramentas)'))
 foreach ($n in 'Palco aberto', 'Plateia', 'Notebook do palco') { Confere "fonte '$n' na mesa" ([bool]($tela -match "^Text\|$([regex]::Escape($n))\|")) }
 Confere 'palavras NO AR e PRÉVIA escritas (nao so a cor)' ([bool]($tela -match '^Text\|NO AR\|') -and [bool]($tela -match '^Text\|PRÉVIA\|'))
@@ -242,7 +245,7 @@ $t4 = TextosDaTela $pb.Id
 Confere 'Ajustes abre as Configuracoes' ([bool]($t4 -match 'OBSBasicSettings'))
 Foto 'ajustes'
 Tecla '{ESC}'; Start-Sleep 2
-Clica (Botao $pb.Id '^Montar cenas$') | Out-Null; Start-Sleep 3
+Clica (BotaoMontar $pb.Id) | Out-Null; Start-Sleep 3
 $t5 = TextosDaTela $pb.Id
 Confere 'Montar cenas: o menu volta' ([bool]($t5 -match '^MenuItem\|Arquivo'))
 $fer = AchaPorNome $pb.Id '^Ferramentas( \(.\))?$' 'MenuItem'
@@ -453,6 +456,7 @@ foreach ($modo in 'mesa desligada', 'parado', 'trocando') {
     Start-Sleep 25
     Maximiza $pb.Id
     if ($modo -eq 'mesa desligada') {
+        if (-not (Botao $pb.Id '^Iniciar grava..o$')) { Clica (BotaoMontar $pb.Id) | Out-Null; Start-Sleep 4 }   # o programa abre sempre na mesa: vai para a montagem pela mao
         Clica (Botao $pb.Id '^Iniciar grava..o$') | Out-Null; Start-Sleep 65
         Clica (Botao $pb.Id '^(Interromper|Parar) grava..o$') | Out-Null; Start-Sleep 2
         $s2 = AchaPorNome $pb.Id '^(Sim|Yes)$' 'Button'; if ($s2) { Clica $s2 | Out-Null }

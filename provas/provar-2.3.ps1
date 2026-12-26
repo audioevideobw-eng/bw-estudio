@@ -91,6 +91,9 @@ function Prepara {
     [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`n", $utf8)
 }
 function Botao([int]$id, [string]$padrao) { AchaPorNome $id $padrao 'Button' }
+# do pacote 3.12a em diante Montar cenas fica no menu Mais; antes era um botao da linha principal
+function BotaoMontar([int]$idp) { $b = AchaPorNome $idp '^Montar cenas$' 'Button'; if ($b) { return $b }; $m = AchaPorNome $idp '^Mais$' 'Button'; if ($m) { Clica $m | Out-Null; Start-Sleep -Milliseconds 900; return (AchaPorNome $idp '^Montar cenas$' 'MenuItem') }; return $null }
+
 function Registro { $l = Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1; Get-Content $l.FullName -Encoding UTF8 }
 function Fecha($p) {
     $p.CloseMainWindow() | Out-Null
@@ -156,7 +159,7 @@ Clica (Botao $pb.Id '^Ajustes$') | Out-Null; Start-Sleep 4; Foto 'configuracoes'
 $ap = AchaPorNome $pb.Id '^Apar.ncia$' ''
 if (Clica $ap) { Start-Sleep 3; Foto 'configuracoes-aparencia'; $t = TextosDaTela $pb.Id; $t | Set-Content "$Saida\tela-aparencia.txt" -Encoding UTF8; Confere 'tema BW Estudio aparece em Aparencia' ([bool]($t -match 'BW Est.dio')) }
 Tecla '{ESC}'; Start-Sleep 2
-Clica (Botao $pb.Id '^Montar cenas$') | Out-Null; Start-Sleep 4; Foto 'montagem'
+Clica (BotaoMontar $pb.Id) | Out-Null; Start-Sleep 4; Foto 'montagem'
 $aj = AchaPorNome $pb.Id '^Ajuda( \(.\))?$' 'MenuItem'
 if (Clica $aj) { Start-Sleep 1; $so = AchaPorNome $pb.Id '^Sobre( \(.\))?$' 'MenuItem'; if (Clica $so) { Start-Sleep 3; Foto 'sobre'; Tecla '{ESC}' } }
 Tecla '{F9}'; Start-Sleep 3

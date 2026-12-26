@@ -1,4 +1,4 @@
-# Prova da tarefa 2.2 (BW Estúdio ao lado do OBS oficial). Roda em máquina do GitHub, sem placa de vídeo.
+﻿# Prova da tarefa 2.2 (BW Estúdio ao lado do OBS oficial). Roda em máquina do GitHub, sem placa de vídeo.
 # Uso: powershell -File provar-2.2.ps1 -Bw C:\p\bw -Oficial C:\p\oficial -Saida C:\p\saida
 param([string]$Bw, [string]$Oficial, [string]$Saida, [string]$Antigo = '')
 $ErrorActionPreference = 'Stop'
@@ -99,7 +99,9 @@ function Clica($e) {
 }
 function Tecla([string]$t) { [System.Windows.Forms.SendKeys]::SendWait($t); Start-Sleep -Milliseconds 700 }
 # com a mesa (tarefa 2.4) o programa abre sem o menu: sai para a tela de montagem antes de ler menus e janelas
-function SaiDaMesa($p) { try { $b = AchaPorNome $p.Id '^Montar cenas$' 'Button'; if ($b) { Clica $b | Out-Null; Start-Sleep 3; Diz '  (saiu da mesa para a tela de montagem)' } } catch {} }
+# do pacote 3.12a em diante Montar cenas fica no menu Mais; antes era um botao da linha principal
+function BotaoMontar([int]$idp) { $b = AchaPorNome $idp '^Montar cenas$' 'Button'; if ($b) { return $b }; $m = AchaPorNome $idp '^Mais$' 'Button'; if ($m) { Clica $m | Out-Null; Start-Sleep -Milliseconds 900; return (AchaPorNome $idp '^Montar cenas$' 'MenuItem') }; return $null }
+function SaiDaMesa($p) { try { $b = BotaoMontar $p.Id; if ($b) { Clica $b | Out-Null; Start-Sleep 3; Diz '  (saiu da mesa para a tela de montagem)' } } catch {} }
 $soOBS = '(?<![A-Za-z0-9])OBS(?![A-Za-z0-9])'
 $appOBS = Join-Path $env:APPDATA 'obs-studio'; $pdOBS = Join-Path $env:ProgramData 'obs-studio'
 $appBW = Join-Path $env:APPDATA 'bw-estudio'; $pdBW = Join-Path $env:ProgramData 'bw-estudio'
