@@ -462,10 +462,6 @@ static void ffmpeg_source_update(void *data, obs_data_t *settings)
 	s->full_decode = obs_data_get_bool(settings, "full_decode");
 	s->is_clear_on_media_end = obs_data_get_bool(settings, "clear_on_media_end");
 	s->bw_segurar_quadro = obs_data_get_bool(settings, "bw_segurar_quadro");
-	/* BW Estudio (medida da 3.6): mostra cada quadro assim que ele chega, sem a fila que ancora no primeiro quadro.
-	 * Desligado de fabrica. So para arquivo local, em que a propria fonte ja entrega cada quadro na hora dele. */
-	if (is_local_file)
-		obs_source_set_async_unbuffered(s->source, obs_data_get_bool(settings, "bw_sem_fila"));
 	s->restart_on_activate = !astrcmpi_n(input, RIST_PROTO, sizeof(RIST_PROTO) - 1)
 					 ? false
 					 : obs_data_get_bool(settings, "restart_on_activate");
