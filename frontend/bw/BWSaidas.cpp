@@ -65,10 +65,10 @@ const char *const kPrefixoArquivo = "arquivo:";
  * entra em rampa. Os dois são contados e vão para o registro. */
 class BWSeguidor {
 public:
-	explicit BWSeguidor(uint32_t taxa_) : taxa(taxa_ ? taxa_ : 48000)
+	explicit BWSeguidor(uint32_t taxa_, uint32_t alvoMs = kFilaAlvoMs) : taxa(taxa_ ? taxa_ : 48000)
 	{
 		anel.assign(size_t(kCapacidade) * 2, 0.0f);
-		alvoDeFabrica = double(taxa) * kFilaAlvoMs / 1000.0;
+		alvoDeFabrica = double(taxa) * alvoMs / 1000.0;
 		alvo = alvoDeFabrica;
 		maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
 		emenda = int(taxa / 100); /* 10 ms */
@@ -352,7 +352,7 @@ bool JuntarAparelho(void *dados, const char *nome, const char *id)
 
 class BWSaidaDeSom {
 public:
-	BWSaidaDeSom(int mistura_, const std::string &id_, const std::string &nome_, double relogioDeBancada_)
+	BWSaidaDeSom(int mistura_, const std::string &id_, const std::string &nome_, double relogioDeBancada_, uint32_t alvoMs)
 		: mistura(mistura_),
 		  id(id_),
 		  nomeDoAparelho(nome_),
@@ -363,7 +363,7 @@ public:
 		if (taxa == 0) {
 			taxa = 48000;
 		}
-		seguidor = std::make_unique<BWSeguidor>(taxa);
+		seguidor = std::make_unique<BWSeguidor>(taxa, alvoMs);
 
 		struct audio_convert_info pedido = {};
 		pedido.samples_per_sec = taxa;
@@ -872,6 +872,10 @@ void BWSaidas::Ligar()
 	/* a bancada (máquina sem placa de som) pode mandar a saída para um arquivo; no uso normal, não */
 	deBancada = config_get_bool(config, "BWEstudio", "SaidasDeBancada");
 	relogioDeBancada = deBancada ? config_get_double(config, "BWEstudio", "SaidasRelogioDeBancada") : 0.0;
+	/* alvo da fila de cada saída: 60 ms de fábrica; de 30 a 200 para quem quiser medir com menos atraso */
+	config_set_default_int(config, "BWEstudio", "SaidasAlvoMs", kFilaAlvoMs);
+	const int pedido = int(config_get_int(config, "BWEstudio", "SaidasAlvoMs"));
+	alvoMs = uint32_t(pedido < 30 ? 30 : (pedido > 200 ? 200 : pedido));
 	ligado = true;
 
 	/* só na bancada: ensaio do seguidor de relógio em tempo simulado, numa linha de trabalho à parte */
@@ -911,8 +915,8 @@ void BWSaidas::Ligar()
 		}
 	}
 	blog(LOG_INFO,
-	     "[BW saidas] motor ligado; %d de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra %d aparelhos de saida de som",
-	     escolhidas, int(Aparelhos().size()));
+	     "[BW saidas] motor ligado; %d de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra %d aparelhos de saida de som; alvo da fila %u ms",
+	     escolhidas, int(Aparelhos().size()), alvoMs);
 }
 
 void BWSaidas::Desligar()
@@ -951,7 +955,7 @@ void BWSaidas::DefinirAparelho(int mistura, const std::string &id)
 				nome = aparelho.nome;
 			}
 		}
-		saidas[mistura] = std::make_unique<BWSaidaDeSom>(mistura, id, nome, arquivo ? relogioDeBancada : 0.0);
+		saidas[mistura] = std::make_unique<BWSaidaDeSom>(mistura, id, nome, arquivo ? relogioDeBancada : 0.0, alvoMs);
 	} else if (id.empty()) {
 		blog(LOG_INFO, "[BW saidas] %s: desligada", kNomesSemAcento[mistura]);
 	}

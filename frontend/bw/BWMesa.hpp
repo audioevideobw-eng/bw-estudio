@@ -26,6 +26,7 @@
 class BWAdicionarFonte;
 class BWSom;
 class BWRotasPainel;
+class BWAjustar;
 class OBSQTDisplay;
 class QAction;
 class QBoxLayout;
@@ -177,6 +178,8 @@ private:
 	QPushButton *botaoSom = nullptr;
 	QPushButton *botaoRotas = nullptr;
 	BWRotasPainel *rotas = nullptr;
+	QPushButton *botaoAjustar = nullptr;
+	BWAjustar *ajustar = nullptr;
 	bool painelSom = true;
 
 	QWidget *area = nullptr;
