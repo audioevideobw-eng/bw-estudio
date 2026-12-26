@@ -1,0 +1,103 @@
+﻿=== PROVA 3.9b-2 (cada mistura num aparelho) em 2026-12-26 13:30:25Z ===
+maquina do GitHub, sem aparelho de som: as saidas vao para arquivos de bancada e uma delas para um aparelho que nao existe
+--- 1. de fabrica
+[PASSOU] de fabrica: motor das saidas ligado, 0 de 3 saidas escolhidas 
+  aparelhos de saida de som que o Windows desta maquina mostra: 0
+[PASSOU] de fabrica: fechou sozinho 
+--- 2. tres saidas: Sala e Fone tocando (em arquivo de bancada), Telao num aparelho que nao existe
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] rotas postas: Tom A so Sala, Tom B so Fone, Tom C na Sala e no Telao (4 | 5 | 4,6)
+[PASSOU] com um aparelho que nao existe, o programa continua gravando depois de 30 s 
+[PASSOU] e continua aberto e respondendo 
+[PASSOU] fechou sozinho com as tres saidas ligadas 
+    [BW saidas] Sala: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+    [BW saidas] Fone: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+    [BW saidas] Telao: aparelho nao encontrado; procurando de novo a cada 2 s, sem parar o programa
+    [BW saidas] motor ligado; 3 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+    [BW saidas] Sala: atraso da saida de 55 a 56 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 22 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+    [BW saidas] Fone: atraso da saida de 53 a 54 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 22 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+[PASSOU] registro: Sala e Fone saindo 
+[PASSOU] registro: Telao avisa uma vez que nao achou o aparelho e segue procurando 
+[PASSOU] registro: atraso anotado para Sala e Fone ao fechar 
+[PASSOU] nenhum ajuste de uma vez e nenhum buraco em 30 s (0 ajustes, 0 buracos)
+  o programa aumentou a propria fila de som 0 vez(es) nesta rodada; saida da Sala: relogio igual; do Fone: igual
+  (com 'igual', a saida tem de ser identica a trilha, amostra por amostra; com 'seguido', o som foi reamostrado e a conferencia e de continuidade)
+  gravacao: 6 trilhas, 30.0 s; saida da Sala: 63.8 s; saida do Fone: 63.8 s
+[PASSOU] as duas saidas de bancada receberam som por mais de 15 s e a gravacao tem as 6 trilhas
+[PASSOU] saida Sala: Tom A ESTA (de -12.0 a -12.0 dB em 34 janelas)
+[PASSOU] saida Sala: Tom B NAO esta (abaixo de -60 dB) (o mais alto: -122.1 dB em 34 janelas)
+[PASSOU] saida Sala: Tom C ESTA (de -12.0 a -12.0 dB em 34 janelas)
+[PASSOU] saida Fone: Tom A NAO esta (abaixo de -60 dB) (o mais alto: -200.0 dB em 34 janelas)
+[PASSOU] saida Fone: Tom B ESTA (de -12.0 a -12.0 dB em 34 janelas)
+[PASSOU] saida Fone: Tom C NAO esta (abaixo de -60 dB) (o mais alto: -200.0 dB em 34 janelas)
+[PASSOU] saida Sala: 8 s seguidos iguais a trilha da mesma mistura, sem amostra faltando nem sobrando (diferenca: media -200.0 dB, pico -200.0 dB)
+[PASSOU] saida Fone: 8 s seguidos iguais a trilha da mesma mistura, sem amostra faltando nem sobrando (diferenca: media -200.0 dB, pico -200.0 dB)
+--- 3. sem a chave de bancada
+[PASSOU] sem SaidasDeBancada, a saida para arquivo nao liga e nenhum arquivo e criado 
+[PASSOU] fechou sozinho 
+--- 4. relogio do aparelho, 2 h em tempo simulado (aparelho a 48.000, 47.990 e 48.010 Hz; e os dois ultimos com o som chegando aos trancos)
+[PASSOU] os cinco ensaios terminaram (5)
+    [BW saidas] ensaio de relogio: aparelho a 48000 Hz, 7200 s simulados em 3.7 s: 0 ajustes de uma vez, 0 buracos, atraso medio de 54.4 a 54.6 ms (alvo 60, subiu 0 vezes), fila nunca abaixo de 39.0 ms, maior salto 0.997x a onda de 1 kHz em 345119760 amostras, reamostragem de +0.0000% a +0.0000%, relogio igual, som sem mexer
+[PASSOU] aparelho a 48000 Hz, 7200 s: 0 ajuste de uma vez e 0 buraco (0 ajustes, 0 buracos)
+[PASSOU] aparelho a 48000 Hz: atraso dentro de 20 ms do alvo do comeco ao fim, e o alvo nao precisou subir (de 54.4 a 54.6 ms; alvo 60)
+[PASSOU] aparelho a 48000 Hz: tom de 1 kHz sem salto maior que 1,10x (0.997x em 345119760 amostras)
+[PASSOU] aparelho a 48000 Hz: reamostragem nunca passa de 0,1% (de 0% a 0%)
+[PASSOU] aparelho no mesmo relogio do programa: o som sai sem mexer (igual, som sem mexer)
+    [BW saidas] ensaio de relogio: aparelho a 47990 Hz, 7200 s simulados em 13.4 s: 0 ajustes de uma vez, 0 buracos, atraso medio de 56.3 a 75.3 ms (alvo 60, subiu 0 vezes), fila nunca abaixo de 41.1 ms, maior salto 1.000x a onda de 1 kHz em 345047861 amostras, reamostragem de +0.0000% a +0.1000%, relogio seguido
+[PASSOU] aparelho a 47990 Hz, 7200 s: 0 ajuste de uma vez e 0 buraco (0 ajustes, 0 buracos)
+[PASSOU] aparelho a 47990 Hz: atraso dentro de 20 ms do alvo do comeco ao fim, e o alvo nao precisou subir (de 56.3 a 75.3 ms; alvo 60)
+[PASSOU] aparelho a 47990 Hz: tom de 1 kHz sem salto maior que 1,10x (1x em 345047861 amostras)
+[PASSOU] aparelho a 47990 Hz: reamostragem nunca passa de 0,1% (de 0% a 0.1%)
+[PASSOU] aparelho a 47990 Hz: o relogio foi seguido (seguido)
+    [BW saidas] ensaio de relogio: aparelho a 48010 Hz, 7200 s simulados em 13.0 s: 0 ajustes de uma vez, 0 buracos, atraso medio de 44.7 a 58.0 ms (alvo 60, subiu 0 vezes), fila nunca abaixo de 29.2 ms, maior salto 0.999x a onda de 1 kHz em 345191660 amostras, reamostragem de -0.1000% a +0.0000%, relogio seguido
+[PASSOU] aparelho a 48010 Hz, 7200 s: 0 ajuste de uma vez e 0 buraco (0 ajustes, 0 buracos)
+[PASSOU] aparelho a 48010 Hz: atraso dentro de 20 ms do alvo do comeco ao fim, e o alvo nao precisou subir (de 44.7 a 58 ms; alvo 60)
+[PASSOU] aparelho a 48010 Hz: tom de 1 kHz sem salto maior que 1,10x (0.999x em 345191660 amostras)
+[PASSOU] aparelho a 48010 Hz: reamostragem nunca passa de 0,1% (de -0.1% a 0%)
+[PASSOU] aparelho a 48010 Hz: o relogio foi seguido (seguido)
+    [BW saidas] ensaio de relogio: aparelho a 47990 Hz com o som chegando aos trancos, 7200 s simulados em 12.9 s: 0 ajustes de uma vez, 1 buracos, atraso medio de 56.9 a 82.4 ms (alvo 80, subiu 2 vezes), fila nunca abaixo de 3.6 ms, maior salto 1.000x a onda de 1 kHz em 345047861 amostras, reamostragem de -0.1000% a +0.0242%, relogio seguido
+[PASSOU] aos trancos, aparelho a 47990 Hz: nenhum estalo (salto ate 1,10x) e nenhum ajuste de uma vez (1x; 0 ajustes)
+[PASSOU] aos trancos, aparelho a 47990 Hz: o alvo da fila subiu sozinho e sobraram no maximo 3 buracos em 2 h (alvo foi a 80 ms em 2 subidas; 1 buracos)
+    [BW saidas] ensaio de relogio: aparelho a 48010 Hz com o som chegando aos trancos, 7200 s simulados em 13.0 s: 0 ajustes de uma vez, 2 buracos, atraso medio de 54.0 a 76.9 ms (alvo 70, subiu 1 vezes), fila nunca abaixo de 0.4 ms, maior salto 1.000x a onda de 1 kHz em 345191660 amostras, reamostragem de -0.0882% a +0.0608%, relogio seguido
+[PASSOU] aos trancos, aparelho a 48010 Hz: nenhum estalo (salto ate 1,10x) e nenhum ajuste de uma vez (1x; 0 ajustes)
+[PASSOU] aos trancos, aparelho a 48010 Hz: o alvo da fila subiu sozinho e sobraram no maximo 3 buracos em 2 h (alvo foi a 70 ms em 1 subidas; 2 buracos)
+[PASSOU] fechou sozinho depois do ensaio 
+--- 5. tempo real, 4 minutos, aparelho de bancada a 47990 Hz: tom de 1 kHz so no Fone
+[PASSOU] [47990] Tom B so no Fone (5)
+[PASSOU] [47990] o programa continua aberto depois de 4 minutos 
+[PASSOU] [47990] fechou sozinho 
+    [BW saidas] Fone: atraso da saida de 57 a 76 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 23 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de +0.0000% a +0.1000%)
+  o programa aumentou a propria fila de som 0 vez(es) nesta rodada
+[PASSOU] [47990] 0 ajuste de uma vez e 0 buraco em 4 minutos (0 ajustes, 0 buracos)
+[PASSOU] [47990] atraso dentro de 20 ms do alvo, depois do arranque (de 57 a 76 ms; alvo de fabrica 60, alvo no fim 60, subiu 0 vezes)
+[PASSOU] [47990] o relogio do aparelho foi seguido 
+[PASSOU] [47990] a saida tem mais de 60 s de tom (242.5 s medidos)
+  [47990] trilha 5 gravada pelo programa (a mesma mistura do Fone): 0 silencio(s) depois da marca
+  [47990] silencios na saida: 0 (0 vieram de antes, 0 sao da saida)
+[PASSOU] [47990] nenhum buraco de silencio que seja da saida (0 da saida; 0 vieram de antes)
+[PASSOU] [47990] nenhum salto maior que 1,10x o da propria onda, do comeco ao fim (pior 1.001x em 2424 janelas de 100 ms; 0 janelas com silencio vindo de antes ficaram fora)
+[PASSOU] [47990] nivel do tom parado do comeco ao fim (pico de 0.2497 a 0.2500; o tom tem 0,2500)
+  [47990] relogio medido num trecho limpo de 60.0 s perto do fim
+  [47990] no trecho medido o tom esta a 1000.2091 Hz no arquivo; seguindo o relogio do aparelho seria 1000.2084; sem seguir, 1000.0000
+[PASSOU] [47990] no fim a saida anda no relogio do aparelho (diferenca menor que 0,003%) (erro 0.00007%)
+--- 5. tempo real, 4 minutos, aparelho de bancada a 48010 Hz: tom de 1 kHz so no Fone
+[PASSOU] [48010] Tom B so no Fone (5)
+[PASSOU] [48010] o programa continua aberto depois de 4 minutos 
+[PASSOU] [48010] fechou sozinho 
+    [BW saidas] Fone: atraso da saida de 47 a 76 ms (alvo 70 na fila, subiu 1 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 21 ms depois do som entrar; 0 ajustes de uma vez; 1 buracos; relogio do aparelho seguido (reamostragem de -0.0266% a +0.0592%)
+  o programa aumentou a propria fila de som 0 vez(es) nesta rodada
+[FALHOU] [48010] 0 ajuste de uma vez e 0 buraco em 4 minutos (0 ajustes, 1 buracos)
+[PASSOU] [48010] atraso dentro de 20 ms do alvo, depois do arranque (de 47 a 76 ms; alvo de fabrica 60, alvo no fim 70, subiu 1 vezes)
+[PASSOU] [48010] o relogio do aparelho foi seguido 
+[PASSOU] [48010] a saida tem mais de 60 s de tom (242.6 s medidos)
+  [48010] trilha 5 gravada pelo programa (a mesma mistura do Fone): 1 silencio(s) depois da marca; aos 8.468 s, 2048 amostras (42.7 ms)
+  [48010] silencio na SAIDA aos 8.466 s depois da marca: 3490 amostras (72.7 ms) -> tambem esta na trilha 5: veio de ANTES da saida
+  [48010] silencios na saida: 1 (1 vieram de antes, 0 sao da saida)
+[PASSOU] [48010] nenhum buraco de silencio que seja da saida (0 da saida; 1 vieram de antes)
+[PASSOU] [48010] nenhum salto maior que 1,10x o da propria onda, do comeco ao fim (pior 1.001x em 2422 janelas de 100 ms; 4 janelas com silencio vindo de antes ficaram fora)
+[PASSOU] [48010] nivel do tom parado do comeco ao fim (pico de 0.2495 a 0.2500; o tom tem 0,2500)
+  [48010] relogio medido num trecho limpo de 60.0 s perto do fim
+  [48010] no trecho medido o tom esta a 999.7896 Hz no arquivo; seguindo o relogio do aparelho seria 999.7917; sem seguir, 1000.0000
+[PASSOU] [48010] no fim a saida anda no relogio do aparelho (diferenca menor que 0,003%) (erro 0.00021%)
+=== FIM: 1 falha(s) ===
+  falhou: [48010] 0 ajuste de uma vez e 0 buraco em 4 minutos
