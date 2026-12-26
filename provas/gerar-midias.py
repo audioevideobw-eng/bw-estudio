@@ -9,7 +9,7 @@ SR = 48000
 
 def video(caminho, segundos, cor, preto_ate=0.0, fps=30, freq=440):
     c = av.open(caminho, 'w')
-    v = c.add_stream('libx264', rate=fps); v.width = 640; v.height = 360; v.pix_fmt = 'yuv420p'
+    v = c.add_stream('libx264', rate=fps); v.codec_context.width = 640; v.codec_context.height = 360; v.codec_context.pix_fmt = 'yuv420p'
     v.codec_context.options = {'preset': 'veryfast', 'crf': '20', 'bf': '0', 'g': str(fps // 2)}
     a = c.add_stream('aac', rate=SR); a.codec_context.layout = 'stereo'; a.codec_context.bit_rate = 128000
     liso = np.zeros((360, 640, 3), dtype=np.uint8); liso[:, :] = cor
@@ -30,7 +30,7 @@ def video(caminho, segundos, cor, preto_ate=0.0, fps=30, freq=440):
 pasta = sys.argv[1]
 # comeca com 4 s de preto (10% e 30% caem no preto): a capa tem de vir de mais adiante, verde
 video(pasta + '/clipe-a.mp4', 8, (0, 200, 0), preto_ate=4.0)
-video(pasta + '/clipe-b.mp4', 6, (220, 0, 0), freq=1000)
+video(pasta + '/clipe-b.mp4', 24, (220, 0, 0), freq=1000)   # comprido: a prova leva alguns segundos para olhar a tela
 video(pasta + '/clipe-c.mp4', 6, (0, 0, 220), freq=600)
 video(pasta + '/clipe-d.mp4', 6, (230, 230, 230), freq=800)
 video(pasta + '/clipe-e.mp4', 6, (220, 220, 0), freq=900)

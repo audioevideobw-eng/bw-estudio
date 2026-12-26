@@ -205,7 +205,7 @@ function Direito($e) {
     [BW.Mouse]::mouse_event(8, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(16, 0, 0, 0, [System.UIntPtr]::Zero)
     Start-Sleep -Milliseconds 1200; return $true
 }
-function ItensDoMenu([int]$idp) { return @(Nomes $idp | Where-Object { $_ -match '^MenuItem\|' } | ForEach-Object { (($_ -replace '^MenuItem\|', '') -replace '&', '') -replace '\t.*$', '' } | Select-Object -Unique) }
+function ItensDoMenu([int]$idp) { return @(Nomes $idp | Where-Object { $_ -match '^MenuItem\|' } | ForEach-Object { (($_ -replace '^MenuItem\|', '') -replace '&', '') -replace '\t.*$', '' } | Where-Object { $_ -ne 'System' } | Select-Object -Unique) }
 function Tecla([string]$t) { [System.Windows.Forms.SendKeys]::SendWait($t); Start-Sleep -Milliseconds 1500 }
 function NoAr { return "$((Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName)" }
 function NaPrevia { return "$((Pede 'GetCurrentPreviewScene' $null).responseData.currentPreviewSceneName)" }
@@ -308,7 +308,7 @@ Confere 'o audio mostra capa de audio com a duracao (AUDIO 00:05)' (Frase $id 'C
 Confere 'a imagem aparece viva (nao precisa de capa)' ((Frase1 $id 'foto') -match 'imagem; imagem viva') "($(Frase1 $id 'foto'))"
 $tiradas1 = CapasTiradas
 Diz "  capas tiradas ate aqui: $tiradas1 (7 arquivos de midia na mesa; a imagem tambem conta)"
-Confere 'cada arquivo foi aberto uma vez so para a capa' ($tiradas1 -ge 6 -and $tiradas1 -le 7) "($tiradas1)"
+Confere 'cada arquivo foi aberto uma vez so para a capa (7 arquivos)' ($tiradas1 -eq 7) "($tiradas1)"
 Start-Sleep 20
 Confere '20 s depois, com a mesa parada, nenhum arquivo foi aberto de novo' ((CapasTiradas) -eq $tiradas1) "($(CapasTiradas))"
 # (com o programa aberto o Windows nao deixa apagar um video que esta na mesa: o arquivo sumido e provado na parte H, ao abrir de novo)
@@ -316,12 +316,14 @@ Foto 'capas'
 # no ar: imagem viva; acabou: capa de novo
 Clica (Cartao $id 'clipe-b') | Out-Null; Start-Sleep 1
 Confere 'tocar no quadro manda para a PREVIA (como antes)' ((NaPrevia) -eq 'clipe-b')
-Confere 'na PREVIA grande o video parado tambem mostra a capa' ((@(Nomes $id | Where-Object { $_ -match 'Capa: VÍDEO 00:06' }).Count) -ge 2)
+Confere 'na PREVIA grande o video parado tambem mostra a capa' ((@(Nomes $id | Where-Object { $_ -match 'Capa: VÍDEO 00:24' }).Count) -ge 2)
 Aperta $id 'CORTAR'; Start-Sleep 2
 Confere 'clipe-b foi para o ar pelo CORTAR' ((NoAr) -eq 'clipe-b')
-Confere 'tocando no ar: o quadro mostra a imagem viva' ((Frase1 $id 'clipe-b') -match 'NO AR.*imagem viva') "($(Frase1 $id 'clipe-b'))"
-Start-Sleep 8
-Confere 'o video acabou: o quadro volta para a capa' ((Frase1 $id 'clipe-b') -match 'capa$') "($(Frase1 $id 'clipe-b'))"
+$estadoB = "$((Pede 'GetMediaInputStatus' @{ inputName = 'clipe-b (entrada)' }).responseData.mediaState)"
+Confere 'tocando no ar: o quadro mostra a imagem viva' ((Frase1 $id 'clipe-b') -match 'NO AR.*imagem viva') "($(Frase1 $id 'clipe-b'); o programa diz: $estadoB)"
+Start-Sleep 26
+$estadoB = "$((Pede 'GetMediaInputStatus' @{ inputName = 'clipe-b (entrada)' }).responseData.mediaState)"
+Confere 'o video acabou: o quadro volta para a capa' ((Frase1 $id 'clipe-b') -match 'capa$' -and $estadoB -match 'ENDED|STOPPED') "($(Frase1 $id 'clipe-b'); o programa diz: $estadoB)"
 
 # ---------- E. selecionar e diferente de estar na previa; botao direito
 Diz "--- E. selecao com contorno proprio; botao direito abre o menu certo de cada tipo e nao muda o ar nem a previa"
