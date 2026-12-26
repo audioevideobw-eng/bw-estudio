@@ -1,0 +1,53 @@
+﻿=== PROVA 2.9 (abertura do evento) em 2026-12-26 13:47:54Z ===
+[PASSOU] video de prova criado (troca de cor a cada segundo, com tom) 
+--- 1. primeira abertura: cria a lista de videos; fecha com Plateia no ar e Slides na previa
+[PASSOU] controle remoto ligou (1) 
+[PASSOU] a lista de videos tem um video e a fonte Videos nasceu 
+[PASSOU] antes de fechar: Plateia no ar e Slides na previa (no ar: Plateia; previa: Slides)
+[PASSOU] fechou sozinho (abertura-1) 
+    [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+    [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+    [BW abertura] evento aberto
+    [BW abertura] evento aberto
+--- 2. abre de novo: cada fonte no seu lugar
+[PASSOU] controle remoto ligou (2) 
+[PASSOU] ao abrir, volta para o AR o que estava no ar (Plateia) (no ar: Plateia)
+[PASSOU] ao abrir, volta para a PREVIA o que estava na previa (Slides) (previa: Slides)
+[PASSOU] o registro conta o que a abertura fez 
+[PASSOU] a transicao escolhida continua a mesma de antes de fechar 
+[PASSOU] antes de fechar: Palco aberto no ar e Videos na previa (no ar: Palco aberto; previa: Vídeos)
+[PASSOU] fechou sozinho (abertura-2) 
+    [BW abertura] o evento abriu com 'Slides' no ar; volta para o ar o que estava no ar ao salvar: 'Plateia'
+    [BW abertura] o evento abriu com a fonte certa no ar: 'Plateia'
+    [BW abertura] evento aberto
+    [BW abertura] evento aberto
+--- 3. abre de novo com Videos na previa: o video NAO vai para o ar e NAO toca
+[PASSOU] controle remoto ligou (3) 
+[PASSOU] ao abrir: Palco aberto no ar e Videos na previa (antes, Videos ia para o ar) (no ar: Palco aberto; previa: Vídeos)
+[PASSOU] a lista nao esta tocando (OBS_MEDIA_STATE_STOPPED)
+  300 quadros a 60 por segundo: Palco aberto 300 q; som da gravacao: -180.0 dB
+[PASSOU] com Videos so na previa, no ar fica so a fonte certa em todos os quadros (['Palco aberto'])
+[PASSOU] e o som do video nao entra (-180.0 dB)
+[PASSOU] antes de fechar: Videos no ar, tocando (OBS_MEDIA_STATE_PLAYING)
+[PASSOU] fechou sozinho (abertura-3) 
+    [BW abertura] o evento abriu com 'Vídeos' no ar; volta para o ar o que estava no ar ao salvar: 'Palco aberto'
+    [BW abertura] o evento abriu com a fonte certa no ar: 'Palco aberto'
+    [BW abertura] evento aberto
+    [BW abertura] evento aberto
+--- 4. abre de novo com Videos NO AR: volta para o ar, mas pronta no primeiro quadro, sem tocar sozinha
+[PASSOU] controle remoto ligou (4) 
+[PASSOU] ao abrir: Videos no ar e Plateia na previa (no ar: Vídeos; previa: Plateia)
+[PASSOU] a lista NAO esta tocando: o tempo do video fica parado no comeco (OBS_MEDIA_STATE_PAUSED, 33 ms; 9 s depois: OBS_MEDIA_STATE_PAUSED, 33 ms)
+  303 quadros a 60 por segundo: vermelho 303 q; som da gravacao: -180.0 dB
+[PASSOU] com Videos no ar, a imagem fica parada no PRIMEIRO quadro do video (vermelho) em todos os quadros: o video nao anda (['vermelho']; o video troca de cor a cada segundo quando toca)
+[PASSOU] e nao sai som do video (-180.0 dB; tocando seria -15)
+[PASSOU] o registro diz que a lista ficou pronta sem tocar 
+[PASSOU] quando o operador toca em Tocar do comeco, o video toca (OBS_MEDIA_STATE_PLAYING, 2566 ms)
+[PASSOU] todos os botoes foram achados (0 nao achados)
+[PASSOU] fechou sozinho (abertura-4) 
+    [BW abertura] o evento abriu com 'Plateia' no ar; volta para o ar o que estava no ar ao salvar: 'Vídeos'
+    [BW videos] evento abrindo com a fonte no ar: a lista fica pronta no primeiro quadro, sem tocar
+    [BW abertura] o evento abriu com a fonte certa no ar: 'Vídeos'
+    [BW abertura] evento aberto
+    [BW abertura] evento aberto
+=== FIM: 0 falha(s) ===
