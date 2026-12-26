@@ -20,6 +20,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <unordered_map>
+#include <unordered_set>
+#include <string>
+#include <util/config-file.h>
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 
