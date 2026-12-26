@@ -509,8 +509,8 @@ bool BWVideos::Criar()
 
 	QString nomeCena = T("Vídeos");
 	for (int n = 2; n < 100; n++) {
-		OBSSourceAutoRelease existe = obs_get_source_by_name(QT_TO_UTF8(nomeCena));
-		if (!existe) {
+		OBSSourceAutoRelease jaTem = obs_get_source_by_name(QT_TO_UTF8(nomeCena));
+		if (!jaTem) {
 			break;
 		}
 		nomeCena = T("Vídeos %1").arg(n);
