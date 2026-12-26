@@ -1044,6 +1044,27 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		vistoMic = micsAbertos;
 		AcertarAlertas();
 	});
+	/* A1: janela de programa sem som e sem nenhuma outra fonte trazendo o som daquele programa (a que trazia saiu,
+	 * ou a janela foi criada antes do conserto). Avisa, com o botão de ligar. Não liga sozinho. */
+	QPushButton *ligarJanela = nullptr, *entendiJanela = nullptr;
+	alertaJanela = fazAlerta("Aviso de janela sem som", T("Ligar som"), textoAlertaJanela, ligarJanela, entendiJanela);
+	ligarJanela->setAccessibleName(T("Ligar o som do programa da janela"));
+	entendiJanela->setAccessibleName(T("Entendi o aviso da janela sem som"));
+	connect(ligarJanela, &QPushButton::clicked, this, [this]() {
+		OBSSourceAutoRelease alvo = obs_get_source_by_name(QT_TO_UTF8(janelaSemSom));
+		if (alvo) {
+			OBSDataAutoRelease novo = obs_data_create();
+			obs_data_set_bool(novo, "capture_audio", true);
+			obs_source_update(alvo, novo);
+			blog(LOG_INFO, "[BW mesa] '%s': som do programa LIGADO pelo aviso da mesa", obs_source_get_name(alvo));
+		}
+		AcertarAlertas();
+	});
+	connect(entendiJanela, &QPushButton::clicked, this, [this]() {
+		vistoJanela = janelaSemSom;
+		AcertarAlertas();
+	});
+
 	/* disco: com a gravação rodando, avisa quando o que resta dá para menos de 1 hora no ritmo em que está gravando */
 	QPushButton *abrirPasta = nullptr, *entendiDisco = nullptr;
 	alertaDisco = fazAlerta("Aviso de disco", T("Abrir os Ajustes"), textoAlertaDisco, abrirPasta, entendiDisco);
@@ -2353,6 +2374,43 @@ void BWMesa::AcertarAlertas()
 	if (alertaMic->isVisible() != mostraMic) {
 		alertaMic->setVisible(mostraMic);
 		blog(LOG_INFO, "[BW mesa] aviso de microfone aberto: %s", mostraMic ? "na tela" : "fora da tela");
+	}
+
+	/* janela de programa muda, sem outra fonte trazendo o som do mesmo programa */
+	QString orfa;
+	obs_enum_sources(
+		[](void *dados, obs_source_t *fonte) {
+			QString *achada = static_cast<QString *>(dados);
+			const char *tipo = obs_source_get_unversioned_id(fonte);
+			if (!tipo || strcmp(tipo, "window_capture") != 0) {
+				return true;
+			}
+			OBSDataAutoRelease ajustes = obs_source_get_settings(fonte);
+			if (obs_data_get_bool(ajustes, "capture_audio")) {
+				return true;
+			}
+			const char *janela = obs_data_get_string(ajustes, "window");
+			if (janela && *janela && BWAdicionarFonte::SomDoProgramaJaEntraPor(fonte, janela).isEmpty()) {
+				*achada = QString::fromUtf8(obs_source_get_name(fonte));
+				return false;
+			}
+			return true;
+		},
+		&orfa);
+	janelaSemSom = orfa;
+	if (orfa.isEmpty()) {
+		vistoJanela.clear();
+	}
+	const bool mostraJanela = !orfa.isEmpty() && orfa != vistoJanela;
+	if (mostraJanela) {
+		const QString frase = T("%1 está SEM SOM: nenhuma fonte traz o som desse programa.").arg(orfa);
+		if (textoAlertaJanela->text() != frase) {
+			textoAlertaJanela->setText(frase);
+		}
+	}
+	if (alertaJanela->isVisible() != mostraJanela) {
+		alertaJanela->setVisible(mostraJanela);
+		blog(LOG_INFO, "[BW mesa] aviso de janela sem som: %s", mostraJanela ? "na tela" : "fora da tela");
 	}
 }
 

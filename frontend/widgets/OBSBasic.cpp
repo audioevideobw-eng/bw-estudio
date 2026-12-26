@@ -784,7 +784,9 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_bool(activeConfiguration, "SimpleOutput", "UseAdvanced", false);
 	config_set_default_string(activeConfiguration, "SimpleOutput", "Preset", "veryfast");
 	config_set_default_string(activeConfiguration, "SimpleOutput", "NVENCPreset2", "p5");
-	config_set_default_string(activeConfiguration, "SimpleOutput", "RecQuality", "Stream");
+	/* BW 26/12/2026 (líder, 12h50): a gravação NÃO segue mais a taxa da transmissão. De fábrica grava em qualidade
+	 * constante ("alta qualidade, arquivo médio" do programa), que é a "Média" do desenho da janela REC, até ela existir. */
+	config_set_default_string(activeConfiguration, "SimpleOutput", "RecQuality", "Small");
 	config_set_default_bool(activeConfiguration, "SimpleOutput", "RecRB", false);
 	config_set_default_int(activeConfiguration, "SimpleOutput", "RecRBTime", 20);
 	config_set_default_int(activeConfiguration, "SimpleOutput", "RecRBSize", 512);
@@ -893,6 +895,12 @@ bool OBSBasic::InitBasicConfigDefaults()
 			     int(saidaCY), int(baseCX), int(baseCY));
 			config_set_uint(activeConfiguration, "Video", "OutputCX", baseCX);
 			config_set_uint(activeConfiguration, "Video", "OutputCY", baseCY);
+		}
+		/* o mesmo para a gravação que seguia a taxa da transmissão sem ninguém ter escolhido */
+		const char *qualidade = config_get_string(activeConfiguration, "SimpleOutput", "RecQuality");
+		if (qualidade && strcmp(qualidade, "Stream") == 0) {
+			blog(LOG_INFO, "[BW] a gravacao seguia a taxa da transmissao; passa a qualidade constante (arquivo medio)");
+			config_set_string(activeConfiguration, "SimpleOutput", "RecQuality", "Small");
 		}
 		config_set_bool(activeConfiguration, "BWEstudio", "SaidaInteiraConferida", true);
 		config_save_safe(activeConfiguration, "tmp", nullptr);
