@@ -25,7 +25,10 @@ def trilhas_de(caminho):
     return saida
 
 def niveis(x, f):
-    a, b = int(2.0 * SR), len(x) - SR
+    # a saida grava desde que o programa abre; as rotas so sao postas depois. Vale o trecho em que a gravacao
+    # estava rodando: de 27 s a 9 s antes do fim do arquivo (o roteiro grava 30 s e fecha 5 a 7 s depois).
+    x = x[-27 * SR:-9 * SR]
+    a, b = 0, len(x)
     n = []
     for i in range(a, b - SR, SR // 2):
         seg = x[i:i + SR]; t = np.arange(i, i + SR) / SR
@@ -49,13 +52,13 @@ esperado = {'Sala': (sala, {'Tom A': True, 'Tom B': False, 'Tom C': True}), 'Fon
 for nome, (x, quem) in esperado.items():
     for tom, deve in quem.items():
         pior, melhor, n = niveis(x, TONS[tom])
-        if deve: confere(f'saida {nome}: {tom} ESTA', n >= 8 and pior >= TEM, f'(de {pior:.1f} a {melhor:.1f} dB em {n} janelas)')
-        else: confere(f'saida {nome}: {tom} NAO esta (abaixo de {NAO_TEM:.0f} dB)', n >= 8 and melhor <= NAO_TEM, f'(o mais alto: {melhor:.1f} dB em {n} janelas)')
+        if deve: confere(f'saida {nome}: {tom} ESTA', n >= 20 and pior >= TEM, f'(de {pior:.1f} a {melhor:.1f} dB em {n} janelas)')
+        else: confere(f'saida {nome}: {tom} NAO esta (abaixo de {NAO_TEM:.0f} dB)', n >= 20 and melhor <= NAO_TEM, f'(o mais alto: {melhor:.1f} dB em {n} janelas)')
 
 # a saida e a MESMA mistura da trilha: alinha um trecho do meio e compara amostra por amostra
 def compara(nome, x, trilha):
-    meio = len(x) // 2; n = 8 * SR
-    a = x[meio - n // 2: meio + n // 2]
+    n = 8 * SR
+    a = x[-22 * SR:-14 * SR]   # 8 s de dentro do tempo de gravacao
     if len(a) < n or len(trilha) < n + 2 * SR:
         confere(f'saida {nome} igual a trilha da mesma mistura', False, '(trecho curto demais)'); return
     # procura o trecho na trilha (a saida comeca em outra hora): correlacao por FFT num pedaco de 1 s
