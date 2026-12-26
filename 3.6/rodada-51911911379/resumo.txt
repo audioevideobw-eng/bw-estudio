@@ -1,0 +1,79 @@
+﻿=== PROVA 3.6 (videos e playlist) em 2026-12-26 06:54:20Z ===
+maquina do GitHub, sem placa de video: videos de cor lisa feitos na hora; o que foi para o ar e lido na gravacao
+[PASSOU] videos de prova criados (3 de cor lisa e 2 de sincronia) 
+--- A. a lista, do zero
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] o evento de exemplo ainda nao tem a fonte Videos 
+[PASSOU] a mesa tem o botao Videos 
+[PASSOU] o botao abre a janela Videos 
+[PASSOU] lista vazia avisa o que fazer 
+[PASSOU] tres videos escolhidos na janela de arquivos do Windows (campo: True; botao Abrir: True)
+[PASSOU] a lista mostra os tres, na ordem, com o primeiro pronto (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4 | 3  video-3-branco.mp4)
+[PASSOU] a fonte Videos nasceu na mesa (uma so, para a lista inteira) 
+[PASSOU] antes do corte: pronto e fora do ar 
+[PASSOU] o som dos videos entra como fonte nova: so Gravacao e Transmissao (1,2)
+--- B. cortar para Videos
+[FALHOU] no ar: a janela diz Tocando, NO AR e quanto falta 
+[PASSOU] depois do ultimo, sem repetir: a lista para no terceiro 
+--- C. comandos da janela
+  (nao achei o botao 'Repetir a lista')
+[FALHOU] Tocar do comeco toca o video que esta pronto (o terceiro) 
+[PASSOU] Proximo, no fim da lista, vai para o primeiro e continua tocando 
+[FALHOU] Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado (4000 ms e 4000 ms)
+[FALHOU] Continuar segue de onde parou (4000 ms -> 1433 ms)
+[FALHOU] com Repetir e Em sequencia, acabou o primeiro e entrou o segundo sozinho 
+[FALHOU] Parar para 
+[FALHOU] o video que esta tocando no ar nao sai da lista 
+[FALHOU] Subir troca a ordem: o branco passa a ser o segundo (1  video-2-azul.mp4 | 2  video-3-branco.mp4   ← pronto)
+[FALHOU] Deixar pronto escolhe sem tocar 
+[FALHOU] Tirar da lista tira so aquele (1  video-3-branco.mp4   ← pronto)
+[PASSOU] o arquivo tirado da lista continua no computador 
+[FALHOU] todos os botoes e linhas foram achados (2 nao achados; 0 pedidos recusados)
+[PASSOU] fechou sozinho 
+    [BW videos] fonte 'Vídeos' criada na mesa
+    [BW videos] 3 video(s) na lista (+3)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 2 de 3
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] tocar do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] video 1 de 3 escolhido (a fonte esta no ar)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] pausado
+    [BW videos] continuando
+  o que foi para o ar depois do corte para Videos: outra 0.6 s -> vermelho 5.9 s -> azul 6.0 s -> branco 6.0 s -> preto 13.8 s
+[PASSOU] cortar para Videos toca os tres videos em sequencia, na ordem da lista (['vermelho', 'azul', 'branco'])
+[PASSOU] cada video toca inteiro (6 s, com folga de meio segundo) (5.88 s, 6.00 s, 6.03 s)
+  do corte ate a primeira imagem do video: 141 ms
+  intervalo sem imagem entre um video e o seguinte: 50 ms e 50 ms
+[PASSOU] a troca de um video para o seguinte leva menos de 1 s (50 ms, 50 ms)
+[PASSOU] sem repetir, depois do ultimo video a lista para (tela preta, nada volta a tocar sozinho) (['preto'])
+--- D. abre de novo: a lista ficou salva com o evento
+[FALHOU] ao abrir de novo, a lista esta como ficou (2 videos) e o Repetir continua ligado (1  video-3-branco.mp4   ← pronto)
+[PASSOU] fechou sozinho (segunda abertura) 
+--- S. sincronia som e imagem de um video tocado pela fonte de midia: sincronia-60.mkv, gravando a 60 quadros, 2 aberturas do programa x 5 vezes
+  [sincronia-60.mkv, abertura 1] gravacao a 60 quadros por segundo: 0 claroes e 55 bips achados
+[FALHOU] [sincronia-60.mkv, abertura 1] claroes e bips suficientes para medir
+  [sincronia-60.mkv, abertura 2] gravacao a 60 quadros por segundo: 0 claroes e 55 bips achados
+[FALHOU] [sincronia-60.mkv, abertura 2] claroes e bips suficientes para medir
+--- S. sincronia som e imagem de um video tocado pela fonte de midia: sincronia-30.mkv, gravando a 60 quadros, 2 aberturas do programa x 5 vezes
+  [sincronia-30.mkv, abertura 1] gravacao a 60 quadros por segundo: 0 claroes e 55 bips achados
+[FALHOU] [sincronia-30.mkv, abertura 1] claroes e bips suficientes para medir
+  [sincronia-30.mkv, abertura 2] gravacao a 60 quadros por segundo: 0 claroes e 55 bips achados
+[FALHOU] [sincronia-30.mkv, abertura 2] claroes e bips suficientes para medir
+=== FIM: 12 falha(s) ===
+  falhou: no ar: a janela diz Tocando, NO AR e quanto falta
+  falhou: Tocar do comeco toca o video que esta pronto (o terceiro)
+  falhou: Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado
+  falhou: Continuar segue de onde parou
+  falhou: com Repetir e Em sequencia, acabou o primeiro e entrou o segundo sozinho
+  falhou: Parar para
+  falhou: o video que esta tocando no ar nao sai da lista
+  falhou: Subir troca a ordem: o branco passa a ser o segundo
+  falhou: Deixar pronto escolhe sem tocar
+  falhou: Tirar da lista tira so aquele
+  falhou: todos os botoes e linhas foram achados
+  falhou: ao abrir de novo, a lista esta como ficou (2 videos) e o Repetir continua ligado
