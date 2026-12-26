@@ -1,4 +1,4 @@
-# Prova da tarefa 3.9b-1: motor das rotas de som. Maquina do GitHub, sem aparelho de som.
+﻿# Prova da tarefa 3.9b-1: motor das rotas de som. Maquina do GitHub, sem aparelho de som.
 # Tres tons conhecidos (440, 1000 e 2500 Hz) em tres fontes; gravacao sem perda com as 6 trilhas separadas;
 # as rotas sao viradas pelo controle remoto do proprio programa, so neste PC, com senha sorteada na hora.
 # Uso: powershell -File provar-3.9b-1.ps1 -Bw C:\p\bw -Saida C:\p\saida
@@ -67,9 +67,10 @@ function Pede([string]$tipo, $dados) {
     for ($k = 0; $k -lt 20; $k++) { $r = Recebe; if ($r.op -eq 7 -and $r.d.requestId -eq "p$($script:n)") { if (-not $r.d.requestStatus.result) { Diz "  (pedido $tipo recusado: $($r.d.requestStatus.comment))" }; return $r.d } }
     throw "sem resposta para $tipo"
 }
-function Trilhas([string]$fonte) { $r = Pede 'GetInputAudioTracks' @{ inputName = $fonte }; return (1..6 | ForEach-Object { if ($r.responseData.inputAudioTracks."$_") { $_ } }) -join ',' }
+function Trilhas([string]$fonte) { $r = Pede 'GetInputAudioTracks' @{ inputName = $fonte }; if (-not $r.requestStatus.result) { return 'ERRO' }; return (1..6 | ForEach-Object { if ($r.responseData.inputAudioTracks."$_") { $_ } }) -join ',' }
 function Vira([string]$fonte, [int]$mistura, [bool]$ligar) {
-    Pede 'SetInputAudioTracks' @{ inputName = $fonte; inputAudioTracks = @{ "$mistura" = $ligar } } | Out-Null
+    $r = Pede 'SetInputAudioTracks' @{ inputName = $fonte; inputAudioTracks = @{ "$mistura" = $ligar } }
+    if (-not $r.requestStatus.result) { $script:recusados++ }
     $script:eventos += , @{ t = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3); fonte = $fonte; mistura = $mistura; ligar = $ligar }
 }
 
@@ -103,7 +104,10 @@ foreach ($rodada in @(@{ nome = 'rampa'; ms = 15 }, @{ nome = 'seco'; ms = 0 }))
     $lin = @($reg | Where-Object { $_ -match '\[BW rotas\] motor ligado; subida e descida de (\d+) ms' })
     Confere "[$rot] motor das rotas ligado com $($rodada.ms) ms" ($lin.Count -eq 1 -and $lin[0] -match "de $($rodada.ms) ms")
     # fontes novas: so Gravacao e Transmissao; som do PC inteiro: nada
-    foreach ($t in $tons.Keys) { Pede 'CreateInput' @{ sceneName = 'Palco aberto'; inputName = $t; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pastaTons $arquivos[$t]); is_local_file = $true; looping = $true }; sceneItemEnabled = $true } | Out-Null }
+    $script:recusados = 0
+    $cena = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
+    Confere "[$rot] abriu o evento de exemplo (cena 'Palco aberto')" ($cena -eq 'Palco aberto') "($cena)"
+    foreach ($t in $tons.Keys) { $r = Pede 'CreateInput' @{ sceneName = 'Palco aberto'; inputName = $t; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pastaTons $arquivos[$t]); is_local_file = $true; looping = $true }; sceneItemEnabled = $true }; if (-not $r.requestStatus.result) { $script:recusados++ } }
     Start-Sleep 6
     if ($rot -eq 'rampa') {
         foreach ($t in $tons.Keys) { $tr = Trilhas $t; Confere "fonte nova '$t' entra so em Gravacao e Transmissao (misturas 1 e 2)" ($tr -eq '1,2') "($tr)" }
@@ -121,6 +125,7 @@ foreach ($rodada in @(@{ nome = 'rampa'; ms = 15 }, @{ nome = 'seco'; ms = 0 }))
     Vira 'Tom B' 2 $false; Start-Sleep 3; Vira 'Tom B' 2 $true; Start-Sleep 3
     Vira 'Tom C' 4 $true; Start-Sleep 3; Vira 'Tom C' 4 $false; Start-Sleep 3
     $fim = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3)
+    Confere "[$rot] todos os comandos de rota foram aceitos" ($script:recusados -eq 0) "($($script:recusados) recusados)"
     $r = Pede 'StopRecord' $null
     $grav = $r.responseData.outputPath
     Start-Sleep 4

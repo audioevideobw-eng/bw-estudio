@@ -86,8 +86,8 @@ for m in (1, 2):
         if mexeu: continue
         n = [nivel(trilhas[m-1], f, a, a + 9600) for a in range(int(2.0*SR), int((min(fim_cmd, dur) - 1.0)*SR) - 9600, 4800)]
         var = max(n) - min(n)
-        if var > pior: pior, quem = var, f'{tom} na trilha {m}'
-confere(f'[{rotulo}] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam', pior <= 0.05, f'(maior variacao: {pior:.4f} dB, {quem})')
+        if var >= pior and min(n) >= TEM: pior, quem = var, f'{tom} na trilha {m}'
+confere(f'[{rotulo}] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam', bool(quem) and pior <= 0.05, f'(maior variacao: {pior:.4f} dB, {quem})')
 
 # viradas do Tom B na trilha 5 (so ele entra la): salto entre amostras e tempo da subida/descida
 x = trilhas[4]; f = TONS['Tom B']
@@ -127,4 +127,5 @@ def atraso(tom, ma, mb, a, b):
 ini = (int(1.5*SR), int(3.0*SR)); fimj = (int((min(fim_cmd, dur) - 2.2)*SR), int((min(fim_cmd, dur) - 0.8)*SR))
 antes = atraso('Tom A', 1, 2, *ini); depois = atraso('Tom A', 1, 2, *fimj)
 diz(f'  [{rotulo}] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes {antes:.3f} amostra, depois {depois:.3f} amostra')
-confere(f'[{rotulo}] sincronia igual antes e depois de desligar e religar', abs(antes) < 0.2 and abs(depois) < 0.2, f'(diferenca {abs(depois - antes):.3f} amostra)')
+tem_som = all(nivel(trilhas[m-1], TONS['Tom A'], *j) >= TEM for m in (1, 2) for j in (ini, fimj))
+confere(f'[{rotulo}] sincronia igual antes e depois de desligar e religar', tem_som and abs(antes) < 0.2 and abs(depois) < 0.2, f'(diferenca {abs(depois - antes):.3f} amostra)')
