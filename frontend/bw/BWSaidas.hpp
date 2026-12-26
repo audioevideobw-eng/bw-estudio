@@ -1,0 +1,69 @@
+/******************************************************************************
+    BW Estúdio ao vivo: cada mistura num aparelho de som (tarefa 3.9b-2).
+    Criado em 26/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
+
+    Sala, Fone e Telão saem, cada uma, num aparelho de som escolhido. O som vem
+    pronto da mistura (o mesmo que iria para a trilha daquela mistura numa
+    gravação) e é tocado no aparelho por uma linha de trabalho própria, do jeito
+    que o monitor de som do programa toca (WASAPI, modo compartilhado).
+    Aparelho que some não derruba nada: a saída fica procurando e volta sozinha.
+    Módulo separado: nada no núcleo. Com tudo desligado, nada roda.
+******************************************************************************/
+#pragma once
+
+#include <obs.hpp>
+
+#include <QObject>
+
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+class BWSaidaDeSom;
+
+class BWSaidas : public QObject {
+	Q_OBJECT
+
+public:
+	enum Estado { Desligada = 0, Procurando = 1, Tocando = 2 };
+
+	struct Aparelho {
+		std::string id;
+		std::string nome;
+	};
+
+	static BWSaidas *Instalar(QObject *dono);
+	static BWSaidas *Motor();
+
+	/* a mistura pode sair num aparelho? Só Sala, Fone e Telão */
+	static bool TemSaida(int mistura);
+	/* aparelhos de saída de som que o Windows mostra agora */
+	static std::vector<Aparelho> Aparelhos();
+
+	/* id do aparelho escolhido para a mistura; vazio = desligada */
+	std::string AparelhoDa(int mistura) const;
+	/* escolhe (ou, com id vazio, desliga) o aparelho da mistura; fica guardado neste PC */
+	void DefinirAparelho(int mistura, const std::string &id);
+	Estado EstadoDa(int mistura) const;
+	/* atraso medido da saída, da mistura até o aparelho, em milissegundos; -1 se não está tocando */
+	int AtrasoMs(int mistura) const;
+
+signals:
+	void Mudou();
+
+private:
+	explicit BWSaidas(QObject *dono);
+	~BWSaidas();
+
+	static void Evento(enum obs_frontend_event evento, void *dados);
+	void Ligar();
+	void Desligar();
+
+	static const int kTotal = 6;
+	std::unique_ptr<BWSaidaDeSom> saidas[kTotal];
+	bool ligado = false;
+	bool deBancada = false;
+	double relogioDeBancada = 0.0;
+	std::thread linhaDoEnsaio;
+};
