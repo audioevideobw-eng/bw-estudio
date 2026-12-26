@@ -1,0 +1,35 @@
+﻿=== PROVA 3.12b (midia na mesa) em 2026-12-26 15:16:05Z ===
+  midias geradas
+[PASSOU] controle remoto da prova ligou 
+  mesa ao abrir: 8 fontes; no ar: Palco aberto; previa: Palco aberto
+[PASSOU] os quadros de fonte dizem o que sao (nome, estado) (8 quadros)
+--- A. soltar 1 video em cima do quadro de uma fonte que ja existe
+  o Windows devolveu: Copy
+[PASSOU] entrou 1 fonte NOVA, com o nome do arquivo (9 fontes)
+[PASSOU] NENHUMA cena que ja existia mudou (mesmas pecas, mesmo lugar, mesmo tamanho) (mudaram: )
+[PASSOU] nada foi para o ar nem para a previa (no ar: Palco aberto; previa: Palco aberto)
+[PASSOU] a mesa avisa: 1 fonte nova, nada foi para o ar 
+[PASSOU] a fonte nova tem so o arquivo solto dentro (1 peca(s): ffmpeg_source)
+[PASSOU] a fonte nova fica selecionada 
+--- B. soltar 5 arquivos de uma vez (3 videos, 1 imagem, 1 audio) em cima da PREVIA
+[PASSOU] entraram 5 fontes NOVAS (14 fontes; novas: clipe-b, clipe-c, clipe-d, foto, som)
+[PASSOU] nenhuma cena que ja existia mudou (nem a que entrou antes) (mudaram: )
+[PASSOU] nada foi para o ar nem para a previa 
+[PASSOU] a mesa avisa: 5 fontes novas 
+[PASSOU] a imagem entrou como imagem e o audio como midia (foto: image_source; som: ffmpeg_source)
+--- C. arquivo de formato nao aceito: aviso curto e nada muda; misturado com um bom, o bom entra
+[PASSOU] formato nao aceito: a mesa diz qual arquivo 
+[PASSOU] e nenhuma fonte entrou 
+[PASSOU] misturado: o video entra (1 fonte nova) e o outro e recusado com aviso 
+[PASSOU] nenhuma cena que ja existia mudou (mudaram: )
+[PASSOU] nada foi para o ar nem para a previa 
+--- D. capa no lugar do preto: video que comeca preto, audio, arquivo sumido; o arquivo nao e aberto de novo a cada desenho
+[PASSOU] o video parado mostra a capa (nao a imagem viva preta) (Fonte 9: clipe-a; livre; vídeo; capa)
+[PASSOU] a capa diz o tipo e a duracao (VIDEO 00:08) 
+[FALHOU] o video comeca com 4 s de preto, mas a capa NAO e preta: veio de mais adiante (verde) (cor media lida da tela: 4,78,8)
+[FALHOU] a capa do video vermelho e vermelha (83,5,8)
+[PASSOU] o audio mostra capa de audio com a duracao (AUDIO 00:05) 
+[PASSOU] a imagem aparece viva (nao precisa de capa) (Fonte 13: foto; livre; imagem; imagem viva)
+  capas tiradas ate aqui: 7 (7 arquivos de midia na mesa; a imagem tambem conta)
+[PASSOU] cada arquivo foi aberto uma vez so para a capa (7)
+[PASSOU] 20 s depois, com a mesa parada, nenhum arquivo foi aberto de novo (7)
