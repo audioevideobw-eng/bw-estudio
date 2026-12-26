@@ -15,6 +15,7 @@
 #include <QColor>
 #include <QFrame>
 #include <QPointer>
+#include <QPointer>
 #include <QWidget>
 
 #include <deque>
@@ -55,6 +56,8 @@ public:
 	OBSSource Fonte();
 	/* dois cliques no nome trocam o nome da fonte (só nos quadros de fonte, e só onde a mesa deixar) */
 	void PermitirRenomear(bool permitir);
+	/* para de desenhar este quadro por um instante (troca de formato), sem mexer na fonte nem no que está no ar */
+	void Pausar(bool pausar);
 
 signals:
 	void Tocado();
@@ -86,6 +89,7 @@ private:
 	OBSWeakSource fonte;
 	OBSSource dona;
 	bool imagemLigada = true;
+	bool pausado = false;
 };
 
 /* CORTAR e FUSÃO: botão desenhado por nós, para ocupar o quadro inteiro como no desenho.
@@ -147,6 +151,8 @@ private:
 	void MostrarAdicionarFonte(bool mostrar);
 	void LigarPainelSom(bool ligar);
 	void AcertarBotoes();
+	void VoltarUmQuadro();
+	void MedirTroca(int de, int para);
 
 	QPointer<QMainWindow> janela;
 	QPointer<QAction> acaoMesa;
@@ -188,6 +194,17 @@ private:
 	qint64 inicioTransmissao = 0;
 	QString ultimoNoAr;
 	std::vector<QShortcut *> atalhos;
+
+	/* troca de formato aos poucos: os quadros voltam a ser desenhados um por vez, um a cada quadro de vídeo */
+	std::deque<QPointer<BWVideo>> filaDeVolta;
+	QTimer *tempoDeVolta = nullptr;
+	QTimer *tempoDeGuardar = nullptr;
+	int trocasDeFormato = 0;
+
+	/* "Quadros perdidos" não conta os 10 s depois de abrir nem depois de trocar de coleção */
+	qint64 semContarAte = 0;
+	bool estavaArrancando = false;
+	int quadrosNaFila = 0;
 
 	/* confirmação dentro da mesa: não trava o corte e some sozinha em 5 s */
 	QWidget *barraConfirma = nullptr;

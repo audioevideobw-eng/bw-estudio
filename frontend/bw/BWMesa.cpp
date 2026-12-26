@@ -223,7 +223,7 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 
 	auto ligar = [this](OBSQTDisplay *janela) {
 		obs_display_add_draw_callback(janela->GetDisplay(), BWVideo::Desenhar, this);
-		obs_display_set_enabled(janela->GetDisplay(), imagemLigada);
+		obs_display_set_enabled(janela->GetDisplay(), imagemLigada && !pausado);
 	};
 	connect(tela, &OBSQTDisplay::DisplayCreated, this, ligar);
 
@@ -304,7 +304,16 @@ void BWVideo::LigarImagem(bool ligar)
 	imagemLigada = ligar;
 
 	if (tela->GetDisplay()) {
-		obs_display_set_enabled(tela->GetDisplay(), ligar);
+		obs_display_set_enabled(tela->GetDisplay(), ligar && !pausado);
+	}
+}
+
+void BWVideo::Pausar(bool pausar)
+{
+	pausado = pausar;
+
+	if (tela->GetDisplay()) {
+		obs_display_set_enabled(tela->GetDisplay(), imagemLigada && !pausado);
 	}
 }
 
@@ -660,6 +669,18 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	linhaFormatos->addWidget(barraConfirma);
 	barraConfirma->hide();
 
+	tempoDeVolta = new QTimer(this);
+	tempoDeVolta->setTimerType(Qt::PreciseTimer);
+	connect(tempoDeVolta, &QTimer::timeout, this, &BWMesa::VoltarUmQuadro);
+
+	/* o formato escolhido é guardado no disco um pouco depois, fora da hora da troca */
+	tempoDeGuardar = new QTimer(this);
+	tempoDeGuardar->setSingleShot(true);
+	tempoDeGuardar->setInterval(2000);
+	connect(tempoDeGuardar, &QTimer::timeout, this, []() {
+		config_save_safe(obs_frontend_get_user_config(), "tmp", nullptr);
+	});
+
 	tempoConfirma = new QTimer(this);
 	tempoConfirma->setSingleShot(true);
 	tempoConfirma->setInterval(5000);
@@ -807,6 +828,7 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 	switch (evento) {
 	case OBS_FRONTEND_EVENT_FINISHED_LOADING: {
 		carregado = true;
+		semContarAte = QDateTime::currentSecsSinceEpoch() + 10;
 		EsconderForaDaPrimeiraVersao();
 		config_t *config = obs_frontend_get_user_config();
 		const bool querMesa = !config_has_user_value(config, "BWEstudio", "Mesa") ||
@@ -816,8 +838,12 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 		}
 		break;
 	}
-	case OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED:
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
+		/* trocar de coleção engasga como abrir o programa: os 10 s seguintes não contam */
+		semContarAte = QDateTime::currentSecsSinceEpoch() + 10;
+		amostras.clear();
+		[[fallthrough]];
+	case OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED:
 		if (mesaVisivel) {
 			RefazerFontes();
 		}
@@ -952,6 +978,15 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 	adicionando = mostrar;
 	FecharConfirmacao();
 
+	/* se uma troca de formato ainda estava devolvendo os quadros, devolve todos já */
+	tempoDeVolta->stop();
+	filaDeVolta.clear();
+	noAr->Pausar(false);
+	previa->Pausar(false);
+	for (BWVideo *video : fontes) {
+		video->Pausar(false);
+	}
+
 	previa->LigarImagem(!mostrar);
 	noAr->LigarImagem(!mostrar);
 	for (BWVideo *video : fontes) {
@@ -990,19 +1025,96 @@ void BWMesa::DefinirFormato(Formato novo)
 		return;
 	}
 
+	const int anterior = int(formato);
+	config_t *config = obs_frontend_get_user_config();
+
+	/* Trocar de formato muda o tamanho de todos os quadros. Se todos forem refeitos no mesmo quadro de vídeo,
+	 * o desenho atrasa (medido no PC do dono em 25/12/2026: 18 quadros em 36 trocas). Por isso os quadros param
+	 * de ser desenhados, a tela é arrumada e eles voltam um por vez, um a cada quadro de vídeo.
+	 * O que está no ar não passa por aqui. "TrocaDeUmaVez=true" no arquivo de configuração volta ao jeito antigo,
+	 * só para medir a diferença. */
+	const bool aosPoucos = mesaVisivel && !adicionando && !config_get_bool(config, "BWEstudio", "TrocaDeUmaVez");
+
+	if (aosPoucos) {
+		tempoDeVolta->stop();
+		filaDeVolta.clear();
+		noAr->Pausar(true);
+		previa->Pausar(true);
+		for (BWVideo *video : fontes) {
+			video->Pausar(true);
+		}
+	}
+
 	formato = novo;
 	botoesFormato[formato]->setChecked(true);
 	for (BWVideo *video : fontes) {
 		video->PermitirRenomear(formato != CorteDireto);
 	}
+	area->setUpdatesEnabled(false);
 	Arrumar();
+	area->setUpdatesEnabled(true);
 	MarcarFontes();
 
-	config_t *config = obs_frontend_get_user_config();
+	if (aosPoucos) {
+		/* NO AR volta primeiro, depois a PRÉVIA, depois as fontes na ordem dos números */
+		filaDeVolta.push_back(noAr);
+		if (formato != CorteDireto) {
+			filaDeVolta.push_back(previa);
+		} else {
+			previa->Pausar(false);
+		}
+		for (BWVideo *video : fontes) {
+			filaDeVolta.push_back(video);
+		}
+		quadrosNaFila = int(filaDeVolta.size());
+		const int quadroMs = int((obs_get_frame_interval_ns() + 999999ULL) / 1000000ULL);
+		tempoDeVolta->start(std::clamp(quadroMs + 2, 12, 60));
+	}
+
 	config_set_int(config, "BWEstudio", "Formato", int(formato));
-	config_save_safe(config, "tmp", nullptr);
+	tempoDeGuardar->start();
 
 	blog(LOG_INFO, "[BW mesa] formato %d", int(formato));
+	MedirTroca(anterior, int(formato));
+}
+
+/* Um quadro por batida do relógio: assim só um quadro é refeito por quadro de vídeo */
+void BWMesa::VoltarUmQuadro()
+{
+	while (!filaDeVolta.empty()) {
+		QPointer<BWVideo> video = filaDeVolta.front();
+		filaDeVolta.pop_front();
+		if (video) {
+			video->Pausar(false);
+			break;
+		}
+	}
+
+	if (filaDeVolta.empty()) {
+		tempoDeVolta->stop();
+		blog(LOG_INFO, "[BW mesa] quadros de volta depois da troca: %d", quadrosNaFila);
+	}
+}
+
+/* Conta, no registro, os quadros que atrasaram no segundo seguinte a cada troca de formato */
+void BWMesa::MedirTroca(int de, int para)
+{
+	const int numero = ++trocasDeFormato;
+	const uint32_t desenhados = obs_get_total_frames();
+	const uint32_t atrasados = obs_get_lagged_frames();
+	video_t *video = obs_get_video();
+	const uint32_t pulados = video ? video_output_get_skipped_frames(video) : 0;
+	const bool deUmaVez = config_get_bool(obs_frontend_get_user_config(), "BWEstudio", "TrocaDeUmaVez");
+
+	QTimer::singleShot(1000, this, [numero, de, para, desenhados, atrasados, pulados, deUmaVez]() {
+		video_t *saida = obs_get_video();
+		const uint32_t puladosAgora = saida ? video_output_get_skipped_frames(saida) : 0;
+		blog(LOG_INFO,
+		     "[BW mesa] troca de formato n. %d (%d -> %d, %s): %u quadros atrasados no desenho e %u pulados "
+		     "na codificacao, em %u quadros (1 s depois da troca)",
+		     numero, de, para, deUmaVez ? "de uma vez" : "aos poucos", obs_get_lagged_frames() - atrasados,
+		     puladosAgora - pulados, obs_get_total_frames() - desenhados);
+	});
 }
 
 /* Só muda a posição dos quadros na tela do operador */
@@ -1130,6 +1242,11 @@ void BWMesa::AcertarBotoes()
 
 void BWMesa::LimparFontes()
 {
+	tempoDeVolta->stop();
+	filaDeVolta.clear();
+	noAr->Pausar(false);
+	previa->Pausar(false);
+
 	/* se um nome estava sendo escrito, a caixa some junto com o quadro: as teclas voltam */
 	for (QShortcut *atalho : atalhos) {
 		atalho->setEnabled(true);
@@ -1406,6 +1523,16 @@ void BWMesa::AtualizarEstado()
 			amostras.clear();
 		}
 	}
+	/* Os 10 primeiros segundos depois de abrir o programa ou de trocar de coleção não contam:
+	 * é perda de arranque, não do evento. A janela de 60 s começa quando esse tempo acaba. */
+	const bool arrancando = agora.quando < semContarAte;
+	if (arrancando) {
+		amostras.clear();
+	} else if (estavaArrancando) {
+		blog(LOG_INFO, "[BW mesa] quadros perdidos: a conta comeca agora; %u quadros atrasados no arranque ficaram fora",
+		     agora.atrasados);
+	}
+	estavaArrancando = arrancando;
 	amostras.push_back(agora);
 	while (amostras.size() > 1 && agora.quando - amostras.front().quando > 60) {
 		amostras.pop_front();
@@ -1439,6 +1566,8 @@ void BWMesa::AtualizarEstado()
 		const double total = pior(inicioSaidas, agora, nullptr);
 		quadros->setToolTip(T("Últimos 60 segundos. Desde o início da gravação ou transmissão: %1%")
 					    .arg(QString::number(total, 'f', 2).replace('.', ',')));
+	} else if (arrancando) {
+		quadros->setToolTip(T("Os 10 primeiros segundos depois de abrir ou de trocar de coleção não contam."));
 	} else {
 		quadros->setToolTip(T("Últimos 60 segundos. Sem gravação nem transmissão agora."));
 	}
