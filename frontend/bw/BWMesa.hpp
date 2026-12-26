@@ -17,9 +17,11 @@
 #include <QColor>
 #include <QFrame>
 #include <QPointer>
+#include <QSize>
 #include <QString>
 #include <QWidget>
 
+#include <atomic>
 #include <deque>
 #include <functional>
 #include <mutex>
@@ -83,6 +85,13 @@ public:
 	void PermitirArrastar(bool permitir, int indiceNaMesa);
 	void Renomear();
 	void Descrever(const QString &texto);
+	/* A3 (prévia branca no PC do dono): medir antes de consertar. Quantas vezes este quadro foi desenhado,
+	 * se a tela de vídeo dele existe, de que tamanho, e refazer a tela se ela não nasceu. */
+	uint32_t Desenhos() const { return desenhos.load(); }
+	bool TemTela() const;
+	QSize TamanhoDaTela() const;
+	bool TelaLigada() const { return imagemLigada && !pausado && !capaNaTela; }
+	void RefazerTela();
 
 signals:
 	void Tocado();
@@ -124,6 +133,7 @@ private:
 	bool imagemLigada = true;
 	bool pausado = false;
 
+	std::atomic<uint32_t> desenhos{0};
 	bool Rato(QEvent *evento);
 	void AcertarTela();
 	BWCapa *capa = nullptr;

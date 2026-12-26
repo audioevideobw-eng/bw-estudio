@@ -51,6 +51,9 @@ public:
 
 	/* abre para a cena dada (uma fonte adicionada pela mesa); sem cena, abre na primeira que puder */
 	void Abrir(obs_source_t *cenaDaFonte);
+	/* A3: confere se a prévia está sendo desenhada e anota no registro (ver o .cpp) */
+	void ConferirPrevia(int tentativa);
+	int vezDaConferencia = 0;
 
 	/* cena de fonte adicionada pela mesa: é o que esta janela ajusta */
 	static bool PodeAjustar(obs_source_t *cena);
