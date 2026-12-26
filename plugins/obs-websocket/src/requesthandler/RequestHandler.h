@@ -41,6 +41,8 @@ public:
 
 	RequestResult ProcessRequest(const Request &request);
 	std::vector<std::string> GetRequestList();
+	/* BW Estudio (versao modificada): pedido que o controle remoto do BW nao atende */
+	static bool BwPedidoCortado(const std::string &tipo);
 
 private:
 	// General

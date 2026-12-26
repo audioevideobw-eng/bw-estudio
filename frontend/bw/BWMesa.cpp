@@ -1035,6 +1035,15 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		vistoMic = micsAbertos;
 		AcertarAlertas();
 	});
+	/* disco: com a gravação rodando, avisa quando o que resta dá para menos de 1 hora no ritmo em que está gravando */
+	QPushButton *abrirPasta = nullptr, *entendiDisco = nullptr;
+	alertaDisco = fazAlerta("Aviso de disco", T("Abrir os Ajustes"), textoAlertaDisco, abrirPasta, entendiDisco);
+	entendiDisco->setAccessibleName(T("Entendi o aviso do disco"));
+	connect(abrirPasta, &QPushButton::clicked, ajustes, &QPushButton::click);
+	connect(entendiDisco, &QPushButton::clicked, this, [this]() {
+		vistoDisco = true;
+		alertaDisco->hide();
+	});
 	QTimer::singleShot(0, this, [this]() {
 		if (BWSaidas *saidas = BWSaidas::Motor()) {
 			connect(saidas, &BWSaidas::Mudou, this, [this]() {
@@ -2001,12 +2010,63 @@ void BWMesa::AtualizarEstado()
 	BPtr<char> pasta = obs_frontend_get_current_record_output_path();
 	QStorageInfo armazenamento(QT_UTF8(pasta.Get()));
 	if (armazenamento.isValid() && armazenamento.isReady()) {
-		const double livres = double(armazenamento.bytesAvailable()) / (1024.0 * 1024.0 * 1024.0);
-		const bool alertaDisco = livres < 10.0;
-		disco->setText(T("Disco <b>%1 GB livres</b>").arg(QString::number(livres, 'f', livres < 10.0 ? 1 : 0).replace('.', ',')));
-		if (disco->property("alerta").toBool() != alertaDisco) {
-			disco->setProperty("alerta", alertaDisco);
+		double bytesLivres = double(armazenamento.bytesAvailable());
+		/* só para a prova automática: finge um disco quase cheio (a máquina de prova tem disco de sobra) */
+		const double deBancada = config_get_double(obs_frontend_get_user_config(), "BWEstudio", "DiscoLivreDeBancadaGB");
+		if (deBancada > 0.0) {
+			bytesLivres = deBancada * 1024.0 * 1024.0 * 1024.0;
+		}
+		const double livres = bytesLivres / (1024.0 * 1024.0 * 1024.0);
+
+		/* quanto tempo de gravação ainda cabe, pelo tamanho que está sendo gravado nos últimos 30 s */
+		int minutosQueCabem = -1;
+		if (gravando) {
+			OBSOutputAutoRelease saida = obs_frontend_get_recording_output();
+			const qint64 gravados = saida ? qint64(obs_output_get_total_bytes(saida)) : 0;
+			const qint64 agoraMs = QDateTime::currentMSecsSinceEpoch();
+			if (!ritmoDoDisco.empty() && gravados < ritmoDoDisco.back().second) {
+				ritmoDoDisco.clear();
+			}
+			ritmoDoDisco.emplace_back(agoraMs, gravados);
+			while (ritmoDoDisco.size() > 2 && agoraMs - ritmoDoDisco.front().first > 30000) {
+				ritmoDoDisco.pop_front();
+			}
+			const qint64 tempo = agoraMs - ritmoDoDisco.front().first;
+			const qint64 tamanho = gravados - ritmoDoDisco.front().second;
+			if (tempo >= 10000 && tamanho > 0) {
+				const double porSegundo = double(tamanho) * 1000.0 / double(tempo);
+				minutosQueCabem = int(bytesLivres / porSegundo / 60.0);
+			}
+		} else {
+			ritmoDoDisco.clear();
+			vistoDisco = false;
+		}
+
+		const bool poucoTempo = minutosQueCabem >= 0 && minutosQueCabem < 60;
+		const bool alertaNoDisco = livres < 10.0 || poucoTempo;
+		QString textoDisco = T("Disco <b>%1 GB livres</b>").arg(QString::number(livres, 'f', livres < 10.0 ? 1 : 0).replace('.', ','));
+		if (minutosQueCabem >= 0) {
+			textoDisco += minutosQueCabem >= 120 ? T(" · cabem %1 h").arg(minutosQueCabem / 60)
+							     : T(" · cabem %1 min").arg(minutosQueCabem);
+		}
+		disco->setText(textoDisco);
+		if (disco->property("alerta").toBool() != alertaNoDisco) {
+			disco->setProperty("alerta", alertaNoDisco);
 			Repintar(disco);
+		}
+		if (alertaDisco) {
+			const bool mostra = poucoTempo && !vistoDisco && mesaVisivel;
+			if (mostra) {
+				const QString frase =
+					T("Disco: neste ritmo cabem só %1 min de gravação. Libere espaço ou troque a pasta.").arg(minutosQueCabem);
+				if (textoAlertaDisco->text() != frase) {
+					textoAlertaDisco->setText(frase);
+				}
+			}
+			if (alertaDisco->isVisible() != mostra) {
+				alertaDisco->setVisible(mostra);
+				blog(LOG_INFO, "[BW mesa] aviso de disco (menos de 1 hora de gravacao): %s", mostra ? "na tela" : "fora da tela");
+			}
 		}
 	} else {
 		disco->setText(T("Disco <b>não encontrado</b>"));
