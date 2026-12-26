@@ -90,7 +90,7 @@ function Elementos([int]$idProcesso) {
     # com um video tocando, a janela muda o texto a toda hora e a leitura da tela pode falhar no meio: tenta de novo
     $raiz = [System.Windows.Automation.AutomationElement]::RootElement
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $idProcesso)
-    for ($vez = 0; $vez -lt 8; $vez++) {
+    for ($vez = 0; $vez -lt 25; $vez++) {
         try { return $raiz.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond) } catch { Start-Sleep -Milliseconds 300 }
     }
     return @()
@@ -199,41 +199,43 @@ Start-Sleep 3
 $script:recusados = 0
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Vídeos' } | Out-Null
 $corte = Seg
-Start-Sleep 3
-Confere 'no ar: a janela diz Tocando, NO AR e quanto falta' ((Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR') -and (Frase $id 'Faltam 00:0'))
+Start-Sleep 2
+$n = Nomes $id
+$n | Where-Object { $_ -match 'Tocando|Pronto|Faltam|Dura' } | ForEach-Object { Diz "    na janela: $_" }
+Confere 'no ar: a janela diz Tocando, NO AR e quanto falta' ([bool](@($n | Where-Object { $_ -like '*Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR*' }).Count) -and [bool](@($n | Where-Object { $_ -like '*Faltam 00:0*' }).Count))
 Foto 'videos-tocando'
-Start-Sleep 20
+Start-Sleep 21
 $fim = Seg
 Confere 'depois do ultimo, sem repetir: a lista para no terceiro' (Frase $id 'video-3-branco.mp4 (3 de 3)')
 
 # ---------- C. comandos
 Diz "--- C. comandos da janela"
-Aperta $id 'Repetir a lista'
 Aperta $id 'Tocar do começo'; Start-Sleep 1
 Confere 'Tocar do comeco toca o video que esta pronto (o terceiro)' (Frase $id 'Tocando: video-3-branco.mp4 (3 de 3) · NO AR')
-Aperta $id 'Próximo'; Start-Sleep 1
-Confere 'Proximo, no fim da lista, vai para o primeiro e continua tocando' (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR')
+Aperta $id 'Parar'; Start-Sleep 2
+Confere 'Parar para, e parar NAO faz a lista andar sozinha' (Frase $id 'Pronto: video-3-branco.mp4 (3 de 3)')
+Marca $id 1 | Out-Null; Aperta $id 'Deixar pronto'; Start-Sleep 2
+Confere 'Deixar pronto escolhe sem tocar, e trocar de video NAO faz a lista andar sozinha' (Frase $id 'Pronto: video-1-vermelho.mp4 (1 de 3)')
+Aperta $id 'Tocar do começo'; Start-Sleep 1
 Aperta $id 'Pausar'
 $c1 = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData.mediaCursor; Start-Sleep 2
 $c2 = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData.mediaCursor
-Confere 'Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado' ((Frase $id 'Pausado: video-1-vermelho.mp4') -and $c1 -eq $c2 -and $c1 -gt 0) "($c1 ms e $c2 ms)"
-Aperta $id 'Continuar'; Start-Sleep 2
+Confere 'Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado' ((Frase $id 'Pausado: video-1-vermelho.mp4') -and $c1 -eq $c2 -and $c1 -gt 0 -and $c1 -lt 4500) "($c1 ms e $c2 ms)"
+Aperta $id 'Continuar'; Start-Sleep -Milliseconds 300
 $c3 = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData.mediaCursor
 Confere 'Continuar segue de onde parou' ((Frase $id 'Tocando: video-1-vermelho.mp4') -and $c3 -gt $c2) "($c2 ms -> $c3 ms)"
-Start-Sleep 6
-Confere 'com Repetir e Em sequencia, acabou o primeiro e entrou o segundo sozinho' (Frase $id 'video-2-azul.mp4 (2 de 3)')
-Aperta $id 'Parar'; Start-Sleep 1
-Confere 'Parar para' (Frase $id 'Pronto: video-2-azul.mp4 (2 de 3)')
-$tirouNoAr = $false
-Aperta $id 'Tocar do começo'; Start-Sleep 1
+Aperta $id 'Próximo'; Start-Sleep 1
+Confere 'Proximo, com um video tocando, passa para o seguinte e continua tocando' (Frase $id 'Tocando: video-2-azul.mp4 (2 de 3) · NO AR')
 Marca $id 2 | Out-Null; Aperta $id 'Tirar da lista'
 Confere 'o video que esta tocando no ar nao sai da lista' ((Linhas $id).Count -eq 3)
+Aperta $id 'Repetir a lista'
+Marca $id 3 | Out-Null; Aperta $id 'Deixar pronto'; Aperta $id 'Tocar do começo'
+Start-Sleep 8
+Confere 'com Repetir, depois do ultimo video volta ao primeiro sozinho' (Frase $id 'video-1-vermelho.mp4 (1 de 3)')
 Aperta $id 'Parar'; Start-Sleep 1
 Marca $id 3 | Out-Null; Aperta $id 'Subir'
 $linhas = Linhas $id
 Confere 'Subir troca a ordem: o branco passa a ser o segundo' ($linhas.Count -eq 3 -and $linhas[1] -match 'video-3-branco' -and $linhas[2] -match 'video-2-azul') "($($linhas -join ' | '))"
-Marca $id 1 | Out-Null; Aperta $id 'Deixar pronto'
-Confere 'Deixar pronto escolhe sem tocar' (Frase $id 'Pronto: video-1-vermelho.mp4 (1 de 3)')
 Marca $id 2 | Out-Null; Aperta $id 'Tirar da lista'
 $linhas = Linhas $id
 Confere 'Tirar da lista tira so aquele' ($linhas.Count -eq 2 -and $linhas[0] -match 'video-1-vermelho' -and $linhas[1] -match 'video-2-azul') "($($linhas -join ' | '))"

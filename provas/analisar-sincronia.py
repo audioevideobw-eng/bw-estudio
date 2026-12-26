@@ -18,7 +18,8 @@ with av.open(gravacao) as c:
         t = float(q.pts * v.time_base)
         y = q.to_ndarray(format='gray')
         h, w = y.shape
-        tempos.append(t); claros.append(float(y[h // 2 - 8:h // 2 + 8, w // 2 - 8:w // 2 + 8].mean()) > 128)
+        # o video entra na cena no tamanho dele (640x360 numa tela de 1280x720): ocupa o quarto de cima a esquerda
+        tempos.append(t); claros.append(float(y[h // 4 - 8:h // 4 + 8, w // 4 - 8:w // 4 + 8].mean()) > 128)
 with av.open(gravacao) as c:
     a = c.streams.audio[0]
     r = av.AudioResampler(format='fltp', layout='mono', rate=SR)
