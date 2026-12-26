@@ -4,6 +4,7 @@
     Desenho aprovado: docs/estudio-bw/desenho (repositório da plataforma).
 ******************************************************************************/
 #include "BWMesa.hpp"
+#include "BWTelaPreta.hpp"
 #include "BWFontes.hpp"
 #include "BWAjustar.hpp"
 #include "BWRotasPainel.hpp"
@@ -795,6 +796,16 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	QAction *montar = menuMais->addAction(T("Montar cenas"));
 	montar->setToolTip(T("Abre a tela de montagem. Lá, o botão Voltar para a mesa (ou F9) traz de volta."));
 	connect(montar, &QAction::triggered, this, [this]() { MostrarMesa(false); });
+	/* TELA PRETA (3.12c). Lugar provisório: no desenho aprovado é um botão ao lado de MOVER, que entra com a mesa nova. */
+	QAction *telaPreta = menuMais->addAction(T("Tela preta"));
+	telaPreta->setCheckable(true);
+	telaPreta->setToolTip(T("Apaga a imagem do Master. O som continua. Marque de novo para voltar."));
+	connect(telaPreta, &QAction::triggered, this, [this, telaPreta]() {
+		const bool ligou = BWTelaPreta::Alternar();
+		telaPreta->setChecked(ligou);
+		Avisar(ligou ? T("TELA PRETA: a imagem do Master está apagada. O som continua.") : T("A imagem voltou."));
+	});
+	connect(menuMais, &QMenu::aboutToShow, this, [telaPreta]() { telaPreta->setChecked(BWTelaPreta::Ligada()); });
 	mais->setMenu(menuMais);
 
 	QPushButton *maisFonte = new QPushButton(T("Adicionar fonte"), this);

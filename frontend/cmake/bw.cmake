@@ -28,6 +28,8 @@ target_sources(
     bw/BWSom.hpp
     bw/BWVideos.cpp
     bw/BWVideos.hpp
+    bw/BWTelaPreta.cpp
+    bw/BWTelaPreta.hpp
     bw/BWVinheta.cpp
     bw/BWVinheta.hpp
     bw/bw-marca.hpp
