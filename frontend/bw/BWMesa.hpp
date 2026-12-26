@@ -168,6 +168,10 @@ private:
 	QPointer<QToolBar> barraVoltar;
 	QWidget *alertaSaida = nullptr;
 	QWidget *alertaMic = nullptr;
+	QWidget *alertaDisco = nullptr;
+	QLabel *textoAlertaDisco = nullptr;
+	bool vistoDisco = false;
+	std::deque<std::pair<qint64, qint64>> ritmoDoDisco;
 	QLabel *textoAlertaSaida = nullptr;
 	QLabel *textoAlertaMic = nullptr;
 	bool vistoSemSaida = false;
