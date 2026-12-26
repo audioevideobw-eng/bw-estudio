@@ -100,6 +100,8 @@ public:
 		subindo = 0;
 		pulando = 0;
 		pulo = 0.0;
+		baseValida = false;
+		acimaDesde = 0;
 		std::fill(anel.begin(), anel.end(), 0.0f);
 	}
 
@@ -110,20 +112,38 @@ public:
 			const uint64_t agora = os_gettime_ns();
 			pausaDaEntrada = ultimaEntrada ? agora - ultimaEntrada : 0;
 			ultimaEntrada = agora;
-			/* Cada fonte entrega o som em blocos do tamanho dela: um vídeo comum, 21 ms; um arquivo WAV, 85 ms
-			 * (medido na prova 3.14b: com a fila de 60 ms, o WAV esvaziava a fila a cada bloco). A fila desta
-			 * fonte tem de caber o maior bloco dela mais 25 ms de folga. Só sobe; nunca passa de 250 ms. */
-			if (fontePodeParar && double(n) > maiorBloco) {
-				maiorBloco = double(n);
-				const double preciso = std::min(maiorBloco + 0.025 * taxa, 0.250 * taxa);
-				if (preciso > alvoDeFabrica) {
-					alvoDeFabrica = preciso;
-					if (alvo < alvoDeFabrica) {
-						alvo = alvoDeFabrica;
-						maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
-						media = alvo;
-					}
-					blocoMudou = true;
+			/* Cada fonte entrega o som em blocos do tamanho dela: um vídeo com AAC, 21 ms; um WAV ou um MOV
+			 * com som PCM, 85 ms, e o bloco inteiro chega no COMEÇO da hora dele. Contar o atraso pelo tanto
+			 * que há na fila faria o som de bloco grande sair mais tarde (ou, com fila curta, faltar a cada
+			 * bloco: medido na 3.14b). Por isso o atraso é contado pela HORA do som: guarda-se a hora em que
+			 * o primeiro som de cada bloco chegou, menos a posição dele no fluxo; o menor valor dos últimos
+			 * 1 a 2 s diz a que hora cada amostra "vence". O que está na fila mas ainda não venceu não conta
+			 * como atraso (ver NaoVencido). A fila guarda o bloco inteiro; o som toca sempre alvo ms depois
+			 * da hora dele, seja o bloco de 10, 21 ou 85 ms. */
+			if (fontePodeParar) {
+				if (baseValida && pausaDaEntrada > 150000000ULL) {
+					baseValida = false; /* a fonte parou e voltou: recomeça a conta da hora */
+				}
+				if (!baseValida) {
+					quadrosDaFonte = 0;
+				}
+				const int64_t desvio = int64_t(agora) - int64_t(double(quadrosDaFonte) * 1e9 / double(taxa));
+				if (!baseValida) {
+					menorAnterior = desvio;
+					menorAtual = desvio;
+					inicioDaJanela = agora;
+					baseValida = true;
+				} else if (agora - inicioDaJanela > 1000000000ULL) {
+					menorAnterior = menorAtual;
+					menorAtual = desvio;
+					inicioDaJanela = agora;
+				} else if (desvio < menorAtual) {
+					menorAtual = desvio;
+				}
+				quadrosDaFonte += n;
+				if (double(n) > maiorBloco) {
+					maiorBloco = double(n);
+					blocoMudou = maiorBloco > 0.030 * taxa;
 				}
 			}
 			if (pendente) {
@@ -152,10 +172,29 @@ public:
 		}
 	}
 
+	/* Quadros que estão na fila mas cuja hora ainda não chegou (o resto do bloco que a fonte entregou adiantado). */
+	double NaoVencido(uint64_t agora) const
+	{
+		if (!fontePodeParar || !baseValida) {
+			return 0.0;
+		}
+		const int64_t base = menorAnterior < menorAtual ? menorAnterior : menorAtual;
+		const double vencidos = double(int64_t(agora) - base) * double(taxa) / 1e9;
+		const double sobra = double(quadrosDaFonte) - vencidos;
+		const double fisico = double(escritos) - lido;
+		if (sobra <= 0.0 || fisico <= 0.0) {
+			return 0.0;
+		}
+		return sobra < fisico ? sobra : fisico;
+	}
+
 	/* som saindo para o aparelho: sempre entrega n quadros (silêncio onde faltar) */
 	void Sair(float *destino, size_t n)
 	{
-		const double nivel = double(escritos) - lido;
+		const double naoVencido = NaoVencido(os_gettime_ns());
+		const double fisico = double(escritos) - lido;
+		/* nível = atraso do som que está tocando, em quadros (para a mistura inteira, é a própria fila) */
+		const double nivel = fisico - naoVencido;
 		const double passou = double(n) / double(taxa);
 		{
 			const uint64_t agora = os_gettime_ns();
@@ -179,6 +218,8 @@ public:
 			seguindo = false;
 			lido = double(escritos);
 			media = alvo;
+			baseValida = false;
+			acimaDesde = 0;
 		}
 
 		/* nível médio da fila (cerca de 1 s): os blocos chegam de 21 em 21 ms e fariam o nível dançar.
@@ -193,7 +234,7 @@ public:
 		 * entregar este pedaço sobrariam menos de 12 ms. O alvo sobe 10 ms e o seguidor enche a fila devagar.
 		 * No máximo uma subida a cada 5 s. */
 		quadrosDesdeASubida += n;
-		if (!enchendo && nivel - double(n) < 0.012 * taxa && quadrosDesdeASubida > uint64_t(taxa) * 5 &&
+		if (!enchendo && fisico - double(n) < 0.012 * taxa && quadrosDesdeASubida > uint64_t(taxa) * 5 &&
 		    alvo < double(taxa) * kFilaAlvoTetoMs / 1000.0) {
 			alvo += 0.010 * taxa;
 			maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
@@ -223,20 +264,32 @@ public:
 			razao = pedida;
 		}
 
-		/* acidente: fila muito acima do máximo. Pula de volta ao alvo, emendando 10 ms. */
-		if (pulando == 0 && nivel > maximo) {
+		/* acidente: fila muito acima do máximo. Pula de volta ao alvo, emendando 10 ms.
+		 * Só depois de 250 ms seguidos acima do máximo: quando quem tira o som trava um instante (medido na
+		 * 3.14: 243 ms), a fila enche e o próprio aparelho a esvazia em seguida. Pular nessa hora jogava fora
+		 * som que ia ser pedido logo depois, e virava buraco. */
+		if (nivel > maximo) {
+			if (!acimaDesde) {
+				acimaDesde = ultimaSaida;
+			}
+		} else {
+			acimaDesde = 0;
+		}
+		if (pulando == 0 && acimaDesde && ultimaSaida - acimaDesde > 250000000ULL) {
 			Ocorreu('a', nivel);
 			pulo = double(int64_t(nivel - alvo));
 			pulando = emenda;
 			ajustes++;
+			acimaDesde = 0;
 		}
 
 		for (size_t i = 0; i < n; i++) {
 			const double resta = double(escritos) - lido;
 
 			if (enchendo) {
-				/* depois de faltar som, espera a fila chegar ao alvo e volta em rampa */
-				if (resta >= alvo) {
+				/* depois de faltar som, espera o atraso chegar ao alvo e volta em rampa */
+				const double aindaNaoVenceu = naoVencido > double(i) ? naoVencido - double(i) : 0.0;
+				if (resta - aindaNaoVenceu >= alvo) {
 					enchendo = false;
 					subindo = emenda;
 					ganhoDoFim = 1.0f;
@@ -344,6 +397,10 @@ public:
 				       ultimaEntrada ? double(agora - ultimaEntrada) / 1e6 : 0.0});
 	}
 	uint64_t ultimaEntrada = 0, ultimaSaida = 0, pausaDaEntrada = 0, pausaDaSaida = 0;
+	/* conta da hora do som (ver Entrar) */
+	bool baseValida = false;
+	uint64_t quadrosDaFonte = 0, inicioDaJanela = 0, acimaDesde = 0;
+	int64_t menorAnterior = 0, menorAtual = 0;
 
 private:
 	static const int kToques = 32;
@@ -1170,7 +1227,7 @@ private:
 			}
 			misturador->anotadas.clear();
 			for (const auto &b : misturador->blocos) {
-				blog(LOG_INFO, "[BW saidas] %s: a fonte '%s' entrega o som em blocos de %.0f ms; a fila dela nesta saida passa a %.0f ms", Nome(),
+				blog(LOG_INFO, "[BW saidas] %s: a fonte '%s' entrega o som em blocos de %.0f ms; a fila guarda o bloco e o som toca %.0f ms depois da hora dele", Nome(),
 				     b.fonte.c_str(), b.blocoMs, b.filaMs);
 			}
 			misturador->blocos.clear();
