@@ -1,0 +1,34 @@
+﻿=== PROVA 3.14b (saidas direto da fonte: corte com a mesma fonte, 50 entradas e saidas, 12 fontes x 3 saidas) em 2026-12-26 17:44:00Z ===
+--- A. a mesma fonte de som em duas cenas: 20 cortes e 10 fusoes entre elas
+[PASSOU] controle remoto da prova ligou 
+[PASSOU] fechou sozinho (A) 
+  RESULTADO segundos=31.8 mediana=0.1756 menor=0.1706 maior=0.1820 janelas_abaixo_de_90_por_cento=0 pior_em_s=20.33
+[PASSOU] o tom tocou o tempo todo (mais de 25 s seguidos na Sala) (31.8 s)
+[PASSOU] em 20 cortes e 10 fusoes entre duas cenas com a MESMA fonte, o som nao piscou (nenhuma janela de 5 ms abaixo de 90%) (0 janelas)
+[PASSOU] nenhum buraco nem ajuste na Sala (A) (0)
+--- B. a fonte de som e removida e adicionada 50 vezes seguidas, com o mesmo nome: as 50 tem de soar na Sala
+[PASSOU] fechou sozinho (B) 
+  RESULTADO rajadas=50 menor_duracao=1.53 maior_duracao=1.71 | DURACOES 1.64 1.64 1.63 1.7 1.55 1.65 1.63 1.64 1.54 1.64 1.54 1.64 1.64 1.64 1.64 1.64 1.63 1.62 1.63 1.63 1.68 1.66 1.69 1.64 1.67 1.57 1.7 1.56 1.64 1.62 1.64 1.63 1.56 1.69 1.63 1.64 1.57 1.63 1.71 1.62 1.64 1.64 1.68 1.54 1.68 1.56 1.63 1.64 1.64 1.53
+[PASSOU] as 50 fontes soaram na Sala (50 trechos de som) (50)
+[PASSOU] nenhuma ficou muda no comeco: o trecho mais curto tem 1,1 s ou mais (de 1,4 s no ar) (1.53 s)
+[PASSOU] nenhum pedido recusado (0)
+--- C. 12 fontes de som no ar, cada uma ligada em Sala, Fone e Telao, por 10 minutos
+  processador do programa (100 = um nucleo inteiro; a maquina tem 4): parado, sem as fontes: 47.8; com as 12 fontes em 3 saidas (e o programa decodificando as 12): 29.1
+[PASSOU] fechou sozinho (C) 
+    [BW saidas] Sala: atraso da saida de 60 a 67 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de -0.0003% a +0.0000%)
+    [BW saidas] Fone: atraso da saida de 60 a 67 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de -0.0003% a +0.0000%)
+    [BW saidas] Telao: atraso da saida de 60 a 67 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de -0.0003% a +0.0000%)
+  Sala: RESULTADO segundos=609.6 mediana=0.1784 menor=0.1515 maior=0.1827 janelas_abaixo_de_90_por_cento=5 pior_em_s=90.08
+[FALHOU] Sala: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%) (609.6 s; 5 janelas)
+[PASSOU] Sala: nenhum buraco nem ajuste de uma vez no registro (0)
+  Fone: RESULTADO segundos=609.6 mediana=0.1756 menor=0.1506 maior=0.1820 janelas_abaixo_de_90_por_cento=4 pior_em_s=90.08
+[FALHOU] Fone: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%) (609.6 s; 4 janelas)
+[PASSOU] Fone: nenhum buraco nem ajuste de uma vez no registro (0)
+  Telao: RESULTADO segundos=609.6 mediana=0.1750 menor=0.1506 maior=0.1817 janelas_abaixo_de_90_por_cento=3 pior_em_s=90.08
+[FALHOU] Telao: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%) (609.6 s; 3 janelas)
+[PASSOU] Telao: nenhum buraco nem ajuste de uma vez no registro (0)
+[PASSOU] o peso das 12 fontes em 3 saidas foi medido (47.8 -> 29.1)
+=== FIM: 3 falha(s) ===
+  falhou: Sala: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%)
+  falhou: Fone: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%)
+  falhou: Telao: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%)

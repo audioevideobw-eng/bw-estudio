@@ -1,0 +1,1652 @@
+﻿17:45:02.392: CPU Name: AMD EPYC 7763 64-Core Processor                
+17:45:02.392: CPU Speed: 2445MHz
+17:45:02.392: Physical Cores: 2, Logical Cores: 4
+17:45:02.393: Physical Memory: 16378MB Total, 13598MB Free
+17:45:02.393: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+17:45:02.393: Running as administrator: true
+17:45:02.393: Windows 10/11 Gaming Features:
+17:45:02.393: 	Game Mode: Probably On (no reg key set)
+17:45:02.394: Current Date/Time: 2026-12-26, 17:45:02
+17:45:02.394: Browser Hardware Acceleration: true
+17:45:02.394: Hide OBS windows from screen capture: false
+17:45:02.396: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+17:45:02.396: Portable mode: false
+17:45:02.697: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+17:45:02.697: OBS 32.2.2-112-g62dcf9d0d (64-bit, windows)
+17:45:02.697: ---------------------------------
+17:45:02.709: ---------------------------------
+17:45:02.709: audio settings reset:
+17:45:02.709: 	samples per sec: 48000
+17:45:02.709: 	speakers:        2
+17:45:02.709: 	max buffering:   960 milliseconds
+17:45:02.709: 	buffering type:  dynamically increasing
+17:45:02.711: ---------------------------------
+17:45:02.711: Initializing D3D11...
+17:45:02.711: Available Video Adapters: 
+17:45:02.716: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+17:45:02.719: D3D11 loaded successfully, feature level used: b000
+17:45:02.719: DXGI increase maximum frame latency success
+17:45:02.808: ---------------------------------
+17:45:02.808: video settings reset:
+17:45:02.808: 	base resolution:   1280x720
+17:45:02.808: 	output resolution: 640x360
+17:45:02.808: 	downscale filter:  Bicubic
+17:45:02.808: 	fps:               30/1
+17:45:02.808: 	format:            NV12
+17:45:02.808: 	YUV mode:          Rec. 709/Partial
+17:45:02.808: NV12 texture support not available
+17:45:02.808: P010 texture support not available
+17:45:02.808: Audio monitoring device:
+17:45:02.808: 	name: Padrão
+17:45:02.808: 	id: default
+17:45:02.811: ---------------------------------
+17:45:02.813: No AJA devices found, skipping loading AJA UI plugin
+17:45:02.813: Failed to initialize module 'aja-output-ui.dll'
+17:45:02.814: No AJA devices found, skipping loading AJA plugin
+17:45:02.814: Failed to initialize module 'aja.dll'
+17:45:02.814: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+17:45:02.815: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+17:45:02.816: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+17:45:02.817: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+17:45:02.821: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+17:45:02.821: Failed to initialize module 'decklink.dll'
+17:45:02.829: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+17:45:02.829: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+17:45:02.829: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+17:45:02.830: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+17:45:02.830: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+17:45:02.830: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+17:45:02.830: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+17:45:02.838: [obs-browser]: Version 2.26.9
+17:45:02.838: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+17:45:02.838: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+17:45:02.843: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+17:45:02.843:  (126)
+17:45:02.843: NVENC not supported
+17:45:02.843: Failed to initialize module 'obs-nvenc.dll'
+17:45:02.890: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+17:45:02.891: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+17:45:02.891: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+17:45:02.898: [obs-websocket] [obs_module_load] Module loaded.
+17:45:02.901: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+17:45:02.910: ---------------------------------
+17:45:02.910: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+17:45:02.910:   Loaded Modules:
+17:45:02.910:     win-wasapi.dll
+17:45:02.910:     win-dshow.dll
+17:45:02.910:     win-capture.dll
+17:45:02.910:     vlc-video.dll
+17:45:02.910:     text-freetype2.dll
+17:45:02.910:     rtmp-services.dll
+17:45:02.910:     obs-x264.dll
+17:45:02.910:     obs-websocket.dll
+17:45:02.910:     obs-webrtc.dll
+17:45:02.910:     obs-vst.dll
+17:45:02.910:     obs-transitions.dll
+17:45:02.910:     obs-text.dll
+17:45:02.910:     obs-qsv11.dll
+17:45:02.910:     obs-outputs.dll
+17:45:02.910:     obs-filters.dll
+17:45:02.910:     obs-ffmpeg.dll
+17:45:02.910:     obs-browser.dll
+17:45:02.910:     nv-filters.dll
+17:45:02.910:     image-source.dll
+17:45:02.910:     frontend-tools.dll
+17:45:02.910:     decklink-output-ui.dll
+17:45:02.910:     decklink-captions.dll
+17:45:02.910:     coreaudio-encoder.dll
+17:45:02.910: ---------------------------------
+17:45:02.910: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+17:45:02.910: [obs-websocket] [WebSocketServer::Start] BW: so neste computador (127.0.0.1)
+17:45:02.911: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455 (127.0.0.1)
+17:45:02.911: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+17:45:02.911: ---------------------------------
+17:45:02.911: Available Encoders:
+17:45:02.911:   Video Encoders:
+17:45:02.911: 	- ffmpeg_svt_av1 (SVT-AV1)
+17:45:02.911: 	- ffmpeg_aom_av1 (AOM AV1)
+17:45:02.911: 	- obs_x264 (x264)
+17:45:02.911:   Audio Encoders:
+17:45:02.911: 	- ffmpeg_aac (FFmpeg AAC)
+17:45:02.911: 	- ffmpeg_opus (FFmpeg Opus)
+17:45:02.911: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+17:45:02.911: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+17:45:02.911: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+17:45:02.911: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+17:45:02.911: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+17:45:02.911: ==== Startup complete ===============================================
+17:45:02.946: All scene data cleared
+17:45:02.946: ------------------------------------------------
+17:45:02.950: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+17:45:02.950: Deduplication logic is being applied to all monitored sources.
+17:45:02.950: [win-wasapi: 'Som do computador'] update settings:
+17:45:02.950: 	device id: default
+17:45:02.950: 	use device timing: 1
+17:45:02.950: [Loaded global audio device]: 'Som do computador'
+17:45:02.950: [win-wasapi: 'Mesa de som'] update settings:
+17:45:02.950: 	device id: default
+17:45:02.950: 	use device timing: 0
+17:45:02.950: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+17:45:02.950: WASAPI: Device 'default' failed to start (source: Som do computador)
+17:45:02.950: [Loaded global audio device]: 'Mesa de som'
+17:45:02.950: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+17:45:02.950: WASAPI: Device 'default' failed to start (source: Mesa de som)
+17:45:02.955: Switched to scene 'Palco aberto'
+17:45:02.956: ------------------------------------------------
+17:45:02.956: Loaded scenes:
+17:45:02.956: - scene 'Palco aberto':
+17:45:02.956:     - source: 'Cor 1' (color_source_v3)
+17:45:02.956: - scene 'Câmera do púlpito':
+17:45:02.956:     - source: 'Cor 2' (color_source_v3)
+17:45:02.956: - scene 'Plateia':
+17:45:02.956:     - source: 'Cor 3' (color_source_v3)
+17:45:02.956: - scene 'Celular BW':
+17:45:02.956:     - source: 'Cor 4' (color_source_v3)
+17:45:02.956: - scene 'Slides':
+17:45:02.956:     - source: 'Cor 5' (color_source_v3)
+17:45:02.956: - scene 'Reunião Teams':
+17:45:02.956:     - source: 'Cor 6' (color_source_v3)
+17:45:02.956: - scene 'Vídeo de abertura':
+17:45:02.956:     - source: 'Cor 7' (color_source_v3)
+17:45:02.956: - scene 'Notebook do palco':
+17:45:02.956:     - source: 'Cor 8' (color_source_v3)
+17:45:02.956: ------------------------------------------------
+17:45:02.978: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+17:45:02.978: Deduplication logic is being applied to all monitored sources.
+17:45:03.122: [BW saidas] Sala: som tirado direto de cada fonte (fila de 60 ms por fonte)
+17:45:03.122: [BW saidas] Sala: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+17:45:03.129: [BW saidas] motor ligado; 1 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+17:45:03.129: [BW rotas] motor ligado; subida e descida de 15 ms
+17:45:03.129: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+17:45:03.129: [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+17:45:03.129: [BW rotas] fontes de som preparadas: 2
+17:45:03.129: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+17:45:03.129: [BW mesa] menu Ferramentas vazio: escondido
+17:45:03.130: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:03.131: Switched to Preview/Program mode
+17:45:03.131: ------------------------------------------------
+17:45:03.197: [BW som] fontes com som no painel: 2
+17:45:03.206: [BW mesa] no ar: 'Palco aberto'
+17:45:03.223: [BW mesa] aviso de microfone aberto: na tela
+17:45:03.223: [BW mesa] mesa na tela
+17:45:03.363: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+17:45:03.523: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+17:45:05.958: [BW abertura] evento aberto
+17:45:06.122: [BW abertura] evento aberto
+17:45:13.216: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+17:45:26.959: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from 127.0.0.1:53427
+17:45:26.963: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:26.963: User switched Program to scene 'Plateia'
+17:45:27.280: [BW mesa] no ar: 'Plateia'
+17:45:29.966: [obs-websocket] [BW controle] BANCADA: o controle remoto aceita os pedidos de montar cena (so para prova)
+17:45:29.967: User added scene 'Vai'
+17:45:29.998: [Media Source 'Vai e volta']: settings:
+17:45:29.998: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:29.998: 	input_format:            (null)
+17:45:29.998: 	speed:                   100
+17:45:29.998: 	is_looping:              yes
+17:45:29.998: 	is_linear_alpha:         no
+17:45:29.998: 	is_hw_decoding:          no
+17:45:29.998: 	is_clear_on_media_end:   yes
+17:45:29.998: 	restart_on_activate:     no
+17:45:29.998: 	close_when_inactive:     no
+17:45:29.998: 	full_decode:             no
+17:45:29.998: 	ffmpeg_options:          
+17:45:30.117: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:30.118: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:30.118: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:30.118: User switched Program to scene 'Vai'
+17:45:30.128: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:30.219: [BW som] fontes com som no painel: 3
+17:45:30.448: [BW mesa] no ar: 'Vai'
+17:45:30.453: User switched to scene 'Plateia'
+17:45:31.520: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:31.520: User switched Program to scene 'Plateia'
+17:45:31.847: [BW mesa] no ar: 'Plateia'
+17:45:31.861: User switched to scene 'Vai'
+17:45:31.976: Switched to scene 'Câmera do púlpito'
+17:45:31.984: User Removed scene 'Vai'
+17:45:32.228: [BW som] fontes com som no painel: 2
+17:45:32.327: User added scene 'Vai'
+17:45:32.357: [Media Source 'Vai e volta']: settings:
+17:45:32.357: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:32.357: 	input_format:            (null)
+17:45:32.357: 	speed:                   100
+17:45:32.357: 	is_looping:              yes
+17:45:32.357: 	is_linear_alpha:         no
+17:45:32.357: 	is_hw_decoding:          no
+17:45:32.357: 	is_clear_on_media_end:   yes
+17:45:32.357: 	restart_on_activate:     no
+17:45:32.357: 	close_when_inactive:     no
+17:45:32.357: 	full_decode:             no
+17:45:32.357: 	ffmpeg_options:          
+17:45:32.467: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:32.467: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:32.467: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:32.467: User switched Program to scene 'Vai'
+17:45:32.497: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:32.515: adding 21 milliseconds of audio buffering, total audio buffering is now 21 milliseconds (source: Vai e volta)
+17:45:32.515: 
+17:45:32.782: [BW mesa] no ar: 'Vai'
+17:45:32.786: User switched to scene 'Plateia'
+17:45:33.219: [BW som] fontes com som no painel: 3
+17:45:33.880: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:33.880: User switched Program to scene 'Plateia'
+17:45:34.213: [BW mesa] no ar: 'Plateia'
+17:45:34.222: User switched to scene 'Vai'
+17:45:34.337: Switched to scene 'Plateia'
+17:45:34.342: User Removed scene 'Vai'
+17:45:34.689: User added scene 'Vai'
+17:45:34.718: [Media Source 'Vai e volta']: settings:
+17:45:34.718: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:34.718: 	input_format:            (null)
+17:45:34.718: 	speed:                   100
+17:45:34.718: 	is_looping:              yes
+17:45:34.718: 	is_linear_alpha:         no
+17:45:34.718: 	is_hw_decoding:          no
+17:45:34.718: 	is_clear_on_media_end:   yes
+17:45:34.718: 	restart_on_activate:     no
+17:45:34.718: 	close_when_inactive:     no
+17:45:34.718: 	full_decode:             no
+17:45:34.718: 	ffmpeg_options:          
+17:45:34.832: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:34.832: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:34.832: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:34.832: User switched Program to scene 'Vai'
+17:45:34.860: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:35.147: [BW mesa] no ar: 'Vai'
+17:45:35.222: [BW som] fontes com som no painel: 3
+17:45:36.235: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:36.235: User switched Program to scene 'Plateia'
+17:45:36.547: [BW mesa] no ar: 'Plateia'
+17:45:36.555: User switched to scene 'Vai'
+17:45:36.690: Switched to scene 'Celular BW'
+17:45:36.697: User Removed scene 'Vai'
+17:45:37.049: User added scene 'Vai'
+17:45:37.077: [Media Source 'Vai e volta']: settings:
+17:45:37.077: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:37.077: 	input_format:            (null)
+17:45:37.077: 	speed:                   100
+17:45:37.077: 	is_looping:              yes
+17:45:37.077: 	is_linear_alpha:         no
+17:45:37.077: 	is_hw_decoding:          no
+17:45:37.077: 	is_clear_on_media_end:   yes
+17:45:37.077: 	restart_on_activate:     no
+17:45:37.077: 	close_when_inactive:     no
+17:45:37.077: 	full_decode:             no
+17:45:37.077: 	ffmpeg_options:          
+17:45:37.121: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:37.186: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:37.186: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:37.187: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:37.187: User switched Program to scene 'Vai'
+17:45:37.215: [BW som] fontes com som no painel: 3
+17:45:37.514: [BW mesa] no ar: 'Vai'
+17:45:37.519: User switched to scene 'Plateia'
+17:45:38.599: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:38.599: User switched Program to scene 'Plateia'
+17:45:38.913: [BW mesa] no ar: 'Plateia'
+17:45:38.922: User switched to scene 'Vai'
+17:45:39.055: Switched to scene 'Slides'
+17:45:39.061: User Removed scene 'Vai'
+17:45:39.222: [BW som] fontes com som no painel: 2
+17:45:39.407: User added scene 'Vai'
+17:45:39.438: [Media Source 'Vai e volta']: settings:
+17:45:39.438: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:39.438: 	input_format:            (null)
+17:45:39.438: 	speed:                   100
+17:45:39.438: 	is_looping:              yes
+17:45:39.438: 	is_linear_alpha:         no
+17:45:39.438: 	is_hw_decoding:          no
+17:45:39.438: 	is_clear_on_media_end:   yes
+17:45:39.438: 	restart_on_activate:     no
+17:45:39.438: 	close_when_inactive:     no
+17:45:39.438: 	full_decode:             no
+17:45:39.438: 	ffmpeg_options:          
+17:45:39.548: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:39.548: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:39.549: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:39.549: User switched Program to scene 'Vai'
+17:45:39.662: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:39.882: [BW mesa] no ar: 'Vai'
+17:45:39.887: User switched to scene 'Plateia'
+17:45:40.219: [BW som] fontes com som no painel: 3
+17:45:40.952: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:40.952: User switched Program to scene 'Plateia'
+17:45:41.280: [BW mesa] no ar: 'Plateia'
+17:45:41.288: User switched to scene 'Vai'
+17:45:41.407: Switched to scene 'Reunião Teams'
+17:45:41.416: User Removed scene 'Vai'
+17:45:41.766: User added scene 'Vai'
+17:45:41.796: [Media Source 'Vai e volta']: settings:
+17:45:41.796: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:41.796: 	input_format:            (null)
+17:45:41.796: 	speed:                   100
+17:45:41.796: 	is_looping:              yes
+17:45:41.796: 	is_linear_alpha:         no
+17:45:41.796: 	is_hw_decoding:          no
+17:45:41.796: 	is_clear_on_media_end:   yes
+17:45:41.796: 	restart_on_activate:     no
+17:45:41.796: 	close_when_inactive:     no
+17:45:41.796: 	full_decode:             no
+17:45:41.796: 	ffmpeg_options:          
+17:45:41.906: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:41.906: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:41.906: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:41.906: User switched Program to scene 'Vai'
+17:45:41.931: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:42.215: [BW mesa] no ar: 'Vai'
+17:45:42.219: User switched to scene 'Plateia'
+17:45:42.224: [BW som] fontes com som no painel: 3
+17:45:43.318: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:43.318: User switched Program to scene 'Plateia'
+17:45:43.646: [BW mesa] no ar: 'Plateia'
+17:45:43.656: User switched to scene 'Vai'
+17:45:43.775: Switched to scene 'Vídeo de abertura'
+17:45:43.783: User Removed scene 'Vai'
+17:45:44.127: User added scene 'Vai'
+17:45:44.157: [Media Source 'Vai e volta']: settings:
+17:45:44.157: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:44.157: 	input_format:            (null)
+17:45:44.157: 	speed:                   100
+17:45:44.157: 	is_looping:              yes
+17:45:44.157: 	is_linear_alpha:         no
+17:45:44.157: 	is_hw_decoding:          no
+17:45:44.157: 	is_clear_on_media_end:   yes
+17:45:44.157: 	restart_on_activate:     no
+17:45:44.157: 	close_when_inactive:     no
+17:45:44.157: 	full_decode:             no
+17:45:44.157: 	ffmpeg_options:          
+17:45:44.260: [BW som] fontes com som no painel: 3
+17:45:44.265: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:44.265: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:44.265: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:44.265: User switched Program to scene 'Vai'
+17:45:44.295: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:44.581: [BW mesa] no ar: 'Vai'
+17:45:44.586: User switched to scene 'Plateia'
+17:45:45.669: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:45.669: User switched Program to scene 'Plateia'
+17:45:45.980: [BW mesa] no ar: 'Plateia'
+17:45:45.988: User switched to scene 'Vai'
+17:45:46.127: Switched to scene 'Notebook do palco'
+17:45:46.133: User Removed scene 'Vai'
+17:45:46.247: [BW som] fontes com som no painel: 2
+17:45:46.486: User added scene 'Vai'
+17:45:46.517: [Media Source 'Vai e volta']: settings:
+17:45:46.517: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:46.517: 	input_format:            (null)
+17:45:46.517: 	speed:                   100
+17:45:46.517: 	is_looping:              yes
+17:45:46.517: 	is_linear_alpha:         no
+17:45:46.517: 	is_hw_decoding:          no
+17:45:46.517: 	is_clear_on_media_end:   yes
+17:45:46.517: 	restart_on_activate:     no
+17:45:46.517: 	close_when_inactive:     no
+17:45:46.517: 	full_decode:             no
+17:45:46.517: 	ffmpeg_options:          
+17:45:46.626: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:46.626: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:46.626: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:46.626: User switched Program to scene 'Vai'
+17:45:46.661: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:46.948: [BW mesa] no ar: 'Vai'
+17:45:46.953: User switched to scene 'Plateia'
+17:45:47.218: [BW som] fontes com som no painel: 3
+17:45:48.028: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:48.028: User switched Program to scene 'Plateia'
+17:45:48.347: [BW mesa] no ar: 'Plateia'
+17:45:48.355: User switched to scene 'Vai'
+17:45:48.485: Switched to scene 'Notebook do palco'
+17:45:48.492: User Removed scene 'Vai'
+17:45:48.843: User added scene 'Vai'
+17:45:48.875: [Media Source 'Vai e volta']: settings:
+17:45:48.875: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:48.875: 	input_format:            (null)
+17:45:48.875: 	speed:                   100
+17:45:48.875: 	is_looping:              yes
+17:45:48.875: 	is_linear_alpha:         no
+17:45:48.875: 	is_hw_decoding:          no
+17:45:48.875: 	is_clear_on_media_end:   yes
+17:45:48.875: 	restart_on_activate:     no
+17:45:48.875: 	close_when_inactive:     no
+17:45:48.875: 	full_decode:             no
+17:45:48.875: 	ffmpeg_options:          
+17:45:48.986: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:48.986: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:48.986: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:48.986: User switched Program to scene 'Vai'
+17:45:49.094: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:49.225: [BW som] fontes com som no painel: 3
+17:45:49.315: [BW mesa] no ar: 'Vai'
+17:45:49.319: User switched to scene 'Plateia'
+17:45:50.389: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:50.389: User switched Program to scene 'Plateia'
+17:45:50.713: [BW mesa] no ar: 'Plateia'
+17:45:50.722: User switched to scene 'Vai'
+17:45:50.861: Switched to scene 'Notebook do palco'
+17:45:50.867: User Removed scene 'Vai'
+17:45:51.219: User added scene 'Vai'
+17:45:51.247: [BW som] fontes com som no painel: 2
+17:45:51.248: [Media Source 'Vai e volta']: settings:
+17:45:51.248: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:51.248: 	input_format:            (null)
+17:45:51.248: 	speed:                   100
+17:45:51.248: 	is_looping:              yes
+17:45:51.248: 	is_linear_alpha:         no
+17:45:51.248: 	is_hw_decoding:          no
+17:45:51.248: 	is_clear_on_media_end:   yes
+17:45:51.248: 	restart_on_activate:     no
+17:45:51.248: 	close_when_inactive:     no
+17:45:51.248: 	full_decode:             no
+17:45:51.248: 	ffmpeg_options:          
+17:45:51.362: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:51.362: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:51.362: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:51.362: User switched Program to scene 'Vai'
+17:45:51.392: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:51.682: [BW mesa] no ar: 'Vai'
+17:45:51.686: User switched to scene 'Plateia'
+17:45:52.218: [BW som] fontes com som no painel: 3
+17:45:52.765: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:52.765: User switched Program to scene 'Plateia'
+17:45:53.080: [BW mesa] no ar: 'Plateia'
+17:45:53.088: User switched to scene 'Vai'
+17:45:53.221: Switched to scene 'Notebook do palco'
+17:45:53.227: User Removed scene 'Vai'
+17:45:53.257: [BW som] fontes com som no painel: 2
+17:45:53.582: User added scene 'Vai'
+17:45:53.610: [Media Source 'Vai e volta']: settings:
+17:45:53.610: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:53.610: 	input_format:            (null)
+17:45:53.610: 	speed:                   100
+17:45:53.610: 	is_looping:              yes
+17:45:53.610: 	is_linear_alpha:         no
+17:45:53.610: 	is_hw_decoding:          no
+17:45:53.610: 	is_clear_on_media_end:   yes
+17:45:53.610: 	restart_on_activate:     no
+17:45:53.610: 	close_when_inactive:     no
+17:45:53.610: 	full_decode:             no
+17:45:53.610: 	ffmpeg_options:          
+17:45:53.721: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:53.722: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:53.722: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:53.722: User switched Program to scene 'Vai'
+17:45:53.834: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:54.048: [BW mesa] no ar: 'Vai'
+17:45:54.053: User switched to scene 'Plateia'
+17:45:54.218: [BW som] fontes com som no painel: 3
+17:45:55.124: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:55.125: User switched Program to scene 'Plateia'
+17:45:55.446: [BW mesa] no ar: 'Plateia'
+17:45:55.456: User switched to scene 'Vai'
+17:45:55.583: Switched to scene 'Notebook do palco'
+17:45:55.590: User Removed scene 'Vai'
+17:45:55.935: User added scene 'Vai'
+17:45:55.965: [Media Source 'Vai e volta']: settings:
+17:45:55.965: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:55.965: 	input_format:            (null)
+17:45:55.965: 	speed:                   100
+17:45:55.965: 	is_looping:              yes
+17:45:55.965: 	is_linear_alpha:         no
+17:45:55.965: 	is_hw_decoding:          no
+17:45:55.965: 	is_clear_on_media_end:   yes
+17:45:55.965: 	restart_on_activate:     no
+17:45:55.965: 	close_when_inactive:     no
+17:45:55.965: 	full_decode:             no
+17:45:55.965: 	ffmpeg_options:          
+17:45:56.078: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:56.078: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:56.078: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:56.078: User switched Program to scene 'Vai'
+17:45:56.098: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:56.219: [BW som] fontes com som no painel: 3
+17:45:56.415: [BW mesa] no ar: 'Vai'
+17:45:56.420: User switched to scene 'Plateia'
+17:45:57.481: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:57.481: User switched Program to scene 'Plateia'
+17:45:57.813: [BW mesa] no ar: 'Plateia'
+17:45:57.822: User switched to scene 'Vai'
+17:45:57.939: Switched to scene 'Notebook do palco'
+17:45:57.946: User Removed scene 'Vai'
+17:45:58.219: [BW som] fontes com som no painel: 2
+17:45:58.297: User added scene 'Vai'
+17:45:58.328: [Media Source 'Vai e volta']: settings:
+17:45:58.328: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:45:58.328: 	input_format:            (null)
+17:45:58.328: 	speed:                   100
+17:45:58.328: 	is_looping:              yes
+17:45:58.328: 	is_linear_alpha:         no
+17:45:58.328: 	is_hw_decoding:          no
+17:45:58.328: 	is_clear_on_media_end:   yes
+17:45:58.328: 	restart_on_activate:     no
+17:45:58.328: 	close_when_inactive:     no
+17:45:58.328: 	full_decode:             no
+17:45:58.328: 	ffmpeg_options:          
+17:45:58.436: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:45:58.436: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:45:58.436: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:58.436: User switched Program to scene 'Vai'
+17:45:58.465: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:45:58.748: [BW mesa] no ar: 'Vai'
+17:45:58.753: User switched to scene 'Plateia'
+17:45:59.222: [BW som] fontes com som no painel: 3
+17:45:59.840: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:45:59.841: User switched Program to scene 'Plateia'
+17:46:00.146: [BW mesa] no ar: 'Plateia'
+17:46:00.155: User switched to scene 'Vai'
+17:46:00.298: Switched to scene 'Notebook do palco'
+17:46:00.305: User Removed scene 'Vai'
+17:46:00.658: User added scene 'Vai'
+17:46:00.688: [Media Source 'Vai e volta']: settings:
+17:46:00.688: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:00.688: 	input_format:            (null)
+17:46:00.688: 	speed:                   100
+17:46:00.688: 	is_looping:              yes
+17:46:00.688: 	is_linear_alpha:         no
+17:46:00.688: 	is_hw_decoding:          no
+17:46:00.688: 	is_clear_on_media_end:   yes
+17:46:00.688: 	restart_on_activate:     no
+17:46:00.688: 	close_when_inactive:     no
+17:46:00.688: 	full_decode:             no
+17:46:00.688: 	ffmpeg_options:          
+17:46:00.796: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:00.796: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:00.796: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:00.796: User switched Program to scene 'Vai'
+17:46:00.828: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:01.115: [BW mesa] no ar: 'Vai'
+17:46:01.120: User switched to scene 'Plateia'
+17:46:01.219: [BW som] fontes com som no painel: 3
+17:46:02.210: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:02.210: User switched Program to scene 'Plateia'
+17:46:02.513: [BW mesa] no ar: 'Plateia'
+17:46:02.522: User switched to scene 'Vai'
+17:46:02.665: Switched to scene 'Notebook do palco'
+17:46:02.672: User Removed scene 'Vai'
+17:46:03.018: User added scene 'Vai'
+17:46:03.047: [Media Source 'Vai e volta']: settings:
+17:46:03.047: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:03.047: 	input_format:            (null)
+17:46:03.047: 	speed:                   100
+17:46:03.047: 	is_looping:              yes
+17:46:03.047: 	is_linear_alpha:         no
+17:46:03.047: 	is_hw_decoding:          no
+17:46:03.047: 	is_clear_on_media_end:   yes
+17:46:03.047: 	restart_on_activate:     no
+17:46:03.047: 	close_when_inactive:     no
+17:46:03.047: 	full_decode:             no
+17:46:03.047: 	ffmpeg_options:          
+17:46:03.158: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:03.158: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:03.158: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:03.158: User switched Program to scene 'Vai'
+17:46:03.197: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:03.222: [BW som] fontes com som no painel: 3
+17:46:03.480: [BW mesa] no ar: 'Vai'
+17:46:03.485: User switched to scene 'Plateia'
+17:46:04.561: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:04.561: User switched Program to scene 'Plateia'
+17:46:04.880: [BW mesa] no ar: 'Plateia'
+17:46:04.889: User switched to scene 'Vai'
+17:46:05.035: Switched to scene 'Notebook do palco'
+17:46:05.041: User Removed scene 'Vai'
+17:46:05.221: [BW som] fontes com som no painel: 2
+17:46:05.391: User added scene 'Vai'
+17:46:05.422: [Media Source 'Vai e volta']: settings:
+17:46:05.422: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:05.422: 	input_format:            (null)
+17:46:05.422: 	speed:                   100
+17:46:05.422: 	is_looping:              yes
+17:46:05.422: 	is_linear_alpha:         no
+17:46:05.422: 	is_hw_decoding:          no
+17:46:05.422: 	is_clear_on_media_end:   yes
+17:46:05.422: 	restart_on_activate:     no
+17:46:05.422: 	close_when_inactive:     no
+17:46:05.422: 	full_decode:             no
+17:46:05.422: 	ffmpeg_options:          
+17:46:05.532: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:05.533: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:05.533: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:05.533: User switched Program to scene 'Vai'
+17:46:05.565: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:05.848: [BW mesa] no ar: 'Vai'
+17:46:05.853: User switched to scene 'Plateia'
+17:46:06.219: [BW som] fontes com som no painel: 3
+17:46:06.935: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:06.936: User switched Program to scene 'Plateia'
+17:46:07.246: [BW mesa] no ar: 'Plateia'
+17:46:07.254: User switched to scene 'Vai'
+17:46:07.392: Switched to scene 'Notebook do palco'
+17:46:07.398: User Removed scene 'Vai'
+17:46:07.750: User added scene 'Vai'
+17:46:07.787: [Media Source 'Vai e volta']: settings:
+17:46:07.787: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:07.787: 	input_format:            (null)
+17:46:07.787: 	speed:                   100
+17:46:07.787: 	is_looping:              yes
+17:46:07.787: 	is_linear_alpha:         no
+17:46:07.787: 	is_hw_decoding:          no
+17:46:07.787: 	is_clear_on_media_end:   yes
+17:46:07.787: 	restart_on_activate:     no
+17:46:07.787: 	close_when_inactive:     no
+17:46:07.787: 	full_decode:             no
+17:46:07.787: 	ffmpeg_options:          
+17:46:07.892: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:07.893: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:07.893: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:07.893: User switched Program to scene 'Vai'
+17:46:07.926: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:08.214: [BW mesa] no ar: 'Vai'
+17:46:08.220: User switched to scene 'Plateia'
+17:46:08.220: [BW som] fontes com som no painel: 3
+17:46:09.295: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:09.295: User switched Program to scene 'Plateia'
+17:46:09.613: [BW mesa] no ar: 'Plateia'
+17:46:09.623: User switched to scene 'Vai'
+17:46:09.752: Switched to scene 'Notebook do palco'
+17:46:09.759: User Removed scene 'Vai'
+17:46:10.112: User added scene 'Vai'
+17:46:10.142: [Media Source 'Vai e volta']: settings:
+17:46:10.142: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:10.142: 	input_format:            (null)
+17:46:10.142: 	speed:                   100
+17:46:10.142: 	is_looping:              yes
+17:46:10.142: 	is_linear_alpha:         no
+17:46:10.142: 	is_hw_decoding:          no
+17:46:10.142: 	is_clear_on_media_end:   yes
+17:46:10.142: 	restart_on_activate:     no
+17:46:10.142: 	close_when_inactive:     no
+17:46:10.142: 	full_decode:             no
+17:46:10.142: 	ffmpeg_options:          
+17:46:10.250: [BW som] fontes com som no painel: 3
+17:46:10.255: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:10.255: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:10.255: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:10.255: User switched Program to scene 'Vai'
+17:46:10.280: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:10.581: [BW mesa] no ar: 'Vai'
+17:46:10.587: User switched to scene 'Plateia'
+17:46:11.659: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:11.659: User switched Program to scene 'Plateia'
+17:46:11.980: [BW mesa] no ar: 'Plateia'
+17:46:11.987: User switched to scene 'Vai'
+17:46:12.118: Switched to scene 'Notebook do palco'
+17:46:12.124: User Removed scene 'Vai'
+17:46:12.236: [BW som] fontes com som no painel: 2
+17:46:12.470: User added scene 'Vai'
+17:46:12.501: [Media Source 'Vai e volta']: settings:
+17:46:12.501: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:12.501: 	input_format:            (null)
+17:46:12.501: 	speed:                   100
+17:46:12.501: 	is_looping:              yes
+17:46:12.501: 	is_linear_alpha:         no
+17:46:12.501: 	is_hw_decoding:          no
+17:46:12.501: 	is_clear_on_media_end:   yes
+17:46:12.501: 	restart_on_activate:     no
+17:46:12.501: 	close_when_inactive:     no
+17:46:12.501: 	full_decode:             no
+17:46:12.501: 	ffmpeg_options:          
+17:46:12.610: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:12.610: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:12.610: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:12.610: User switched Program to scene 'Vai'
+17:46:12.632: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:12.915: [BW mesa] no ar: 'Vai'
+17:46:12.921: User switched to scene 'Plateia'
+17:46:13.222: [BW som] fontes com som no painel: 3
+17:46:14.013: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:14.013: User switched Program to scene 'Plateia'
+17:46:14.347: [BW mesa] no ar: 'Plateia'
+17:46:14.356: User switched to scene 'Vai'
+17:46:14.473: Switched to scene 'Notebook do palco'
+17:46:14.481: User Removed scene 'Vai'
+17:46:14.825: User added scene 'Vai'
+17:46:14.856: [Media Source 'Vai e volta']: settings:
+17:46:14.856: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:14.856: 	input_format:            (null)
+17:46:14.856: 	speed:                   100
+17:46:14.856: 	is_looping:              yes
+17:46:14.856: 	is_linear_alpha:         no
+17:46:14.856: 	is_hw_decoding:          no
+17:46:14.856: 	is_clear_on_media_end:   yes
+17:46:14.856: 	restart_on_activate:     no
+17:46:14.856: 	close_when_inactive:     no
+17:46:14.856: 	full_decode:             no
+17:46:14.856: 	ffmpeg_options:          
+17:46:14.962: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:14.962: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:14.962: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:14.962: User switched Program to scene 'Vai'
+17:46:14.994: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:15.224: [BW som] fontes com som no painel: 3
+17:46:15.281: [BW mesa] no ar: 'Vai'
+17:46:15.286: User switched to scene 'Plateia'
+17:46:16.374: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:16.374: User switched Program to scene 'Plateia'
+17:46:16.680: [BW mesa] no ar: 'Plateia'
+17:46:16.689: User switched to scene 'Vai'
+17:46:16.831: Switched to scene 'Notebook do palco'
+17:46:16.837: User Removed scene 'Vai'
+17:46:17.189: User added scene 'Vai'
+17:46:17.217: [BW som] fontes com som no painel: 2
+17:46:17.219: [Media Source 'Vai e volta']: settings:
+17:46:17.219: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:17.219: 	input_format:            (null)
+17:46:17.219: 	speed:                   100
+17:46:17.219: 	is_looping:              yes
+17:46:17.219: 	is_linear_alpha:         no
+17:46:17.219: 	is_hw_decoding:          no
+17:46:17.219: 	is_clear_on_media_end:   yes
+17:46:17.219: 	restart_on_activate:     no
+17:46:17.219: 	close_when_inactive:     no
+17:46:17.219: 	full_decode:             no
+17:46:17.219: 	ffmpeg_options:          
+17:46:17.265: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:17.333: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:17.333: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:17.334: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:17.334: User switched Program to scene 'Vai'
+17:46:17.648: [BW mesa] no ar: 'Vai'
+17:46:17.654: User switched to scene 'Plateia'
+17:46:18.219: [BW som] fontes com som no painel: 3
+17:46:18.737: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:18.737: User switched Program to scene 'Plateia'
+17:46:19.046: [BW mesa] no ar: 'Plateia'
+17:46:19.054: User switched to scene 'Vai'
+17:46:19.192: Switched to scene 'Notebook do palco'
+17:46:19.200: User Removed scene 'Vai'
+17:46:19.233: [BW som] fontes com som no painel: 2
+17:46:19.579: User added scene 'Vai'
+17:46:19.609: [Media Source 'Vai e volta']: settings:
+17:46:19.609: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:19.609: 	input_format:            (null)
+17:46:19.609: 	speed:                   100
+17:46:19.609: 	is_looping:              yes
+17:46:19.609: 	is_linear_alpha:         no
+17:46:19.609: 	is_hw_decoding:          no
+17:46:19.609: 	is_clear_on_media_end:   yes
+17:46:19.609: 	restart_on_activate:     no
+17:46:19.609: 	close_when_inactive:     no
+17:46:19.609: 	full_decode:             no
+17:46:19.609: 	ffmpeg_options:          
+17:46:19.717: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:19.717: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:19.717: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:19.717: User switched Program to scene 'Vai'
+17:46:19.743: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:20.048: [BW mesa] no ar: 'Vai'
+17:46:20.053: User switched to scene 'Plateia'
+17:46:20.218: [BW som] fontes com som no painel: 3
+17:46:21.129: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:21.129: User switched Program to scene 'Plateia'
+17:46:21.446: [BW mesa] no ar: 'Plateia'
+17:46:21.455: User switched to scene 'Vai'
+17:46:21.586: Switched to scene 'Notebook do palco'
+17:46:21.592: User Removed scene 'Vai'
+17:46:21.937: User added scene 'Vai'
+17:46:21.969: [Media Source 'Vai e volta']: settings:
+17:46:21.969: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:21.969: 	input_format:            (null)
+17:46:21.969: 	speed:                   100
+17:46:21.969: 	is_looping:              yes
+17:46:21.969: 	is_linear_alpha:         no
+17:46:21.969: 	is_hw_decoding:          no
+17:46:21.969: 	is_clear_on_media_end:   yes
+17:46:21.969: 	restart_on_activate:     no
+17:46:21.969: 	close_when_inactive:     no
+17:46:21.969: 	full_decode:             no
+17:46:21.969: 	ffmpeg_options:          
+17:46:22.022: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:22.081: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:22.081: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:22.082: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:22.082: User switched Program to scene 'Vai'
+17:46:22.218: [BW som] fontes com som no painel: 3
+17:46:22.415: [BW mesa] no ar: 'Vai'
+17:46:22.420: User switched to scene 'Plateia'
+17:46:23.485: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:23.485: User switched Program to scene 'Plateia'
+17:46:23.813: [BW mesa] no ar: 'Plateia'
+17:46:23.821: User switched to scene 'Vai'
+17:46:23.941: Switched to scene 'Notebook do palco'
+17:46:23.949: User Removed scene 'Vai'
+17:46:24.219: [BW som] fontes com som no painel: 2
+17:46:24.300: User added scene 'Vai'
+17:46:24.331: [Media Source 'Vai e volta']: settings:
+17:46:24.331: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:24.331: 	input_format:            (null)
+17:46:24.331: 	speed:                   100
+17:46:24.331: 	is_looping:              yes
+17:46:24.331: 	is_linear_alpha:         no
+17:46:24.331: 	is_hw_decoding:          no
+17:46:24.331: 	is_clear_on_media_end:   yes
+17:46:24.331: 	restart_on_activate:     no
+17:46:24.331: 	close_when_inactive:     no
+17:46:24.331: 	full_decode:             no
+17:46:24.331: 	ffmpeg_options:          
+17:46:24.437: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:24.437: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:24.437: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:24.437: User switched Program to scene 'Vai'
+17:46:24.466: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:24.746: [BW mesa] no ar: 'Vai'
+17:46:24.752: User switched to scene 'Plateia'
+17:46:25.222: [BW som] fontes com som no painel: 3
+17:46:25.840: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:25.840: User switched Program to scene 'Plateia'
+17:46:26.147: [BW mesa] no ar: 'Plateia'
+17:46:26.155: User switched to scene 'Vai'
+17:46:26.298: Switched to scene 'Notebook do palco'
+17:46:26.304: User Removed scene 'Vai'
+17:46:26.658: User added scene 'Vai'
+17:46:26.688: [Media Source 'Vai e volta']: settings:
+17:46:26.688: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:26.688: 	input_format:            (null)
+17:46:26.688: 	speed:                   100
+17:46:26.688: 	is_looping:              yes
+17:46:26.688: 	is_linear_alpha:         no
+17:46:26.688: 	is_hw_decoding:          no
+17:46:26.688: 	is_clear_on_media_end:   yes
+17:46:26.688: 	restart_on_activate:     no
+17:46:26.688: 	close_when_inactive:     no
+17:46:26.688: 	full_decode:             no
+17:46:26.688: 	ffmpeg_options:          
+17:46:26.740: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:26.796: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:26.796: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:26.796: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:26.796: User switched Program to scene 'Vai'
+17:46:27.113: [BW mesa] no ar: 'Vai'
+17:46:27.118: User switched to scene 'Plateia'
+17:46:27.222: [BW som] fontes com som no painel: 3
+17:46:28.199: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:28.200: User switched Program to scene 'Plateia'
+17:46:28.513: [BW mesa] no ar: 'Plateia'
+17:46:28.521: User switched to scene 'Vai'
+17:46:28.656: Switched to scene 'Notebook do palco'
+17:46:28.663: User Removed scene 'Vai'
+17:46:29.016: User added scene 'Vai'
+17:46:29.044: [Media Source 'Vai e volta']: settings:
+17:46:29.044: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:29.044: 	input_format:            (null)
+17:46:29.044: 	speed:                   100
+17:46:29.044: 	is_looping:              yes
+17:46:29.044: 	is_linear_alpha:         no
+17:46:29.044: 	is_hw_decoding:          no
+17:46:29.044: 	is_clear_on_media_end:   yes
+17:46:29.044: 	restart_on_activate:     no
+17:46:29.044: 	close_when_inactive:     no
+17:46:29.044: 	full_decode:             no
+17:46:29.044: 	ffmpeg_options:          
+17:46:29.154: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:29.154: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:29.154: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:29.154: User switched Program to scene 'Vai'
+17:46:29.218: [BW som] fontes com som no painel: 3
+17:46:29.263: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:29.481: [BW mesa] no ar: 'Vai'
+17:46:29.486: User switched to scene 'Plateia'
+17:46:30.569: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:30.569: User switched Program to scene 'Plateia'
+17:46:30.880: [BW mesa] no ar: 'Plateia'
+17:46:30.888: User switched to scene 'Vai'
+17:46:31.026: Switched to scene 'Notebook do palco'
+17:46:31.032: User Removed scene 'Vai'
+17:46:31.222: [BW som] fontes com som no painel: 2
+17:46:31.390: User added scene 'Vai'
+17:46:31.421: [Media Source 'Vai e volta']: settings:
+17:46:31.421: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:31.421: 	input_format:            (null)
+17:46:31.421: 	speed:                   100
+17:46:31.421: 	is_looping:              yes
+17:46:31.421: 	is_linear_alpha:         no
+17:46:31.421: 	is_hw_decoding:          no
+17:46:31.421: 	is_clear_on_media_end:   yes
+17:46:31.421: 	restart_on_activate:     no
+17:46:31.421: 	close_when_inactive:     no
+17:46:31.421: 	full_decode:             no
+17:46:31.421: 	ffmpeg_options:          
+17:46:31.471: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:31.526: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:31.526: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:31.527: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:31.527: User switched Program to scene 'Vai'
+17:46:31.848: [BW mesa] no ar: 'Vai'
+17:46:31.853: User switched to scene 'Plateia'
+17:46:32.219: [BW som] fontes com som no painel: 3
+17:46:32.938: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:32.938: User switched Program to scene 'Plateia'
+17:46:33.246: [BW mesa] no ar: 'Plateia'
+17:46:33.254: User switched to scene 'Vai'
+17:46:33.394: Switched to scene 'Notebook do palco'
+17:46:33.401: User Removed scene 'Vai'
+17:46:33.749: User added scene 'Vai'
+17:46:33.782: [Media Source 'Vai e volta']: settings:
+17:46:33.782: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:33.782: 	input_format:            (null)
+17:46:33.782: 	speed:                   100
+17:46:33.782: 	is_looping:              yes
+17:46:33.782: 	is_linear_alpha:         no
+17:46:33.782: 	is_hw_decoding:          no
+17:46:33.782: 	is_clear_on_media_end:   yes
+17:46:33.782: 	restart_on_activate:     no
+17:46:33.782: 	close_when_inactive:     no
+17:46:33.782: 	full_decode:             no
+17:46:33.782: 	ffmpeg_options:          
+17:46:33.892: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:33.892: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:33.893: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:33.893: User switched Program to scene 'Vai'
+17:46:33.999: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:34.215: [BW mesa] no ar: 'Vai'
+17:46:34.220: User switched to scene 'Plateia'
+17:46:34.225: [BW som] fontes com som no painel: 3
+17:46:35.296: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:35.297: User switched Program to scene 'Plateia'
+17:46:35.613: [BW mesa] no ar: 'Plateia'
+17:46:35.622: User switched to scene 'Vai'
+17:46:35.754: Switched to scene 'Notebook do palco'
+17:46:35.761: User Removed scene 'Vai'
+17:46:36.107: User added scene 'Vai'
+17:46:36.138: [Media Source 'Vai e volta']: settings:
+17:46:36.138: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:36.138: 	input_format:            (null)
+17:46:36.138: 	speed:                   100
+17:46:36.138: 	is_looping:              yes
+17:46:36.138: 	is_linear_alpha:         no
+17:46:36.138: 	is_hw_decoding:          no
+17:46:36.138: 	is_clear_on_media_end:   yes
+17:46:36.138: 	restart_on_activate:     no
+17:46:36.138: 	close_when_inactive:     no
+17:46:36.138: 	full_decode:             no
+17:46:36.138: 	ffmpeg_options:          
+17:46:36.243: [BW som] fontes com som no painel: 3
+17:46:36.250: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:36.251: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:36.251: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:36.251: User switched Program to scene 'Vai'
+17:46:36.274: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:36.580: [BW mesa] no ar: 'Vai'
+17:46:36.585: User switched to scene 'Plateia'
+17:46:37.654: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:37.654: User switched Program to scene 'Plateia'
+17:46:37.980: [BW mesa] no ar: 'Plateia'
+17:46:37.988: User switched to scene 'Vai'
+17:46:38.110: Switched to scene 'Notebook do palco'
+17:46:38.118: User Removed scene 'Vai'
+17:46:38.235: [BW som] fontes com som no painel: 2
+17:46:38.468: User added scene 'Vai'
+17:46:38.500: [Media Source 'Vai e volta']: settings:
+17:46:38.500: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:38.500: 	input_format:            (null)
+17:46:38.500: 	speed:                   100
+17:46:38.500: 	is_looping:              yes
+17:46:38.500: 	is_linear_alpha:         no
+17:46:38.500: 	is_hw_decoding:          no
+17:46:38.500: 	is_clear_on_media_end:   yes
+17:46:38.500: 	restart_on_activate:     no
+17:46:38.500: 	close_when_inactive:     no
+17:46:38.500: 	full_decode:             no
+17:46:38.500: 	ffmpeg_options:          
+17:46:38.606: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:38.607: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:38.607: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:38.607: User switched Program to scene 'Vai'
+17:46:38.638: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:38.915: [BW mesa] no ar: 'Vai'
+17:46:38.920: User switched to scene 'Plateia'
+17:46:39.222: [BW som] fontes com som no painel: 3
+17:46:40.020: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:40.020: User switched Program to scene 'Plateia'
+17:46:40.347: [BW mesa] no ar: 'Plateia'
+17:46:40.356: User switched to scene 'Vai'
+17:46:40.476: Switched to scene 'Notebook do palco'
+17:46:40.484: User Removed scene 'Vai'
+17:46:40.828: User added scene 'Vai'
+17:46:40.858: [Media Source 'Vai e volta']: settings:
+17:46:40.858: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:40.858: 	input_format:            (null)
+17:46:40.858: 	speed:                   100
+17:46:40.858: 	is_looping:              yes
+17:46:40.858: 	is_linear_alpha:         no
+17:46:40.858: 	is_hw_decoding:          no
+17:46:40.858: 	is_clear_on_media_end:   yes
+17:46:40.858: 	restart_on_activate:     no
+17:46:40.858: 	close_when_inactive:     no
+17:46:40.858: 	full_decode:             no
+17:46:40.858: 	ffmpeg_options:          
+17:46:40.966: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:40.966: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:40.966: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:40.966: User switched Program to scene 'Vai'
+17:46:40.993: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:41.222: [BW som] fontes com som no painel: 3
+17:46:41.281: [BW mesa] no ar: 'Vai'
+17:46:41.286: User switched to scene 'Plateia'
+17:46:42.379: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:42.379: User switched Program to scene 'Plateia'
+17:46:42.713: [BW mesa] no ar: 'Plateia'
+17:46:42.721: User switched to scene 'Vai'
+17:46:42.836: Switched to scene 'Notebook do palco'
+17:46:42.843: User Removed scene 'Vai'
+17:46:43.188: User added scene 'Vai'
+17:46:43.216: [BW som] fontes com som no painel: 2
+17:46:43.220: [Media Source 'Vai e volta']: settings:
+17:46:43.220: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:43.220: 	input_format:            (null)
+17:46:43.220: 	speed:                   100
+17:46:43.220: 	is_looping:              yes
+17:46:43.220: 	is_linear_alpha:         no
+17:46:43.220: 	is_hw_decoding:          no
+17:46:43.220: 	is_clear_on_media_end:   yes
+17:46:43.220: 	restart_on_activate:     no
+17:46:43.220: 	close_when_inactive:     no
+17:46:43.220: 	full_decode:             no
+17:46:43.220: 	ffmpeg_options:          
+17:46:43.330: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:43.330: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:43.331: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:43.331: User switched Program to scene 'Vai'
+17:46:43.361: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:43.648: [BW mesa] no ar: 'Vai'
+17:46:43.653: User switched to scene 'Plateia'
+17:46:44.216: [BW som] fontes com som no painel: 3
+17:46:44.736: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:44.736: User switched Program to scene 'Plateia'
+17:46:45.046: [BW mesa] no ar: 'Plateia'
+17:46:45.055: User switched to scene 'Vai'
+17:46:45.192: Switched to scene 'Notebook do palco'
+17:46:45.198: User Removed scene 'Vai'
+17:46:45.228: [BW som] fontes com som no painel: 2
+17:46:45.543: User added scene 'Vai'
+17:46:45.577: [Media Source 'Vai e volta']: settings:
+17:46:45.577: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:45.577: 	input_format:            (null)
+17:46:45.577: 	speed:                   100
+17:46:45.577: 	is_looping:              yes
+17:46:45.577: 	is_linear_alpha:         no
+17:46:45.577: 	is_hw_decoding:          no
+17:46:45.577: 	is_clear_on_media_end:   yes
+17:46:45.577: 	restart_on_activate:     no
+17:46:45.577: 	close_when_inactive:     no
+17:46:45.577: 	full_decode:             no
+17:46:45.577: 	ffmpeg_options:          
+17:46:45.685: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:45.685: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:45.685: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:45.685: User switched Program to scene 'Vai'
+17:46:45.796: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:46.013: [BW mesa] no ar: 'Vai'
+17:46:46.018: User switched to scene 'Plateia'
+17:46:46.218: [BW som] fontes com som no painel: 3
+17:46:47.097: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:47.097: User switched Program to scene 'Plateia'
+17:46:47.413: [BW mesa] no ar: 'Plateia'
+17:46:47.422: User switched to scene 'Vai'
+17:46:47.554: Switched to scene 'Notebook do palco'
+17:46:47.560: User Removed scene 'Vai'
+17:46:47.906: User added scene 'Vai'
+17:46:47.938: [Media Source 'Vai e volta']: settings:
+17:46:47.938: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:47.938: 	input_format:            (null)
+17:46:47.938: 	speed:                   100
+17:46:47.938: 	is_looping:              yes
+17:46:47.938: 	is_linear_alpha:         no
+17:46:47.938: 	is_hw_decoding:          no
+17:46:47.938: 	is_clear_on_media_end:   yes
+17:46:47.938: 	restart_on_activate:     no
+17:46:47.938: 	close_when_inactive:     no
+17:46:47.938: 	full_decode:             no
+17:46:47.938: 	ffmpeg_options:          
+17:46:47.998: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:48.052: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:48.052: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:48.052: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:48.052: User switched Program to scene 'Vai'
+17:46:48.220: [BW som] fontes com som no painel: 3
+17:46:48.381: [BW mesa] no ar: 'Vai'
+17:46:48.387: User switched to scene 'Plateia'
+17:46:49.455: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:49.455: User switched Program to scene 'Plateia'
+17:46:49.780: [BW mesa] no ar: 'Plateia'
+17:46:49.788: User switched to scene 'Vai'
+17:46:49.913: Switched to scene 'Notebook do palco'
+17:46:49.921: User Removed scene 'Vai'
+17:46:50.217: [BW som] fontes com som no painel: 2
+17:46:50.264: User added scene 'Vai'
+17:46:50.294: [Media Source 'Vai e volta']: settings:
+17:46:50.294: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:50.294: 	input_format:            (null)
+17:46:50.294: 	speed:                   100
+17:46:50.294: 	is_looping:              yes
+17:46:50.294: 	is_linear_alpha:         no
+17:46:50.294: 	is_hw_decoding:          no
+17:46:50.294: 	is_clear_on_media_end:   yes
+17:46:50.294: 	restart_on_activate:     no
+17:46:50.294: 	close_when_inactive:     no
+17:46:50.294: 	full_decode:             no
+17:46:50.294: 	ffmpeg_options:          
+17:46:50.402: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:50.402: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:50.402: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:50.402: User switched Program to scene 'Vai'
+17:46:50.431: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:50.714: [BW mesa] no ar: 'Vai'
+17:46:50.718: User switched to scene 'Plateia'
+17:46:51.218: [BW som] fontes com som no painel: 3
+17:46:51.814: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:51.815: User switched Program to scene 'Plateia'
+17:46:52.146: [BW mesa] no ar: 'Plateia'
+17:46:52.155: User switched to scene 'Vai'
+17:46:52.270: Switched to scene 'Notebook do palco'
+17:46:52.276: User Removed scene 'Vai'
+17:46:52.622: User added scene 'Vai'
+17:46:52.652: [Media Source 'Vai e volta']: settings:
+17:46:52.652: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:52.652: 	input_format:            (null)
+17:46:52.652: 	speed:                   100
+17:46:52.652: 	is_looping:              yes
+17:46:52.652: 	is_linear_alpha:         no
+17:46:52.652: 	is_hw_decoding:          no
+17:46:52.652: 	is_clear_on_media_end:   yes
+17:46:52.652: 	restart_on_activate:     no
+17:46:52.652: 	close_when_inactive:     no
+17:46:52.652: 	full_decode:             no
+17:46:52.652: 	ffmpeg_options:          
+17:46:52.760: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:52.760: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:52.760: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:52.760: User switched Program to scene 'Vai'
+17:46:52.797: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:53.081: [BW mesa] no ar: 'Vai'
+17:46:53.086: User switched to scene 'Plateia'
+17:46:53.220: [BW som] fontes com som no painel: 3
+17:46:54.173: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:54.173: User switched Program to scene 'Plateia'
+17:46:54.480: [BW mesa] no ar: 'Plateia'
+17:46:54.487: User switched to scene 'Vai'
+17:46:54.629: Switched to scene 'Notebook do palco'
+17:46:54.636: User Removed scene 'Vai'
+17:46:54.982: User added scene 'Vai'
+17:46:55.010: [Media Source 'Vai e volta']: settings:
+17:46:55.010: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:55.010: 	input_format:            (null)
+17:46:55.010: 	speed:                   100
+17:46:55.010: 	is_looping:              yes
+17:46:55.010: 	is_linear_alpha:         no
+17:46:55.010: 	is_hw_decoding:          no
+17:46:55.010: 	is_clear_on_media_end:   yes
+17:46:55.010: 	restart_on_activate:     no
+17:46:55.010: 	close_when_inactive:     no
+17:46:55.010: 	full_decode:             no
+17:46:55.010: 	ffmpeg_options:          
+17:46:55.122: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:55.122: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:55.122: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:55.122: User switched Program to scene 'Vai'
+17:46:55.221: [BW som] fontes com som no painel: 3
+17:46:55.233: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:55.448: [BW mesa] no ar: 'Vai'
+17:46:55.453: User switched to scene 'Plateia'
+17:46:56.535: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:56.535: User switched Program to scene 'Plateia'
+17:46:56.846: [BW mesa] no ar: 'Plateia'
+17:46:56.856: User switched to scene 'Vai'
+17:46:56.991: Switched to scene 'Notebook do palco'
+17:46:56.997: User Removed scene 'Vai'
+17:46:57.217: [BW som] fontes com som no painel: 2
+17:46:57.342: User added scene 'Vai'
+17:46:57.374: [Media Source 'Vai e volta']: settings:
+17:46:57.374: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:57.374: 	input_format:            (null)
+17:46:57.374: 	speed:                   100
+17:46:57.374: 	is_looping:              yes
+17:46:57.374: 	is_linear_alpha:         no
+17:46:57.374: 	is_hw_decoding:          no
+17:46:57.374: 	is_clear_on_media_end:   yes
+17:46:57.374: 	restart_on_activate:     no
+17:46:57.374: 	close_when_inactive:     no
+17:46:57.374: 	full_decode:             no
+17:46:57.374: 	ffmpeg_options:          
+17:46:57.485: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:57.485: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:57.485: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:57.485: User switched Program to scene 'Vai'
+17:46:57.511: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:57.814: [BW mesa] no ar: 'Vai'
+17:46:57.819: User switched to scene 'Plateia'
+17:46:58.216: [BW som] fontes com som no painel: 3
+17:46:58.888: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:58.888: User switched Program to scene 'Plateia'
+17:46:59.213: [BW mesa] no ar: 'Plateia'
+17:46:59.221: User switched to scene 'Vai'
+17:46:59.348: Switched to scene 'Notebook do palco'
+17:46:59.355: User Removed scene 'Vai'
+17:46:59.701: User added scene 'Vai'
+17:46:59.732: [Media Source 'Vai e volta']: settings:
+17:46:59.732: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:46:59.732: 	input_format:            (null)
+17:46:59.732: 	speed:                   100
+17:46:59.732: 	is_looping:              yes
+17:46:59.732: 	is_linear_alpha:         no
+17:46:59.732: 	is_hw_decoding:          no
+17:46:59.732: 	is_clear_on_media_end:   yes
+17:46:59.732: 	restart_on_activate:     no
+17:46:59.732: 	close_when_inactive:     no
+17:46:59.732: 	full_decode:             no
+17:46:59.732: 	ffmpeg_options:          
+17:46:59.786: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:46:59.854: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:46:59.854: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:46:59.854: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:46:59.854: User switched Program to scene 'Vai'
+17:47:00.181: [BW mesa] no ar: 'Vai'
+17:47:00.186: User switched to scene 'Plateia'
+17:47:00.216: [BW som] fontes com som no painel: 3
+17:47:01.267: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:01.267: User switched Program to scene 'Plateia'
+17:47:01.580: [BW mesa] no ar: 'Plateia'
+17:47:01.588: User switched to scene 'Vai'
+17:47:01.723: Switched to scene 'Notebook do palco'
+17:47:01.730: User Removed scene 'Vai'
+17:47:02.076: User added scene 'Vai'
+17:47:02.107: [Media Source 'Vai e volta']: settings:
+17:47:02.107: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:02.107: 	input_format:            (null)
+17:47:02.107: 	speed:                   100
+17:47:02.107: 	is_looping:              yes
+17:47:02.107: 	is_linear_alpha:         no
+17:47:02.107: 	is_hw_decoding:          no
+17:47:02.107: 	is_clear_on_media_end:   yes
+17:47:02.107: 	restart_on_activate:     no
+17:47:02.107: 	close_when_inactive:     no
+17:47:02.107: 	full_decode:             no
+17:47:02.107: 	ffmpeg_options:          
+17:47:02.220: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:02.220: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:02.220: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:02.220: User switched Program to scene 'Vai'
+17:47:02.225: [BW som] fontes com som no painel: 3
+17:47:02.248: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:02.548: [BW mesa] no ar: 'Vai'
+17:47:02.553: User switched to scene 'Plateia'
+17:47:03.623: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:03.623: User switched Program to scene 'Plateia'
+17:47:03.946: [BW mesa] no ar: 'Plateia'
+17:47:03.955: User switched to scene 'Vai'
+17:47:04.080: Switched to scene 'Notebook do palco'
+17:47:04.088: User Removed scene 'Vai'
+17:47:04.219: [BW som] fontes com som no painel: 2
+17:47:04.435: User added scene 'Vai'
+17:47:04.466: [Media Source 'Vai e volta']: settings:
+17:47:04.466: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:04.466: 	input_format:            (null)
+17:47:04.466: 	speed:                   100
+17:47:04.466: 	is_looping:              yes
+17:47:04.466: 	is_linear_alpha:         no
+17:47:04.466: 	is_hw_decoding:          no
+17:47:04.466: 	is_clear_on_media_end:   yes
+17:47:04.466: 	restart_on_activate:     no
+17:47:04.466: 	close_when_inactive:     no
+17:47:04.466: 	full_decode:             no
+17:47:04.466: 	ffmpeg_options:          
+17:47:04.575: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:04.575: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:04.575: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:04.575: User switched Program to scene 'Vai'
+17:47:04.603: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:04.881: [BW mesa] no ar: 'Vai'
+17:47:04.886: User switched to scene 'Plateia'
+17:47:05.217: [BW som] fontes com som no painel: 3
+17:47:05.988: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:05.988: User switched Program to scene 'Plateia'
+17:47:06.313: [BW mesa] no ar: 'Plateia'
+17:47:06.322: User switched to scene 'Vai'
+17:47:06.444: Switched to scene 'Notebook do palco'
+17:47:06.452: User Removed scene 'Vai'
+17:47:06.796: User added scene 'Vai'
+17:47:06.828: [Media Source 'Vai e volta']: settings:
+17:47:06.828: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:06.828: 	input_format:            (null)
+17:47:06.828: 	speed:                   100
+17:47:06.828: 	is_looping:              yes
+17:47:06.828: 	is_linear_alpha:         no
+17:47:06.828: 	is_hw_decoding:          no
+17:47:06.828: 	is_clear_on_media_end:   yes
+17:47:06.828: 	restart_on_activate:     no
+17:47:06.828: 	close_when_inactive:     no
+17:47:06.828: 	full_decode:             no
+17:47:06.828: 	ffmpeg_options:          
+17:47:06.939: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:06.939: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:06.939: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:06.939: User switched Program to scene 'Vai'
+17:47:06.964: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:07.224: [BW som] fontes com som no painel: 3
+17:47:07.248: [BW mesa] no ar: 'Vai'
+17:47:07.252: User switched to scene 'Plateia'
+17:47:08.341: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:08.341: User switched Program to scene 'Plateia'
+17:47:08.649: [BW mesa] no ar: 'Plateia'
+17:47:08.657: User switched to scene 'Vai'
+17:47:08.797: Switched to scene 'Notebook do palco'
+17:47:08.803: User Removed scene 'Vai'
+17:47:09.156: User added scene 'Vai'
+17:47:09.185: [Media Source 'Vai e volta']: settings:
+17:47:09.185: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:09.185: 	input_format:            (null)
+17:47:09.185: 	speed:                   100
+17:47:09.185: 	is_looping:              yes
+17:47:09.185: 	is_linear_alpha:         no
+17:47:09.185: 	is_hw_decoding:          no
+17:47:09.185: 	is_clear_on_media_end:   yes
+17:47:09.185: 	restart_on_activate:     no
+17:47:09.185: 	close_when_inactive:     no
+17:47:09.185: 	full_decode:             no
+17:47:09.185: 	ffmpeg_options:          
+17:47:09.231: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:09.290: [BW som] fontes com som no painel: 3
+17:47:09.295: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:09.295: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:09.295: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:09.295: User switched Program to scene 'Vai'
+17:47:09.615: [BW mesa] no ar: 'Vai'
+17:47:09.619: User switched to scene 'Plateia'
+17:47:10.699: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:10.699: User switched Program to scene 'Plateia'
+17:47:11.013: [BW mesa] no ar: 'Plateia'
+17:47:11.022: User switched to scene 'Vai'
+17:47:11.168: Switched to scene 'Notebook do palco'
+17:47:11.174: User Removed scene 'Vai'
+17:47:11.289: [BW som] fontes com som no painel: 2
+17:47:11.534: User added scene 'Vai'
+17:47:11.565: [Media Source 'Vai e volta']: settings:
+17:47:11.565: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:11.565: 	input_format:            (null)
+17:47:11.565: 	speed:                   100
+17:47:11.565: 	is_looping:              yes
+17:47:11.565: 	is_linear_alpha:         no
+17:47:11.565: 	is_hw_decoding:          no
+17:47:11.565: 	is_clear_on_media_end:   yes
+17:47:11.565: 	restart_on_activate:     no
+17:47:11.565: 	close_when_inactive:     no
+17:47:11.565: 	full_decode:             no
+17:47:11.565: 	ffmpeg_options:          
+17:47:11.677: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:11.677: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:11.677: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:11.677: User switched Program to scene 'Vai'
+17:47:11.777: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:12.015: [BW mesa] no ar: 'Vai'
+17:47:12.020: User switched to scene 'Plateia'
+17:47:12.216: [BW som] fontes com som no painel: 3
+17:47:13.080: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:13.080: User switched Program to scene 'Plateia'
+17:47:13.413: [BW mesa] no ar: 'Plateia'
+17:47:13.422: User switched to scene 'Vai'
+17:47:13.536: Switched to scene 'Notebook do palco'
+17:47:13.542: User Removed scene 'Vai'
+17:47:13.891: User added scene 'Vai'
+17:47:13.921: [Media Source 'Vai e volta']: settings:
+17:47:13.921: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:13.921: 	input_format:            (null)
+17:47:13.921: 	speed:                   100
+17:47:13.921: 	is_looping:              yes
+17:47:13.921: 	is_linear_alpha:         no
+17:47:13.921: 	is_hw_decoding:          no
+17:47:13.921: 	is_clear_on_media_end:   yes
+17:47:13.921: 	restart_on_activate:     no
+17:47:13.921: 	close_when_inactive:     no
+17:47:13.921: 	full_decode:             no
+17:47:13.921: 	ffmpeg_options:          
+17:47:13.964: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:14.035: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:14.035: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:14.035: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:14.035: User switched Program to scene 'Vai'
+17:47:14.219: [BW som] fontes com som no painel: 3
+17:47:14.348: [BW mesa] no ar: 'Vai'
+17:47:14.352: User switched to scene 'Plateia'
+17:47:15.437: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:15.437: User switched Program to scene 'Plateia'
+17:47:15.746: [BW mesa] no ar: 'Plateia'
+17:47:15.755: User switched to scene 'Vai'
+17:47:15.894: Switched to scene 'Notebook do palco'
+17:47:15.900: User Removed scene 'Vai'
+17:47:16.218: [BW som] fontes com som no painel: 2
+17:47:16.251: User added scene 'Vai'
+17:47:16.280: [Media Source 'Vai e volta']: settings:
+17:47:16.280: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:16.280: 	input_format:            (null)
+17:47:16.280: 	speed:                   100
+17:47:16.280: 	is_looping:              yes
+17:47:16.280: 	is_linear_alpha:         no
+17:47:16.280: 	is_hw_decoding:          no
+17:47:16.280: 	is_clear_on_media_end:   yes
+17:47:16.280: 	restart_on_activate:     no
+17:47:16.280: 	close_when_inactive:     no
+17:47:16.280: 	full_decode:             no
+17:47:16.280: 	ffmpeg_options:          
+17:47:16.392: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:16.392: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:16.392: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:16.392: User switched Program to scene 'Vai'
+17:47:16.509: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:16.715: [BW mesa] no ar: 'Vai'
+17:47:16.720: User switched to scene 'Plateia'
+17:47:17.221: [BW som] fontes com som no painel: 3
+17:47:17.795: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:17.795: User switched Program to scene 'Plateia'
+17:47:18.113: [BW mesa] no ar: 'Plateia'
+17:47:18.122: User switched to scene 'Vai'
+17:47:18.252: Switched to scene 'Notebook do palco'
+17:47:18.259: User Removed scene 'Vai'
+17:47:18.612: User added scene 'Vai'
+17:47:18.642: [Media Source 'Vai e volta']: settings:
+17:47:18.642: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:18.642: 	input_format:            (null)
+17:47:18.642: 	speed:                   100
+17:47:18.642: 	is_looping:              yes
+17:47:18.642: 	is_linear_alpha:         no
+17:47:18.642: 	is_hw_decoding:          no
+17:47:18.642: 	is_clear_on_media_end:   yes
+17:47:18.642: 	restart_on_activate:     no
+17:47:18.642: 	close_when_inactive:     no
+17:47:18.642: 	full_decode:             no
+17:47:18.642: 	ffmpeg_options:          
+17:47:18.754: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:18.754: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:18.754: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:18.754: User switched Program to scene 'Vai'
+17:47:18.779: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:19.081: [BW mesa] no ar: 'Vai'
+17:47:19.086: User switched to scene 'Plateia'
+17:47:19.217: [BW som] fontes com som no painel: 3
+17:47:20.156: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:20.156: User switched Program to scene 'Plateia'
+17:47:20.480: [BW mesa] no ar: 'Plateia'
+17:47:20.488: User switched to scene 'Vai'
+17:47:20.614: Switched to scene 'Notebook do palco'
+17:47:20.621: User Removed scene 'Vai'
+17:47:20.968: User added scene 'Vai'
+17:47:21.000: [Media Source 'Vai e volta']: settings:
+17:47:21.000: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:21.000: 	input_format:            (null)
+17:47:21.000: 	speed:                   100
+17:47:21.000: 	is_looping:              yes
+17:47:21.000: 	is_linear_alpha:         no
+17:47:21.000: 	is_hw_decoding:          no
+17:47:21.000: 	is_clear_on_media_end:   yes
+17:47:21.000: 	restart_on_activate:     no
+17:47:21.000: 	close_when_inactive:     no
+17:47:21.000: 	full_decode:             no
+17:47:21.000: 	ffmpeg_options:          
+17:47:21.109: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:21.109: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:21.109: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:21.109: User switched Program to scene 'Vai'
+17:47:21.132: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:21.222: [BW som] fontes com som no painel: 3
+17:47:21.415: [BW mesa] no ar: 'Vai'
+17:47:21.420: User switched to scene 'Plateia'
+17:47:22.514: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:22.514: User switched Program to scene 'Plateia'
+17:47:22.846: [BW mesa] no ar: 'Plateia'
+17:47:22.856: User switched to scene 'Vai'
+17:47:22.971: Switched to scene 'Notebook do palco'
+17:47:22.977: User Removed scene 'Vai'
+17:47:23.221: [BW som] fontes com som no painel: 2
+17:47:23.330: User added scene 'Vai'
+17:47:23.361: [Media Source 'Vai e volta']: settings:
+17:47:23.361: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:23.361: 	input_format:            (null)
+17:47:23.361: 	speed:                   100
+17:47:23.361: 	is_looping:              yes
+17:47:23.361: 	is_linear_alpha:         no
+17:47:23.361: 	is_hw_decoding:          no
+17:47:23.361: 	is_clear_on_media_end:   yes
+17:47:23.361: 	restart_on_activate:     no
+17:47:23.361: 	close_when_inactive:     no
+17:47:23.361: 	full_decode:             no
+17:47:23.361: 	ffmpeg_options:          
+17:47:23.467: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:23.467: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:23.467: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:23.467: User switched Program to scene 'Vai'
+17:47:23.493: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:23.781: [BW mesa] no ar: 'Vai'
+17:47:23.786: User switched to scene 'Plateia'
+17:47:24.227: [BW som] fontes com som no painel: 3
+17:47:24.880: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:24.880: User switched Program to scene 'Plateia'
+17:47:25.213: [BW mesa] no ar: 'Plateia'
+17:47:25.222: User switched to scene 'Vai'
+17:47:25.339: Switched to scene 'Notebook do palco'
+17:47:25.347: User Removed scene 'Vai'
+17:47:25.703: User added scene 'Vai'
+17:47:25.735: [Media Source 'Vai e volta']: settings:
+17:47:25.735: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+17:47:25.735: 	input_format:            (null)
+17:47:25.735: 	speed:                   100
+17:47:25.735: 	is_looping:              yes
+17:47:25.735: 	is_linear_alpha:         no
+17:47:25.735: 	is_hw_decoding:          no
+17:47:25.735: 	is_clear_on_media_end:   yes
+17:47:25.735: 	restart_on_activate:     no
+17:47:25.735: 	close_when_inactive:     no
+17:47:25.735: 	full_decode:             no
+17:47:25.735: 	ffmpeg_options:          
+17:47:25.844: [BW rotas] fonte 'Vai e volta' ja tinha rotas escolhidas (0x09): mantidas
+17:47:25.844: User added source 'Vai e volta' (ffmpeg_source) to scene 'Vai'
+17:47:25.844: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:25.844: User switched Program to scene 'Vai'
+17:47:25.961: [BW saidas] Sala: a fonte 'Vai e volta' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+17:47:26.181: [BW mesa] no ar: 'Vai'
+17:47:26.186: User switched to scene 'Plateia'
+17:47:26.219: [BW som] fontes com som no painel: 3
+17:47:27.248: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+17:47:27.248: User switched Program to scene 'Plateia'
+17:47:27.579: [BW mesa] no ar: 'Plateia'
+17:47:27.588: User switched to scene 'Vai'
+17:47:27.705: Switched to scene 'Notebook do palco'
+17:47:27.712: User Removed scene 'Vai'
+17:47:28.218: [BW som] fontes com som no painel: 2
+17:47:30.115: [obs-websocket] [WebSocketServer::onClose] WebSocket client `127.0.0.1:53427` has disconnected with code `1006` and reason: End of File
+17:47:30.117: ==== Shutting down ==================================================
+17:47:30.160: Deduplication logic stopped.
+17:47:30.160: WASAPI: Device '' Terminated
+17:47:30.160: WASAPI: Device '' Terminated
+17:47:30.189: All scene data cleared
+17:47:30.189: ------------------------------------------------
+17:47:30.189: [BW saidas] Sala: atraso da saida de 56 a 70 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+17:47:30.255: [BW som] fontes com som no painel: 0
+17:47:30.257: [BW mesa] aviso de saida de som sem aparelho: na tela
+17:47:30.257: Tried to call obs_frontend_streaming_active with no callbacks!
+17:47:30.257: Tried to call obs_frontend_recording_active with no callbacks!
+17:47:30.257: Tried to call obs_frontend_get_current_record_output_path with no callbacks!
+17:47:30.259: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.262: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.268: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.268: Tried to call obs_frontend_remove_save_callback with no callbacks!
+17:47:30.268: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.268: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.268: Tried to call obs_frontend_remove_save_callback with no callbacks!
+17:47:30.268: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.268: Tried to call obs_frontend_remove_save_callback with no callbacks!
+17:47:30.268: Tried to call obs_frontend_remove_save_callback with no callbacks!
+17:47:30.270: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.270: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.270: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.317: [obs-websocket] [obs_module_unload] Shutting down...
+17:47:30.318: [obs-websocket] [WebSocketServer::ServerRunner] IO thread exited.
+17:47:30.319: [obs-websocket] [WebSocketServer::Stop] Server stopped successfully
+17:47:30.319: Tried to call obs_frontend_remove_event_callback with no callbacks!
+17:47:30.319: [obs-websocket] [obs_module_unload] Finished shutting down.
+17:47:30.321: [Scripting] Total detached callbacks: 0
+17:47:30.321: Freeing OBS context data
+17:47:30.341: == Profiler Results =============================
+17:47:30.341: run_program_init: 1242.33 ms
+17:47:30.341:  ┣OBSApp::AppInit: 31.263 ms
+17:47:30.341:  ┃ ┗OBSApp::InitLocale: 2.23 ms
+17:47:30.341:  ┗OBSApp::OBSInit: 831.808 ms
+17:47:30.341:    ┣obs_startup: 1.549 ms
+17:47:30.341:    ┗OBSBasic::OBSInit: 526.954 ms
+17:47:30.341:      ┣OBSBasic::InitBasicConfig: 11.775 ms
+17:47:30.341:      ┣OBSBasic::ResetAudio: 0.298 ms
+17:47:30.341:      ┣OBSBasic::ResetVideo: 99.414 ms
+17:47:30.341:      ┃ ┗obs_init_graphics: 98.835 ms
+17:47:30.341:      ┃   ┗shader compilation: 88.452 ms
+17:47:30.341:      ┣OBSBasic::InitOBSCallbacks: 0.005 ms
+17:47:30.341:      ┣OBSBasic::InitHotkeys: 0.037 ms
+17:47:30.341:      ┣obs_load_all_modules2: 98.781 ms
+17:47:30.341:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.135 ms
+17:47:30.341:      ┃ ┣obs_init_module(aja.dll): 0.112 ms
+17:47:30.341:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.435 ms
+17:47:30.341:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+17:47:30.341:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+17:47:30.341:      ┃ ┣obs_init_module(decklink.dll): 2.935 ms
+17:47:30.341:      ┃ ┣obs_init_module(frontend-tools.dll): 4.904 ms
+17:47:30.341:      ┃ ┣obs_init_module(image-source.dll): 0.009 ms
+17:47:30.341:      ┃ ┣obs_init_module(nv-filters.dll): 0.31 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-browser.dll): 0.471 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 0.534 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-filters.dll): 0.03 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.123 ms
+17:47:30.341:      ┃ ┃ ┗nvenc_check: 0.113 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-outputs.dll): 0.011 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-qsv11.dll): 38.441 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-text.dll): 0.367 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-transitions.dll): 0.008 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-vst.dll): 0.005 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.009 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-websocket.dll): 7.506 ms
+17:47:30.341:      ┃ ┣obs_init_module(obs-x264.dll): 0.001 ms
+17:47:30.341:      ┃ ┣obs_init_module(rtmp-services.dll): 0.016 ms
+17:47:30.341:      ┃ ┣obs_init_module(text-freetype2.dll): 0.263 ms
+17:47:30.341:      ┃ ┣obs_init_module(vlc-video.dll): 0.033 ms
+17:47:30.341:      ┃ ┣obs_init_module(win-capture.dll): 2.782 ms
+17:47:30.341:      ┃ ┣obs_init_module(win-dshow.dll): 1.691 ms
+17:47:30.341:      ┃ ┣obs_init_module(win-wasapi.dll): 0.533 ms
+17:47:30.341:      ┃ ┗reset_win32_symbol_paths: 0.159 ms
+17:47:30.341:      ┣OBSBasic::InitService: 2.558 ms
+17:47:30.341:      ┣OBSBasic::ResetOutputs: 0.25 ms
+17:47:30.341:      ┣OBSBasic::CreateHotkeys: 0.041 ms
+17:47:30.341:      ┣OBSBasic::InitPrimitives: 0.316 ms
+17:47:30.341:      ┗OBSBasic::Load: 41.935 ms
+17:47:30.341: obs_hotkey_thread(25 ms): min=0.005 ms, median=0.009 ms, max=5.92 ms, 99th percentile=0.165 ms, 100% below 25 ms
+17:47:30.341: audio_thread(Audio): min=0.013 ms, median=0.034 ms, max=11.775 ms, 99th percentile=0.149 ms
+17:47:30.341: obs_graphics_thread(33.3333 ms): min=0.115 ms, median=1.679 ms, max=16.693 ms, 99th percentile=14.954 ms, 100% below 33.333 ms
+17:47:30.341:  ┣tick_sources: min=0.002 ms, median=0.014 ms, max=3.071 ms, 99th percentile=0.053 ms
+17:47:30.341:  ┣output_frame: min=0.067 ms, median=0.148 ms, max=13.565 ms, 99th percentile=2.384 ms
+17:47:30.341:  ┃ ┗gs_context(video->graphics): min=0.067 ms, median=0.147 ms, max=13.506 ms, 99th percentile=2.375 ms
+17:47:30.341:  ┃   ┣render_video: min=0.024 ms, median=0.082 ms, max=3.8 ms, 99th percentile=0.258 ms
+17:47:30.341:  ┃   ┃ ┗render_main_texture: min=0.021 ms, median=0.079 ms, max=3.796 ms, 99th percentile=0.254 ms
+17:47:30.341:  ┃   ┗gs_flush: min=0.034 ms, median=0.063 ms, max=13.372 ms, 99th percentile=2.154 ms
+17:47:30.341:  ┗render_displays: min=0 ms, median=1.254 ms, max=16.348 ms, 99th percentile=14.373 ms
+17:47:30.341: =================================================
+17:47:30.341: == Profiler Time Between Calls ==================
+17:47:30.341: obs_hotkey_thread(25 ms): min=24.083 ms, median=25.521 ms, max=39.218 ms, 46.3591% within ±2% of 25 ms (0.68929% lower, 52.9516% higher)
+17:47:30.341: obs_graphics_thread(33.3333 ms): min=30.89 ms, median=33.333 ms, max=35.841 ms, 99.9548% within ±2% of 33.333 ms (0.022604% lower, 0.022604% higher)
+17:47:30.341: =================================================
+17:47:30.356: Number of memory leaks: 0
