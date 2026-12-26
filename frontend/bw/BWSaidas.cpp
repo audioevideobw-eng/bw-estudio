@@ -46,9 +46,11 @@ const char *const kNomesSemAcento[6] = {"Gravacao", "Transmissao", "Reuniao", "S
 /* tamanho de um quadro de som: 2 canais de 32 bits */
 const size_t kQuadro = 2 * sizeof(float);
 /* atraso que a fila procura manter entre a mistura e o aparelho */
-const uint32_t kFilaAlvoMs = 50;
-/* acidente: passou disso (o aparelho parou de puxar por um tempo), a fila volta ao alvo com emenda suave */
-const uint32_t kFilaMaxMs = 250;
+const uint32_t kFilaAlvoMs = 60;
+/* acidente: passou disso ACIMA do alvo (o aparelho parou de puxar por um tempo), a fila volta ao alvo com emenda suave */
+const uint32_t kFilaFolgaMs = 200;
+/* se o som chega aos trancos e a fila quase esvazia, o alvo sobe de 10 em 10 ms, até este teto */
+const uint32_t kFilaAlvoTetoMs = 200;
 /* o aparelho fica com pouco som guardado: o atraso mora na nossa fila, onde dá para medir e corrigir */
 const uint32_t kNoAparelhoMs = 40;
 const char *const kPrefixoArquivo = "arquivo:";
@@ -66,8 +68,9 @@ public:
 	explicit BWSeguidor(uint32_t taxa_) : taxa(taxa_ ? taxa_ : 48000)
 	{
 		anel.assign(size_t(kCapacidade) * 2, 0.0f);
-		alvo = double(taxa) * kFilaAlvoMs / 1000.0;
-		maximo = double(taxa) * kFilaMaxMs / 1000.0;
+		alvoDeFabrica = double(taxa) * kFilaAlvoMs / 1000.0;
+		alvo = alvoDeFabrica;
+		maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
 		emenda = int(taxa / 100); /* 10 ms */
 		FazerTabela();
 		Limpar();
@@ -78,7 +81,11 @@ public:
 		escritos = kMeio;
 		lido = double(kMeio);
 		razao = 1.0;
+		alvo = alvoDeFabrica;
+		maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
 		media = alvo;
+		ganhoDoFim = 1.0f;
+		quadrosDesdeASubida = 0;
 		seguindo = false;
 		enchendo = true;
 		subindo = 0;
@@ -117,6 +124,19 @@ public:
 		/* nível médio da fila (cerca de 1 s): os blocos chegam de 21 em 21 ms e fariam o nível dançar */
 		media += (nivel - media) * (passou < 1.0 ? passou : 1.0);
 
+		/* O som está chegando aos trancos (máquina carregada, o programa aumentou a própria fila): depois de
+		 * entregar este pedaço sobrariam menos de 12 ms. O alvo sobe 10 ms e o seguidor enche a fila devagar.
+		 * No máximo uma subida a cada 5 s. */
+		quadrosDesdeASubida += n;
+		if (!enchendo && nivel - double(n) < 0.012 * taxa && quadrosDesdeASubida > uint64_t(taxa) * 5 &&
+		    alvo < double(taxa) * kFilaAlvoTetoMs / 1000.0) {
+			alvo += 0.010 * taxa;
+			maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
+			seguindo = true;
+			subidasDoAlvo++;
+			quadrosDesdeASubida = 0;
+		}
+
 		const double erro = media - alvo;
 		if (!seguindo && (erro > 0.015 * taxa || erro < -0.015 * taxa)) {
 			seguindo = true;
@@ -152,6 +172,7 @@ public:
 				if (resta >= alvo) {
 					enchendo = false;
 					subindo = emenda;
+					ganhoDoFim = 1.0f;
 				} else {
 					destino[i * 2] = 0.0f;
 					destino[i * 2 + 1] = 0.0f;
@@ -187,11 +208,25 @@ public:
 				direita *= ganho;
 				subindo--;
 			}
-			/* o som está acabando: os últimos 10 ms descem em rampa, para o buraco não começar com estalo */
-			if (!pulando && resta < double(kMeio + 2 + emenda)) {
-				const float ganho = float((resta - double(kMeio + 2)) / double(emenda));
-				esquerda *= ganho;
-				direita *= ganho;
+			/* O som está acabando: os últimos 10 ms descem em rampa, para o buraco não começar com estalo.
+			 * Se o som chegar a tempo, o ganho VOLTA também em rampa (nunca de uma vez). */
+			{
+				float pedido = 1.0f;
+				if (!pulando && resta < double(kMeio + 2 + emenda)) {
+					pedido = float((resta - double(kMeio + 2)) / double(emenda));
+				}
+				const float passoDoGanho = 1.0f / float(emenda);
+				if (pedido < ganhoDoFim) {
+					ganhoDoFim = pedido; /* descer acompanha a fila, amostra por amostra */
+				} else if (pedido > ganhoDoFim + passoDoGanho) {
+					ganhoDoFim += passoDoGanho;
+				} else {
+					ganhoDoFim = pedido;
+				}
+				if (ganhoDoFim < 1.0f) {
+					esquerda *= ganhoDoFim;
+					direita *= ganhoDoFim;
+				}
 			}
 
 			destino[i * 2] = esquerda;
@@ -201,6 +236,8 @@ public:
 	}
 
 	double NaFilaMs() const { return (double(escritos) - lido) * 1000.0 / double(taxa); }
+	double AlvoMs() const { return alvo * 1000.0 / double(taxa); }
+	long subidasDoAlvo = 0;
 	double MediaMs() const { return media * 1000.0 / double(taxa); }
 	double Razao() const { return razao; }
 	bool Seguindo() const { return seguindo; }
@@ -288,7 +325,10 @@ private:
 	double razao = 1.0;
 	double media = 0.0;
 	double alvo = 0.0;
+	double alvoDeFabrica = 0.0;
 	double maximo = 0.0;
+	float ganhoDoFim = 1.0f;
+	uint64_t quadrosDesdeASubida = 0;
 	double pulo = 0.0;
 	int emenda = 480;
 	int subindo = 0;
@@ -470,17 +510,20 @@ private:
 	/* chamada ao parar de tocar (fim do programa, troca de aparelho ou aparelho que sumiu) */
 	void Resumo()
 	{
-		long ajustes, buracos;
+		long ajustes, buracos, subidas;
 		bool seguindo;
+		int alvoAgora;
 		{
 			std::lock_guard<std::mutex> guarda(travaDaFila);
 			ajustes = seguidor->ajustes;
 			buracos = seguidor->buracos + buracosDoAparelho;
 			seguindo = seguidor->Seguindo();
+			subidas = seguidor->subidasDoAlvo;
+			alvoAgora = int(seguidor->AlvoMs() + 0.5);
 		}
 		blog(LOG_INFO,
-		     "[BW saidas] %s: atraso da saida de %d a %d ms (alvo %u na fila + ate %d no aparelho); a mistura chega %d ms depois do som entrar; %ld ajustes de uma vez; %ld buracos; relogio do aparelho %s (reamostragem de %+.4f%% a %+.4f%%)",
-		     Nome(), maiorMs < 0 ? 0 : menorMs, maiorMs < 0 ? 0 : maiorMs, kFilaAlvoMs, aparelhoMs.load(),
+		     "[BW saidas] %s: atraso da saida de %d a %d ms (alvo %d na fila, subiu %ld vezes por som chegando aos trancos; + ate %d no aparelho); a mistura chega %d ms depois do som entrar; %ld ajustes de uma vez; %ld buracos; relogio do aparelho %s (reamostragem de %+.4f%% a %+.4f%%)",
+		     Nome(), maiorMs < 0 ? 0 : menorMs, maiorMs < 0 ? 0 : maiorMs, alvoAgora, subidas, aparelhoMs.load(),
 		     atrasoDaMisturaMs.load(), ajustes, buracos, seguindo ? "seguido" : "igual ao do programa, som entregue sem mexer",
 		     (menorRazao - 1.0) * 100.0, (maiorRazao - 1.0) * 100.0);
 	}
@@ -692,7 +735,7 @@ private:
 /* Ensaio do seguidor em tempo simulado (só na bancada): a mesma classe que toca de verdade recebe um tom de 1 kHz
  * em blocos de 1024, como o programa entrega, e é puxada de 5 em 5 ms por um "aparelho" com o relógio pedido.
  * Roda o equivalente a horas em segundos e diz no registro o que aconteceu. */
-static void EnsaiarRelogio(double hz, int segundos)
+static void EnsaiarRelogio(double hz, int segundos, bool aosTrancos)
 {
 	const uint32_t taxa = 48000;
 	const double amplitude = 0.25;
@@ -714,7 +757,9 @@ static void EnsaiarRelogio(double hz, int segundos)
 
 	for (long volta = 0; volta < voltas; volta++) {
 		deveProduzir += double(taxa) * 0.005;
-		while (deveProduzir >= 1024.0) {
+		/* aos trancos: a cada 2 s, o som atrasa 45 ms e depois chega tudo junto */
+		const bool segurando = aosTrancos && (volta % 400) < 9;
+		while (!segurando && deveProduzir >= 1024.0) {
 			for (int i = 0; i < 1024; i++) {
 				const float valor = float(amplitude * sin(fase));
 				bloco[size_t(i) * 2] = valor;
@@ -762,9 +807,10 @@ static void EnsaiarRelogio(double hz, int segundos)
 
 	const double saltoNormal = amplitude * doisPi * 1000.0 / double(taxa);
 	blog(LOG_INFO,
-	     "[BW saidas] ensaio de relogio: aparelho a %.0f Hz, %d s simulados em %.1f s: %ld ajustes de uma vez, %ld buracos, atraso medio de %.1f a %.1f ms (alvo %u), fila nunca abaixo de %.1f ms, maior salto %.3fx a onda de 1 kHz em %llu amostras, reamostragem de %+.4f%% a %+.4f%%, relogio %s",
-	     hz, segundos, double(os_gettime_ns() - inicio) / 1000000000.0, seguidor.ajustes, seguidor.buracos, menorMedia,
-	     maiorMedia, kFilaAlvoMs, menorFila, maiorSalto / saltoNormal, (unsigned long long)tocados,
+	     "[BW saidas] ensaio de relogio: aparelho a %.0f Hz%s, %d s simulados em %.1f s: %ld ajustes de uma vez, %ld buracos, atraso medio de %.1f a %.1f ms (alvo %d, subiu %ld vezes), fila nunca abaixo de %.1f ms, maior salto %.3fx a onda de 1 kHz em %llu amostras, reamostragem de %+.4f%% a %+.4f%%, relogio %s",
+	     hz, aosTrancos ? " com o som chegando aos trancos" : "", segundos, double(os_gettime_ns() - inicio) / 1000000000.0,
+	     seguidor.ajustes, seguidor.buracos, menorMedia, maiorMedia, int(seguidor.AlvoMs() + 0.5), seguidor.subidasDoAlvo,
+	     menorFila, maiorSalto / saltoNormal, (unsigned long long)tocados,
 	     (menorRazao - 1.0) * 100.0, (maiorRazao - 1.0) * 100.0, seguidor.Seguindo() ? "seguido" : "igual, som sem mexer");
 }
 
@@ -841,9 +887,12 @@ void BWSaidas::Ligar()
 				if (fim == std::string::npos) {
 					fim = lista.size();
 				}
-				const double hz = atof(lista.substr(inicio, fim - inicio).c_str());
+				const std::string pedaco = lista.substr(inicio, fim - inicio);
+				const double hz = atof(pedaco.c_str());
+				/* um "t" no fim (48010t) ensaia com o som chegando aos trancos */
+				const bool aosTrancos = !pedaco.empty() && pedaco.back() == 't';
 				if (hz > 40000.0 && hz < 60000.0) {
-					EnsaiarRelogio(hz, segundos > 0 && segundos <= 36000 ? segundos : 7200);
+					EnsaiarRelogio(hz, segundos > 0 && segundos <= 36000 ? segundos : 7200, aosTrancos);
 				}
 				inicio = fim + 1;
 			}
