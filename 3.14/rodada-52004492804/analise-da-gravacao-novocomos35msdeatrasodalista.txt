@@ -1,0 +1,20 @@
+﻿CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 9:+6 21:+17 33:-5 45:+5 57:+16 69:-7 81:+3 93:+14 105:-8 117:+2
+VIRADAS casadas: 10; som menos imagem nelas: menor=-8.3 maior=17.0 ms
+RESULTADO pares=109 minutos=1.97 menor=-8.3 maior=17.0 media=3.9 mediana=5.4 tendencia_ms_por_minuto=-2.288
+IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=0.0 maior=34.0; acima de 5 ms: 3 de 108
+SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=-4.3 maior=10.7; acima de 5 ms: 10 de 108
+SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 10
+  aos 9.0 s: diferenca -4.3 -> +6.4 ms; o clarao veio +0.0 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 21.0 s: diferenca +6.4 -> +17.0 ms; o clarao veio +0.0 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 33.0 s: diferenca +17.0 -> -5.3 ms; o clarao veio +33.0 ms fora do passo, o bip +10.7 ms -> quem saltou: IMAGEM
+  aos 45.0 s: diferenca -5.3 -> +5.4 ms; o clarao veio +0.0 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 57.0 s: diferenca +5.4 -> +16.0 ms; o clarao veio +0.0 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 69.1 s: diferenca +16.0 -> -7.3 ms; o clarao veio +34.0 ms fora do passo, o bip +10.7 ms -> quem saltou: IMAGEM
+  aos 81.1 s: diferenca -7.3 -> +3.4 ms; o clarao veio +0.0 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 93.1 s: diferenca +3.4 -> +14.0 ms; o clarao veio +0.0 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 105.1 s: diferenca +14.0 -> -8.3 ms; o clarao veio +33.0 ms fora do passo, o bip +10.7 ms -> quem saltou: IMAGEM
+  aos 117.1 s: diferenca -8.3 -> +2.4 ms; o clarao veio +0.0 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+QUEM saltos_da_imagem=3 saltos_do_som=7
+PATAMARES (ms: quantos pares): -8:22 -6:11 -4:7 +0:1 +2:2 +4:11 +6:22 +14:11 +16:11 +18:11
+POR MINUTO (menor..maior): 1:-5..+17 2:-8..+16
+TRANCO nenhum (maior degrau para cima: 10.7 ms)
