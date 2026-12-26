@@ -97,6 +97,11 @@ public:
 	/* som chegando da mistura (2 canais intercalados) */
 	void Entrar(const float *quadros, size_t n)
 	{
+		{
+			const uint64_t agora = os_gettime_ns();
+			pausaDaEntrada = ultimaEntrada ? agora - ultimaEntrada : 0;
+			ultimaEntrada = agora;
+		}
 		for (size_t i = 0; i < n; i++) {
 			const size_t onde = size_t(escritos & kMascara) * 2;
 			anel[onde] = quadros[i * 2];
@@ -107,6 +112,7 @@ public:
 		/* ninguém está puxando (aparelho parado): o mais velho é sobrescrito; quem lê recomeça do alvo */
 		if (double(escritos) - lido > double(kCapacidade - 4 * kMeio)) {
 			lido = double(escritos) - alvo;
+			Ocorreu('e', double(kCapacidade));
 			razao = 1.0;
 			media = alvo;
 			subindo = emenda;
@@ -120,6 +126,11 @@ public:
 	{
 		const double nivel = double(escritos) - lido;
 		const double passou = double(n) / double(taxa);
+		{
+			const uint64_t agora = os_gettime_ns();
+			pausaDaSaida = ultimaSaida ? agora - ultimaSaida : 0;
+			ultimaSaida = agora;
+		}
 
 		/* nível médio da fila (cerca de 1 s): os blocos chegam de 21 em 21 ms e fariam o nível dançar */
 		media += (nivel - media) * (passou < 1.0 ? passou : 1.0);
@@ -159,6 +170,7 @@ public:
 
 		/* acidente: fila muito acima do máximo. Pula de volta ao alvo, emendando 10 ms. */
 		if (pulando == 0 && nivel > maximo) {
+			Ocorreu('a', nivel);
 			pulo = double(int64_t(nivel - alvo));
 			pulando = emenda;
 			ajustes++;
@@ -180,6 +192,7 @@ public:
 				}
 			} else if (resta < double(kMeio + 2) + (pulando ? pulo : 0.0)) {
 				/* faltou som: buraco */
+				Ocorreu('b', resta);
 				buracos++;
 				enchendo = true;
 				pulando = 0;
@@ -244,6 +257,29 @@ public:
 	bool Enchendo() const { return enchendo; }
 	long ajustes = 0;
 	long buracos = 0;
+
+	/* Cada buraco ou ajuste fica anotado com o tamanho da fila logo antes e com o tempo que a linha de som do
+	 * programa (quem põe) e a linha da saída (quem tira) ficaram sem rodar. Serve para separar "a máquina travou"
+	 * de "o seguidor errou". Quem chama Sair() lê e esvazia a lista, fora da hora crítica. */
+	struct Ocorrencia {
+		char tipo; /* b = buraco; a = ajuste de uma vez (fila alta demais); e = ajuste porque ninguém puxava */
+		uint64_t quando;
+		double filaMs;
+		double pausaDaEntradaMs;
+		double pausaDaSaidaMs;
+		double desdeAEntradaMs;
+	};
+	std::vector<Ocorrencia> ocorrencias;
+	void Ocorreu(char tipo, double fila)
+	{
+		if (ocorrencias.size() >= 64) {
+			return;
+		}
+		const uint64_t agora = os_gettime_ns();
+		ocorrencias.push_back({tipo, agora, fila * 1000.0 / double(taxa), double(pausaDaEntrada) / 1e6, double(pausaDaSaida) / 1e6,
+				       ultimaEntrada ? double(agora - ultimaEntrada) / 1e6 : 0.0});
+	}
+	uint64_t ultimaEntrada = 0, ultimaSaida = 0, pausaDaEntrada = 0, pausaDaSaida = 0;
 
 private:
 	static const int kToques = 32;
@@ -442,6 +478,23 @@ private:
 	}
 
 	/* chamada com a trava da fila na mão, depois de cada entrega: anota o atraso para a tela e para o registro */
+	/* escreve no registro as ocorrências do seguidor (chamado com a trava da fila na mão, depois de Sair) */
+	void Ocorrencias()
+	{
+		if (!seguidor || seguidor->ocorrencias.empty()) {
+			return;
+		}
+		for (const auto &o : seguidor->ocorrencias) {
+			blog(LOG_WARNING,
+			     "[BW saidas] %s: %s; fila logo antes: %.1f ms; a linha de som do programa estava ha %.1f ms sem entregar (entre as duas ultimas entregas: %.1f ms); entre as duas ultimas retiradas da saida: %.1f ms",
+			     Nome(),
+			     o.tipo == 'b' ? "BURACO (faltou som na fila)"
+					   : (o.tipo == 'a' ? "AJUSTE de uma vez (fila alta demais)" : "AJUSTE de uma vez (a saida nao puxava)"),
+			     o.filaMs, o.desdeAEntradaMs, o.pausaDaEntradaMs, o.pausaDaSaidaMs);
+		}
+		seguidor->ocorrencias.clear();
+	}
+
 	void Anotar(int noAparelhoMs)
 	{
 		const int daFila = int(seguidor->MediaMs() + 0.5);
@@ -562,6 +615,7 @@ private:
 			{
 				std::lock_guard<std::mutex> guarda(travaDaFila);
 				seguidor->Sair(pedaco.data(), vai);
+				Ocorrencias();
 				Anotar(0);
 			}
 			entregues = devidos;
@@ -686,6 +740,7 @@ private:
 					buracosDoAparelho++;
 				}
 				alimentou = !seguidor->Enchendo();
+				Ocorrencias();
 				Anotar(noAparelho);
 			}
 			if (FAILED(entrega->ReleaseBuffer(vai, 0))) {
