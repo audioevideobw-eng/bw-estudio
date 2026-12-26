@@ -8,6 +8,8 @@ target_sources(
     bw/BWAjustar.hpp
     bw/BWCamadas.cpp
     bw/BWCamadas.hpp
+    bw/BWControle.cpp
+    bw/BWControle.hpp
     bw/BWFontes.cpp
     bw/BWFontes.hpp
     bw/BWMesa.cpp

@@ -30,6 +30,7 @@ class BWAjustar;
 class BWVideosPainel;
 class BWPipPainel;
 class BWCamadasPainel;
+class BWControlePainel;
 class BWVinhetaPainel;
 class OBSQTDisplay;
 class QAction;
@@ -187,10 +188,12 @@ private:
 	QPushButton *botaoVideos = nullptr;
 	QPushButton *botaoPip = nullptr;
 	QPushButton *botaoCamadas = nullptr;
+	QPushButton *botaoControle = nullptr;
 	QPushButton *botaoVinheta = nullptr;
 	BWVideosPainel *videos = nullptr;
 	BWPipPainel *pip = nullptr;
 	BWCamadasPainel *camadas = nullptr;
+	BWControlePainel *controle = nullptr;
 	BWVinhetaPainel *vinheta = nullptr;
 	bool painelSom = true;
 

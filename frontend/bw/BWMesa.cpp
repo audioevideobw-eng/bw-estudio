@@ -9,6 +9,7 @@
 #include "BWRotasPainel.hpp"
 #include "BWSom.hpp"
 #include "BWCamadas.hpp"
+#include "BWControle.hpp"
 #include "BWPip.hpp"
 #include "BWVideos.hpp"
 #include "BWVinheta.hpp"
@@ -734,6 +735,19 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		vinheta->activateWindow();
 	});
 	linhaFormatos->addWidget(botaoVinheta);
+	/* Controle remoto: Stream Deck e outros programas deste computador, com senha */
+	botaoControle = new QPushButton(T("Controle remoto"), this);
+	botaoControle->setObjectName("bwPainelBotao");
+	botaoControle->setToolTip(T("Stream Deck e atalhos: desligado ou só neste PC, com senha"));
+	connect(botaoControle, &QPushButton::clicked, this, [this]() {
+		if (!controle) {
+			controle = new BWControlePainel(window());
+		}
+		controle->show();
+		controle->raise();
+		controle->activateWindow();
+	});
+	linhaFormatos->addWidget(botaoControle);
 	/* a fonte Vídeos nasce pelo motor da lista, que é instalado logo depois da mesa: liga o aviso no próximo giro */
 	QTimer::singleShot(0, this, [this]() {
 		if (BWVideos *motor = BWVideos::Motor()) {
