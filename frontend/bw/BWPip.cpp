@@ -255,6 +255,12 @@ void BWPip::Montar()
 	cena = obs_scene_get_source(nova);
 	espelho = imagem.Get();
 	item = obs_scene_add(nova, imagem);
+	/* Com filtro de escala a cena desenha a peça primeiro numa imagem do tamanho da fonte e só depois reduz.
+	 * Sem isso, o que passa da borda da fonte pequena (uma peça maior que a tela dentro dela) vazaria para fora
+	 * da caixa do PIP. De quebra, a redução por área é a mais limpa para imagem pequena. */
+	if (item) {
+		obs_sceneitem_set_scale_filter(item, OBS_SCALE_AREA);
+	}
 }
 
 /* aponta o espelho para a fonte escolhida e mantém essa fonte "à mostra" enquanto o PIP está no ar
