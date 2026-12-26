@@ -213,7 +213,7 @@ function Cenas { return @((Pede 'GetSceneList' $null).responseData.scenes | ForE
 # retrato de uma cena: as pecas dela, com nome, tipo, lugar e tamanho. Se um arquivo solto entrar numa cena, o retrato muda.
 function Retrato([string[]]$nomes) {
     $r = @{}
-    foreach ($n in $nomes) { $r[$n] = ((Pede 'GetSceneItemList' @{ sceneName = $n }).responseData.sceneItems | ConvertTo-Json -Depth 8 -Compress) }
+    foreach ($nm in $nomes) { $r[$nm] = ((Pede 'GetSceneItemList' @{ sceneName = $nm }).responseData.sceneItems | ConvertTo-Json -Depth 8 -Compress) }
     return $r
 }
 function Iguais($a, $b) { $dif = @(); foreach ($k in $a.Keys) { if ("$($a[$k])" -ne "$($b[$k])") { $dif += $k } }; return $dif }
@@ -223,16 +223,16 @@ function CorDaTela($e) {
     $w = [int]($r.Width * 0.4); $h = [int]($r.Height * 0.3); $x = [int]($r.X + $r.Width * 0.3); $y = [int]($r.Y + $r.Height * 0.2)
     $bmp = New-Object System.Drawing.Bitmap $w, $h; $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size $w, $h)); $g.Dispose()
-    $sr = 0; $sg = 0; $sb = 0; $n = 0
-    for ($i = 2; $i -lt $w; $i += 6) { for ($j = 2; $j -lt $h; $j += 6) { $c = $bmp.GetPixel($i, $j); $sr += $c.R; $sg += $c.G; $sb += $c.B; $n++ } }
-    $bmp.Dispose(); return @([int]($sr / $n), [int]($sg / $n), [int]($sb / $n))
+    $sr = 0; $sg = 0; $sb = 0; $nm = 0
+    for ($i = 2; $i -lt $w; $i += 6) { for ($j = 2; $j -lt $h; $j += 6) { $c = $bmp.GetPixel($i, $j); $sr += $c.R; $sg += $c.G; $sb += $c.B; $nm++ } }
+    $bmp.Dispose(); return @([int]($sr / $nm), [int]($sg / $nm), [int]($sb / $nm))
 }
 function CapasTiradas { return @(Registro | Where-Object { $_ -match '\[BW midia\] capa tirada' }).Count }
 
 New-Item $pasta -ItemType Directory -Force | Out-Null
 & python -W ignore (Join-Path $PSScriptRoot 'gerar-midias.py') ($pasta -replace '\\', '/') | ForEach-Object { Diz "  $_" }
-$m = @{}; foreach ($n in 'clipe-a.mp4', 'clipe-b.mp4', 'clipe-c.mp4', 'clipe-d.mp4', 'clipe-e.mp4', 'foto.png', 'som.wav', 'texto.xyz') { $m[$n] = Join-Path $pasta $n }
-$marcas = @{}; foreach ($n in $m.Keys) { $marcas[$n] = (Get-FileHash $m[$n] -Algorithm SHA256).Hash }
+$m = @{}; foreach ($nm in 'clipe-a.mp4', 'clipe-b.mp4', 'clipe-c.mp4', 'clipe-d.mp4', 'clipe-e.mp4', 'foto.png', 'som.wav', 'texto.xyz') { $m[$nm] = Join-Path $pasta $nm }
+$marcas = @{}; foreach ($nm in $m.Keys) { $marcas[$nm] = (Get-FileHash $m[$nm] -Algorithm SHA256).Hash }
 Remove-Item (Join-Path $env:LOCALAPPDATA 'bw-estudio') -Recurse -Force -ErrorAction SilentlyContinue   # capas guardadas de outra rodada
 
 Prepara
@@ -275,7 +275,7 @@ $dif = Iguais $ret1 (Retrato $cenas1)
 Confere 'nenhuma cena que ja existia mudou (nem a que entrou antes)' ($dif.Count -eq 0) "(mudaram: $($dif -join ', '))"
 Confere 'nada foi para o ar nem para a previa' ((NoAr) -eq $ar0 -and (NaPrevia) -eq $pv0)
 Confere 'a mesa avisa: 5 fontes novas' (Frase $id '5 fontes novas na mesa. Nada foi para o ar.')
-$tipos = @{}; foreach ($n in 'foto', 'som') { $tipos[$n] = "$(@((Pede 'GetSceneItemList' @{ sceneName = $n }).responseData.sceneItems)[0].inputKind)" }
+$tipos = @{}; foreach ($nm in 'foto', 'som') { $tipos[$nm] = "$(@((Pede 'GetSceneItemList' @{ sceneName = $nm }).responseData.sceneItems)[0].inputKind)" }
 Confere 'a imagem entrou como imagem e o audio como midia' ($tipos['foto'] -eq 'image_source' -and $tipos['som'] -eq 'ffmpeg_source') "(foto: $($tipos['foto']); som: $($tipos['som']))"
 FotoPng 'mesa-com-midias'
 
@@ -329,12 +329,12 @@ $fb = Frase1 $id 'clipe-b'
 Confere 'depois do corte: clipe-b esta NO AR e continua selecionada; a previa e outra fonte' ($fb -match 'NO AR; selecionada' -and (NaPrevia) -ne 'clipe-b') "($fb; previa: $(NaPrevia))"
 $arE = NoAr; $pvE = NaPrevia
 $menus = [ordered]@{}
-foreach ($n in 'clipe-a', 'foto', 'som', 'Plateia') {
-    Direito (Cartao $id $n) | Out-Null
-    $menus[$n] = ItensDoMenu $id
-    if ($n -eq 'clipe-a') { Foto 'menu-video'; Confere 'botao direito seleciona a fonte sem mandar para a previa' ((Frase1 $id 'clipe-a') -match 'livre; selecionada' -and (NaPrevia) -eq $pvE) "($(Frase1 $id 'clipe-a'))" }
+foreach ($nm in 'clipe-a', 'foto', 'som', 'Plateia') {
+    Direito (Cartao $id $nm) | Out-Null
+    $menus[$nm] = ItensDoMenu $id
+    if ($nm -eq 'clipe-a') { Foto 'menu-video'; Confere 'botao direito seleciona a fonte sem mandar para a previa' ((Frase1 $id 'clipe-a') -match 'livre; selecionada' -and (NaPrevia) -eq $pvE) "($(Frase1 $id 'clipe-a'))" }
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 800
-    Diz "  menu de $n`: $($menus[$n] -join ' | ')"
+    Diz "  menu de $nm`: $($menus[$nm] -join ' | ')"
 }
 $esperado = @{
     'clipe-a' = 'Pôr na prévia', 'Ajustar imagem', 'Som e rotas', 'Repetir', 'Renomear', 'Trocar arquivo', 'Duplicar', 'Abrir a pasta', 'Remover'
@@ -342,7 +342,7 @@ $esperado = @{
     'som'     = 'Pôr na prévia', 'Som e rotas', 'Repetir', 'Renomear', 'Trocar arquivo', 'Duplicar', 'Abrir a pasta', 'Remover'
     'Plateia' = 'Pôr na prévia', 'Ajustar imagem', 'Som e rotas', 'Renomear', 'Duplicar', 'Remover'
 }
-foreach ($n in $esperado.Keys) { Confere "menu de $n tem so o que se aplica" (($menus[$n] -join '|') -eq ($esperado[$n] -join '|')) "($($menus[$n] -join ' | '))" }
+foreach ($nm in $esperado.Keys) { Confere "menu de $nm tem so o que se aplica" (($menus[$nm] -join '|') -eq ($esperado[$nm] -join '|')) "($($menus[$nm] -join ' | '))" }
 Confere 'abrir os 4 menus nao mudou o ar nem a previa' ((NoAr) -eq $arE -and (NaPrevia) -eq $pvE) "(no ar: $(NoAr); previa: $(NaPrevia))"
 # Repetir pelo menu
 Direito (Cartao $id 'clipe-a') | Out-Null; Clica (Acha $id 'Repetir' 'MenuItem') | Out-Null; Start-Sleep 1
