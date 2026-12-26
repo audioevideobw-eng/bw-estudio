@@ -26,11 +26,13 @@ PONTOS = {'meio': (960, 540), 'fundo': (960, 150), 'esq': (350, 540), 'dir': (15
 BASE = {'meio': 'branco', 'fundo': 'verde', 'esq': 'vermelho', 'dir': 'azul', 'canto1': 'branco', 'canto2': 'magenta', 'meio-esq': 'verde', 'borda-esq': 'verde', 'borda-dir': 'verde'}
 VERDE = dict(BASE, **{'fundo': 'preto', 'meio-esq': 'preto', 'borda-esq': 'preto', 'borda-dir': 'preto'})
 # zoom de 200% no meio, com o verde recortado: o quadrado branco cresce; os cantos saem do quadro
-ZOOM = {'meio': 'branco', 'meio-esq': 'branco', 'canto1': 'preto', 'canto2': 'preto', 'fundo': 'preto', 'borda-esq': 'preto', 'borda-dir': 'preto'}
+# (o ponto 'fundo', em y=150, com zoom de 200% cai em y=345 da imagem: dentro do quadrado branco, que vai de 340 a 740)
+ZOOM = {'meio': 'branco', 'meio-esq': 'branco', 'canto1': 'preto', 'canto2': 'preto', 'fundo': 'branco', 'borda-esq': 'preto', 'borda-dir': 'preto'}
 # zoom de 200% todo para a esquerda: o retangulo vermelho vem para perto do meio
 ZOOM_ESQ = {'meio-esq': 'vermelho', 'borda-esq': 'preto', 'fundo': 'preto'}
 # sem cor (saturacao -100) e sem recorte: tudo cinza ou branco
-SEM_COR = {'meio': 'branco', 'fundo': 'cinza', 'esq': 'cinza', 'dir': 'cinza', 'canto1': 'branco', 'canto2': 'cinza'}
+# 'neutro' = sem cor nenhuma (cinza ou branco): o verde puro sem saturacao vira um cinza bem claro
+SEM_COR = {'meio': 'branco', 'fundo': 'neutro', 'esq': 'neutro', 'dir': 'neutro', 'canto1': 'branco', 'canto2': 'neutro'}
 # 40% cortado a esquerda, sem zoom: a imagem fica mais estreita no meio da tela, com faixa preta dos dois lados
 CORTE = {'borda-esq': 'preto', 'borda-dir': 'preto', 'meio': 'verde', 'fundo': 'verde'}
 ESPERADO = {
@@ -74,5 +76,5 @@ for m in marcas:
     for p, cor in esperado.items():
         x, y = PONTOS[p]; px, py = int(x * w / 1920), int(y * h / 1080)
         visto[p] = classe(img[max(0, py - 3):py + 4, max(0, px - 3):px + 4].reshape(-1, 3).mean(axis=0))
-    erradas = {p: (visto[p], cor) for p, cor in esperado.items() if visto[p] != cor}
+    erradas = {p: (visto[p], cor) for p, cor in esperado.items() if not (visto[p] == cor or (cor == 'neutro' and visto[p] in ('cinza', 'branco')))}
     confere(f'no ar, {nome}', not erradas, '(' + ', '.join(f'{p}: {visto[p]}' for p in esperado) + ')' + ('' if not erradas else '  ESPERADO: ' + ', '.join(f'{p}: {c[1]}' for p, c in erradas.items())))
