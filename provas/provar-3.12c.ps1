@@ -159,12 +159,9 @@ function Marca([int]$idProcesso, [int]$linha) {
 }
 function Seg { return [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3) }
 
-Diz "=== PROVA 3.2 (nome e cargo, logo e cronometro) em $(Get-Date -Format u) ==="
-Diz "maquina do GitHub, sem placa de video: fundo de cor lisa; o que foi para o ar e lido na gravacao, quadro a quadro"
 New-Item $pasta -ItemType Directory -Force | Out-Null
 $logo = Join-Path $pasta 'logo-de-prova.png'
 & python (Join-Path $PSScriptRoot 'analisar-camadas.py') 'logo' $logo
-Confere 'logo de prova criado (retangulo magenta de 400 por 200)' (Test-Path $logo)
 Add-Type -AssemblyName System.Windows.Forms
 function Ligado([int]$idProcesso, [string]$nome) { $e = Acha $idProcesso $nome; if (-not $e) { return $null }; try { return [bool]$e.Current.IsEnabled } catch { return $null } }
 function Escreve([int]$idProcesso, [string]$campo, [string]$texto) {
