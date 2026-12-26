@@ -1,0 +1,46 @@
+﻿=== PROVA 3.11a (janela Ajustar imagem) em 2026-12-26 06:06:33Z ===
+maquina do GitHub, sem placa de video e sem camera: a fonte e um cartao de cores; o que foi para o ar e lido na gravacao
+[PASSOU] cartao de cores criado 
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] a fonte de prova (Cartão), criada como a mesa cria, esta no ar e na previa (Cartão)
+[PASSOU] a mesa tem o botao Ajustar imagem 
+[PASSOU] o botao abre a janela Ajustar imagem 
+[PASSOU] os 13 controles estao la: recorte (3), corte e zoom (7), cor (3) (faltam: )
+[PASSOU] botoes de fundo: Nao recortar, Verde, Azul 
+[PASSOU] botoes Ver antes, Voltar ao original e Aplicar no ar 
+[PASSOU] aviso a vista: os ajustes aparecem so aqui 
+[PASSOU] mexeu sem aplicar: o aviso muda para "ainda NAO foram para o ar" 
+[PASSOU] depois de aplicar, o aviso diz a hora 
+[PASSOU] fechar a janela nao fecha o programa 
+[PASSOU] todos os controles e botoes foram achados e aceitaram o comando (0 falhas)
+[PASSOU] fechou sozinho 
+    [BW ajustar] aberta para 'Cartão'
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 1, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 1, zoom 200%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 1, zoom 200%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-100)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 40/0/0/0, cor 0/0/0)
+    [BW ajustar] janela fechada com ajustes que nao foram para o ar: descartados
+[PASSOU] registro: 6 aplicacoes, todas com a fonte no ar 
+[PASSOU] registro: fechar sem aplicar descartou 
+  gravacao: 12 de 12 quadros achados
+[PASSOU] no ar, antes de tudo (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)
+[PASSOU] no ar, verde escolhido, SEM aplicar (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)
+[PASSOU] no ar, verde aplicado (meio: branco, fundo: preto, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: preto, borda-esq: preto, borda-dir: preto)
+[PASSOU] no ar, zoom 200 escolhido, SEM aplicar (meio: branco, fundo: preto, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: preto, borda-esq: preto, borda-dir: preto)
+[FALHOU] no ar, zoom 200 aplicado (meio: branco, meio-esq: branco, canto1: preto, canto2: preto, fundo: branco, borda-esq: preto, borda-dir: preto)  ESPERADO: fundo: preto
+[PASSOU] no ar, zoom para a esquerda aplicado (meio-esq: vermelho, borda-esq: preto, fundo: preto)
+[PASSOU] no ar, voltar ao original, SEM aplicar (meio-esq: vermelho, borda-esq: preto, fundo: preto)
+[PASSOU] no ar, original aplicado (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)
+[FALHOU] no ar, sem cor aplicado (meio: branco, fundo: branco, esq: cinza, dir: cinza, canto1: branco, canto2: cinza)  ESPERADO: fundo: cinza
+[PASSOU] no ar, corte de 40% a esquerda aplicado (borda-esq: preto, borda-dir: preto, meio: verde, fundo: verde)
+[PASSOU] no ar, zoom 300 escolhido e janela fechada SEM aplicar (borda-esq: preto, borda-dir: preto, meio: verde, fundo: verde)
+[PASSOU] no ar, depois de cortar para outra cena e voltar (borda-esq: preto, borda-dir: preto, meio: verde, fundo: verde)
+--- abre de novo: o ajuste aplicado ficou salvo com o evento
+  gravacao: 1 de 1 quadros achados
+[PASSOU] no ar, programa aberto de novo (borda-esq: preto, borda-dir: preto, meio: verde, fundo: verde)
+[PASSOU] fechou sozinho (segunda abertura) 
+=== FIM: 2 falha(s) ===
+  falhou: no ar, zoom 200 aplicado (meio: branco, meio-esq: branco, canto1: preto, canto2: preto, fundo: branco, borda-esq: preto, borda-dir: preto)  ESPERADO: fundo: preto
+  falhou: no ar, sem cor aplicado (meio: branco, fundo: branco, esq: cinza, dir: cinza, canto1: branco, canto2: cinza)  ESPERADO: fundo: cinza
