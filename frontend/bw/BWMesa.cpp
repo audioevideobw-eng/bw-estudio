@@ -26,7 +26,16 @@
 #include <QAction>
 #include <QBoxLayout>
 #include <QDateTime>
+#include <QApplication>
+#include <QContextMenuEvent>
 #include <QDockWidget>
+#include <QDrag>
+#include <QDropEvent>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QMimeData>
+#include <QProcess>
+#include <QUrl>
 #include <QEvent>
 #include <QFont>
 #include <QGridLayout>
@@ -124,6 +133,9 @@ const char *const kEstilo = R"(
 #bwMesa #bwVideo { background: #11141B; border: 2px solid #2A2F3A; }
 #bwMesa #bwVideo[estado="ar"] { border-color: #C4262E; }
 #bwMesa #bwVideo[estado="previa"] { border-color: #7FE0B0; }
+#bwMesa #bwVideo[selecionada="true"] { border-style: dashed; border-color: #FFB547; }
+#bwMesa #bwVideo[selecionada="true"][estado="ar"] { border-style: dashed; border-color: #C4262E; }
+#bwMesa #bwVideo[selecionada="true"][estado="previa"] { border-style: dashed; border-color: #7FE0B0; }
 #bwMesa #bwFaixa { background: #11141B; }
 #bwMesa #bwFaixa[estado="ar"] { background: #C4262E; }
 #bwMesa #bwFaixa[estado="previa"] { background: #7FE0B0; }
@@ -218,23 +230,40 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 	tela->SetDisplayBackgroundColor(QColor(6, 8, 13));
 	tela->installEventFilter(this);
 
+	/* 3.12b: nos quadros de fonte e na PRÉVIA a imagem divide o lugar com a capa (mídia parada, arquivo sumido) */
+	QWidget *imagem = tela;
+	if (tipo == Tipo::Fonte || tipo == Tipo::Previa) {
+		QWidget *miolo = new QWidget(this);
+		miolo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+		miolo->setMinimumSize(16, 9);
+		pilhaDaImagem = new QStackedLayout(miolo);
+		pilhaDaImagem->setContentsMargins(0, 0, 0, 0);
+		capa = new BWCapa(miolo);
+		capa->installEventFilter(this);
+		pilhaDaImagem->addWidget(tela);
+		pilhaDaImagem->addWidget(capa);
+		pilhaDaImagem->setCurrentWidget(tela);
+		imagem = miolo;
+	}
+
 	if (tipo == Tipo::Miniatura) {
 		coluna->setContentsMargins(0, 0, 0, 0);
-		coluna->addWidget(tela, 1);
+		coluna->addWidget(imagem, 1);
 		faixa->hide();
 		setObjectName("bwMiniatura");
 	} else if (tipo == Tipo::Fonte) {
-		coluna->addWidget(tela, 1);
+		coluna->addWidget(imagem, 1);
 		coluna->addWidget(faixa);
 		setCursor(Qt::PointingHandCursor);
+		setAcceptDrops(true);
 	} else {
 		coluna->addWidget(faixa);
-		coluna->addWidget(tela, 1);
+		coluna->addWidget(imagem, 1);
 	}
 
 	auto ligar = [this](OBSQTDisplay *janela) {
 		obs_display_add_draw_callback(janela->GetDisplay(), BWVideo::Desenhar, this);
-		obs_display_set_enabled(janela->GetDisplay(), imagemLigada && !pausado);
+		obs_display_set_enabled(janela->GetDisplay(), imagemLigada && !pausado && !capaNaTela);
 	};
 	connect(tela, &OBSQTDisplay::DisplayCreated, this, ligar);
 
@@ -310,28 +339,128 @@ void BWVideo::DefinirEstado(const char *estado)
 	Repintar(direita);
 }
 
+void BWVideo::AcertarTela()
+{
+	if (tela->GetDisplay()) {
+		obs_display_set_enabled(tela->GetDisplay(), imagemLigada && !pausado && !capaNaTela);
+	}
+}
+
 void BWVideo::LigarImagem(bool ligar)
 {
 	imagemLigada = ligar;
-
-	if (tela->GetDisplay()) {
-		obs_display_set_enabled(tela->GetDisplay(), ligar && !pausado);
-	}
+	AcertarTela();
 }
 
 void BWVideo::Pausar(bool pausar)
 {
 	pausado = pausar;
+	AcertarTela();
+}
 
-	if (tela->GetDisplay()) {
-		obs_display_set_enabled(tela->GetDisplay(), imagemLigada && !pausado);
+/* Com a capa na frente a imagem viva deste quadro não é desenhada (menos trabalho para a placa de vídeo). */
+void BWVideo::MostrarCapa(bool mostrar)
+{
+	if (!capa || !pilhaDaImagem || mostrar == capaNaTela) {
+		return;
+	}
+	capaNaTela = mostrar;
+	if (mostrar) {
+		AcertarTela();
+		pilhaDaImagem->setCurrentWidget(capa);
+	} else {
+		pilhaDaImagem->setCurrentWidget(tela);
+		AcertarTela();
+	}
+}
+
+void BWVideo::Selecionar(bool sim)
+{
+	if (property("selecionada").toBool() == sim && property("selecionada").isValid()) {
+		return;
+	}
+	setProperty("selecionada", sim);
+	Repintar(this);
+}
+
+void BWVideo::PermitirArrastar(bool permitir, int indiceNaMesa)
+{
+	arrastavel = permitir;
+	indice = indiceNaMesa;
+}
+
+void BWVideo::Descrever(const QString &texto)
+{
+	if (accessibleName() != texto) {
+		setAccessibleName(texto);
+	}
+}
+
+/* Toque, arrasto e botão direito, venham da imagem viva, da capa ou da moldura.
+ * Devolve true quando o evento já foi tratado aqui. */
+bool BWVideo::Rato(QEvent *evento)
+{
+	if (evento->type() == QEvent::ContextMenu) {
+		emit MenuPedido(static_cast<QContextMenuEvent *>(evento)->globalPos());
+		return true;
+	}
+
+	QMouseEvent *rato = static_cast<QMouseEvent *>(evento);
+	switch (evento->type()) {
+	case QEvent::MouseButtonPress:
+		if (rato->button() != Qt::LeftButton) {
+			return false;
+		}
+		if (!arrastavel) {
+			emit Tocado();
+			return false;
+		}
+		apertado = true;
+		pontoDoToque = rato->globalPosition().toPoint();
+		return false;
+	case QEvent::MouseMove:
+		if (apertado && arrastavel && (rato->buttons() & Qt::LeftButton) &&
+		    (rato->globalPosition().toPoint() - pontoDoToque).manhattanLength() >= QApplication::startDragDistance() * 2) {
+			apertado = false;
+			QDrag *arrasto = new QDrag(this);
+			QMimeData *dados = new QMimeData();
+			dados->setData("application/x-bw-fonte", QByteArray::number(indice));
+			arrasto->setMimeData(dados);
+			arrasto->exec(Qt::MoveAction);
+			return true;
+		}
+		return false;
+	case QEvent::MouseButtonRelease:
+		if (rato->button() == Qt::LeftButton && apertado) {
+			apertado = false;
+			emit Tocado();
+		}
+		return false;
+	default:
+		return false;
 	}
 }
 
 bool BWVideo::eventFilter(QObject *alvo, QEvent *evento)
 {
-	if (alvo == tela && evento->type() == QEvent::MouseButtonPress) {
-		emit Tocado();
+	if (alvo == tela || (capa && alvo == capa)) {
+		switch (evento->type()) {
+		case QEvent::MouseButtonPress:
+		case QEvent::MouseMove:
+		case QEvent::MouseButtonRelease:
+		case QEvent::ContextMenu:
+			if (Rato(evento)) {
+				return true;
+			}
+			break;
+		case QEvent::MouseButtonDblClick:
+			if (!arrastavel) {
+				emit Tocado();
+			}
+			break;
+		default:
+			break;
+		}
 	}
 
 	if (caixaNome && alvo == caixaNome) {
@@ -350,8 +479,54 @@ bool BWVideo::eventFilter(QObject *alvo, QEvent *evento)
 
 void BWVideo::mousePressEvent(QMouseEvent *evento)
 {
-	emit Tocado();
+	Rato(evento);
 	QFrame::mousePressEvent(evento);
+}
+
+void BWVideo::mouseMoveEvent(QMouseEvent *evento)
+{
+	if (!Rato(evento)) {
+		QFrame::mouseMoveEvent(evento);
+	}
+}
+
+void BWVideo::mouseReleaseEvent(QMouseEvent *evento)
+{
+	Rato(evento);
+	QFrame::mouseReleaseEvent(evento);
+}
+
+void BWVideo::contextMenuEvent(QContextMenuEvent *evento)
+{
+	Rato(evento);
+	evento->accept();
+}
+
+/* outro quadro de fonte arrastado para cima deste: a mesa muda a ordem. Arquivo do Windows passa direto para a mesa. */
+void BWVideo::dragEnterEvent(QDragEnterEvent *evento)
+{
+	if (tipo == Tipo::Fonte && evento->mimeData()->hasFormat("application/x-bw-fonte")) {
+		evento->acceptProposedAction();
+	} else {
+		evento->ignore();
+	}
+}
+
+void BWVideo::dropEvent(QDropEvent *evento)
+{
+	if (tipo == Tipo::Fonte && evento->mimeData()->hasFormat("application/x-bw-fonte")) {
+		evento->acceptProposedAction();
+		emit Solta(evento->mimeData()->data("application/x-bw-fonte").toInt());
+	} else {
+		evento->ignore();
+	}
+}
+
+void BWVideo::Renomear()
+{
+	if (tipo == Tipo::Fonte && podeRenomear && !caixaNome) {
+		ComecarRenomear();
+	}
 }
 
 void BWVideo::PermitirRenomear(bool permitir)
@@ -373,7 +548,9 @@ void BWVideo::mouseDoubleClickEvent(QMouseEvent *evento)
 		}
 	}
 
-	emit Tocado();
+	if (!arrastavel) {
+		emit Tocado();
+	}
 }
 
 void BWVideo::ComecarRenomear()

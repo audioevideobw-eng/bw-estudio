@@ -13,6 +13,8 @@ target_sources(
     bw/BWFontes.cpp
     bw/BWFontes.hpp
     bw/BWMesa.cpp
+    bw/BWMidia.cpp
+    bw/BWMidia.hpp
     bw/BWMesa.hpp
     bw/BWPip.cpp
     bw/BWPip.hpp
@@ -30,3 +32,7 @@ target_sources(
     bw/BWVinheta.hpp
     bw/bw-marca.hpp
 )
+
+# 3.12b: a capa do vídeo parado é tirada com o ffmpeg que já vem no programa (falta só a parte que muda o tamanho)
+find_package(FFmpeg REQUIRED COMPONENTS swscale)
+target_link_libraries(obs-studio PRIVATE FFmpeg::swscale)
