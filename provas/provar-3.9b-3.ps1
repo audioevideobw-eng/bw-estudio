@@ -166,14 +166,14 @@ $colunas = @('Gravação', 'Transmissão', 'Reunião', 'Sala', 'Fone', 'Telão')
 $faltam = @($colunas | Where-Object { -not ($nomes -contains "Text|$_") })
 Confere 'as 6 saidas estao no cabecalho: Gravacao, Transmissao, Reuniao, Sala, Fone, Telao' ($faltam.Count -eq 0) "(faltam: $($faltam -join ', '))"
 $fontes = @('Tom A', 'Tom B', 'Mesa de som', 'Som do computador', 'Zoom da reunião')
-$chaves = @($nomes | Where-Object { $_ -match '^Button\|.+ em (Gravação|Transmissão|Reunião|Sala|Fone|Telão): (ligada|desligada|travada)$' } | Sort-Object -Unique)
+$chaves = @($nomes | Where-Object { $_ -match '^Button\|.+ em (Gravação|Transmissão|Reunião|Sala|Fone|Telão): (ligada|desligada|travada|travada, toque para liberar)$' } | Sort-Object -Unique)
 Confere 'cada som tem as 6 chaves: 5 sons x 6 saidas = 30 botoes' ($chaves.Count -eq 30) "($($chaves.Count))"
 Confere 'fonte nova: ligada em Gravacao e Transmissao, desligada no resto' ((Tem $id 'Tom A em Gravação: ligada') -and (Tem $id 'Tom A em Transmissão: ligada') -and (Tem $id 'Tom A em Reunião: desligada') -and (Tem $id 'Tom A em Sala: desligada') -and (Tem $id 'Tom A em Fone: desligada') -and (Tem $id 'Tom A em Telão: desligada'))
 $pc = @($colunas | Where-Object { Tem $id "Som do computador em $($_): desligada" })
 Confere 'som do PC inteiro: desligado nas 6' ($pc.Count -eq 6) "($($pc.Count))"
-Confere 'trava a vista: Mesa de som em Sala aparece travada' (Tem $id 'Mesa de som em Sala: travada')
+Confere 'trava a vista: Mesa de som em Sala aparece travada, com o convite para liberar' (Tem $id 'Mesa de som em Sala: travada, toque para liberar')
 Confere 'trava a vista: Zoom em Reuniao aparece travada' (Tem $id 'Zoom da reunião em Reunião: travada')
-$travadas = @($chaves | Where-Object { $_ -match ': travada$' })
+$travadas = @($chaves | Where-Object { $_ -match ': travada' })
 Confere 'so essas duas estao travadas' ($travadas.Count -eq 2) "($($travadas.Count))"
 Confere 'Reuniao nao finge que envia: diz "pelo microfone da interface"' ($nomes -contains 'Text|Reunião: pelo microfone da interface')
 $caixas = @('Sala', 'Fone', 'Telão' | Where-Object { Acha $id "Aparelho de $_" 'ComboBox' })
@@ -202,9 +202,14 @@ Clica (Acha $id 'Tom B em Gravação: desligada' 'Button') | Out-Null
 
 # ---------- 3. travas
 Diz "--- 3. travas"
-Clica (Acha $id 'Mesa de som em Sala: travada' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em Sala: travada, toque para liberar' 'Button') | Out-Null
 $tm = Trilhas 'Mesa de som'
-Confere 'clicar na chave travada (Mesa de som / Sala) nao liga' ((Tem $id 'Mesa de som em Sala: travada') -and $tm -eq '1,2') "($tm)"
+Confere 'um toque na chave travada (Mesa de som / Sala) nao liga: vira a pergunta "Liberar mesmo?"' ((Tem $id 'Mesa de som em Sala: travada, liberar mesmo?') -and $tm -eq '1,2') "($tm)"
+Foto 'rotas-liberar-mesmo'
+Start-Sleep 6
+Confere 'sem o segundo toque, em 5 s a pergunta some e continua travada' ((Tem $id 'Mesa de som em Sala: travada, toque para liberar') -and (Trilhas 'Mesa de som') -eq '1,2')
+Clica (Acha $id 'Zoom da reunião em Reunião: travada' 'Button') | Out-Null
+Confere 'a trava da Reuniao nao tem liberar: o toque nao muda nada' ((Tem $id 'Zoom da reunião em Reunião: travada') -and (Trilhas 'Zoom da reunião') -eq '1,2')
 Pede 'SetInputAudioTracks' @{ inputName = 'Mesa de som'; inputAudioTracks = @{ '4' = $true } } | Out-Null
 Start-Sleep 1
 $tm = Trilhas 'Mesa de som'
@@ -227,6 +232,29 @@ $tz = Trilhas 'Zoom da reunião'
 Confere 'apontada para o Teams, trava de novo' ((Tem $id 'Zoom da reunião em Reunião: travada') -and $tz -eq '1,2,5') "($tz)"
 Foto 'rotas-travas'
 
+# ---------- 3b. liberar a trava da Sala (a mesma entrada pode trazer o notebook do palestrante)
+Diz "--- 3b. liberar a trava da Sala e travar de novo"
+Clica (Acha $id 'Mesa de som em Sala: travada, toque para liberar' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em Sala: travada, liberar mesmo?' 'Button') | Out-Null
+Confere 'dois toques liberam: a chave vira uma chave comum, desligada' ((Tem $id 'Mesa de som em Sala: desligada') -and (Trilhas 'Mesa de som') -eq '1,2')
+Confere 'liberar nao liga sozinho' ((Trilhas 'Mesa de som') -eq '1,2')
+Confere 'aparece o botao de travar de novo' ([bool](Acha $id 'Travar Mesa de som na Sala de novo' 'Button'))
+Clica (Acha $id 'Mesa de som em Sala: desligada' 'Button') | Out-Null
+$tm = Trilhas 'Mesa de som'
+Confere 'liberada, a Mesa de som liga na Sala' ((Tem $id 'Mesa de som em Sala: ligada') -and $tm -eq '1,2,4') "($tm)"
+Foto 'rotas-liberada'
+Clica (Acha $id 'Travar Mesa de som na Sala de novo' 'Button') | Out-Null
+Start-Sleep 1
+$tm = Trilhas 'Mesa de som'
+Confere 'travar de novo desliga a rota e volta a travar' ((Tem $id 'Mesa de som em Sala: travada, toque para liberar') -and $tm -eq '1,2' -and -not (Acha $id 'Travar Mesa de som na Sala de novo' 'Button')) "($tm)"
+$reg = Registro
+Confere 'registro: liberada pelo operador e travada de novo' (@($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': trava da Sala liberada pelo operador" }).Count -eq 1 -and @($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': Sala travada de novo" }).Count -eq 1)
+# deixa liberada e ligada, para conferir que fica salvo com o evento
+Clica (Acha $id 'Mesa de som em Sala: travada, toque para liberar' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em Sala: travada, liberar mesmo?' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em Sala: desligada' 'Button') | Out-Null
+$deixei = Trilhas 'Mesa de som'
+
 # ---------- 4. fechar
 $jp = $null
 if ($janela -and $janela.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$jp)) { $jp.Close() }
@@ -235,6 +263,16 @@ Confere 'fechar a janela Rotas nao fecha o programa; a mesa continua' ((-not $pb
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
 Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-painel.txt" -Encoding UTF8
+
+# ---------- 4b. a liberacao fica salva com o evento
+Diz "--- 4b. abre de novo: a liberacao ficou salva com o evento"
+$pb = Abre; Start-Sleep 25
+if (Liga) {
+    $tm = Trilhas 'Mesa de som'
+    Confere 'ao abrir de novo, a Mesa de som continua liberada e ligada na Sala, como ficou' ($deixei -eq '1,2,4' -and $tm -eq '1,2,4') "(deixei $deixei; voltou $tm)"
+    try { $script:ws.Dispose() } catch {}
+} else { Confere 'controle remoto ligou (segunda abertura)' $false }
+$ok = Fecha $pb; Confere 'fechou sozinho (segunda abertura)' $ok
 
 # ---------- 5. evento salvo antes de a trava existir
 Diz "--- 5. evento antigo com a Mesa de som ligada na Sala"
