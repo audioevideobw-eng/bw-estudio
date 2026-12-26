@@ -54,6 +54,10 @@ const size_t kQuadro = 2 * sizeof(float);
 const uint32_t kFilaAlvoMs = 60;
 /* acidente: passou disso ACIMA do alvo (o aparelho parou de puxar por um tempo), a fila volta ao alvo com emenda suave */
 const uint32_t kFilaFolgaMs = 200;
+/* bancada: aos N segundos de aparelho aberto, o aparelho de bancada fica parado tantos ms e NÃO recupera (como um
+ * aparelho de verdade que travou). Chaves SaidasDeBancadaTrancoMs e SaidasDeBancadaTrancoAosS; só com SaidasDeBancada. */
+std::atomic<int> gTrancoDeBancadaMs{0};
+std::atomic<int> gTrancoDeBancadaAosS{0};
 /* se o som chega aos trancos e a fila quase esvazia, o alvo sobe de 10 em 10 ms, até este teto */
 const uint32_t kFilaAlvoTetoMs = 200;
 /* o aparelho fica com pouco som guardado: o atraso mora na nossa fila, onde dá para medir e corrigir */
@@ -101,7 +105,8 @@ public:
 		pulando = 0;
 		pulo = 0.0;
 		baseValida = false;
-		acimaDesde = 0;
+		quadrosAcimaDoMaximo = 0;
+		quadrosAcimaDaVolta = 0;
 		std::fill(anel.begin(), anel.end(), 0.0f);
 	}
 
@@ -219,7 +224,8 @@ public:
 			lido = double(escritos);
 			media = alvo;
 			baseValida = false;
-			acimaDesde = 0;
+			quadrosAcimaDoMaximo = 0;
+			quadrosAcimaDaVolta = 0;
 		}
 
 		/* nível médio da fila (cerca de 1 s): os blocos chegam de 21 em 21 ms e fariam o nível dançar.
@@ -275,20 +281,26 @@ public:
 		/* acidente: fila muito acima do máximo. Pula de volta ao alvo, emendando 10 ms.
 		 * Só depois de 250 ms seguidos acima do máximo: quando quem tira o som trava um instante (medido na
 		 * 3.14: 243 ms), a fila enche e o próprio aparelho a esvazia em seguida. Pular nessa hora jogava fora
-		 * som que ia ser pedido logo depois, e virava buraco. */
-		if (nivel > maximo) {
-			if (!acimaDesde) {
-				acimaDesde = ultimaSaida;
-			}
-		} else {
-			acimaDesde = 0;
-		}
-		if (pulando == 0 && acimaDesde && ultimaSaida - acimaDesde > 250000000ULL) {
+		 * som que ia ser pedido logo depois, e virava buraco.
+		 *
+		 * VOLTA DEPOIS DE UM TRANCO (líder, 26/12 15h15): o seguidor só corrige 1 ms por segundo; um tranco de
+		 * 130 ms deixaria o som atrasado por minutos. Mais de 40 ms acima do alvo por 2 s seguidos de som
+		 * entregue: volta ao alvo de uma vez, com a mesma emenda de 10 ms.
+		 * O tempo é contado em som já entregue ANTES desta chamada (não em relógio): o pedaço grande que o
+		 * aparelho pede para recuperar um travamento não dispara o pulo. */
+		const bool acimaDoMaximo = nivel > maximo;
+		const bool acimaDaVolta = !enchendo && nivel > alvo + 0.040 * taxa;
+		if (pulando == 0 && ((acimaDoMaximo && quadrosAcimaDoMaximo > uint64_t(taxa) / 4) ||
+				     (acimaDaVolta && quadrosAcimaDaVolta > uint64_t(taxa) * 2))) {
 			Ocorreu('a', nivel);
 			pulo = double(int64_t(nivel - alvo));
 			pulando = emenda;
 			ajustes++;
-			acimaDesde = 0;
+			quadrosAcimaDoMaximo = 0;
+			quadrosAcimaDaVolta = 0;
+		} else {
+			quadrosAcimaDoMaximo = acimaDoMaximo ? quadrosAcimaDoMaximo + n : 0;
+			quadrosAcimaDaVolta = acimaDaVolta ? quadrosAcimaDaVolta + n : 0;
 		}
 
 		for (size_t i = 0; i < n; i++) {
@@ -298,6 +310,12 @@ public:
 				/* depois de faltar som, espera o atraso chegar ao alvo e volta em rampa */
 				const double aindaNaoVenceu = naoVencido > double(i) ? naoVencido - double(i) : 0.0;
 				if (resta - aindaNaoVenceu >= alvo) {
+					/* voltando de um buraco: o som que já venceu além do alvo é descartado aqui mesmo, no
+					 * silêncio, para o som voltar no atraso certo (e não atrasado pelo que acumulou) */
+					const double sobra = resta - aindaNaoVenceu - alvo;
+					if (sobra >= 1.0) {
+						lido += double(int64_t(sobra));
+					}
 					enchendo = false;
 					subindo = emenda;
 					ganhoDoFim = 1.0f;
@@ -408,7 +426,7 @@ public:
 	uint64_t ultimaEntrada = 0, ultimaSaida = 0, pausaDaEntrada = 0, pausaDaSaida = 0;
 	/* conta da hora do som (ver Entrar) */
 	bool baseValida = false;
-	uint64_t quadrosDaFonte = 0, inicioDaJanela = 0, acimaDesde = 0;
+	uint64_t quadrosDaFonte = 0, inicioDaJanela = 0, quadrosAcimaDoMaximo = 0, quadrosAcimaDaVolta = 0;
 	int64_t menorAnterior = 0, menorAtual = 0;
 
 private:
@@ -1393,14 +1411,23 @@ private:
 		estado.store(BWSaidas::Tocando);
 
 		std::vector<float> pedaco;
-		const uint64_t inicio = os_gettime_ns();
+		uint64_t inicio = os_gettime_ns();
 		uint64_t entregues = 0;
 		bool bem = true;
+		bool trancou = false;
 		const std::string nomeDosBips = std::string(id.c_str() + strlen(kPrefixoArquivo)) + ".bips.txt";
 		FILE *bips = os_fopen(nomeDosBips.c_str(), "wb");
 		uint64_t quietos = 0;
 		while (bem && Dormir(5)) {
-			const double segundos = double(os_gettime_ns() - inicio) / 1000000000.0;
+			double segundos = double(os_gettime_ns() - inicio) / 1000000000.0;
+			if (!trancou && gTrancoDeBancadaMs.load() > 0 && gTrancoDeBancadaAosS.load() > 0 && segundos >= double(gTrancoDeBancadaAosS.load())) {
+				trancou = true;
+				const int ms = gTrancoDeBancadaMs.load();
+				blog(LOG_INFO, "[BW saidas] %s: TRANCO DE BANCADA de %d ms (o aparelho parou e nao recupera)", Nome(), ms);
+				os_sleep_ms(uint32_t(ms));
+				inicio += uint64_t(ms) * 1000000ULL;
+				segundos = double(os_gettime_ns() - inicio) / 1000000000.0;
+			}
 			const uint64_t devidos = uint64_t(segundos * relogio);
 			size_t vai = devidos > entregues ? size_t(devidos - entregues) : 0;
 			if (vai == 0) {
@@ -1747,6 +1774,8 @@ void BWSaidas::Ligar()
 	/* a bancada (máquina sem placa de som) pode mandar a saída para um arquivo; no uso normal, não */
 	deBancada = config_get_bool(config, "BWEstudio", "SaidasDeBancada");
 	relogioDeBancada = deBancada ? config_get_double(config, "BWEstudio", "SaidasRelogioDeBancada") : 0.0;
+	gTrancoDeBancadaMs.store(deBancada ? int(config_get_int(config, "BWEstudio", "SaidasDeBancadaTrancoMs")) : 0);
+	gTrancoDeBancadaAosS.store(deBancada ? int(config_get_int(config, "BWEstudio", "SaidasDeBancadaTrancoAosS")) : 0);
 	/* alvo da fila de cada saída: 60 ms de fábrica; de 30 a 200 para quem quiser medir com menos atraso */
 	config_set_default_int(config, "BWEstudio", "SaidasAlvoMs", kFilaAlvoMs);
 	const int pedido = int(config_get_int(config, "BWEstudio", "SaidasAlvoMs"));
