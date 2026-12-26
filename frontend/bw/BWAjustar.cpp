@@ -522,6 +522,39 @@ void BWAjustar::Escolher(obs_source_t *nova)
 	Por(copia, atual);
 	blog(LOG_INFO, "[BW ajustar] aberta para '%s'", obs_source_get_name(nova));
 	AcertarAviso();
+	ConferirPrevia(0);
+}
+
+/* A3: no PC do dono a prévia ficou BRANCA e parada, e o líder não conseguiu repetir. Branco quer dizer que a
+ * tela de vídeo desta janela nunca desenhou. Então: 0,8 s depois de escolher a fonte, anota no registro o estado
+ * da tela (existe? tamanho? ligada? quantos desenhos?) e o tamanho da fonte. Se a tela não existe ou não
+ * desenhou nada, refaz a tela e confere de novo (até 3 vezes). Só mexe na prévia desta janela. */
+void BWAjustar::ConferirPrevia(int tentativa)
+{
+	if (!previa) {
+		return;
+	}
+	const uint32_t antes = previa->Desenhos();
+	const int vez = ++vezDaConferencia;
+	QTimer::singleShot(800, this, [this, antes, tentativa, vez]() {
+		if (!previa || !isVisible() || vez != vezDaConferencia) {
+			return;
+		}
+		const uint32_t desenhos = previa->Desenhos() - antes;
+		OBSSource fonte = previa->Fonte();
+		const QSize tamanho = previa->TamanhoDaTela();
+		const bool bem = previa->TemTela() && desenhos > 0;
+		blog(bem ? LOG_INFO : LOG_WARNING,
+		     "[BW ajustar] previa: tela de video %s, %d x %d, %s; %u desenhos em 0,8 s; fonte %s de %u x %u; tentativa %d",
+		     previa->TemTela() ? "existe" : "NAO EXISTE", tamanho.width(), tamanho.height(), previa->TelaLigada() ? "ligada" : "DESLIGADA",
+		     desenhos, fonte ? "presente" : "AUSENTE", fonte ? obs_source_get_width(fonte) : 0, fonte ? obs_source_get_height(fonte) : 0,
+		     tentativa + 1);
+		if (!bem && tentativa < 2) {
+			blog(LOG_WARNING, "[BW ajustar] previa sem desenho: refazendo a tela de video desta janela");
+			previa->RefazerTela();
+			ConferirPrevia(tentativa + 1);
+		}
+	});
 }
 
 void BWAjustar::ParaATela(const BWAjuste &a)

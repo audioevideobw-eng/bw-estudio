@@ -340,6 +340,26 @@ void BWVideo::DefinirEstado(const char *estado)
 	Repintar(direita);
 }
 
+bool BWVideo::TemTela() const
+{
+	return tela->GetDisplay() != nullptr;
+}
+
+QSize BWVideo::TamanhoDaTela() const
+{
+	return tela->size();
+}
+
+/* A tela de vídeo não nasceu (a janela ainda não estava exposta quando ela tentou): esconder e mostrar de novo
+ * faz o programa tentar outra vez. Não mexe na fonte nem no que está no ar. */
+void BWVideo::RefazerTela()
+{
+	tela->hide();
+	tela->show();
+	tela->update();
+	AcertarTela();
+}
+
 void BWVideo::AcertarTela()
 {
 	if (tela->GetDisplay()) {
@@ -612,6 +632,7 @@ void BWVideo::TerminarRenomear(bool guardar)
 void BWVideo::Desenhar(void *dados, uint32_t cx, uint32_t cy)
 {
 	BWVideo *video = static_cast<BWVideo *>(dados);
+	video->desenhos.fetch_add(1);
 	OBSSource origem;
 	uint32_t largura = 0;
 	uint32_t altura = 0;
