@@ -10,7 +10,9 @@
 
 #include <QAbstractItemView>
 #include <QComboBox>
+#include <QDateTime>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QScrollArea>
 #include <QTimer>
@@ -58,6 +60,15 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QDialog(parent)
 	nota->setObjectName("bwRotasNota");
 	nota->setWordWrap(true);
 	coluna->addWidget(nota);
+
+	/* o risco, em texto curto e sempre à vista */
+	QLabel *risco = new QLabel(
+		T("Travado: microfone e mesa não voltam para a Sala, porque dá microfonia. Se a fonte não é microfone "
+		  "(o notebook do palestrante, por exemplo), toque em Travado duas vezes para liberar."),
+		this);
+	risco->setObjectName("bwRotasNota");
+	risco->setWordWrap(true);
+	coluna->addWidget(risco);
 
 	QScrollArea *rolagem = new QScrollArea(this);
 	rolagem->setWidgetResizable(true);
@@ -182,7 +193,7 @@ void BWRotasPainel::Atualizar()
 void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 {
 	for (Linha &linha : linhas) {
-		delete linha.nome;
+		delete linha.quadro; /* leva o nome e o botão de travar de novo */
 		for (BWBotao *chave : linha.chaves) {
 			delete chave;
 		}
@@ -196,10 +207,32 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 		Linha linha;
 		linha.fonte = OBSGetWeakRef(fonte);
 
-		linha.nome = new QLabel(miolo);
+		linha.quadro = new QWidget(miolo);
+		linha.quadro->setMinimumHeight(36);
+		QHBoxLayout *deitado = new QHBoxLayout(linha.quadro);
+		deitado->setContentsMargins(0, 0, 0, 0);
+		deitado->setSpacing(8);
+		linha.nome = new QLabel(linha.quadro);
 		linha.nome->setObjectName("bwRotasNome");
-		linha.nome->setMinimumHeight(36);
-		grade->addWidget(linha.nome, fila, 0);
+		deitado->addWidget(linha.nome, 1);
+		/* só aparece na fonte que teve a trava da Sala liberada: um toque trava de novo */
+		linha.travar = new BWBotao(T("Travar a Sala"), false, linha.quadro);
+		linha.travar->setFixedSize(112, 28);
+		linha.travar->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0xB4, 0xB8, 0xC2), 12);
+		linha.travar->setVisible(false);
+		{
+			OBSWeakSource fraca = linha.fonte;
+			connect(linha.travar, &QAbstractButton::clicked, this, [this, fraca]() {
+				BWRotas *motor = BWRotas::Motor();
+				OBSSource alvo = OBSGetStrongRef(fraca);
+				if (motor && alvo) {
+					motor->Liberar(alvo, false);
+					AcertarChaves();
+				}
+			});
+		}
+		deitado->addWidget(linha.travar);
+		grade->addWidget(linha.quadro, fila, 0);
 
 		for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
 			BWBotao *chave = new BWBotao(QString(), false, miolo);
@@ -208,10 +241,28 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 			connect(chave, &QAbstractButton::clicked, this, [this, fraca, mistura]() {
 				BWRotas *motor = BWRotas::Motor();
 				OBSSource alvo = OBSGetStrongRef(fraca);
-				if (motor && alvo) {
-					motor->Ligar(alvo, mistura, !motor->Ligada(alvo, mistura));
-					AcertarChaves();
+				if (!motor || !alvo) {
+					return;
 				}
+				if (BWRotas::Trava(alvo, mistura)) {
+					/* trava que se libera: o primeiro toque pergunta por 5 s, o segundo libera */
+					if (!BWRotas::PodeLiberar(alvo, mistura)) {
+						return;
+					}
+					const qint64 agora = QDateTime::currentMSecsSinceEpoch();
+					if (pedindo == fraca && agora < pedindoAte) {
+						pedindo = OBSWeakSource();
+						motor->Liberar(alvo, true);
+					} else {
+						pedindo = fraca;
+						pedindoAte = agora + 5000;
+						QTimer::singleShot(5100, this, [this]() { AcertarChaves(); });
+					}
+					AcertarChaves();
+					return;
+				}
+				motor->Ligar(alvo, mistura, !motor->Ligada(alvo, mistura));
+				AcertarChaves();
 			});
 			linha.chaves[mistura] = chave;
 			grade->addWidget(chave, fila, mistura + 1);
@@ -242,25 +293,41 @@ void BWRotasPainel::AcertarChaves()
 			linha.nome->setText(nome);
 		}
 
+		const bool liberada = BWRotas::Liberada(fonte);
+		if (linha.travar->isHidden() == liberada) {
+			linha.travar->setVisible(liberada);
+			linha.travar->setAccessibleName(T("Travar %1 na Sala de novo").arg(nome));
+			linha.travar->setToolTip(T("A Sala volta a ficar travada para %1").arg(nome));
+		}
+
+		const qint64 agora = QDateTime::currentMSecsSinceEpoch();
 		for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
 			BWBotao *chave = linha.chaves[mistura];
 			const QString saida = T(BWRotas::Nome(mistura));
 			const char *trava = BWRotas::Trava(fonte, mistura);
+			const bool libera = trava && BWRotas::PodeLiberar(fonte, mistura);
+			const bool perguntando = libera && pedindo == linha.fonte && agora < pedindoAte;
 			const bool ligada = !trava && motor->Ligada(fonte, mistura);
 
-			/* palavra escrita E cor: verde ligado, cinza desligado, apagado travado */
-			const QString texto = trava ? T("Travado") : (ligada ? T("Ligado") : T("Desligado"));
-			if (chave->text() == texto) {
+			/* palavra escrita E cor: verde ligado, cinza desligado, apagado travado, âmbar na pergunta */
+			const QString texto = perguntando ? T("Liberar mesmo?")
+							  : (trava ? T("Travado") : (ligada ? T("Ligado") : T("Desligado")));
+			const QString estado = perguntando ? T("travada, liberar mesmo?")
+							   : (trava ? (libera ? T("travada, toque para liberar") : T("travada"))
+								    : (ligada ? T("ligada") : T("desligada")));
+			const QString nomeDaChave = T("%1 em %2: %3").arg(nome, saida, estado);
+			if (chave->text() == texto && chave->accessibleName() == nomeDaChave) {
 				continue;
 			}
 
 			chave->setText(texto);
-			chave->setEnabled(!trava);
-			chave->setCursor(trava ? Qt::ForbiddenCursor : Qt::PointingHandCursor);
+			chave->setEnabled(!trava || libera);
+			chave->setCursor((trava && !libera) ? Qt::ForbiddenCursor : Qt::PointingHandCursor);
 			chave->setToolTip(trava ? T(trava) : QString());
-			chave->setAccessibleName(
-				T("%1 em %2: %3").arg(nome, saida, trava ? T("travada") : (ligada ? T("ligada") : T("desligada"))));
-			if (trava) {
+			chave->setAccessibleName(nomeDaChave);
+			if (perguntando) {
+				chave->DefinirCores(QColor(0x2B, 0x21, 0x10), QColor(0xFF, 0xB5, 0x47), QColor(0xFF, 0xB5, 0x47), 12);
+			} else if (trava) {
 				chave->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x2A, 0x2F, 0x3A), QColor(0x6B, 0x72, 0x80), 13);
 			} else if (ligada) {
 				chave->DefinirCores(QColor(0x12, 0x33, 0x25), QColor(0x7F, 0xE0, 0xB0), QColor(0xCF, 0xF5, 0xE2), 13);

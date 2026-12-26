@@ -36,7 +36,9 @@ protected:
 private:
 	struct Linha {
 		OBSWeakSource fonte;
+		QWidget *quadro = nullptr;
 		QLabel *nome = nullptr;
+		BWBotao *travar = nullptr;
 		BWBotao *chaves[6] = {};
 	};
 
@@ -52,6 +54,9 @@ private:
 	QLabel *estados[6] = {};
 	QTimer *relogio = nullptr;
 	std::vector<Linha> linhas;
+	/* fonte cuja trava da Sala está na pergunta "Liberar mesmo?", e até quando (5 s) */
+	OBSWeakSource pedindo;
+	qint64 pedindoAte = 0;
 	std::string retrato;
 	std::string retratoDosAparelhos;
 	int voltas = 0;

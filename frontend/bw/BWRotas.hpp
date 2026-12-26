@@ -38,6 +38,12 @@ public:
 	 * Interface (microfone, mesa) na Sala dá microfonia; reunião na Reunião faz a pessoa ouvir a própria voz.
 	 * Vale para qualquer caminho: painel, janela de som do programa e controle remoto. */
 	static const char *Trava(obs_source_t *fonte, int mistura);
+	/* A trava da Sala pode ser liberada, fonte por fonte: pela mesma entrada de som chega também o notebook do
+	 * palestrante, que precisa ir para a Sala. A da Reunião não se libera. */
+	static bool PodeLiberar(obs_source_t *fonte, int mistura);
+	static bool Liberada(obs_source_t *fonte);
+	/* libera (ou trava de novo) a Sala para esta fonte; fica salvo com o evento */
+	void Liberar(obs_source_t *fonte, bool liberar);
 	/* a fonte é o som de uma reunião (Zoom, Teams) capturado por aplicativo? */
 	static bool EhReuniao(obs_source_t *fonte);
 

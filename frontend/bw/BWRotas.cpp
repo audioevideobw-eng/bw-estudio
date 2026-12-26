@@ -59,6 +59,13 @@ uint32_t TirarTravadas(obs_source_t *fonte, uint32_t rotas)
 	return rotas;
 }
 
+/* entrada de som do Windows: microfone, mesa pela interface, e também a entrada de linha de uma placa */
+bool EhEntradaDeMicrofone(obs_source_t *fonte)
+{
+	const char *tipo = obs_source_get_unversioned_id(fonte);
+	return tipo && strcmp(tipo, "wasapi_input_capture") == 0;
+}
+
 bool JuntarEntradas(void *dados, obs_source_t *fonte)
 {
 	if (EhEntradaComSom(fonte)) {
@@ -118,15 +125,46 @@ bool BWRotas::EhReuniao(obs_source_t *fonte)
 	       programa == "cpthost.exe";
 }
 
+bool BWRotas::PodeLiberar(obs_source_t *fonte, int mistura)
+{
+	return fonte && mistura == Sala && EhEntradaDeMicrofone(fonte);
+}
+
+bool BWRotas::Liberada(obs_source_t *fonte)
+{
+	if (!fonte) {
+		return false;
+	}
+	OBSDataAutoRelease guardado = obs_source_get_private_settings(fonte);
+	return obs_data_get_bool(guardado, "bw_sala_liberada");
+}
+
+void BWRotas::Liberar(obs_source_t *fonte, bool liberar)
+{
+	if (!PodeLiberar(fonte, Sala) || Liberada(fonte) == liberar) {
+		return;
+	}
+
+	OBSDataAutoRelease guardado = obs_source_get_private_settings(fonte);
+	obs_data_set_bool(guardado, "bw_sala_liberada", liberar);
+	blog(LOG_INFO, "[BW rotas] '%s': %s", obs_source_get_name(fonte),
+	     liberar ? "trava da Sala liberada pelo operador" : "Sala travada de novo");
+
+	if (!liberar) {
+		/* travou de novo: se estava ligada na Sala, desliga agora */
+		ConferirTravas();
+	}
+	emit Mudou();
+}
+
 const char *BWRotas::Trava(obs_source_t *fonte, int mistura)
 {
 	if (!fonte) {
 		return nullptr;
 	}
 
-	const char *tipo = obs_source_get_unversioned_id(fonte);
-	if (mistura == Sala && tipo && strcmp(tipo, "wasapi_input_capture") == 0) {
-		return "Microfone e mesa não voltam para a sala: dá microfonia.";
+	if (mistura == Sala && EhEntradaDeMicrofone(fonte) && !Liberada(fonte)) {
+		return "Microfone e mesa não voltam para a Sala: dá microfonia. Toque para liberar se esta fonte não é microfone.";
 	}
 	if (mistura == Reuniao && EhReuniao(fonte)) {
 		return "Quem está na reunião ouviria a própria voz.";
