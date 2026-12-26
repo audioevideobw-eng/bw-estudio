@@ -26,6 +26,8 @@ inline QString T(const char *utf8)
 
 const int kPrimeiraLinhaDeSom = 3;
 const int kLarguraDaChave = 104;
+/* as colunas com aparelho são mais largas: o nome do aparelho precisa caber para ser lido */
+const int kLarguraComAparelho = 176;
 
 const char *const kEstilo = R"(
 QDialog#bwRotas { background: #11141B; }
@@ -44,8 +46,8 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QDialog(parent)
 	setWindowTitle(T("Rotas de som"));
 	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
 	setStyleSheet(QString::fromUtf8(kEstilo));
-	setMinimumSize(900, 420);
-	resize(940, 520);
+	setMinimumSize(1080, 440);
+	resize(1120, 560);
 
 	QVBoxLayout *coluna = new QVBoxLayout(this);
 	coluna->setContentsMargins(18, 16, 18, 16);
@@ -94,12 +96,16 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QDialog(parent)
 		QLabel *cabeca = new QLabel(nome, miolo);
 		cabeca->setObjectName("bwRotasCabeca");
 		cabeca->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-		cabeca->setFixedWidth(kLarguraDaChave);
-		grade->addWidget(cabeca, 0, mistura + 1);
+		const int largura = BWSaidas::TemSaida(mistura) ? kLarguraComAparelho : kLarguraDaChave;
+		cabeca->setFixedWidth(largura);
+		grade->addWidget(cabeca, 0, mistura + 1, Qt::AlignHCenter);
 
 		if (BWSaidas::TemSaida(mistura)) {
 			QComboBox *caixa = new QComboBox(miolo);
-			caixa->setFixedWidth(kLarguraDaChave);
+			caixa->setFixedWidth(kLarguraComAparelho);
+			caixa->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+			/* a lista aberta mostra o nome inteiro, mesmo que a caixa fechada corte */
+			caixa->view()->setMinimumWidth(360);
 			caixa->setAccessibleName(T("Aparelho de %1").arg(nome));
 			caixa->setToolTip(T("Aparelho de som em que a saída %1 toca").arg(nome));
 			connect(caixa, &QComboBox::activated, this, [this, caixa, mistura](int indice) {
@@ -110,14 +116,14 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QDialog(parent)
 				}
 			});
 			aparelhos[mistura] = caixa;
-			grade->addWidget(caixa, 1, mistura + 1);
+			grade->addWidget(caixa, 1, mistura + 1, Qt::AlignHCenter);
 
 			estados[mistura] = new QLabel(miolo);
 			estados[mistura]->setObjectName("bwRotasEstado");
 			estados[mistura]->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-			estados[mistura]->setFixedWidth(kLarguraDaChave);
+			estados[mistura]->setFixedWidth(kLarguraComAparelho);
 			estados[mistura]->setWordWrap(true);
-			grade->addWidget(estados[mistura], 2, mistura + 1);
+			grade->addWidget(estados[mistura], 2, mistura + 1, Qt::AlignHCenter);
 		} else if (!BWRotas::Envia(mistura)) {
 			/* a coluna não finge que envia: diz por onde o som chega de verdade */
 			QLabel *aviso = new QLabel(T(BWRotas::Aviso(mistura)), miolo);
@@ -126,7 +132,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QDialog(parent)
 			aviso->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
 			aviso->setFixedWidth(kLarguraDaChave);
 			aviso->setWordWrap(true);
-			grade->addWidget(aviso, 1, mistura + 1, 2, 1);
+			grade->addWidget(aviso, 1, mistura + 1, 2, 1, Qt::AlignHCenter | Qt::AlignTop);
 		}
 	}
 
@@ -265,7 +271,7 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 				AcertarChaves();
 			});
 			linha.chaves[mistura] = chave;
-			grade->addWidget(chave, fila, mistura + 1);
+			grade->addWidget(chave, fila, mistura + 1, Qt::AlignHCenter);
 		}
 
 		linhas.push_back(linha);
@@ -421,5 +427,6 @@ void BWRotasPainel::EncherAparelhos(bool forcar)
 			indice = caixa->count() - 1;
 		}
 		caixa->setCurrentIndex(indice);
+		caixa->setToolTip(T("Aparelho de som da saída %1: %2").arg(T(BWRotas::Nome(mistura)), caixa->currentText()));
 	}
 }
