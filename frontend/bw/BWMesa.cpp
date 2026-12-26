@@ -7,6 +7,7 @@
 #include "BWFontes.hpp"
 #include "BWAjustar.hpp"
 #include "BWRotasPainel.hpp"
+#include "BWSaidas.hpp"
 #include "BWSom.hpp"
 #include "BWCamadas.hpp"
 #include "BWControle.hpp"
@@ -43,6 +44,7 @@
 #include <QStorageInfo>
 #include <QStyle>
 #include <QTimer>
+#include <QToolBar>
 
 #include <algorithm>
 #include <cstring>
@@ -117,6 +119,8 @@ const char *const kEstilo = R"(
 #bwMesa #bwAviso {
 	background: #11141B; border-radius: 8px; padding: 16px; font-size: 17px; font-weight: 600;
 }
+#bwMesa #bwAlerta { background: #11141B; border: 1px solid #FFB547; border-radius: 6px; }
+#bwMesa #bwAlerta QLabel { color: #FFB547; font-size: 14px; font-weight: 700; }
 #bwMesa #bwVideo { background: #11141B; border: 2px solid #2A2F3A; }
 #bwMesa #bwVideo[estado="ar"] { border-color: #C4262E; }
 #bwMesa #bwVideo[estado="previa"] { border-color: #7FE0B0; }
@@ -585,9 +589,14 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	colecao = new QLabel(this);
 	colecao->setObjectName("bwColecao");
 
-	QPushButton *montar = new QPushButton(T("Montar cenas"), this);
-	montar->setToolTip(T("Volta para a tela de montagem. Para voltar à mesa: menu Visualizar, Mesa BW (F9)."));
-	connect(montar, &QPushButton::clicked, this, [this]() { MostrarMesa(false); });
+	/* Montar cenas fica num menu: na linha principal o dono tocou sem querer e não achou a volta (3.12a) */
+	QPushButton *mais = new QPushButton(T("Mais"), this);
+	mais->setToolTip(T("Outras telas do programa"));
+	QMenu *menuMais = new QMenu(mais);
+	QAction *montar = menuMais->addAction(T("Montar cenas"));
+	montar->setToolTip(T("Abre a tela de montagem. Lá, o botão Voltar para a mesa (ou F9) traz de volta."));
+	connect(montar, &QAction::triggered, this, [this]() { MostrarMesa(false); });
+	mais->setMenu(menuMais);
 
 	QPushButton *maisFonte = new QPushButton(T("Adicionar fonte"), this);
 	maisFonte->setToolTip(T("Câmeras e placas, tela e janelas, vídeos e imagens"));
@@ -625,9 +634,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	topo->addWidget(nome);
 	topo->addWidget(colecao);
-	topo->addWidget(montar);
 	topo->addWidget(maisFonte);
 	topo->addWidget(ajustes);
+	topo->addWidget(mais);
 	topo->addStretch(1);
 	topo->addWidget(quadros);
 	topo->addWidget(disco);
@@ -810,6 +819,54 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	coluna->addLayout(linhaFormatos);
 
+	/* ----- alertas que ficam: nenhuma saída de som com aparelho, microfone aberto (3.12a) ----- */
+	auto fazAlerta = [this, coluna](const char *nomeDoObjeto, const QString &textoDoBotao, QLabel *&texto, QPushButton *&abrir,
+					QPushButton *&entendi) {
+		QWidget *faixa = new QWidget(this);
+		faixa->setObjectName("bwAlerta");
+		faixa->setAccessibleName(T(nomeDoObjeto));
+		faixa->setAttribute(Qt::WA_StyledBackground, true);
+		QHBoxLayout *linha = new QHBoxLayout(faixa);
+		linha->setContentsMargins(12, 4, 6, 4);
+		linha->setSpacing(10);
+		texto = new QLabel(faixa);
+		abrir = new QPushButton(textoDoBotao, faixa);
+		abrir->setObjectName("bwPainelBotao");
+		entendi = new QPushButton(T("Entendi"), faixa);
+		entendi->setObjectName("bwPainelBotao");
+		linha->addWidget(texto);
+		linha->addStretch(1);
+		linha->addWidget(abrir);
+		linha->addWidget(entendi);
+		coluna->addWidget(faixa);
+		faixa->hide();
+		return faixa;
+	};
+	QPushButton *abrirRotas = nullptr, *entendiSaida = nullptr, *abrirSom = nullptr, *entendiMic = nullptr;
+	alertaSaida = fazAlerta("Aviso das saídas de som", T("Abrir as Rotas"), textoAlertaSaida, abrirRotas, entendiSaida);
+	textoAlertaSaida->setText(T("Nenhuma saída de som tem aparelho: você não vai ouvir nada por aqui."));
+	entendiSaida->setAccessibleName(T("Entendi o aviso das saídas"));
+	connect(abrirRotas, &QPushButton::clicked, botaoRotas, &QPushButton::click);
+	connect(entendiSaida, &QPushButton::clicked, this, [this]() {
+		vistoSemSaida = true;
+		AcertarAlertas();
+	});
+	alertaMic = fazAlerta("Aviso de microfone aberto", T("Abrir o Som"), textoAlertaMic, abrirSom, entendiMic);
+	entendiMic->setAccessibleName(T("Entendi o aviso do microfone"));
+	connect(abrirSom, &QPushButton::clicked, this, [this]() { LigarPainelSom(true); });
+	connect(entendiMic, &QPushButton::clicked, this, [this]() {
+		vistoMic = micsAbertos;
+		AcertarAlertas();
+	});
+	QTimer::singleShot(0, this, [this]() {
+		if (BWSaidas *saidas = BWSaidas::Motor()) {
+			connect(saidas, &BWSaidas::Mudou, this, [this]() {
+				vistoSemSaida = false;
+				AcertarAlertas();
+			});
+		}
+	});
+
 	/* ----- área dos quadros ----- */
 	area = new QWidget(this);
 	grade = new QGridLayout(area);
@@ -908,6 +965,27 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		connect(acaoMesa, &QAction::triggered, this, [this](bool marcado) { MostrarMesa(marcado); });
 	}
 
+	/* ----- na tela de montagem: botão grande e sempre à vista para voltar (3.12a) ----- */
+	barraVoltar = new QToolBar(T("Voltar para a mesa"), janela);
+	barraVoltar->setObjectName("bwBarraVoltar");
+	barraVoltar->setMovable(false);
+	barraVoltar->setFloatable(false);
+	barraVoltar->toggleViewAction()->setVisible(false);
+	barraVoltar->setContextMenuPolicy(Qt::PreventContextMenu);
+	barraVoltar->setStyleSheet("QToolBar#bwBarraVoltar { background: #06080D; border: 0; padding: 6px 10px; spacing: 12px; }"
+				   "QToolBar#bwBarraVoltar QLabel { color: #B4B8C2; font-size: 14px; }"
+				   "QPushButton#bwVoltar { background: #FFB547; color: #06080D; border: 0; border-radius: 6px;"
+				   " font-size: 17px; font-weight: 800; min-height: 44px; padding: 0 28px; }"
+				   "QPushButton#bwVoltar:hover { background: #FFC56B; }");
+	QPushButton *voltar = new QPushButton(T("Voltar para a mesa"), barraVoltar);
+	voltar->setObjectName("bwVoltar");
+	voltar->setToolTip(T("Volta para a mesa de corte (F9)"));
+	connect(voltar, &QPushButton::clicked, this, [this]() { MostrarMesa(true); });
+	barraVoltar->addWidget(voltar);
+	barraVoltar->addWidget(new QLabel(T("Você está na tela de montagem. O que está no ar não muda ao voltar."), barraVoltar));
+	janela->addToolBar(Qt::TopToolBarArea, barraVoltar);
+	barraVoltar->hide();
+
 	relogio = new QTimer(this);
 	relogio->setInterval(1000);
 	connect(relogio, &QTimer::timeout, this, &BWMesa::AtualizarEstado);
@@ -944,12 +1022,8 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 		carregado = true;
 		semContarAte = QDateTime::currentSecsSinceEpoch() + 10;
 		EsconderForaDaPrimeiraVersao();
-		config_t *config = obs_frontend_get_user_config();
-		const bool querMesa = !config_has_user_value(config, "BWEstudio", "Mesa") ||
-				      config_get_bool(config, "BWEstudio", "Mesa");
-		if (querMesa) {
-			MostrarMesa(true);
-		}
+		/* o programa abre SEMPRE na mesa (3.12a): quem fechou na tela de montagem não fica preso nela */
+		MostrarMesa(true);
 		break;
 	}
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
@@ -1074,10 +1148,12 @@ void BWMesa::MostrarMesa(bool mostrar)
 	if (acaoMesa) {
 		acaoMesa->setChecked(mostrar);
 	}
-
-	config_t *config = obs_frontend_get_user_config();
-	config_set_bool(config, "BWEstudio", "Mesa", mostrar);
-	config_save_safe(config, "tmp", nullptr);
+	if (barraVoltar) {
+		barraVoltar->setVisible(!mostrar);
+	}
+	if (mostrar) {
+		AcertarAlertas();
+	}
 
 	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "mesa na tela" : "tela de montagem");
 }
@@ -1525,6 +1601,59 @@ void BWMesa::PedirConfirmacao(const QString &pergunta, const QString &botao, std
 	tempoConfirma->start();
 }
 
+/* Alertas que ficam na mesa até mudar a causa ou o operador tocar em Entendi (vale até fechar o programa).
+   Só leitura: não liga, não desliga e não muda nenhum som. */
+void BWMesa::AcertarAlertas()
+{
+	if (!alertaSaida || !mesaVisivel) {
+		return;
+	}
+
+	bool algumaSaida = false;
+	if (BWSaidas *saidas = BWSaidas::Motor()) {
+		for (int mistura = 0; mistura < 6; mistura++) {
+			if (BWSaidas::TemSaida(mistura) && !saidas->AparelhoDa(mistura).empty()) {
+				algumaSaida = true;
+			}
+		}
+	}
+	const bool mostraSaida = !algumaSaida && !vistoSemSaida;
+	if (alertaSaida->isVisible() != mostraSaida) {
+		alertaSaida->setVisible(mostraSaida);
+		blog(LOG_INFO, "[BW mesa] aviso de saida de som sem aparelho: %s", mostraSaida ? "na tela" : "fora da tela");
+	}
+
+	/* microfones do programa (canais 4 a 6 do OBS): abertos = existem, com aparelho e sem estar mudos */
+	QStringList abertos;
+	for (uint32_t canal = 3; canal <= 5; canal++) {
+		OBSSourceAutoRelease fonte = obs_get_output_source(canal);
+		if (!fonte || obs_source_muted(fonte)) {
+			continue;
+		}
+		OBSDataAutoRelease ajustes = obs_source_get_settings(fonte);
+		const char *aparelho = obs_data_get_string(ajustes, "device_id");
+		if (aparelho && strcmp(aparelho, "disabled") == 0) {
+			continue;
+		}
+		abertos.append(QString::fromUtf8(obs_source_get_name(fonte)));
+	}
+	micsAbertos = abertos.join(", ");
+	if (micsAbertos.isEmpty()) {
+		vistoMic.clear();
+	}
+	const bool mostraMic = !micsAbertos.isEmpty() && micsAbertos != vistoMic;
+	if (mostraMic) {
+		const QString frase = T("Microfone aberto: %1. O som dele entra na gravação e na transmissão.").arg(micsAbertos);
+		if (textoAlertaMic->text() != frase) {
+			textoAlertaMic->setText(frase);
+		}
+	}
+	if (alertaMic->isVisible() != mostraMic) {
+		alertaMic->setVisible(mostraMic);
+		blog(LOG_INFO, "[BW mesa] aviso de microfone aberto: %s", mostraMic ? "na tela" : "fora da tela");
+	}
+}
+
 void BWMesa::Avisar(const QString &texto)
 {
 	acaoConfirma = nullptr;
@@ -1604,6 +1733,7 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 void BWMesa::AtualizarEstado()
 {
 	som->Atualizar();
+	AcertarAlertas();
 
 	/* quadros perdidos: o pior entre desenhar, codificar e enviar, nos ÚLTIMOS 60 SEGUNDOS.
 	 * O total desde o início da gravação ou transmissão aparece ao passar o mouse. */

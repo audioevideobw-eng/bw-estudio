@@ -15,7 +15,7 @@
 #include <QColor>
 #include <QFrame>
 #include <QPointer>
-#include <QPointer>
+#include <QString>
 #include <QWidget>
 
 #include <deque>
@@ -43,6 +43,7 @@ class QPushButton;
 class QShortcut;
 class QStackedLayout;
 class QTimer;
+class QToolBar;
 
 /* Um quadro de vídeo: faixa com palavra e nome + imagem inteira, sem cortar borda */
 class BWVideo : public QFrame {
@@ -153,6 +154,7 @@ private:
 	void AlternarTransmissao();
 	void PedirConfirmacao(const QString &pergunta, const QString &botao, std::function<void()> acao);
 	void Avisar(const QString &texto);
+	void AcertarAlertas();
 	void FecharConfirmacao();
 	void EsconderForaDaPrimeiraVersao();
 	void MostrarAdicionarFonte(bool mostrar);
@@ -163,6 +165,14 @@ private:
 
 	QPointer<QMainWindow> janela;
 	QPointer<QAction> acaoMesa;
+	QPointer<QToolBar> barraVoltar;
+	QWidget *alertaSaida = nullptr;
+	QWidget *alertaMic = nullptr;
+	QLabel *textoAlertaSaida = nullptr;
+	QLabel *textoAlertaMic = nullptr;
+	bool vistoSemSaida = false;
+	QString micsAbertos;
+	QString vistoMic;
 	bool mesaVisivel = false;
 	bool carregado = false;
 	Formato formato = LadoALado;
