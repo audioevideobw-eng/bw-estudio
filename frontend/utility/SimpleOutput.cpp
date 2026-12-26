@@ -6,6 +6,10 @@
 
 #include <qt-wrappers.hpp>
 
+/* BW Estudio: as rotas de som dao nome as misturas. Gravacao e a 1a (indice 0), Transmissao a 2a (indice 1). */
+#define BW_MISTURA_GRAVACAO 0
+#define BW_MISTURA_TRANSMISSAO 1
+
 using namespace std;
 
 static bool CreateSimpleAACEncoder(OBSEncoder &res, int bitrate, const char *name, size_t idx)
@@ -137,8 +141,24 @@ void SimpleOutput::LoadRecordingPreset()
 
 	if (strcmp(quality, "Stream") == 0) {
 		videoRecording = videoStreaming;
-		audioRecording = audioStreaming;
 		usingRecordingPreset = false;
+
+		/* BW Estudio (26/12/2026, pedido do lider): "mesma qualidade da transmissao" continua dividindo o
+		 * codificador de VIDEO, mas o som da gravacao tem codificador proprio na mistura Gravacao (a 1a);
+		 * o da transmissao fica na mistura Transmissao (a 2a). Antes os dois dividiam o mesmo som. */
+		const char *stream_audio_encoder =
+			config_get_string(main->Config(), "SimpleOutput", "StreamAudioEncoder");
+		bool success = false;
+		if (strcmp(stream_audio_encoder, "opus") == 0) {
+			success = CreateSimpleOpusEncoder(audioRecording, GetAudioBitrate(), "simple_opus_recording",
+							  BW_MISTURA_GRAVACAO);
+		} else {
+			success = CreateSimpleAACEncoder(audioRecording, GetAudioBitrate(), "simple_aac_recording",
+							 BW_MISTURA_GRAVACAO);
+		}
+		if (!success) {
+			throw "Failed to create audio recording encoder (simple output)";
+		}
 		return;
 
 	} else if (strcmp(quality, "Lossless") == 0) {
@@ -197,9 +217,11 @@ SimpleOutput::SimpleOutput(OBSBasic *main_) : BasicOutputHandler(main_)
 	bool success = false;
 
 	if (strcmp(audio_encoder, "opus") == 0) {
-		success = CreateSimpleOpusEncoder(audioStreaming, GetAudioBitrate(), "simple_opus", 0);
+		success = CreateSimpleOpusEncoder(audioStreaming, GetAudioBitrate(), "simple_opus",
+						  BW_MISTURA_TRANSMISSAO);
 	} else {
-		success = CreateSimpleAACEncoder(audioStreaming, GetAudioBitrate(), "simple_aac", 0);
+		success = CreateSimpleAACEncoder(audioStreaming, GetAudioBitrate(), "simple_aac",
+						 BW_MISTURA_TRANSMISSAO);
 	}
 
 	if (!success) {
@@ -382,6 +404,10 @@ void SimpleOutput::Update()
 
 	obs_encoder_update(videoStreaming, videoSettings);
 	obs_encoder_update(audioStreaming, audioSettings);
+	/* BW Estudio: na "mesma qualidade", o som da gravacao e outro codificador e acompanha o ajuste */
+	if (!usingRecordingPreset && audioRecording && audioRecording != audioStreaming) {
+		obs_encoder_update(audioRecording, audioSettings);
+	}
 	obs_encoder_update(audioArchive, audioSettings);
 
 	if (whipSimulcastEncoders != nullptr) {
@@ -670,7 +696,8 @@ std::shared_future<void> SimpleOutput::SetupStreaming(obs_service_t *service, Se
 		return true;
 	};
 
-	return SetupMultitrackVideo(service, GetSimpleAACEncoderForBitrate(audio_bitrate), 0, vod_track_mixer,
+	return SetupMultitrackVideo(service, GetSimpleAACEncoderForBitrate(audio_bitrate), BW_MISTURA_TRANSMISSAO,
+				    vod_track_mixer,
 				    [=](std::optional<bool> res) {
 					    continuation(handle_multitrack_video_result(res));
 				    });

@@ -25,6 +25,7 @@
 #include "OBSBasicStats.hpp"
 #include "plugin-manager/PluginManager.hpp"
 #include <bw/BWMesa.hpp>
+#include <bw/BWRotas.hpp>
 #include <bw/bw-marca.hpp>
 
 
@@ -663,6 +664,23 @@ bool OBSBasic::InitBasicConfigDefaults()
 	}
 
 	/* ----------------------------------------------------- */
+	/* BW Estudio: perfil feito antes das rotas de som trazia a transmissao na 1a mistura (a da gravacao).
+	 * Passa uma vez para a 2a, a mistura Transmissao. */
+	if (!config_has_user_value(activeConfiguration, "AdvOut", "BWTransmissaoNaMistura2")) {
+		if (config_has_user_value(activeConfiguration, "AdvOut", "TrackIndex") &&
+		    config_get_int(activeConfiguration, "AdvOut", "TrackIndex") == 1) {
+			config_set_int(activeConfiguration, "AdvOut", "TrackIndex", 2);
+		}
+		/* o mesmo para SRT e RIST, que usam uma soma de chaves em vez do numero da trilha */
+		if (config_has_user_value(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes") &&
+		    config_get_int(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes") == 1) {
+			config_set_int(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes", 2);
+		}
+		config_set_bool(activeConfiguration, "AdvOut", "BWTransmissaoNaMistura2", true);
+		changed = true;
+	}
+
+	/* ----------------------------------------------------- */
 	/* set twitch chat extensions to "both" if prev version  */
 	/* is under 24.1                                         */
 	if (config_get_bool(App()->GetUserConfig(), "General", "Pre24.1Defaults") &&
@@ -770,7 +788,8 @@ bool OBSBasic::InitBasicConfigDefaults()
 
 	config_set_default_bool(activeConfiguration, "AdvOut", "ApplyServiceSettings", true);
 	config_set_default_bool(activeConfiguration, "AdvOut", "UseRescale", false);
-	config_set_default_uint(activeConfiguration, "AdvOut", "TrackIndex", 1);
+	/* BW Estudio: a transmissao sai da mistura Transmissao (a 2a); a gravacao continua na 1a (RecTracks) */
+	config_set_default_uint(activeConfiguration, "AdvOut", "TrackIndex", 2);
 	config_set_default_uint(activeConfiguration, "AdvOut", "VodTrackIndex", 2);
 	config_set_default_string(activeConfiguration, "AdvOut", "Encoder", "obs_x264");
 
@@ -782,7 +801,8 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_uint(activeConfiguration, "AdvOut", "RecTracks", (1 << 0));
 	config_set_default_string(activeConfiguration, "AdvOut", "RecEncoder", "none");
 	config_set_default_uint(activeConfiguration, "AdvOut", "FLVTrack", 1);
-	config_set_default_uint(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes", 1);
+	/* BW Estudio: SRT e RIST escolhem as misturas por soma de chaves; de fabrica, so a Transmissao (a 2a = 2) */
+	config_set_default_uint(activeConfiguration, "AdvOut", "StreamMultiTrackAudioMixes", 2);
 	config_set_default_bool(activeConfiguration, "AdvOut", "FFOutputToFile", true);
 	config_set_default_string(activeConfiguration, "AdvOut", "FFFilePath", GetDefaultVideoSavePath().c_str());
 	config_set_default_string(activeConfiguration, "AdvOut", "FFExtension", "mp4");
@@ -1382,6 +1402,7 @@ void OBSBasic::OBSInit()
 	/* BW 25/12/2026: a mesa (tela do operador com os formatos) entra como um quadro a mais na janela.
 	 * Ela só usa a API pública e pode ser desligada no menu Visualizar. */
 	BWMesa::Instalar(this);
+	BWRotas::Instalar(this);
 
 	if (safe_mode) {
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));

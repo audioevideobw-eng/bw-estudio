@@ -1247,6 +1247,14 @@ EXPORT void obs_source_set_audio_mixers(obs_source_t *source, uint32_t mixers);
 EXPORT uint32_t obs_source_get_audio_mixers(const obs_source_t *source);
 
 /**
+ * BW Estudio (26/12/2026): fade, in milliseconds, applied per mix when a mixer
+ * flag of this source is turned on or off, instead of the original hard cut.
+ * 0 (default) keeps the original behavior. Only for input sources.
+ */
+EXPORT void obs_source_set_audio_mix_fade(obs_source_t *source, uint32_t ms);
+EXPORT uint32_t obs_source_get_audio_mix_fade(const obs_source_t *source);
+
+/**
  * Increments the 'showing' reference counter to indicate that the source is
  * being shown somewhere.  If the reference counter was 0, will call the 'show'
  * callback.

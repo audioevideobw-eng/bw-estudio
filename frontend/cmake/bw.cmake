@@ -6,6 +6,8 @@ target_sources(
     bw/BWFontes.hpp
     bw/BWMesa.cpp
     bw/BWMesa.hpp
+    bw/BWRotas.cpp
+    bw/BWRotas.hpp
     bw/BWSom.cpp
     bw/BWSom.hpp
     bw/bw-marca.hpp
