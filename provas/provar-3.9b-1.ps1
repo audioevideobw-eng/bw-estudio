@@ -47,7 +47,7 @@ function Prepara([int]$rampaMs, [string]$perfil = 'trilhas') {
 }
 function Registro { $l = Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1; Get-Content $l.FullName -Encoding UTF8 }
 function Abre { $p = Start-Process (Join-Path $exe 'bw-estudio.exe') -WorkingDirectory $exe -PassThru; return $p }
-function Fecha($p) { $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(25000)) { Diz '  (nao fechou sozinho em 25 s; encerrado a forca)'; try { Stop-Process -Id $p.Id -Force } catch {}; return $false }; return $true }
+function Fecha($p) { $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(25000)) { $p.Refresh(); Diz "  (nao fechou sozinho em 25 s; janela da frente: '$($p.MainWindowTitle)'; encerrado a forca)"; try { Stop-Process -Id $p.Id -Force } catch {}; return $false }; return $true }
 
 # ---------- controle remoto (obs-websocket 5), so em 127.0.0.1
 $ct = [Threading.CancellationToken]::None
@@ -242,6 +242,10 @@ foreach ($rodada in @(@{ nome = 'simples, transmissao antes'; perfil = 'simples'
         Pede 'StopStream' $null | Out-Null; Start-Sleep 3
         $grav = (Pede 'StopRecord' $null).responseData.outputPath
     }
+    # fechar com a gravacao ainda terminando faz o programa perguntar "tem saida ativa, quer mesmo sair?": espera acabar
+    Start-Sleep 5
+    $rec = (Pede 'GetRecordStatus' $null).responseData.outputActive; $str = (Pede 'GetStreamStatus' $null).responseData.outputActive
+    Confere "[$rot] gravacao e transmissao pararam de verdade antes de fechar" (-not $rec -and -not $str) "(gravando: $rec; transmitindo: $str)"
     if (-not $rx.WaitForExit(40000)) { Diz '  (o receptor nao terminou em 40 s; encerrado)'; try { Stop-Process -Id $rx.Id -Force } catch {} }
     Get-Content (Join-Path $env:TEMP 'bw-rx.txt') -ErrorAction SilentlyContinue | ForEach-Object { Diz "    $_" }
     try { $script:ws.Dispose() } catch {}
