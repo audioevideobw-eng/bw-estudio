@@ -107,8 +107,12 @@ foreach ($rodada in @(@{ nome = 'rampa'; ms = 15 }, @{ nome = 'seco'; ms = 0 }))
     $script:recusados = 0
     $cena = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
     Confere "[$rot] abriu o evento de exemplo (cena 'Palco aberto')" ($cena -eq 'Palco aberto') "($cena)"
-    foreach ($t in $tons.Keys) { $r = Pede 'CreateInput' @{ sceneName = 'Palco aberto'; inputName = $t; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pastaTons $arquivos[$t]); is_local_file = $true; looping = $true }; sceneItemEnabled = $true }; if (-not $r.requestStatus.result) { $script:recusados++ } }
+    foreach ($t in $tons.Keys) { $r = Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = $t; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pastaTons $arquivos[$t]); is_local_file = $true; looping = $true }; sceneItemEnabled = $true }; if (-not $r.requestStatus.result) { $script:recusados++ } }
+    # a mesa trabalha com previa e programa: os tons entram numa cena fora do ar e vao ao ar com um corte
+    Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
     Start-Sleep 6
+    $cena = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
+    Confere "[$rot] a cena com os tres tons esta no ar" ($cena -eq 'Plateia') "($cena)"
     if ($rot -eq 'rampa') {
         foreach ($t in $tons.Keys) { $tr = Trilhas $t; Confere "fonte nova '$t' entra so em Gravacao e Transmissao (misturas 1 e 2)" ($tr -eq '1,2') "($tr)" }
         $trPc = Trilhas 'Som do computador'; Confere "captura do som do PC inteiro ('Som do computador'): nada ligado por padrao" ($trPc -eq '') "($trPc)"
