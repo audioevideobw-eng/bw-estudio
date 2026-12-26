@@ -1,0 +1,146 @@
+﻿=== PROVA 3.9b-1 (motor das rotas de som) em 2026-12-26 04:58:25Z ===
+maquina do GitHub, sem aparelho de som: os tons vem de arquivos e a conferencia e feita na gravacao
+[PASSOU] tres arquivos de tom criados (440, 1000 e 2500 Hz, 4 minutos, -12 dB) 
+--- rodada 'rampa': RotaSuaveMs=15
+[PASSOU] [rampa] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] [rampa] motor das rotas ligado com 15 ms 
+[PASSOU] [rampa] abriu o evento de exemplo (cena 'Palco aberto') (Palco aberto)
+[PASSOU] [rampa] a cena com os tres tons esta no ar (Plateia)
+[PASSOU] fonte nova 'Tom A' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] fonte nova 'Tom B' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] fonte nova 'Tom C' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] captura do som do PC inteiro ('Som do computador'): nada ligado por padrao ()
+[PASSOU] entrada de som comum ('Mesa de som'): Gravacao e Transmissao (1,2)
+[PASSOU] fonte de evento antigo com trilhas escolhidas a mao (3 e 6): ficam como estavam (3,6; 1 linha no registro)
+    [BW rotas] motor ligado; subida e descida de 15 ms
+    [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+    [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fonte 'Tom antigo' ja tinha rotas escolhidas (0x24): mantidas
+    [BW rotas] fontes de som preparadas: 3
+    [BW rotas] fonte nova 'Tom A': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fonte nova 'Tom B': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fonte nova 'Tom C': Gravacao e Transmissao ligadas, o resto desligado
+[PASSOU] [rampa] todos os comandos de rota foram aceitos (0 recusados)
+[PASSOU] [rampa] comandos de parar e voltar a fonte aceitos (0 recusados)
+[PASSOU] [rampa] gravacao feita (2026-12-26 04-59-00.mkv, 95.8 MB)
+[PASSOU] [rampa] fechou sozinho 
+  [rampa] gravacao: 6 trilhas de som, 40.5 s; comandos ate 30.5 s
+[PASSOU] [rampa] a gravacao tem as 6 trilhas separadas (6)
+  [rampa] nivel de cada tom em cada trilha, longe das viradas (dB; o tom cheio da -12):
+    trilha 1: Tom A: ligado -12.0 (2), desligado -200.0 (1) | Tom B: ligado -12.0 (1), desligado - (0) | Tom C: ligado -12.0 (1), desligado - (0)
+    trilha 2: Tom A: ligado -12.0 (1), desligado - (0) | Tom B: ligado -12.0 (2), desligado -122.1 (1) | Tom C: ligado -12.0 (1), desligado - (0)
+    trilha 3: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 4: Tom A: ligado - (0), desligado -196.9 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado -12.0 (1), desligado -200.0 (2)
+    trilha 5: Tom A: ligado - (0), desligado -169.4 (1) | Tom B: ligado - (0), desligado -200.0 (2) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 6: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+[PASSOU] [rampa] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+[PASSOU] [rampa] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0000 dB, Tom B na trilha 1)
+  [rampa] viradas do Tom B na trilha 5: achadas 12 (comandos: 12)
+  [rampa] maior salto entre amostras em cada virada, em vezes o salto normal da onda: 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00
+  [rampa] SALTO: pior 1.00x, mediana 1.00x (1,00 = igual a onda parada)
+  [rampa] TEMPO da subida/descida (de 2% a 98%), ms: min 12.6, max 12.6; cada: 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6 12.6
+  [rampa] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes 0.000 amostra, depois 0.000 amostra
+[PASSOU] [rampa] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+  [rampa] fonte calada: Tom C na trilha 6 antes de parar -12.0 dB; na trilha 1 com a fonte parada -200.0 dB e depois de voltar -12.0 dB
+[PASSOU] [rampa] a prova da fonte calada mediu de verdade (tom presente antes, fonte calou, fonte voltou)
+[PASSOU] [rampa] rota desligada com a fonte calada: nada vaza na trilha 6 quando o som volta (pico abaixo de -60 dB) (pico -200.0 dB em 4.7 s)
+--- salva com o evento: abre de novo e confere as rotas
+[PASSOU] ao abrir de novo, as rotas do Tom A voltaram como ficaram (1 e 6; a 2 desligada) (1,6)
+[PASSOU] e as do Tom B tambem (1 e 2) (1,2)
+[PASSOU] fonte que a mesa ja conhece nao volta para as rotas de fonte nova (0 linhas de fonte nova)
+--- rodada 'seco': RotaSuaveMs=0
+[PASSOU] [seco] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] [seco] motor das rotas ligado com 0 ms 
+[PASSOU] [seco] abriu o evento de exemplo (cena 'Palco aberto') (Palco aberto)
+[PASSOU] [seco] a cena com os tres tons esta no ar (Plateia)
+[PASSOU] [seco] todos os comandos de rota foram aceitos (0 recusados)
+[PASSOU] [seco] comandos de parar e voltar a fonte aceitos (0 recusados)
+[PASSOU] [seco] gravacao feita (2026-12-26 05-00-45.mkv, 95.5 MB)
+[PASSOU] [seco] fechou sozinho 
+  [seco] gravacao: 6 trilhas de som, 40.4 s; comandos ate 30.5 s
+[PASSOU] [seco] a gravacao tem as 6 trilhas separadas (6)
+  [seco] nivel de cada tom em cada trilha, longe das viradas (dB; o tom cheio da -12):
+    trilha 1: Tom A: ligado -12.2 (2), desligado -200.0 (1) | Tom B: ligado -12.0 (1), desligado - (0) | Tom C: ligado -12.0 (1), desligado - (0)
+    trilha 2: Tom A: ligado -12.0 (1), desligado - (0) | Tom B: ligado -12.1 (2), desligado -122.1 (1) | Tom C: ligado -12.0 (1), desligado - (0)
+    trilha 3: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 4: Tom A: ligado - (0), desligado -128.8 (1) | Tom B: ligado - (0), desligado -129.4 (1) | Tom C: ligado -12.0 (1), desligado -200.0 (2)
+    trilha 5: Tom A: ligado - (0), desligado -109.4 (1) | Tom B: ligado - (0), desligado -200.0 (2) | Tom C: ligado - (0), desligado -120.0 (1)
+    trilha 6: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+[PASSOU] [seco] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+[PASSOU] [seco] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0178 dB, Tom A na trilha 2)
+  [seco] viradas do Tom B na trilha 5: achadas 12 (comandos: 12)
+  [seco] maior salto entre amostras em cada virada, em vezes o salto normal da onda: 6.06 6.62 7.06 6.62 6.06 6.62 6.06 6.62 6.06 6.62 6.06 6.62
+  [seco] SALTO: pior 7.06x, mediana 6.62x (1,00 = igual a onda parada)
+  [seco] TEMPO da subida/descida (de 2% a 98%), ms: min 0.1, max 0.4; cada: 0.4 0.1 0.1 0.1 0.4 0.1 0.4 0.1 0.4 0.1 0.4 0.1
+  [seco] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes 0.000 amostra, depois 0.000 amostra
+[PASSOU] [seco] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+  [seco] fonte calada: Tom C na trilha 6 antes de parar -12.0 dB; na trilha 1 com a fonte parada -200.0 dB e depois de voltar -12.0 dB
+[PASSOU] [seco] a prova da fonte calada mediu de verdade (tom presente antes, fonte calou, fonte voltou)
+[PASSOU] [seco] rota desligada com a fonte calada: nada vaza na trilha 6 quando o som volta (pico abaixo de -60 dB) (pico -200.0 dB em 4.7 s)
+--- transmissao para um receptor local, gravando junto: simples, transmissao antes
+[PASSOU] [simples, transmissao antes] rotas postas: Tom A so Gravacao, Tom B so Transmissao, Tom C nas duas (1 | 2 | 1,2)
+[PASSOU] [simples, transmissao antes] transmissao no ar para o receptor local 
+[PASSOU] [simples, transmissao antes] gravacao e transmissao pararam de verdade antes de fechar (gravando: False; transmitindo: False)
+    receptor: fim com OSError [Errno 5] I/O error: 'rtmp://127.0.0.1:1935/live/teste'
+    receptor: 23.9 s de som recebidos
+[PASSOU] [simples, transmissao antes] fechou sozinho 
+  [simples, transmissao antes] gravacao: 1 trilha(s), 12.6 s; transmissao recebida: 23.9 s
+[PASSOU] [simples, transmissao antes] a gravacao tem som e a transmissao chegou ao receptor local
+[PASSOU] [simples, transmissao antes] Tom A (440 Hz) ESTA na gravacao (de -12.1 a -12.0 dB em 19 janelas)
+[PASSOU] [simples, transmissao antes] Tom A (440 Hz) NAO esta na transmissao (abaixo de -60 dB) (o mais alto: -155.7 dB em 41 janelas)
+[PASSOU] [simples, transmissao antes] Tom B (1000 Hz) NAO esta na gravacao (abaixo de -60 dB) (o mais alto: -122.1 dB em 19 janelas)
+[PASSOU] [simples, transmissao antes] Tom B (1000 Hz) ESTA na transmissao (de -12.1 a -12.0 dB em 41 janelas)
+[PASSOU] [simples, transmissao antes] Tom C (2500 Hz) ESTA na gravacao (de -12.1 a -12.0 dB em 19 janelas)
+[PASSOU] [simples, transmissao antes] Tom C (2500 Hz) ESTA na transmissao (de -12.1 a -12.0 dB em 41 janelas)
+--- transmissao para um receptor local, gravando junto: simples, gravacao antes
+[PASSOU] [simples, gravacao antes] rotas postas: Tom A so Gravacao, Tom B so Transmissao, Tom C nas duas (1 | 2 | 1,2)
+[PASSOU] [simples, gravacao antes] transmissao no ar para o receptor local 
+[PASSOU] [simples, gravacao antes] gravacao e transmissao pararam de verdade antes de fechar (gravando: False; transmitindo: False)
+    receptor: fim com OSError [Errno 5] I/O error: 'rtmp://127.0.0.1:1935/live/teste'
+    receptor: 10.6 s de som recebidos
+[PASSOU] [simples, gravacao antes] fechou sozinho 
+  [simples, gravacao antes] gravacao: 1 trilha(s), 22.0 s; transmissao recebida: 10.6 s
+[PASSOU] [simples, gravacao antes] a gravacao tem som e a transmissao chegou ao receptor local
+[PASSOU] [simples, gravacao antes] Tom A (440 Hz) ESTA na gravacao (de -12.5 a -12.0 dB em 37 janelas)
+[PASSOU] [simples, gravacao antes] Tom A (440 Hz) NAO esta na transmissao (abaixo de -60 dB) (o mais alto: -159.1 dB em 15 janelas)
+[PASSOU] [simples, gravacao antes] Tom B (1000 Hz) NAO esta na gravacao (abaixo de -60 dB) (o mais alto: -89.2 dB em 37 janelas)
+[PASSOU] [simples, gravacao antes] Tom B (1000 Hz) ESTA na transmissao (de -12.0 a -12.0 dB em 15 janelas)
+[PASSOU] [simples, gravacao antes] Tom C (2500 Hz) ESTA na gravacao (de -12.1 a -12.0 dB em 37 janelas)
+[PASSOU] [simples, gravacao antes] Tom C (2500 Hz) ESTA na transmissao (de -12.0 a -12.0 dB em 15 janelas)
+--- transmissao para um receptor local, gravando junto: avancado, perfil antigo
+[PASSOU] [avancado, perfil antigo] rotas postas: Tom A so Gravacao, Tom B so Transmissao, Tom C nas duas (1 | 2 | 1,2)
+[PASSOU] [avancado, perfil antigo] transmissao no ar para o receptor local 
+[PASSOU] [avancado, perfil antigo] gravacao e transmissao pararam de verdade antes de fechar (gravando: False; transmitindo: False)
+    receptor: fim com OSError [Errno 5] I/O error: 'rtmp://127.0.0.1:1935/live/teste'
+    receptor: 24.0 s de som recebidos
+[PASSOU] [avancado, perfil antigo] fechou sozinho 
+  [avancado, perfil antigo] gravacao: 1 trilha(s), 12.6 s; transmissao recebida: 24.0 s
+[PASSOU] [avancado, perfil antigo] a gravacao tem som e a transmissao chegou ao receptor local
+[PASSOU] [avancado, perfil antigo] Tom A (440 Hz) ESTA na gravacao (de -12.1 a -12.0 dB em 19 janelas)
+[PASSOU] [avancado, perfil antigo] Tom A (440 Hz) NAO esta na transmissao (abaixo de -60 dB) (o mais alto: -145.0 dB em 41 janelas)
+[PASSOU] [avancado, perfil antigo] Tom B (1000 Hz) NAO esta na gravacao (abaixo de -60 dB) (o mais alto: -121.4 dB em 19 janelas)
+[PASSOU] [avancado, perfil antigo] Tom B (1000 Hz) ESTA na transmissao (de -12.1 a -12.0 dB em 41 janelas)
+[PASSOU] [avancado, perfil antigo] Tom C (2500 Hz) ESTA na gravacao (de -12.1 a -12.0 dB em 19 janelas)
+[PASSOU] [avancado, perfil antigo] Tom C (2500 Hz) ESTA na transmissao (de -12.1 a -12.0 dB em 41 janelas)
+[PASSOU] [avancado, perfil antigo] o perfil antigo (transmissao na trilha 1) passou para a trilha 2 
+--- transmissao SRT para um receptor local (uma fonte do proprio programa, que so entra na 6a trilha da gravacao): avancado com SRT, perfil antigo
+[PASSOU] [avancado com SRT, perfil antigo] rotas postas: Tom A so Gravacao, Tom B so Transmissao, Tom C nas duas, retorno so na 6a trilha (1 | 2 | 1,2 | 6)
+[PASSOU] [avancado com SRT, perfil antigo] transmissao SRT no ar para o receptor local (tentativas: 1)
+[PASSOU] [avancado com SRT, perfil antigo] gravacao e transmissao pararam de verdade antes de fechar (gravando: False; transmitindo: False)
+[PASSOU] [avancado com SRT, perfil antigo] fechou sozinho 
+  [avancado com SRT, perfil antigo] gravacao: 6 trilha(s), 9.0 s; transmissao recebida: 9.0 s
+[PASSOU] [avancado com SRT, perfil antigo] a gravacao tem som e a transmissao chegou ao receptor local
+[PASSOU] [avancado com SRT, perfil antigo] Tom A (440 Hz) ESTA na gravacao (de -12.0 a -12.0 dB em 11 janelas)
+[PASSOU] [avancado com SRT, perfil antigo] Tom A (440 Hz) NAO esta na transmissao (abaixo de -60 dB) (o mais alto: -174.3 dB em 11 janelas)
+[PASSOU] [avancado com SRT, perfil antigo] Tom B (1000 Hz) NAO esta na gravacao (abaixo de -60 dB) (o mais alto: -122.1 dB em 11 janelas)
+[PASSOU] [avancado com SRT, perfil antigo] Tom B (1000 Hz) ESTA na transmissao (de -12.0 a -12.0 dB em 11 janelas)
+[PASSOU] [avancado com SRT, perfil antigo] Tom C (2500 Hz) ESTA na gravacao (de -12.0 a -12.0 dB em 11 janelas)
+[PASSOU] [avancado com SRT, perfil antigo] Tom C (2500 Hz) ESTA na transmissao (de -12.0 a -12.0 dB em 11 janelas)
+[PASSOU] [avancado com SRT, perfil antigo] o perfil antigo (soma de chaves 1) passou para 2, so a mistura Transmissao 
+--- comparacao do salto entre amostras ao ligar e desligar
+  com rampa: pior salto 1.00x a onda parada; corte seco: pior 7.06x, mediana 6.62x
+[PASSOU] com rampa as 12 viradas foram achadas na gravacao (12)
+[PASSOU] com rampa, nenhum salto maior que o da propria onda (ate 1,10x) (1.00x)
+[PASSOU] corte seco, para comparar: da salto de verdade (pior acima de 2x) (7.06x)
+[PASSOU] subida e descida entre 10 e 20 ms (medida de 2% a 98%) (de 12.6 a 12.6 ms em 12 viradas)
+=== FIM: 0 falha(s) ===
