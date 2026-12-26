@@ -1,0 +1,648 @@
+﻿15:59:07.247: CPU Name: AMD EPYC 9V74 80-Core Processor                
+15:59:07.247: CPU Speed: 2596MHz
+15:59:07.247: Physical Cores: 2, Logical Cores: 4
+15:59:07.247: Physical Memory: 16378MB Total, 13655MB Free
+15:59:07.247: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+15:59:07.248: Running as administrator: true
+15:59:07.248: Windows 10/11 Gaming Features:
+15:59:07.248: 	Game Mode: Probably On (no reg key set)
+15:59:07.248: Current Date/Time: 2026-12-26, 15:59:07
+15:59:07.248: Browser Hardware Acceleration: true
+15:59:07.248: Hide OBS windows from screen capture: false
+15:59:07.250: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+15:59:07.250: Portable mode: false
+15:59:07.302: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+15:59:07.302: OBS 32.2.2-96-g6eaa98755 (64-bit, windows)
+15:59:07.302: ---------------------------------
+15:59:07.312: ---------------------------------
+15:59:07.312: audio settings reset:
+15:59:07.312: 	samples per sec: 48000
+15:59:07.312: 	speakers:        2
+15:59:07.312: 	max buffering:   960 milliseconds
+15:59:07.312: 	buffering type:  dynamically increasing
+15:59:07.315: ---------------------------------
+15:59:07.315: Initializing D3D11...
+15:59:07.315: Available Video Adapters: 
+15:59:07.319: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+15:59:07.321: D3D11 loaded successfully, feature level used: b000
+15:59:07.321: DXGI increase maximum frame latency success
+15:59:07.386: ---------------------------------
+15:59:07.386: video settings reset:
+15:59:07.386: 	base resolution:   1280x720
+15:59:07.386: 	output resolution: 640x360
+15:59:07.386: 	downscale filter:  Bicubic
+15:59:07.386: 	fps:               30/1
+15:59:07.386: 	format:            NV12
+15:59:07.386: 	YUV mode:          Rec. 709/Partial
+15:59:07.386: NV12 texture support not available
+15:59:07.386: P010 texture support not available
+15:59:07.387: Audio monitoring device:
+15:59:07.387: 	name: Padrão
+15:59:07.387: 	id: default
+15:59:07.389: ---------------------------------
+15:59:07.391: No AJA devices found, skipping loading AJA UI plugin
+15:59:07.391: Failed to initialize module 'aja-output-ui.dll'
+15:59:07.392: No AJA devices found, skipping loading AJA plugin
+15:59:07.392: Failed to initialize module 'aja.dll'
+15:59:07.392: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+15:59:07.393: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+15:59:07.393: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+15:59:07.394: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+15:59:07.397: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+15:59:07.397: Failed to initialize module 'decklink.dll'
+15:59:07.402: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+15:59:07.403: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+15:59:07.403: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+15:59:07.403: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+15:59:07.403: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+15:59:07.403: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+15:59:07.404: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+15:59:07.411: [obs-browser]: Version 2.26.9
+15:59:07.411: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+15:59:07.411: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+15:59:07.415: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+15:59:07.415:  (126)
+15:59:07.415: NVENC not supported
+15:59:07.415: Failed to initialize module 'obs-nvenc.dll'
+15:59:07.455: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+15:59:07.455: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+15:59:07.455: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+15:59:07.460: [obs-websocket] [obs_module_load] Module loaded.
+15:59:07.463: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+15:59:07.469: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+15:59:07.470: ---------------------------------
+15:59:07.470:   Loaded Modules:
+15:59:07.470:     win-wasapi.dll
+15:59:07.470:     win-dshow.dll
+15:59:07.470:     win-capture.dll
+15:59:07.470:     vlc-video.dll
+15:59:07.470:     text-freetype2.dll
+15:59:07.470:     rtmp-services.dll
+15:59:07.470:     obs-x264.dll
+15:59:07.470:     obs-websocket.dll
+15:59:07.470:     obs-webrtc.dll
+15:59:07.470:     obs-vst.dll
+15:59:07.470:     obs-transitions.dll
+15:59:07.470:     obs-text.dll
+15:59:07.470:     obs-qsv11.dll
+15:59:07.470:     obs-outputs.dll
+15:59:07.470:     obs-filters.dll
+15:59:07.470:     obs-ffmpeg.dll
+15:59:07.470:     obs-browser.dll
+15:59:07.470:     nv-filters.dll
+15:59:07.470:     image-source.dll
+15:59:07.470:     frontend-tools.dll
+15:59:07.470:     decklink-output-ui.dll
+15:59:07.470:     decklink-captions.dll
+15:59:07.470:     coreaudio-encoder.dll
+15:59:07.470: ---------------------------------
+15:59:07.470: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+15:59:07.470: [obs-websocket] [WebSocketServer::Start] BW: so neste computador (127.0.0.1)
+15:59:07.470: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455 (127.0.0.1)
+15:59:07.470: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+15:59:07.471: ---------------------------------
+15:59:07.471: Available Encoders:
+15:59:07.471:   Video Encoders:
+15:59:07.471: 	- ffmpeg_svt_av1 (SVT-AV1)
+15:59:07.471: 	- ffmpeg_aom_av1 (AOM AV1)
+15:59:07.471: 	- obs_x264 (x264)
+15:59:07.471:   Audio Encoders:
+15:59:07.471: 	- ffmpeg_aac (FFmpeg AAC)
+15:59:07.471: 	- ffmpeg_opus (FFmpeg Opus)
+15:59:07.471: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+15:59:07.471: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+15:59:07.471: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+15:59:07.471: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+15:59:07.471: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+15:59:07.471: ==== Startup complete ===============================================
+15:59:07.529: All scene data cleared
+15:59:07.529: ------------------------------------------------
+15:59:07.531: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+15:59:07.531: Deduplication logic is being applied to all monitored sources.
+15:59:07.531: [win-wasapi: 'Som do computador'] update settings:
+15:59:07.531: 	device id: default
+15:59:07.531: 	use device timing: 1
+15:59:07.532: [Loaded global audio device]: 'Som do computador'
+15:59:07.532: [win-wasapi: 'Mesa de som'] update settings:
+15:59:07.532: 	device id: default
+15:59:07.532: 	use device timing: 0
+15:59:07.532: [Loaded global audio device]: 'Mesa de som'
+15:59:07.532: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+15:59:07.532: WASAPI: Device 'default' failed to start (source: Som do computador)
+15:59:07.532: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+15:59:07.532: WASAPI: Device 'default' failed to start (source: Mesa de som)
+15:59:07.536: Switched to scene 'Palco aberto'
+15:59:07.536: ------------------------------------------------
+15:59:07.536: Loaded scenes:
+15:59:07.536: - scene 'Palco aberto':
+15:59:07.536:     - source: 'Cor 1' (color_source_v3)
+15:59:07.536: - scene 'Câmera do púlpito':
+15:59:07.536:     - source: 'Cor 2' (color_source_v3)
+15:59:07.536: - scene 'Plateia':
+15:59:07.536:     - source: 'Cor 3' (color_source_v3)
+15:59:07.536: - scene 'Celular BW':
+15:59:07.536:     - source: 'Cor 4' (color_source_v3)
+15:59:07.536: - scene 'Slides':
+15:59:07.536:     - source: 'Cor 5' (color_source_v3)
+15:59:07.536: - scene 'Reunião Teams':
+15:59:07.536:     - source: 'Cor 6' (color_source_v3)
+15:59:07.536: - scene 'Vídeo de abertura':
+15:59:07.536:     - source: 'Cor 7' (color_source_v3)
+15:59:07.536: - scene 'Notebook do palco':
+15:59:07.536:     - source: 'Cor 8' (color_source_v3)
+15:59:07.536: ------------------------------------------------
+15:59:07.556: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+15:59:07.556: Deduplication logic is being applied to all monitored sources.
+15:59:07.659: [BW saidas] Sala: som tirado direto de cada fonte (fila de 60 ms por fonte)
+15:59:07.660: [BW saidas] Sala: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+15:59:07.667: [BW saidas] Fone: som tirado direto de cada fonte (fila de 60 ms por fonte)
+15:59:07.667: [BW saidas] Fone: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+15:59:07.671: [BW saidas] Telao: som tirado direto de cada fonte (fila de 60 ms por fonte)
+15:59:07.671: [BW saidas] Telao: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+15:59:07.675: [BW saidas] motor ligado; 3 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+15:59:07.675: [BW rotas] motor ligado; subida e descida de 15 ms
+15:59:07.675: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+15:59:07.675: [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+15:59:07.675: [BW rotas] fontes de som preparadas: 2
+15:59:07.676: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+15:59:07.677: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+15:59:07.677: Switched to Preview/Program mode
+15:59:07.677: ------------------------------------------------
+15:59:07.724: [BW som] fontes com som no painel: 2
+15:59:07.730: [BW mesa] no ar: 'Palco aberto'
+15:59:07.740: [BW mesa] aviso de microfone aberto: na tela
+15:59:07.740: [BW mesa] mesa na tela
+15:59:07.837: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+15:59:08.040: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+15:59:10.441: [BW abertura] evento aberto
+15:59:10.646: [BW abertura] evento aberto
+15:59:17.721: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+15:59:32.168: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from 127.0.0.1:53780
+15:59:32.172: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+15:59:32.172: User switched Program to scene 'Plateia'
+15:59:32.491: [BW mesa] no ar: 'Plateia'
+16:00:37.191: [obs-websocket] [BW controle] BANCADA: o controle remoto aceita os pedidos de montar cena (so para prova)
+16:00:37.191: [Media Source 'Fonte 1']: settings:
+16:00:37.191: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.191: 	input_format:            (null)
+16:00:37.191: 	speed:                   100
+16:00:37.191: 	is_looping:              yes
+16:00:37.191: 	is_linear_alpha:         no
+16:00:37.191: 	is_hw_decoding:          no
+16:00:37.191: 	is_clear_on_media_end:   yes
+16:00:37.191: 	restart_on_activate:     no
+16:00:37.191: 	close_when_inactive:     no
+16:00:37.191: 	full_decode:             no
+16:00:37.191: 	ffmpeg_options:          
+16:00:37.197: [BW rotas] fonte nova 'Fonte 1': Gravacao e Transmissao ligadas, o resto desligado
+16:00:37.197: User added source 'Fonte 1' (ffmpeg_source) to scene 'Plateia'
+16:00:37.218: [Media Source 'Fonte 2']: settings:
+16:00:37.218: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.218: 	input_format:            (null)
+16:00:37.218: 	speed:                   100
+16:00:37.218: 	is_looping:              yes
+16:00:37.218: 	is_linear_alpha:         no
+16:00:37.218: 	is_hw_decoding:          no
+16:00:37.218: 	is_clear_on_media_end:   yes
+16:00:37.218: 	restart_on_activate:     no
+16:00:37.218: 	close_when_inactive:     no
+16:00:37.218: 	full_decode:             no
+16:00:37.218: 	ffmpeg_options:          
+16:00:37.223: [BW rotas] fonte nova 'Fonte 2': Gravacao e Transmissao ligadas, o resto desligado
+16:00:37.223: User added source 'Fonte 2' (ffmpeg_source) to scene 'Plateia'
+16:00:37.232: [Media Source 'Fonte 3']: settings:
+16:00:37.232: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.232: 	input_format:            (null)
+16:00:37.232: 	speed:                   100
+16:00:37.232: 	is_looping:              yes
+16:00:37.232: 	is_linear_alpha:         no
+16:00:37.232: 	is_hw_decoding:          no
+16:00:37.232: 	is_clear_on_media_end:   yes
+16:00:37.232: 	restart_on_activate:     no
+16:00:37.232: 	close_when_inactive:     no
+16:00:37.232: 	full_decode:             no
+16:00:37.232: 	ffmpeg_options:          
+16:00:37.240: [Media Source 'Fonte 4']: settings:
+16:00:37.240: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.240: 	input_format:            (null)
+16:00:37.240: 	speed:                   100
+16:00:37.240: 	is_looping:              yes
+16:00:37.240: 	is_linear_alpha:         no
+16:00:37.240: 	is_hw_decoding:          no
+16:00:37.240: 	is_clear_on_media_end:   yes
+16:00:37.240: 	restart_on_activate:     no
+16:00:37.240: 	close_when_inactive:     no
+16:00:37.240: 	full_decode:             no
+16:00:37.240: 	ffmpeg_options:          
+16:00:37.242: [BW rotas] fonte 'Fonte 3' ja tinha rotas escolhidas (0x39): mantidas
+16:00:37.242: User added source 'Fonte 3' (ffmpeg_source) to scene 'Plateia'
+16:00:37.246: [BW rotas] fonte nova 'Fonte 4': Gravacao e Transmissao ligadas, o resto desligado
+16:00:37.246: User added source 'Fonte 4' (ffmpeg_source) to scene 'Plateia'
+16:00:37.273: [Media Source 'Fonte 5']: settings:
+16:00:37.273: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.273: 	input_format:            (null)
+16:00:37.273: 	speed:                   100
+16:00:37.273: 	is_looping:              yes
+16:00:37.273: 	is_linear_alpha:         no
+16:00:37.273: 	is_hw_decoding:          no
+16:00:37.273: 	is_clear_on_media_end:   yes
+16:00:37.273: 	restart_on_activate:     no
+16:00:37.273: 	close_when_inactive:     no
+16:00:37.273: 	full_decode:             no
+16:00:37.273: 	ffmpeg_options:          
+16:00:37.278: [BW rotas] fonte nova 'Fonte 5': Gravacao e Transmissao ligadas, o resto desligado
+16:00:37.278: User added source 'Fonte 5' (ffmpeg_source) to scene 'Plateia'
+16:00:37.296: [Media Source 'Fonte 6']: settings:
+16:00:37.296: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.296: 	input_format:            (null)
+16:00:37.296: 	speed:                   100
+16:00:37.296: 	is_looping:              yes
+16:00:37.296: 	is_linear_alpha:         no
+16:00:37.296: 	is_hw_decoding:          no
+16:00:37.296: 	is_clear_on_media_end:   yes
+16:00:37.296: 	restart_on_activate:     no
+16:00:37.296: 	close_when_inactive:     no
+16:00:37.296: 	full_decode:             no
+16:00:37.296: 	ffmpeg_options:          
+16:00:37.301: [BW rotas] fonte 'Fonte 6' ja tinha rotas escolhidas (0x39): mantidas
+16:00:37.301: User added source 'Fonte 6' (ffmpeg_source) to scene 'Plateia'
+16:00:37.306: [Media Source 'Fonte 7']: settings:
+16:00:37.306: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.306: 	input_format:            (null)
+16:00:37.306: 	speed:                   100
+16:00:37.306: 	is_looping:              yes
+16:00:37.306: 	is_linear_alpha:         no
+16:00:37.306: 	is_hw_decoding:          no
+16:00:37.306: 	is_clear_on_media_end:   yes
+16:00:37.306: 	restart_on_activate:     no
+16:00:37.306: 	close_when_inactive:     no
+16:00:37.306: 	full_decode:             no
+16:00:37.306: 	ffmpeg_options:          
+16:00:37.320: [BW rotas] fonte 'Fonte 7' ja tinha rotas escolhidas (0x39): mantidas
+16:00:37.320: User added source 'Fonte 7' (ffmpeg_source) to scene 'Plateia'
+16:00:37.325: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 1'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 90.2 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:00:37.326: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 1'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 90.2 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:00:37.328: [Media Source 'Fonte 8']: settings:
+16:00:37.328: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.328: 	input_format:            (null)
+16:00:37.328: 	speed:                   100
+16:00:37.328: 	is_looping:              yes
+16:00:37.328: 	is_linear_alpha:         no
+16:00:37.328: 	is_hw_decoding:          no
+16:00:37.328: 	is_clear_on_media_end:   yes
+16:00:37.328: 	restart_on_activate:     no
+16:00:37.328: 	close_when_inactive:     no
+16:00:37.328: 	full_decode:             no
+16:00:37.328: 	ffmpeg_options:          
+16:00:37.330: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 1'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 90.2 ms); entre as duas ultimas retiradas da saida: 5.0 ms
+16:00:37.341: [BW rotas] fonte 'Fonte 8' ja tinha rotas escolhidas (0x39): mantidas
+16:00:37.341: User added source 'Fonte 8' (ffmpeg_source) to scene 'Plateia'
+16:00:37.356: [Media Source 'Fonte 9']: settings:
+16:00:37.356: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.356: 	input_format:            (null)
+16:00:37.356: 	speed:                   100
+16:00:37.356: 	is_looping:              yes
+16:00:37.356: 	is_linear_alpha:         no
+16:00:37.356: 	is_hw_decoding:          no
+16:00:37.356: 	is_clear_on_media_end:   yes
+16:00:37.356: 	restart_on_activate:     no
+16:00:37.356: 	close_when_inactive:     no
+16:00:37.356: 	full_decode:             no
+16:00:37.356: 	ffmpeg_options:          
+16:00:37.360: [BW rotas] fonte nova 'Fonte 9': Gravacao e Transmissao ligadas, o resto desligado
+16:00:37.360: User added source 'Fonte 9' (ffmpeg_source) to scene 'Plateia'
+16:00:37.372: [Media Source 'Fonte 10']: settings:
+16:00:37.372: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.372: 	input_format:            (null)
+16:00:37.372: 	speed:                   100
+16:00:37.372: 	is_looping:              yes
+16:00:37.372: 	is_linear_alpha:         no
+16:00:37.372: 	is_hw_decoding:          no
+16:00:37.372: 	is_clear_on_media_end:   yes
+16:00:37.372: 	restart_on_activate:     no
+16:00:37.372: 	close_when_inactive:     no
+16:00:37.372: 	full_decode:             no
+16:00:37.372: 	ffmpeg_options:          
+16:00:37.381: [BW rotas] fonte 'Fonte 10' ja tinha rotas escolhidas (0x39): mantidas
+16:00:37.381: User added source 'Fonte 10' (ffmpeg_source) to scene 'Plateia'
+16:00:37.386: [Media Source 'Fonte 11']: settings:
+16:00:37.386: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.386: 	input_format:            (null)
+16:00:37.386: 	speed:                   100
+16:00:37.386: 	is_looping:              yes
+16:00:37.386: 	is_linear_alpha:         no
+16:00:37.386: 	is_hw_decoding:          no
+16:00:37.386: 	is_clear_on_media_end:   yes
+16:00:37.386: 	restart_on_activate:     no
+16:00:37.386: 	close_when_inactive:     no
+16:00:37.386: 	full_decode:             no
+16:00:37.386: 	ffmpeg_options:          
+16:00:37.402: [BW rotas] fonte nova 'Fonte 11': Gravacao e Transmissao ligadas, o resto desligado
+16:00:37.402: User added source 'Fonte 11' (ffmpeg_source) to scene 'Plateia'
+16:00:37.411: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 1'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 82.0 ms); entre as duas ultimas retiradas da saida: 5.0 ms
+16:00:37.412: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 1'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 82.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.417: [Media Source 'Fonte 12']: settings:
+16:00:37.417: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+16:00:37.417: 	input_format:            (null)
+16:00:37.417: 	speed:                   100
+16:00:37.417: 	is_looping:              yes
+16:00:37.417: 	is_linear_alpha:         no
+16:00:37.417: 	is_hw_decoding:          no
+16:00:37.417: 	is_clear_on_media_end:   yes
+16:00:37.417: 	restart_on_activate:     no
+16:00:37.417: 	close_when_inactive:     no
+16:00:37.417: 	full_decode:             no
+16:00:37.417: 	ffmpeg_options:          
+16:00:37.423: [BW rotas] fonte 'Fonte 12' ja tinha rotas escolhidas (0x39): mantidas
+16:00:37.423: User added source 'Fonte 12' (ffmpeg_source) to scene 'Plateia'
+16:00:37.613: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.614: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.9 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.614: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.614: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 11'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.616: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.616: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.627: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.628: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.633: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.634: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.641: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 8'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.668: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 5'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.669: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 5'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.669: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 5'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.4 ms
+16:00:37.674: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.674: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.675: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.1 ms
+16:00:37.687: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.687: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.688: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.700: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.700: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:00:37.700: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.700: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:00:37.700: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.712: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.718: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.719: [BW som] fontes com som no painel: 8
+16:00:37.725: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 4'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.2 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.725: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 4'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.2 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.725: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 4'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.2 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.755: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 5'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.6 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.755: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 5'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.6 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.761: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.2 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.761: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.2 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.761: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.2 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.774: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.774: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.774: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.785: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 11'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.785: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.786: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.814: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 8'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 83.5 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.872: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.872: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 6.5 ms
+16:00:37.872: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 6.5 ms
+16:00:37.872: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.884: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:00:37.884: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.884: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.890: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.890: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:37.926: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 5'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.956: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:00:37.974: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 6.5 ms
+16:00:37.984: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 8'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:38.041: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:00:38.042: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:00:38.042: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:02:53.754: Last log entry repeated for 88 more lines
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 1'; fila logo antes: 408.0 ms; a fonte estava ha 7.6 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 288.4 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 2'; fila logo antes: 360.4 ms; a fonte estava ha 55.3 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 288.5 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 3'; fila logo antes: 375.5 ms; a fonte estava ha 39.5 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 288.7 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 4'; fila logo antes: 379.5 ms; a fonte estava ha 36.7 ms sem entregar (entre as duas ultimas entregas: 84.1 ms); entre as duas ultimas retiradas da saida: 288.8 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 6'; fila logo antes: 356.7 ms; a fonte estava ha 58.9 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 289.0 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 5'; fila logo antes: 411.3 ms; a fonte estava ha 4.1 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 289.2 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 7'; fila logo antes: 359.4 ms; a fonte estava ha 57.3 ms sem entregar (entre as duas ultimas entregas: 84.1 ms); entre as duas ultimas retiradas da saida: 289.4 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 8'; fila logo antes: 385.2 ms; a fonte estava ha 30.4 ms sem entregar (entre as duas ultimas entregas: 85.7 ms); entre as duas ultimas retiradas da saida: 289.6 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 9'; fila logo antes: 331.0 ms; a fonte estava ha 84.8 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 289.8 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 10'; fila logo antes: 343.2 ms; a fonte estava ha 73.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 290.1 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 11'; fila logo antes: 355.1 ms; a fonte estava ha 61.3 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 290.3 ms
+16:02:53.754: [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 12'; fila logo antes: 370.0 ms; a fonte estava ha 46.5 ms sem entregar (entre as duas ultimas entregas: 84.8 ms); entre as duas ultimas retiradas da saida: 290.5 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 1'; fila logo antes: 402.2 ms; a fonte estava ha 7.7 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 282.4 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 1'; fila logo antes: 399.1 ms; a fonte estava ha 7.7 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 279.4 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 2'; fila logo antes: 354.2 ms; a fonte estava ha 55.5 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 282.7 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 2'; fila logo antes: 351.2 ms; a fonte estava ha 55.5 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 279.7 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 3'; fila logo antes: 369.3 ms; a fonte estava ha 39.8 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 283.0 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 3'; fila logo antes: 366.4 ms; a fonte estava ha 39.8 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 279.9 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 4'; fila logo antes: 373.2 ms; a fonte estava ha 37.1 ms sem entregar (entre as duas ultimas entregas: 84.1 ms); entre as duas ultimas retiradas da saida: 283.3 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 4'; fila logo antes: 370.4 ms; a fonte estava ha 37.1 ms sem entregar (entre as duas ultimas entregas: 84.1 ms); entre as duas ultimas retiradas da saida: 280.2 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 6'; fila logo antes: 350.5 ms; a fonte estava ha 59.4 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 283.5 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 6'; fila logo antes: 347.5 ms; a fonte estava ha 59.4 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 280.5 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 5'; fila logo antes: 405.3 ms; a fonte estava ha 4.7 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 283.8 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 5'; fila logo antes: 402.2 ms; a fonte estava ha 4.7 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 280.8 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 7'; fila logo antes: 350.3 ms; a fonte estava ha 58.0 ms sem entregar (entre as duas ultimas entregas: 84.1 ms); entre as duas ultimas retiradas da saida: 281.1 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 8'; fila logo antes: 375.9 ms; a fonte estava ha 31.2 ms sem entregar (entre as duas ultimas entregas: 85.7 ms); entre as duas ultimas retiradas da saida: 281.4 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 9'; fila logo antes: 321.8 ms; a fonte estava ha 85.6 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 281.7 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 7'; fila logo antes: 353.3 ms; a fonte estava ha 58.0 ms sem entregar (entre as duas ultimas entregas: 84.1 ms); entre as duas ultimas retiradas da saida: 284.1 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 8'; fila logo antes: 378.9 ms; a fonte estava ha 31.1 ms sem entregar (entre as duas ultimas entregas: 85.7 ms); entre as duas ultimas retiradas da saida: 284.4 ms
+16:02:53.755: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 9'; fila logo antes: 324.8 ms; a fonte estava ha 85.6 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 284.7 ms
+16:02:53.755: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 10'; fila logo antes: 334.0 ms; a fonte estava ha 73.9 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 281.9 ms
+16:02:53.760: Last log entry repeated for 5 more lines
+16:02:53.760: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 289.8 ms
+16:02:53.761: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 281.7 ms
+16:02:53.762: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 284.7 ms
+16:02:53.766: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.5 ms
+16:02:53.766: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.7 ms
+16:02:53.767: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 7.7 ms
+16:02:53.778: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 11'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:02:53.778: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 11'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:02:53.779: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:02:53.779: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 11'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:02:53.784: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 5.0 ms
+16:02:53.784: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:02:53.784: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:02:53.784: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.1 ms); entre as duas ultimas retiradas da saida: 5.0 ms
+16:02:53.784: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 87.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:02:53.784: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 87.0 ms); entre as duas ultimas retiradas da saida: 5.0 ms
+16:02:53.785: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.785: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 87.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.795: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.796: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.796: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:02:53.801: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:02:53.801: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.801: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 4'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.802: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.802: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 4'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.806: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 4'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.808: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 8'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.9 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.808: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 8'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.9 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.812: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 8'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.9 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:02:53.830: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Fonte 1'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 5.5 ms
+16:07:26.184: Last log entry repeated for 5 more lines
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 1'; fila logo antes: 437.8 ms; a fonte estava ha 13.7 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 324.4 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 2'; fila logo antes: 390.2 ms; a fonte estava ha 60.6 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 324.7 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 3'; fila logo antes: 405.0 ms; a fonte estava ha 46.3 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 325.0 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 4'; fila logo antes: 409.3 ms; a fonte estava ha 42.7 ms sem entregar (entre as duas ultimas entregas: 85.4 ms); entre as duas ultimas retiradas da saida: 325.3 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 6'; fila logo antes: 386.2 ms; a fonte estava ha 64.1 ms sem entregar (entre as duas ultimas entregas: 87.3 ms); entre as duas ultimas retiradas da saida: 325.6 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 5'; fila logo antes: 441.1 ms; a fonte estava ha 11.3 ms sem entregar (entre as duas ultimas entregas: 85.4 ms); entre as duas ultimas retiradas da saida: 325.8 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 7'; fila logo antes: 389.4 ms; a fonte estava ha 63.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 326.1 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 8'; fila logo antes: 414.9 ms; a fonte estava ha 37.8 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 326.4 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 9'; fila logo antes: 446.1 ms; a fonte estava ha 6.6 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 326.6 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 10'; fila logo antes: 372.4 ms; a fonte estava ha 80.8 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 326.9 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 11'; fila logo antes: 384.8 ms; a fonte estava ha 68.1 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 327.1 ms
+16:07:26.184: [BW saidas] Telao: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 12'; fila logo antes: 399.5 ms; a fonte estava ha 53.8 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 327.3 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 1'; fila logo antes: 443.7 ms; a fonte estava ha 13.7 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 330.4 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 2'; fila logo antes: 396.2 ms; a fonte estava ha 60.6 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 330.7 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 3'; fila logo antes: 411.0 ms; a fonte estava ha 46.3 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 330.7 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 4'; fila logo antes: 415.0 ms; a fonte estava ha 42.7 ms sem entregar (entre as duas ultimas entregas: 85.4 ms); entre as duas ultimas retiradas da saida: 331.0 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 6'; fila logo antes: 391.9 ms; a fonte estava ha 64.1 ms sem entregar (entre as duas ultimas entregas: 87.3 ms); entre as duas ultimas retiradas da saida: 331.3 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 5'; fila logo antes: 447.1 ms; a fonte estava ha 11.3 ms sem entregar (entre as duas ultimas entregas: 85.4 ms); entre as duas ultimas retiradas da saida: 331.6 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 7'; fila logo antes: 395.2 ms; a fonte estava ha 63.1 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 331.9 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 8'; fila logo antes: 420.7 ms; a fonte estava ha 37.8 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 332.2 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 9'; fila logo antes: 452.1 ms; a fonte estava ha 6.8 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 332.5 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 10'; fila logo antes: 378.5 ms; a fonte estava ha 81.0 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 332.8 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 11'; fila logo antes: 390.8 ms; a fonte estava ha 68.4 ms sem entregar (entre as duas ultimas entregas: 86.0 ms); entre as duas ultimas retiradas da saida: 333.1 ms
+16:07:26.185: [BW saidas] Fone: AJUSTE de uma vez (fila alta demais); fonte 'Fonte 12'; fila logo antes: 405.5 ms; a fonte estava ha 54.1 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 333.4 ms
+16:07:26.191: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 326.9 ms
+16:07:26.191: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 10'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 332.8 ms
+16:07:26.204: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 83.7 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:07:26.204: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 6'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 83.7 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:07:26.204: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 11'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:07:26.204: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 11'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:07:26.210: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:07:26.210: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 2'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:07:26.210: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:07:26.210: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 7'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.0 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:07:26.223: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:07:26.223: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:07:26.223: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 3'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 84.5 ms); entre as duas ultimas retiradas da saida: 5.9 ms
+16:07:26.223: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 12'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.6 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:07:26.228: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 4'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 7.0 ms
+16:07:26.228: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 4'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 7.5 ms
+16:07:26.234: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 8'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 5.1 ms
+16:07:26.234: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 8'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 86.1 ms); entre as duas ultimas retiradas da saida: 5.4 ms
+16:07:26.258: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 1'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.7 ms); entre as duas ultimas retiradas da saida: 5.0 ms
+16:07:26.258: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 1'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.7 ms); entre as duas ultimas retiradas da saida: 5.6 ms
+16:07:26.258: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 5'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.8 ms); entre as duas ultimas retiradas da saida: 5.6 ms
+16:07:26.258: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 5'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.8 ms); entre as duas ultimas retiradas da saida: 5.0 ms
+16:07:26.264: [BW saidas] Telao: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.2 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:07:26.264: [BW saidas] Fone: BURACO (faltou som na fila); fonte 'Fonte 9'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 85.2 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+16:10:47.477: [obs-websocket] [WebSocketServer::onClose] WebSocket client `127.0.0.1:53780` has disconnected with code `1006` and reason: End of File
+16:10:47.477: ==== Shutting down ==================================================
+16:10:47.575: [BW saidas] Fone: a fonte 'Fonte 8' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.575: [BW saidas] Telao: a fonte 'Fonte 8' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.577: [BW saidas] Sala: a fonte 'Fonte 8' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.607: [BW saidas] Telao: a fonte 'Fonte 9' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.607: [BW saidas] Fone: a fonte 'Fonte 9' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.608: [BW saidas] Sala: a fonte 'Fonte 9' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.619: [BW saidas] Fone: a fonte 'Fonte 10' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.619: [BW saidas] Telao: a fonte 'Fonte 10' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.620: [BW saidas] Sala: a fonte 'Fonte 10' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.631: [BW saidas] Fone: a fonte 'Fonte 11' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.631: [BW saidas] Telao: a fonte 'Fonte 11' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.632: [BW saidas] Sala: a fonte 'Fonte 11' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.637: [BW saidas] Fone: a fonte 'Fonte 7' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.637: [BW saidas] Telao: a fonte 'Fonte 7' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.638: [BW saidas] Sala: a fonte 'Fonte 7' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.643: [BW saidas] Sala: a fonte 'Fonte 12' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.644: [BW saidas] Telao: a fonte 'Fonte 12' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.644: [BW saidas] Fone: a fonte 'Fonte 12' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+16:10:47.750: Deduplication logic stopped.
+16:10:47.750: WASAPI: Device '' Terminated
+16:10:47.750: WASAPI: Device '' Terminated
+16:10:47.787: All scene data cleared
+16:10:47.787: ------------------------------------------------
+16:10:47.787: [BW saidas] Sala: atraso da saida de 51 a 137 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 12 ajustes de uma vez; 61 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de -0.1000% a +0.1000%)
+16:10:47.787: [BW saidas] Fone: atraso da saida de 53 a 137 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 24 ajustes de uma vez; 73 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de -0.1000% a +0.1000%)
+16:10:47.788: [BW saidas] Telao: atraso da saida de 52 a 139 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 24 ajustes de uma vez; 77 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de -0.1000% a +0.1000%)
+16:10:47.833: Tried to call obs_frontend_get_scenes with no callbacks!
+16:10:47.834: [BW som] fontes com som no painel: 0
+16:10:47.835: [BW mesa] aviso de saida de som sem aparelho: na tela
+16:10:47.836: Tried to call obs_frontend_streaming_active with no callbacks!
+16:10:47.836: Tried to call obs_frontend_recording_active with no callbacks!
+16:10:47.836: Tried to call obs_frontend_get_current_record_output_path with no callbacks!
+16:10:47.837: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.841: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.847: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.847: Tried to call obs_frontend_remove_save_callback with no callbacks!
+16:10:47.847: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.847: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.847: Tried to call obs_frontend_remove_save_callback with no callbacks!
+16:10:47.847: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.847: Tried to call obs_frontend_remove_save_callback with no callbacks!
+16:10:47.847: Tried to call obs_frontend_remove_save_callback with no callbacks!
+16:10:47.849: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.849: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.849: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.916: [obs-websocket] [obs_module_unload] Shutting down...
+16:10:47.916: [obs-websocket] [WebSocketServer::ServerRunner] IO thread exited.
+16:10:47.916: [obs-websocket] [WebSocketServer::Stop] Server stopped successfully
+16:10:47.917: Tried to call obs_frontend_remove_event_callback with no callbacks!
+16:10:47.917: [obs-websocket] [obs_module_unload] Finished shutting down.
+16:10:47.918: [Scripting] Total detached callbacks: 0
+16:10:47.918: Freeing OBS context data
+16:10:47.933: == Profiler Results =============================
+16:10:47.933: run_program_init: 556.277 ms
+16:10:47.933:  ┣OBSApp::AppInit: 25.694 ms
+16:10:47.933:  ┃ ┗OBSApp::InitLocale: 1.824 ms
+16:10:47.933:  ┗OBSApp::OBSInit: 493.651 ms
+16:10:47.933:    ┣obs_startup: 1.237 ms
+16:10:47.933:    ┗OBSBasic::OBSInit: 438.983 ms
+16:10:47.933:      ┣OBSBasic::InitBasicConfig: 10.769 ms
+16:10:47.933:      ┣OBSBasic::ResetAudio: 0.25 ms
+16:10:47.933:      ┣OBSBasic::ResetVideo: 73.912 ms
+16:10:47.933:      ┃ ┗obs_init_graphics: 73.419 ms
+16:10:47.933:      ┃   ┗shader compilation: 64.885 ms
+16:10:47.933:      ┣OBSBasic::InitOBSCallbacks: 0.008 ms
+16:10:47.933:      ┣OBSBasic::InitHotkeys: 0.07 ms
+16:10:47.933:      ┣obs_load_all_modules2: 80.468 ms
+16:10:47.933:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.147 ms
+16:10:47.933:      ┃ ┣obs_init_module(aja.dll): 0.087 ms
+16:10:47.933:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.369 ms
+16:10:47.933:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+16:10:47.933:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+16:10:47.933:      ┃ ┣obs_init_module(decklink.dll): 2.536 ms
+16:10:47.933:      ┃ ┣obs_init_module(frontend-tools.dll): 3.6 ms
+16:10:47.933:      ┃ ┣obs_init_module(image-source.dll): 0.009 ms
+16:10:47.933:      ┃ ┣obs_init_module(nv-filters.dll): 0.172 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-browser.dll): 0.411 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 0.48 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-filters.dll): 0.026 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.096 ms
+16:10:47.933:      ┃ ┃ ┗nvenc_check: 0.088 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-outputs.dll): 0.009 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-qsv11.dll): 32.564 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-text.dll): 0.309 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-transitions.dll): 0.008 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-vst.dll): 0.005 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.008 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-websocket.dll): 5.849 ms
+16:10:47.933:      ┃ ┣obs_init_module(obs-x264.dll): 0.002 ms
+16:10:47.933:      ┃ ┣obs_init_module(rtmp-services.dll): 0.016 ms
+16:10:47.933:      ┃ ┣obs_init_module(text-freetype2.dll): 0.23 ms
+16:10:47.933:      ┃ ┣obs_init_module(vlc-video.dll): 0.033 ms
+16:10:47.933:      ┃ ┣obs_init_module(win-capture.dll): 1.869 ms
+16:10:47.933:      ┃ ┣obs_init_module(win-dshow.dll): 1.303 ms
+16:10:47.933:      ┃ ┣obs_init_module(win-wasapi.dll): 0.594 ms
+16:10:47.933:      ┃ ┗reset_win32_symbol_paths: 0.147 ms
+16:10:47.933:      ┣OBSBasic::InitService: 2.114 ms
+16:10:47.933:      ┣OBSBasic::ResetOutputs: 0.236 ms
+16:10:47.933:      ┣OBSBasic::CreateHotkeys: 0.044 ms
+16:10:47.933:      ┣OBSBasic::InitPrimitives: 0.21 ms
+16:10:47.933:      ┗OBSBasic::Load: 63.35 ms
+16:10:47.933: obs_hotkey_thread(25 ms): min=0.005 ms, median=0.008 ms, max=0.851 ms, 99th percentile=0.08 ms, 100% below 25 ms
+16:10:47.933: audio_thread(Audio): min=0.011 ms, median=0.157 ms, max=8.241 ms, 99th percentile=0.218 ms
+16:10:47.933: obs_graphics_thread(33.3333 ms): min=0.078 ms, median=0.94 ms, max=14.13 ms, 99th percentile=2.326 ms, 100% below 33.333 ms
+16:10:47.933:  ┣tick_sources: min=0.002 ms, median=0.018 ms, max=1.635 ms, 99th percentile=0.036 ms
+16:10:47.933:  ┣output_frame: min=0.048 ms, median=0.131 ms, max=13.169 ms, 99th percentile=0.258 ms
+16:10:47.933:  ┃ ┗gs_context(video->graphics): min=0.048 ms, median=0.13 ms, max=13.103 ms, 99th percentile=0.253 ms
+16:10:47.933:  ┃   ┣render_video: min=0.022 ms, median=0.081 ms, max=13.023 ms, 99th percentile=0.135 ms
+16:10:47.933:  ┃   ┃ ┗render_main_texture: min=0.019 ms, median=0.077 ms, max=10.665 ms, 99th percentile=0.13 ms
+16:10:47.933:  ┃   ┗gs_flush: min=0.018 ms, median=0.047 ms, max=3.209 ms, 99th percentile=0.102 ms
+16:10:47.933:  ┗render_displays: min=0 ms, median=0.781 ms, max=13.774 ms, 99th percentile=2.138 ms
+16:10:47.933: =================================================
+16:10:47.933: == Profiler Time Between Calls ==================
+16:10:47.933: obs_hotkey_thread(25 ms): min=24.057 ms, median=25.483 ms, max=66.573 ms, 52.7658% within ±2% of 25 ms (0.395889% lower, 46.8383% higher)
+16:10:47.933: obs_graphics_thread(33.3333 ms): min=3.176 ms, median=33.333 ms, max=79.099 ms, 99.7764% within ±2% of 33.333 ms (0.114204% lower, 0.109446% higher)
+16:10:47.933: =================================================
+16:10:47.943: Number of memory leaks: 0
