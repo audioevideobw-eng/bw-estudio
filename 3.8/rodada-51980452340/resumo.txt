@@ -1,0 +1,57 @@
+﻿=== PROVA 3.8 (controle remoto e atalhos) em 2026-12-26 17:11:18Z ===
+o endereco desta maquina na rede e a senha NAO sao escritos neste resumo
+[PASSOU] esta maquina tem pelo menos um endereco de rede alem do 127.0.0.1 (para provar que por ele ninguem entra) (2 endereco(s))
+--- A. de fabrica (nenhum ajuste guardado): desligado
+[PASSOU] de fabrica ninguem atende em 127.0.0.1 
+[PASSOU] a mesa tem o botao Controle remoto 
+[PASSOU] o botao abre a janela Controle remoto 
+[PASSOU] a janela diz Controle remoto desligado 
+--- B. So neste PC: atende em 127.0.0.1 com a senha sorteada aqui, e em nenhum outro endereco
+[PASSOU] a janela diz LIGADO: so neste PC, com senha 
+[PASSOU] a janela mostra servidor 127.0.0.1 e a porta 4455 
+[PASSOU] ha uma senha sorteada neste computador (16 letras ou mais) (16 letras)
+[PASSOU] em 127.0.0.1 a porta esta aberta 
+[PASSOU] pelos enderecos de rede desta maquina a porta esta FECHADA: de outro aparelho ninguem entra (0 de 2 endereco(s) atenderam)
+[PASSOU] sem senha: recusado 
+[PASSOU] com senha errada: recusado 
+[PASSOU] com a senha da janela: entra 
+[PASSOU] a janela conta o programa ligado 
+--- C. atalhos do BW, disparados pelo nome
+[PASSOU] os 9 atalhos do BW estao na lista de atalhos do programa (faltam: )
+[PASSOU] os atalhos fizeram o que dizem: cronometro no ar, contando, parado, fora do ar (no ar, contando, parado, fora)
+[PASSOU] o cronometro contou de verdade entre os dois atalhos (parou entre 04:55 e 04:57) (04:57)
+[PASSOU] nenhum pedido recusado (0)
+[PASSOU] a senha NAO aparece no registro do programa 
+[PASSOU] antes de pedir para mostrar, a janela NAO entrega a senha a quem le a tela (campo escondido) (lido antes de mostrar: 16 letras; a senha tem 16)
+[PASSOU] fechou sozinho 
+    [obs-websocket] [WebSocketServer::Start] BW: so neste computador (127.0.0.1)
+    [obs-websocket] [BW controle] controle remoto ligado: so neste computador (127.0.0.1), com senha
+    [BW controle] atalho: BW.Cronometro.Alternar
+    [BW controle] atalho: BW.Cronometro.ComecarParar
+    [BW controle] atalho: BW.Cronometro.ComecarParar
+    [BW controle] atalho: BW.Cronometro.Alternar
+--- D. abre de novo: continua ligado so neste PC, com a mesma senha; Desligado fecha a porta
+[PASSOU] ao abrir de novo, atende em 127.0.0.1 com a mesma senha 
+[PASSOU] e continua fechado pelos enderecos de rede (0 de 2)
+[PASSOU] Desligado: a janela diz desligado e ninguem mais atende em 127.0.0.1 
+[PASSOU] fechou sozinho (segunda abertura) 
+--- E. ajuste guardado com a senha DESLIGADA e vazia: o programa liga a senha e sorteia uma
+[PASSOU] sem senha: recusado, mesmo com o ajuste dizendo que nao precisava 
+[PASSOU] o ajuste guardado passou a exigir senha e ganhou uma senha sorteada (exige senha: True; 16 letras)
+[PASSOU] com a senha sorteada: entra 
+[PASSOU] fechou sozinho (terceira abertura) 
+--- F. pedidos cortados respondem que nao existem; a chave de transmissao (de mentira) nao sai em resposta nenhuma
+[PASSOU] entra com a senha 
+[PASSOU] os 39 pedidos cortados respondem 'pedido nao existe' (codigo 204) ()
+[PASSOU] nenhum arquivo foi gravado pelo pedido de foto cortado 
+[PASSOU] os pedidos cortados nao aparecem na lista de pedidos do programa ()
+  pedidos que o controle remoto atende: 112
+[PASSOU] corte, cena, som, gravar, transmitir e atalhos continuam na lista ()
+[PASSOU] o corte por controle remoto continua funcionando (antes: Palco aberto)
+  respostas lidas nesta prova: 22 KB
+[PASSOU] a chave de transmissao de mentira NAO aparece em nenhuma resposta do controle remoto 
+[PASSOU] e a chave guardada no computador nao foi trocada pelo pedido cortado 
+[PASSOU] a chave de mentira nao aparece no registro do programa 
+[PASSOU] o registro nao avisa modo de bancada (esta prova roda como no PC do dono) 
+[PASSOU] fechou sozinho (quarta abertura) 
+=== FIM: 0 falha(s) ===
