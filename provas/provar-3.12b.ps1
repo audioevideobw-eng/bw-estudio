@@ -229,9 +229,8 @@ function CorDaTela($e) {
 }
 function CapasTiradas { return @(Registro | Where-Object { $_ -match '\[BW midia\] capa tirada' }).Count }
 
-& python (Join-Path $PSScriptRoot 'gerar-midias.py') ($pasta -replace '\\', '/') 2>$null | Out-Null
 New-Item $pasta -ItemType Directory -Force | Out-Null
-& python (Join-Path $PSScriptRoot 'gerar-midias.py') ($pasta -replace '\\', '/') 2>$null | ForEach-Object { Diz "  $_" }
+& python -W ignore (Join-Path $PSScriptRoot 'gerar-midias.py') ($pasta -replace '\\', '/') | ForEach-Object { Diz "  $_" }
 $m = @{}; foreach ($n in 'clipe-a.mp4', 'clipe-b.mp4', 'clipe-c.mp4', 'clipe-d.mp4', 'clipe-e.mp4', 'foto.png', 'som.wav', 'texto.xyz') { $m[$n] = Join-Path $pasta $n }
 $marcas = @{}; foreach ($n in $m.Keys) { $marcas[$n] = (Get-FileHash $m[$n] -Algorithm SHA256).Hash }
 Remove-Item (Join-Path $env:LOCALAPPDATA 'bw-estudio') -Recurse -Force -ErrorAction SilentlyContinue   # capas guardadas de outra rodada
