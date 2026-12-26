@@ -6,6 +6,7 @@
 
 #include <obs-frontend-api.h>
 #include <qt-wrappers.hpp>
+#include <media-io/video-io.h>
 
 #include <QComboBox>
 #include <QDateTime>
@@ -16,6 +17,7 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -59,17 +61,40 @@ obs_sceneitem_t *PecaDa(obs_scene_t *cena)
 	return peca;
 }
 
-/* cria o filtro na cena se ele ainda não existe; devolve com referência */
-OBSSourceAutoRelease Filtro(obs_source_t *cena, const char *nome, const char *tipo)
+/* Põe (ou acerta) um filtro na cena sem piscar no ar.
+ * Filtro novo nasce JÁ com os ajustes certos e DESLIGADO, entra na cena, vai para o lugar certo na ordem e só então
+ * é ligado. Assim nunca existe um quadro com o filtro nos ajustes de fábrica (o recorte de fábrica é verde, ligado). */
+void PorFiltro(obs_source_t *cena, const char *nome, const char *tipo, obs_data_t *ajustes)
 {
-	obs_source_t *filtro = obs_source_get_filter_by_name(cena, nome);
-	if (!filtro) {
-		filtro = obs_source_create(obs_get_latest_input_type_id(tipo), nome, nullptr, nullptr);
-		if (filtro) {
-			obs_source_filter_add(cena, filtro);
+	OBSSourceAutoRelease existente = obs_source_get_filter_by_name(cena, nome);
+	if (existente) {
+		obs_source_update(existente, ajustes);
+		if (!obs_source_enabled(existente)) {
+			obs_source_set_enabled(existente, true);
+		}
+		return;
+	}
+
+	OBSSourceAutoRelease novo = obs_source_create(obs_get_latest_input_type_id(tipo), nome, ajustes, nullptr);
+	if (!novo) {
+		return;
+	}
+	obs_source_set_enabled(novo, false);
+	obs_source_filter_add(cena, novo);
+
+	/* Ordem: primeiro recorta o fundo, depois mexe na cor. No programa, o filtro de índice 0 é o ÚLTIMO a agir e
+	 * filtro novo entra no índice 0. Então a cor tem de ficar com índice menor que o do recorte. */
+	OBSSourceAutoRelease fundo = obs_source_get_filter_by_name(cena, kFiltroFundo);
+	OBSSourceAutoRelease cor = obs_source_get_filter_by_name(cena, kFiltroCor);
+	if (fundo && cor) {
+		const int doFundo = obs_source_filter_get_index(cena, fundo);
+		const int daCor = obs_source_filter_get_index(cena, cor);
+		if (doFundo >= 0 && daCor >= 0 && daCor > doFundo) {
+			/* quem acabou de nascer ainda está desligado: trocar de lugar agora não aparece no ar */
+			obs_source_filter_set_index(cena, novo, size_t(novo.Get() == fundo.Get() ? daCor : doFundo));
 		}
 	}
-	return OBSSourceAutoRelease(filtro);
+	obs_source_set_enabled(novo, true);
 }
 
 void TirarFiltro(obs_source_t *cena, const char *nome)
@@ -209,26 +234,26 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 		return;
 	}
 
-	/* os dois existem sempre juntos e são criados nesta ordem (recorte primeiro); o que não se usa fica desligado */
-	OBSSourceAutoRelease fundo = Filtro(fonteDaCena, kFiltroFundo, "chroma_key_filter");
-	OBSSourceAutoRelease cor = Filtro(fonteDaCena, kFiltroCor, "color_filter");
-
-	if (fundo) {
+	/* cada filtro só existe enquanto é usado: quem aplica só cor nunca ganha um recorte de fundo */
+	if (ajuste.fundo != 0) {
 		OBSDataAutoRelease dados = obs_data_create();
 		obs_data_set_string(dados, "key_color_type", ajuste.fundo == 2 ? "blue" : "green");
 		obs_data_set_int(dados, "similarity", std::clamp(ajuste.forca * 10, 1, 1000));
 		obs_data_set_int(dados, "smoothness", std::clamp(ajuste.borda * 10, 1, 1000));
 		obs_data_set_int(dados, "spill", std::clamp(ajuste.reflexo * 10, 1, 1000));
-		obs_source_update(fundo, dados);
-		obs_source_set_enabled(fundo, ajuste.fundo != 0);
+		PorFiltro(fonteDaCena, kFiltroFundo, "chroma_key_filter", dados);
+	} else {
+		TirarFiltro(fonteDaCena, kFiltroFundo);
 	}
-	if (cor) {
+
+	if (temCor) {
 		OBSDataAutoRelease dados = obs_data_create();
 		obs_data_set_double(dados, "brightness", ajuste.brilho / 100.0 * 0.5);
 		obs_data_set_double(dados, "contrast", ajuste.contraste / 100.0);
 		obs_data_set_double(dados, "saturation", ajuste.saturacao / 100.0);
-		obs_source_update(cor, dados);
-		obs_source_set_enabled(cor, temCor);
+		PorFiltro(fonteDaCena, kFiltroCor, "color_filter", dados);
+	} else {
+		TirarFiltro(fonteDaCena, kFiltroCor);
 	}
 }
 
@@ -577,6 +602,24 @@ void BWAjustar::Aplicar()
 				Guardar(ativo, atual);
 			}
 		}
+	}
+
+	/* quanto pesou: quadros atrasados no segundo seguinte, como a mesa faz na troca de formato */
+	{
+		static int aplicacoes = 0;
+		const int numero = ++aplicacoes;
+		const uint32_t desenhados = obs_get_total_frames();
+		const uint32_t atrasados = obs_get_lagged_frames();
+		video_t *video = obs_get_video();
+		const uint32_t pulados = video ? video_output_get_skipped_frames(video) : 0;
+		QTimer::singleShot(1000, this, [numero, desenhados, atrasados, pulados]() {
+			video_t *saidaDeVideo = obs_get_video();
+			const uint32_t puladosAgora = saidaDeVideo ? video_output_get_skipped_frames(saidaDeVideo) : 0;
+			blog(LOG_INFO,
+			     "[BW ajustar] aplicacao n. %d: %u quadros atrasados no desenho e %u pulados na codificacao, em %u quadros (1 s depois de aplicar)",
+			     numero, obs_get_lagged_frames() - atrasados, puladosAgora - pulados,
+			     obs_get_total_frames() - desenhados);
+		});
 	}
 
 	noAr = atual;
