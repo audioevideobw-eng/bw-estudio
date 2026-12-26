@@ -100,7 +100,12 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
     $antes = @(Get-Content $arqBips -ErrorAction SilentlyContinue).Count
     $e0 = (Pede 'GetStats' $null).responseData
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Sinc' } | Out-Null
-    Start-Sleep $segundos
+    # a GRAVACAO do programa roda junto: se o som sair do lugar na Sala, o mesmo instante na gravacao diz se o defeito
+    # ja vem da fonte (aparece nos dois) ou e do caminho novo das saidas (so na Sala)
+    Start-Sleep 2; Pede 'StartRecord' $null | Out-Null
+    Start-Sleep ($segundos - 6)
+    $gravado = "$((Pede 'StopRecord' $null).responseData.outputPath)"
+    Start-Sleep 4
     $e1 = (Pede 'GetStats' $null).responseData
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
     Start-Sleep 3
@@ -120,6 +125,17 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
     $linhas | Select-Object -First 14 | ForEach-Object { Diz "  $_" }
     $linhas | Where-Object { $_ -match '^(QUEM|PATAMARES|POR MINUTO|TRANCO)' } | ForEach-Object { Diz "  $_" }
     $tranco = "$(@($linhas | Where-Object { $_ -match '^TRANCO' })[0])"
+    $naGravacao = ''
+    if ($gravado -and (Test-Path $gravado)) {
+        $gc = Join-Path $pasta 'grav-claroes.txt'; $gb = Join-Path $pasta 'grav-bips.txt'
+        $leu = "$(@(& python -W ignore (Join-Path $PSScriptRoot 'gravacao-claroes-e-bips.py') $gravado $gc $gb 2>&1)[-1])"
+        $lg = @(& python -W ignore (Join-Path $PSScriptRoot 'analisar-som-imagem.py') $gc $gb)
+        $lg | Set-Content (Join-Path $Saida "analise-da-gravacao-$curto.txt") -Encoding UTF8
+        $naGravacao = "$(@($lg | Where-Object { $_ -match '^RESULTADO' })[0])"
+        Diz "  NA GRAVACAO do programa, no mesmo periodo ($leu): $naGravacao"
+        $lg | Where-Object { $_ -match '^(POR MINUTO|TRANCO)' } | ForEach-Object { Diz "    $_" }
+        Remove-Item $gravado -Force -ErrorAction SilentlyContinue
+    } else { Diz "  (sem gravacao nesta rodada: '$gravado')" }
     $atrasados = [int]$e1.renderSkippedFrames - [int]$e0.renderSkippedFrames; $desenhados = [int]$e1.renderTotalFrames - [int]$e0.renderTotalFrames
     Diz "  quadros da imagem no periodo: $desenhados desenhados, $atrasados atrasados (a maquina de prova nao tem placa de video)"
     $resumoDaSaida = "$(@($reg | Where-Object { $_ -match '\[BW saidas\] Sala: atraso da saida' })[-1])" -replace '^[\d:.]+ ', ''
@@ -129,7 +145,7 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
         pares = (Num $r 'pares'); menor = (Num $r 'menor'); maior = (Num $r 'maior'); media = (Num $r 'media'); tendencia = (Num $r 'tendencia_ms_por_minuto'); minutos = (Num $r 'minutos')
         buracos = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: (BURACO|AJUSTE)' }).Count
         caminho = "$(@($reg | Where-Object { $_ -match '\[BW saidas\] Sala: (som tirado direto de cada fonte|caminho ANTIGO)' })[0])" -replace '^[\d:.]+ ', ''
-        atrasados = $atrasados; tranco = $tranco
+        atrasados = $atrasados; tranco = $tranco; naGravacao = $naGravacao
         soBuracos = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: BURACO' }).Count; soAjustes = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: AJUSTE' }).Count
         trancoNoRegistro = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: TRANCO DE BANCADA' }).Count
     }
