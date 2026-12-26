@@ -46,8 +46,8 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QDialog(parent)
 	setWindowTitle(T("Rotas de som"));
 	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
 	setStyleSheet(QString::fromUtf8(kEstilo));
-	setMinimumSize(1080, 440);
-	resize(1120, 560);
+	setMinimumSize(1100, 440);
+	resize(1190, 560);
 
 	QVBoxLayout *coluna = new QVBoxLayout(this);
 	coluna->setContentsMargins(18, 16, 18, 16);
