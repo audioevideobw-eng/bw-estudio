@@ -48,6 +48,14 @@ public:
 	void DefinirEmSequencia(bool sim);
 	bool Repetir() const;
 	void DefinirRepetir(bool sim);
+	/* no fim da lista (ou de um vídeo, fora da sequência): segura o último quadro (de fábrica) ou vai para tela preta */
+	bool FimPreto() const;
+	void DefinirFimPreto(bool sim);
+	/* vídeo marcado para entrar depois do que está no ar; -1 se não há */
+	int Proximo_() const;
+	/* o arquivo deste item da lista existe no computador? */
+	bool Existe(int indice) const;
+	int Faltando() const;
 
 	bool NoAr() const;
 	enum obs_media_state Estado() const;
@@ -56,6 +64,8 @@ public:
 
 signals:
 	void Mudou();
+	/* recado curto para a mesa mostrar (arquivo que sumiu) */
+	void Aviso(const QString &texto);
 	/* a fonte Vídeos acabou de nascer na mesa (a mesa refaz os quadros) */
 	void Criada();
 
@@ -65,10 +75,18 @@ private:
 
 	static void Evento(enum obs_frontend_event evento, void *dados);
 	static void Acabou(void *dados, calldata_t *chamada);
+	static void Comecou(void *dados, calldata_t *chamada);
+	static void SaiuDoAr(void *dados, calldata_t *chamada);
+	void AoComecar();
+	void AoSairDoAr();
+	void Segurar(bool segurarNoFim);
+	void MarcarProximo(int indice);
+	int SeguinteQueExiste(int depoisDe) const;
+	void ConferirArquivos();
 	void Religar();
 	void AoAcabar();
 	void Guardar(const QStringList &lista, int atual);
-	void Carregar(const QString &arquivo);
+	bool Carregar(const QString &arquivo);
 	bool Criar();
 
 	OBSWeakSource ligada; /* a fonte de mídia em que o aviso de "acabou" está ligado */
@@ -93,6 +111,7 @@ private:
 	QLabel *estado = nullptr;
 	QPushButton *sequencia = nullptr;
 	QPushButton *repetir = nullptr;
+	QPushButton *fimPreto = nullptr;
 	QPushButton *pausar = nullptr;
 	QTimer *relogio = nullptr;
 	QString retrato;

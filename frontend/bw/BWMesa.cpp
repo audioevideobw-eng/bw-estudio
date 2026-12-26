@@ -700,6 +700,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 					RefazerFontes();
 				}
 			});
+			connect(motor, &BWVideos::Aviso, this, [this](const QString &texto) { Avisar(texto); });
 		}
 	});
 	linhaFormatos->addStretch(1);
