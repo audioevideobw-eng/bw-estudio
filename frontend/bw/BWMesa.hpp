@@ -285,6 +285,7 @@ private:
 	QBoxLayout *linhaBotoes = nullptr;
 	BWBotao *cortar = nullptr;
 	BWBotao *fusao = nullptr;
+	BWBotao *telaPreta = nullptr;
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;
 	QGridLayout *gradeFontes = nullptr;

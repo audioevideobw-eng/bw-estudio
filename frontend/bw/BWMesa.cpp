@@ -796,16 +796,6 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	QAction *montar = menuMais->addAction(T("Montar cenas"));
 	montar->setToolTip(T("Abre a tela de montagem. Lá, o botão Voltar para a mesa (ou F9) traz de volta."));
 	connect(montar, &QAction::triggered, this, [this]() { MostrarMesa(false); });
-	/* TELA PRETA (3.12c). Lugar provisório: no desenho aprovado é um botão ao lado de MOVER, que entra com a mesa nova. */
-	QAction *telaPreta = menuMais->addAction(T("Tela preta"));
-	telaPreta->setCheckable(true);
-	telaPreta->setToolTip(T("Apaga a imagem do Master. O som continua. Marque de novo para voltar."));
-	connect(telaPreta, &QAction::triggered, this, [this, telaPreta]() {
-		const bool ligou = BWTelaPreta::Alternar();
-		telaPreta->setChecked(ligou);
-		Avisar(ligou ? T("TELA PRETA: a imagem do Master está apagada. O som continua.") : T("A imagem voltou."));
-	});
-	connect(menuMais, &QMenu::aboutToShow, this, [telaPreta]() { telaPreta->setChecked(BWTelaPreta::Ligada()); });
 	mais->setMenu(menuMais);
 
 	QPushButton *maisFonte = new QPushButton(T("Adicionar fonte"), this);
@@ -1170,6 +1160,22 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	fusao->setMinimumSize(80, 32);
 	fusao->setToolTip(T("Põe a PRÉVIA no ar, com fusão"));
+	/* TELA PRETA (3.12c, desenho MesaNova): apaga a imagem do Master, o som continua; apertar de novo volta */
+	telaPreta = new BWBotao(T("TELA PRETA"), false, quadroBotoes);
+	telaPreta->setObjectName("bwTelaPreta");
+	telaPreta->setCheckable(true);
+	telaPreta->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	telaPreta->setMinimumSize(80, 32);
+	telaPreta->setToolTip(T("Apaga a imagem do Master. O som continua. Aperte de novo para voltar."));
+	telaPreta->setAccessibleName(T("TELA PRETA: desligada"));
+	connect(telaPreta, &QPushButton::clicked, this, [this]() {
+		const bool ligou = BWTelaPreta::Alternar();
+		telaPreta->setChecked(ligou);
+		telaPreta->setText(ligou ? T("VOLTAR IMAGEM") : T("TELA PRETA"));
+		telaPreta->setAccessibleName(ligou ? T("TELA PRETA: LIGADA, a imagem está apagada") : T("TELA PRETA: desligada"));
+		telaPreta->setStyleSheet(ligou ? "background: #C4262E; color: #FFFFFF; border: 1px solid #C4262E; font-weight: 700;" : "");
+		Avisar(ligou ? T("TELA PRETA: a imagem do Master está apagada. O som continua.") : T("A imagem voltou."));
+	});
 	connect(cortar, &QPushButton::clicked, this, [this]() { Cortar("cut_transition"); });
 	connect(fusao, &QPushButton::clicked, this, [this]() { Cortar("fade_transition"); });
 
@@ -1667,14 +1673,23 @@ void BWMesa::AcertarBotoes()
 	const int altura = quadroBotoes->height();
 	const int espaco = 10;
 
+	/* três botões: CORTAR fica com metade; FUSÃO e TELA PRETA dividem o resto */
 	if (linhaBotoes->direction() == QBoxLayout::TopToBottom) {
-		const int alturaCortar = std::max(36, (altura - espaco) * 2 / 3);
+		const int alturaCortar = std::max(36, (altura - 2 * espaco) / 2);
+		const int resto = std::max(32, (altura - 2 * espaco - alturaCortar) / 2);
 		cortar->setGeometry(0, 0, largura, alturaCortar);
-		fusao->setGeometry(0, alturaCortar + espaco, largura, std::max(36, altura - espaco - alturaCortar));
+		fusao->setGeometry(0, alturaCortar + espaco, largura, resto);
+		if (telaPreta) {
+			telaPreta->setGeometry(0, alturaCortar + espaco + resto + espaco, largura, resto);
+		}
 	} else {
-		const int larguraCortar = std::max(60, (largura - espaco) * 3 / 5);
+		const int larguraCortar = std::max(60, (largura - 2 * espaco) / 2);
+		const int resto = std::max(60, (largura - 2 * espaco - larguraCortar) / 2);
 		cortar->setGeometry(0, 0, larguraCortar, altura);
-		fusao->setGeometry(larguraCortar + espaco, 0, std::max(60, largura - espaco - larguraCortar), altura);
+		fusao->setGeometry(larguraCortar + espaco, 0, resto, altura);
+		if (telaPreta) {
+			telaPreta->setGeometry(larguraCortar + espaco + resto + espaco, 0, resto, altura);
+		}
 	}
 }
 
