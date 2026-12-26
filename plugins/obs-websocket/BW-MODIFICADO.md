@@ -20,6 +20,20 @@ ficar completo num lugar só.
    aberta segurava o fechamento.
 6. **O endereço do computador na rede não vai para o registro** (`WebSocketServer::Start`).
 7. A contagem de "programas ligados" só inclui quem entrou com a senha (`bw_controle_ler`).
+8. **Pedidos cortados** (`src/requesthandler/RequestHandler.cpp`). O controle remoto do BW serve para operar: corte,
+   cena, som, gravar, transmitir, atalhos. Respondem "pedido não existe" e somem da lista de pedidos:
+   - nunca, nem na bancada: `GetStreamServiceSettings`, `SetStreamServiceSettings` (entregam ou trocam a chave de transmissão);
+   - ajuste e arquivo: `GetProfileParameter`, `SetProfileParameter`, `SetRecordDirectory`, `SaveSourceScreenshot`,
+     `GetPersistentData`, `SetPersistentData`, `SetVideoSettings`, `GetOutputSettings`, `SetOutputSettings`,
+     `SetCurrentProfile`, `CreateProfile`, `RemoveProfile`, `SetCurrentSceneCollection`, `CreateSceneCollection`;
+   - outros módulos e recados: `CallVendorRequest`, `BroadcastCustomEvent`;
+   - montar e reconfigurar: `CreateScene`, `RemoveScene`, `SetSceneName`, `CreateInput`, `RemoveInput`, `SetInputName`,
+     `GetInputSettings`, `SetInputSettings`, `PressInputPropertiesButton`, `SetCurrentSceneTransitionSettings`,
+     `CreateSourceFilter`, `RemoveSourceFilter`, `SetSourceFilterName`, `SetSourceFilterSettings`, `CreateSceneItem`,
+     `RemoveSceneItem`, `DuplicateSceneItem`, `GetSourcePrivateSettings`, `SetSourcePrivateSettings`,
+     `GetSceneItemPrivateSettings`, `SetSceneItemPrivateSettings`.
+   Os da segunda lista em diante voltam só com `ControleDeBancada=true` na seção `[BWEstudio]` do `user.ini`
+   (é como as provas automáticas montam as cenas delas); o registro avisa quando isso está ligado.
 
 O protocolo não mudou: programas feitos para o obs-websocket 5 (o plugin do OBS para Stream Deck, por exemplo)
 ligam em 127.0.0.1, na porta e com a senha mostradas na janela "Controle remoto".
