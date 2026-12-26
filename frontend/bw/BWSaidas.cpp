@@ -99,6 +99,9 @@ public:
 		media = alvo;
 		ganhoDoFim = 1.0f;
 		quadrosDesdeASubida = 0;
+		quadrosDesdeADescida = 0;
+		esperaDaDescida = uint64_t(taxa) * 60;
+		jaSubiu = false;
 		seguindo = false;
 		enchendo = true;
 		subindo = 0;
@@ -248,12 +251,32 @@ public:
 		quadrosDesdeASubida += n;
 		if (!enchendo && !fonteCalada && !pendente && fisico - double(n) < 0.012 * taxa && quadrosDesdeASubida > uint64_t(taxa) * 5 &&
 		    alvo < double(taxa) * kFilaAlvoTetoMs / 1000.0) {
+			/* subiu de novo menos de 5 minutos depois da última subida: a espera para descer dobra (até 10 minutos),
+			 * para o alvo não ficar no sobe e desce (líder, 26/12 16h35) */
+			if (jaSubiu && quadrosDesdeASubida < uint64_t(taxa) * 300) {
+				esperaDaDescida = std::min<uint64_t>(esperaDaDescida * 2, uint64_t(taxa) * 600);
+			}
+			jaSubiu = true;
 			alvo += 0.010 * taxa;
 			maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
 			seguindo = true;
 			subidasDoAlvo++;
 			quadrosDesdeASubida = 0;
+			quadrosDesdeADescida = 0;
 			subiuEm = ultimaSaida;
+		}
+
+		/* O alvo que subiu por causa de um tranco DESCE: 10 ms a cada 60 s de som entregue sem nova subida, até o
+		 * valor de fábrica. Sem pulo: só o alvo muda, e o seguidor esvazia a diferença devagar (1 ms por segundo). */
+		quadrosDesdeADescida += n;
+		if (alvo > alvoDeFabrica + 1.0 && !enchendo && !pendente && quadrosDesdeASubida > esperaDaDescida &&
+		    quadrosDesdeADescida > esperaDaDescida) {
+			alvo = std::max(alvoDeFabrica, alvo - 0.010 * taxa);
+			maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
+			seguindo = true;
+			jaSeguiu = true;
+			descidasDoAlvo++;
+			quadrosDesdeADescida = 0;
 		}
 
 		const double erro = media - alvo;
@@ -390,6 +413,7 @@ public:
 	double NaFilaMs() const { return (double(escritos) - lido) * 1000.0 / double(taxa); }
 	double AlvoMs() const { return alvo * 1000.0 / double(taxa); }
 	long subidasDoAlvo = 0;
+	long descidasDoAlvo = 0;
 	double MediaMs() const { return media * 1000.0 / double(taxa); }
 	double Razao() const { return razao; }
 	bool Seguindo() const { return seguindo; }
@@ -427,6 +451,8 @@ public:
 	/* conta da hora do som (ver Entrar) */
 	bool baseValida = false;
 	uint64_t quadrosDaFonte = 0, inicioDaJanela = 0, quadrosAcimaDoMaximo = 0, quadrosAcimaDaVolta = 0;
+	uint64_t quadrosDesdeADescida = 0, esperaDaDescida = 0;
+	bool jaSubiu = false;
 	int64_t menorAnterior = 0, menorAtual = 0;
 
 private:
@@ -1858,8 +1884,25 @@ struct Olheiro {
 Olheiro olheiro;
 std::thread linhaDaReserva;
 
+/* bancada: aos N segundos de programa desenhando, a linha de DESENHO para 2 s de uma vez (chave
+ * SaidasDeBancadaTravarDesenhoAosS). Serve para provar o que a fila de quadros das fontes faz depois de um travamento. */
+std::atomic<int> gTravarDesenhoAosS{0};
+uint64_t gPrimeiroDesenho = 0;
+bool gDesenhoJaTravou = false;
+
 void OlharAImagem(void *)
 {
+	if (gTravarDesenhoAosS.load() > 0 && !gDesenhoJaTravou) {
+		const uint64_t agora = os_gettime_ns();
+		if (!gPrimeiroDesenho) {
+			gPrimeiroDesenho = agora;
+		} else if (agora - gPrimeiroDesenho > uint64_t(gTravarDesenhoAosS.load()) * 1000000000ULL) {
+			gDesenhoJaTravou = true;
+			blog(LOG_WARNING, "[BW saidas] BANCADA: TRAVANDO A LINHA DE DESENHO por 2000 ms");
+			os_sleep_ms(2000);
+			blog(LOG_WARNING, "[BW saidas] BANCADA: a linha de desenho voltou");
+		}
+	}
 	gs_texture_t *imagem = obs_get_main_texture();
 	if (!imagem || !olheiro.arquivo) {
 		return;
@@ -1913,6 +1956,7 @@ void BWSaidas::BancadaDeSincronia(config_t *config)
 	const char *claroes = config_get_string(config, "BWEstudio", "SaidasDeBancadaClaroes");
 	if (claroes && *claroes && !olheiro.arquivo) {
 		olheiro.arquivo = os_fopen(claroes, "wb");
+		gTravarDesenhoAosS.store(int(config_get_int(config, "BWEstudio", "SaidasDeBancadaTravarDesenhoAosS")));
 		if (olheiro.arquivo) {
 			obs_add_main_rendered_callback(OlharAImagem, nullptr);
 			blog(LOG_WARNING, "[BW saidas] BANCADA: anotando a hora dos claroes da imagem do programa");
