@@ -260,7 +260,10 @@ Confere 'abriu na mesa nas 2 vezes' ($abriuNaMesa -eq 2) "($abriuNaMesa)"
 
 # ---------- F. disco: gravando, cabe menos de 1 hora
 Diz "--- F. disco quase cheio (fingido: 0,02 GB livres) com a gravacao rodando: aviso de quanto cabe"
-Add-Content (Join-Path $appBW 'user.ini') "DiscoLivreDeBancadaGB=0.02`n" -Encoding UTF8
+# o programa reescreve o user.ini e muda a ordem das secoes: a chave entra logo abaixo de [BWEstudio], onde quer que ela esteja
+$uini = Get-Content (Join-Path $appBW 'user.ini') -Raw -Encoding UTF8
+if ($uini -match '\[BWEstudio\]') { $uini = $uini -replace '\[BWEstudio\]', "[BWEstudio]`nDiscoLivreDeBancadaGB=0.02" } else { $uini += "`n[BWEstudio]`nDiscoLivreDeBancadaGB=0.02`n" }
+[System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), $uini, $utf8)
 $pb = Start-Process (Join-Path $exe 'bw-estudio.exe') -WorkingDirectory $exe -PassThru; Start-Sleep 25; $id = $pb.Id
 Liga | Out-Null
 Confere 'sem gravar, nao ha aviso de disco' (-not (Frase $id 'cabem só'))

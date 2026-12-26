@@ -88,7 +88,11 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
     Pede 'CreateScene' @{ sceneName = 'Sinc' } | Out-Null
     $criada = Pede 'CreateInput' @{ sceneName = 'Sinc'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($video -replace '\\', '/'); is_local_file = $true; looping = $true; restart_on_activate = $false } }
     Pede 'SetSceneItemTransform' @{ sceneName = 'Sinc'; sceneItemId = [int]$criada.responseData.sceneItemId; sceneItemTransform = @{ boundsType = 'OBS_BOUNDS_STRETCH'; boundsWidth = 1280; boundsHeight = 720; boundsAlignment = 0 } } | Out-Null
-    if ($atrasoDaFonteMs -gt 0) { Pede 'SetInputAudioSyncOffset' @{ inputName = 'Sincronia'; inputAudioSyncOffset = $atrasoDaFonteMs } | Out-Null }
+    if ($atrasoDaFonteMs -gt 0) {
+        # como a lista de Videos faz: 35 ms de atraso no som da fonte, marcado como "so na mistura" (gravacao e transmissao)
+        Pede 'SetInputAudioSyncOffset' @{ inputName = 'Sincronia'; inputAudioSyncOffset = $atrasoDaFonteMs } | Out-Null
+        Pede 'SetSourcePrivateSettings' @{ sourceName = 'Sincronia'; sourceSettings = @{ bw_atraso_so_na_mistura = $true } } | Out-Null
+    }
     Pede 'SetInputAudioTracks' @{ inputName = 'Sincronia'; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
     Start-Sleep 14
     $reserva = 0
@@ -152,8 +156,8 @@ Confere 'repetindo: nenhum buraco nem ajuste' ($voltas.buracos -eq 0) "($($volta
 # 3) a lista de Videos poe 35 ms de atraso no som da fonte dela. Aqui a MESMA fonte de video com os mesmos 35 ms
 #    (postos pelo controle remoto, nao pela janela Videos): o que esse atraso faz nas saidas.
 $com35 = Roda 'novo: com os 35 ms de atraso da lista de Videos' '' $videoCurto 125 35
-Confere 'com os 35 ms da lista de Videos: todos os pares dentro de 40 ms' (Dentro $com35) "(de $($com35.menor) a $($com35.maior) ms; $($com35.pares) pares)"
-Diz "  os 35 ms deslocaram a media em $([Math]::Round($com35.media - $voltas.media, 1)) ms (esperado: perto de +35)"
+Confere 'fonte com os 35 ms da lista de Videos (marcados so para a mistura): todos os pares dentro de 40 ms' (Dentro $com35) "(de $($com35.menor) a $($com35.maior) ms; $($com35.pares) pares)"
+Diz "  media com os 35 ms marcados: $($com35.media) ms; sem atraso nenhum: $($voltas.media) ms (as saidas fisicas nao aplicam os 35 ms; a gravacao continua aplicando)"
 
 # 4) o caminho antigo, para conferir que a medida enxerga o defeito
 $velho = Roda 'antigo: pela mistura do programa' "SaidasPelaMistura=true`n" $videoCurto 64

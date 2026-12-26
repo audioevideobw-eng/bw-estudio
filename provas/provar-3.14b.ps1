@@ -128,11 +128,18 @@ Prepara "SaidasDeBancada=true`nSaidaSala=arquivo:$arqSala`n"
 $pb = Abre; Start-Sleep 25
 Liga | Out-Null
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 3
+# como na mesa: a fonte nova nasce numa cena dela, vai para o ar, sai do ar e e removida. 50 vezes, com o mesmo nome.
 for ($i = 0; $i -lt 50; $i++) {
-    Tom 'Plateia' 'Vai e volta' | Out-Null
-    Start-Sleep -Milliseconds 1300
+    Pede 'CreateScene' @{ sceneName = 'Vai' } | Out-Null
+    Tom 'Vai' 'Vai e volta' | Out-Null
+    Pede 'SetInputAudioTracks' @{ inputName = 'Vai e volta'; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
+    Pede 'SetCurrentProgramScene' @{ sceneName = 'Vai' } | Out-Null
+    Start-Sleep -Milliseconds 1400
+    Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
+    Start-Sleep -Milliseconds 450
     Pede 'RemoveInput' @{ inputName = 'Vai e volta' } | Out-Null
-    Start-Sleep -Milliseconds 600
+    Pede 'RemoveScene' @{ sceneName = 'Vai' } | Out-Null
+    Start-Sleep -Milliseconds 350
 }
 Start-Sleep 2
 $bB = Problemas 'Sala'
@@ -144,7 +151,7 @@ Diz "  $rB"
 $raj = if ($rB -match 'rajadas=(\d+)') { [int]$Matches[1] } else { -1 }
 $menor = if ($rB -match 'menor_duracao=([\d.]+)') { [double]$Matches[1] } else { 0 }
 Confere 'as 50 fontes soaram na Sala (50 trechos de som)' ($raj -eq 50) "($raj)"
-Confere 'nenhuma ficou muda no comeco: o trecho mais curto tem 1 s ou mais (de 1,3 s no ar)' ($menor -ge 1.0) "($menor s)"
+Confere 'nenhuma ficou muda no comeco: o trecho mais curto tem 1,1 s ou mais (de 1,4 s no ar)' ($menor -ge 1.1) "($menor s)"
 Confere 'nenhum pedido recusado' ($script:recusados -eq 0) "($($script:recusados))"
 
 # ---------- C. 12 fontes em 3 saidas por 10 minutos
@@ -153,17 +160,19 @@ Remove-Item $arqSala, $arqFone, $arqTelao -Force -ErrorAction SilentlyContinue
 Prepara "SaidasDeBancada=true`nSaidaSala=arquivo:$arqSala`nSaidaFone=arquivo:$arqFone`nSaidaTelao=arquivo:$arqTelao`n"
 $pb = Abre; Start-Sleep 25
 Liga | Out-Null
+Pede 'CreateScene' @{ sceneName = 'Doze' } | Out-Null
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 5
 $p0 = (Get-Process -Id $pb.Id).TotalProcessorTime.TotalSeconds; Start-Sleep 60
 $p1 = (Get-Process -Id $pb.Id).TotalProcessorTime.TotalSeconds
 $semFontes = [Math]::Round(($p1 - $p0) / 60 * 100, 1)
 for ($i = 1; $i -le 12; $i++) {
-    Tom 'Plateia' "Fonte $i" | Out-Null
+    Tom 'Doze' "Fonte $i" | Out-Null
     Pede 'SetInputAudioTracks' @{ inputName = "Fonte $i"; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $true; '6' = $true } } | Out-Null
     # so a Fonte 1 fica audivel: 12 tons iguais somados mudam de volume sozinhos quando a fase entre eles anda, e isso pareceria queda.
     # As outras 11 passam pelo mesmo caminho inteiro (tomada, fila, seguidor) com volume zero; buraco em qualquer uma vai para o registro.
     if ($i -gt 1) { Pede 'SetInputVolume' @{ inputName = "Fonte $i"; inputVolumeMul = 0.0 } | Out-Null }
 }
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Doze' } | Out-Null
 Start-Sleep 10
 $p2 = (Get-Process -Id $pb.Id).TotalProcessorTime.TotalSeconds; $t2 = Get-Date
 Start-Sleep 600

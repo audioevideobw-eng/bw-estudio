@@ -252,7 +252,10 @@ Clica (BotaoMontar $pb.Id) | Out-Null; Start-Sleep 3
 $t5 = TextosDaTela $pb.Id
 Confere 'Montar cenas: o menu volta' ([bool]($t5 -match '^MenuItem\|Arquivo'))
 $fer = AchaPorNome $pb.Id '^Ferramentas( \(.\))?$' 'MenuItem'
-if (Clica $fer) {
+if (-not $fer) {
+    # do pacote com o controle remoto dentro (3.8) em diante o menu Ferramentas ficou sem itens e some da barra
+    Confere 'Ferramentas sem assistente, legendas, temporizador, troca automatica, scripts e gerenciador de plugins' $true '(o menu nao tem mais nenhum item e saiu da barra)'
+} elseif (Clica $fer) {
     Start-Sleep 1; Foto 'montagem-menu-ferramentas'
     $itens = @(TextosDaTela $pb.Id | Where-Object { $_ -match '^MenuItem\|' -and $t5 -notcontains $_ } | ForEach-Object { ($_ -split '\|')[1] })
     Diz "  Ferramentas: $($itens -join ' / ')"
