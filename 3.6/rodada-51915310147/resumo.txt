@@ -1,0 +1,25 @@
+﻿=== PROVA 3.6 (videos e playlist) em 2026-12-26 07:26:39Z ===
+maquina do GitHub, sem placa de video: videos de cor lisa feitos na hora; o que foi para o ar e lido na gravacao
+[PASSOU] videos de prova criados (3 de cor lisa e 2 de sincronia) 
+--- A. a lista, do zero
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] o evento de exemplo ainda nao tem a fonte Videos 
+[PASSOU] a mesa tem o botao Videos 
+[PASSOU] o botao abre a janela Videos 
+[PASSOU] lista vazia avisa o que fazer 
+[PASSOU] tres videos escolhidos na janela de arquivos do Windows (campo: True; botao Abrir: True)
+[PASSOU] a lista mostra os tres, na ordem, com o primeiro pronto (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4 | 3  video-3-branco.mp4)
+[PASSOU] a fonte Videos nasceu na mesa (uma so, para a lista inteira) 
+[PASSOU] antes do corte: pronto e fora do ar 
+[PASSOU] o som dos videos entra como fonte nova: so Gravacao e Transmissao (1,2)
+--- B. cortar para Videos
+    na janela: ListItem|2  video-2-azul.mp4   ← pronto
+    na janela: Button|Deixar pronto
+    na janela: Text|Faltam 00:01
+    na janela: Text|Tocando: video-2-azul.mp4 (2 de 3) · NO AR
+[FALHOU] no ar: a janela diz Tocando, NO AR e quanto falta 
+[PASSOU] depois do ultimo, sem repetir: a lista para no terceiro 
+--- C. comandos da janela
+[PASSOU] Tocar do comeco toca o video que esta pronto (o terceiro) 
+[PASSOU] Parar para, e parar NAO faz a lista andar sozinha 
+[FALHOU] Deixar pronto escolhe sem tocar, e trocar de video NAO faz a lista andar sozinha 
