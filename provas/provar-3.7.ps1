@@ -238,8 +238,8 @@ $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-C
 $reg | Where-Object { $_ -match '\[BW pip\]' } | Select-Object -First 12 | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
 Analisa $grav 'pip' @{ a1 = $a1; m1 = $m1; a2 = $a2; m2 = $m2; a3 = $a3; m3 = $m3; a4 = $a4; m4 = $m4; a5 = $a5; m5 = $m5; m6 = $m6 }
 
-# ---------- B. salvo com o evento; nao volta no ar sozinho; fonte apagada
-Diz "--- B. abre de novo: a escolha do PIP ficou salva, ele NAO volta no ar sozinho; apagar a fonte tira o PIP do ar"
+# ---------- B. salvo com o evento; nao volta no ar sozinho
+Diz "--- B. abre de novo: a escolha do PIP ficou salva e ele NAO volta no ar sozinho"
 Prepara $false
 $pb = Abre; Start-Sleep 25; $id = $pb.Id
 Confere 'controle remoto ligou (segunda abertura)' (Liga)
@@ -247,37 +247,37 @@ Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null
 Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
 Start-Sleep 3
 Clica (Acha $id 'PIP' 'Button') | Out-Null; Start-Sleep 2
-$script:raizCurta = Acha $id 'PIP' 'Window'
+$janelaP = Acha $id 'PIP' 'Window'
+$script:raizCurta = $janelaP
 Confere 'ao abrir de novo: fora do ar, com Slides, em cima a esquerda, guardados' (Frase $id 'PIP fora do ar. Pronto: Slides, em cima, à esquerda') ((@(Nomes $id | Where-Object { $_ -match 'PIP' }) -join ' ; '))
+Confere 'a janela do PIP tem a telinha Como vai ficar e o aviso de que o som nao entra' ([bool](Acha $id 'Como vai ficar') -and (Frase $id 'O PIP leva só a imagem'))
+$retTela = '0,0,0,0'
+try { $et = Acha $id 'Como vai ficar'; $rt = $et.Current.BoundingRectangle; $retTela = ('{0},{1},{2},{3}' -f [int]$rt.X, [int]$rt.Y, [int]$rt.Width, [int]$rt.Height) } catch {}
+FotoPng 'pip-como-vai-ficar'
 $b1 = Seg
 $ab2 = Seg; Aperta $id 'Pôr o PIP no ar'; $b2 = Seg
 Start-Sleep 3
 $b3 = Seg
-$r = Pede 'RemoveScene' @{ sceneName = 'Slides' }
-Start-Sleep 2
-Confere 'apagar a fonte que esta no PIP tira o PIP do ar e a janela volta a pedir a fonte' ((Frase $id 'PIP fora do ar. Escolha a fonte que aparece pequena.') -and [bool]$r.requestStatus.result)
-Confere 'o programa continua de pe depois de apagar a fonte do PIP' (-not $pb.HasExited)
-Start-Sleep 2
-$b4 = Seg
 $grav = (Pede 'StopRecord' $null).responseData.outputPath
 Start-Sleep 4
-$script:raizCurta = $null
-$reg = Registro
-Confere 'o registro diz que a fonte do PIP nao existe mais' ([bool](@($reg | Where-Object { $_ -match 'a fonte do PIP nao existe mais' }).Count))
-Analisa $grav 'reaberto' @{ b1 = $b1; ab2 = $ab2; b2 = $b2; b3 = $b3; b4 = $b4 }
+Analisa $grav 'reaberto' @{ b1 = $b1; ab2 = $ab2; b2 = $b2; b3 = $b3 }
+$telinha = & python (Join-Path $PSScriptRoot 'conferir-telinha.py') (Join-Path $Saida 'pip-como-vai-ficar.png') (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') $retTela 2>&1
+foreach ($l in $telinha) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+# mesma fonte grande e pequena
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Slides' } | Out-Null; Start-Sleep 2
+Confere 'com Slides no ar em tela cheia e tambem no PIP, a janela avisa' (Frase $id 'ATENÇÃO: essa também é a fonte que está no ar em tela cheia.')
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 2
+Confere 'voltando outra fonte para o ar, o aviso some' (-not (Frase $id 'essa também é a fonte'))
 
-# ---------- C. vinheta (na mesma abertura)
-Diz "--- C. vinheta: a previa entra no ar por baixo da vinheta, no ponto escolhido"
-$r = Pede 'SetStudioModeEnabled' @{ studioModeEnabled = $true }; Start-Sleep 2
-$antes = (Pede 'GetCurrentSceneTransition' $null).responseData.transitionName
-Clica (Acha $id 'Vinheta' 'Button') | Out-Null; Start-Sleep 2
-$janelaV = Acha $id 'Vinheta' 'Window'
-Confere 'a mesa tem o botao Vinheta e ele abre a janela' ([bool]$janelaV)
-$script:raizCurta = $janelaV
-Confere 'sem arquivo: a janela pede o arquivo e o botao de trocar esta desligado' ((Frase $id 'Escolha o arquivo da vinheta.') -and ((Ligado $id 'TROCAR COM VINHETA') -eq $false))
-$transAntes = @((Pede 'GetSceneTransitionList' $null).responseData.transitions | ForEach-Object { $_.transitionName })
-Confere 'evento que nunca usou vinheta nao ganha transicao nova so de abrir a janela' (-not ($transAntes -contains 'Vinheta BW')) "($($transAntes -join ', '))"
-Aperta $id 'Escolher arquivo'; Start-Sleep 2
+# ---------- V. PIP com a lista de videos: tem de TOCAR no quadrinho (a lista so comeca quando a fonte fica ativa)
+Diz "--- V. PIP com a fonte Videos: o video anda dentro do quadrinho e o som dele nao entra"
+& python (Join-Path $PSScriptRoot 'gerar-vinheta.py') ($pasta -replace '\\', '/') 'pisca' | Out-Null
+$pisca = Join-Path $pasta 'pisca.mp4'
+$script:raizCurta = $null
+Clica (Acha $id 'Vídeos' 'Button') | Out-Null; Start-Sleep 2
+$janelaL = Acha $id 'Vídeos' 'Window'
+$script:raizCurta = $janelaL
+Aperta $id 'Adicionar vídeos'; Start-Sleep 2
 $script:raizCurta = $null
 $campo = $null; $abrir = $null
 foreach ($e in (Elementos $id)) {
@@ -286,17 +286,82 @@ foreach ($e in (Elementos $id)) {
         if ($e.Current.AutomationId -eq '1' -and $e.Current.ControlType.ProgrammaticName -match 'Button') { $abrir = $e }
     } catch {}
 }
-$escolheu = $false
-if ($campo -and $abrir) {
-    $vp = $null; $ip = $null
-    if ($campo.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
-        $vp.SetValue($vinheta); Start-Sleep 1
-        if ($abrir.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) { $ip.Invoke(); $escolheu = $true }
-    }
+$vp = $null; $ip = $null; $pos = $false
+if ($campo -and $abrir -and $campo.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+    $vp.SetValue($pisca); Start-Sleep 1
+    if ($abrir.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) { $ip.Invoke(); $pos = $true }
 }
-Start-Sleep 3
+Start-Sleep 4
+$cenasV = @((Pede 'GetSceneList' $null).responseData.scenes | ForEach-Object { $_.sceneName })
+Confere 'a lista de videos recebeu um video que troca de cor a cada segundo, e a fonte Videos nasceu' ($pos -and ($cenasV -contains 'Vídeos'))
+# fecha a janela da lista e escolhe Videos no PIP (tirando do ar antes)
+try { $wp = $null; if ($janelaL.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.Close() } } catch {}
+Start-Sleep 1
+$script:raizCurta = $janelaP
+Aperta $id 'Tirar o PIP do ar'; Start-Sleep 1
+$caixa = $null
+foreach ($e in (Elementos $id)) { try { if ($e.Current.ControlType.ProgrammaticName -match 'ComboBox') { $caixa = $e } } catch {} }
+Clica $caixa 600 | Out-Null
+[System.Windows.Forms.SendKeys]::SendWait('Vídeos'); Start-Sleep -Milliseconds 400
+[System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1
+Confere 'escolhida a fonte Videos para o PIP' (Frase $id 'PIP fora do ar. Pronto: Vídeos') ((@(Nomes $id | Where-Object { $_ -match 'PIP' }) -join ' ; '))
+Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
+Start-Sleep 2
+$aw1 = Seg; Aperta $id 'Pôr o PIP no ar'; $w1 = Seg
+Start-Sleep 6
+$w2 = Seg
+$aw3 = Seg; Aperta $id 'Tirar o PIP do ar'; $w3 = Seg
+Start-Sleep 2
+$grav = (Pede 'StopRecord' $null).responseData.outputPath
+Start-Sleep 4
+Analisa $grav 'pipvideo' @{ aw1 = $aw1; w1 = $w1; w2 = $w2; aw3 = $aw3; w3 = $w3 }
+# volta Slides para o PIP, em cima a esquerda e Grande (como estava), para a vinheta passar por cima dele
+Clica $caixa 600 | Out-Null
+[System.Windows.Forms.SendKeys]::SendWait('S'); Start-Sleep -Milliseconds 400
+[System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1
+Aperta $id 'Em cima, à esquerda'; Aperta $id 'Grande'
+Aperta $id 'Pôr o PIP no ar'; Start-Sleep 1
+Confere 'PIP de volta no ar com Slides, em cima a esquerda (para a prova da vinheta)' (Frase $id 'PIP NO AR: Slides, em cima, à esquerda')
+
+# ---------- C. vinheta, com o PIP no ar
+Diz "--- C. vinheta: cobre tudo (inclusive o PIP), a previa entra no ar por baixo no ponto escolhido, o som nao corta"
+$script:raizCurta = $null
+$r = Pede 'SetStudioModeEnabled' @{ studioModeEnabled = $true }; Start-Sleep 2
+# um tom que esta nas duas cenas da troca: se o som cortasse na troca, apareceria um buraco
+$r1 = Pede 'CreateInput' @{ sceneName = 'Palco aberto'; inputName = 'Tom do programa'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = $tom; is_local_file = $true; looping = $true; restart_on_activate = $false }; sceneItemEnabled = $true }
+$r2 = Pede 'CreateSceneItem' @{ sceneName = 'Plateia'; sourceName = 'Tom do programa'; sceneItemEnabled = $true }
+Confere 'as duas cenas da troca ganharam o mesmo tom de 1 kHz' ([bool]$r1.requestStatus.result -and [bool]$r2.requestStatus.result)
+$antes = (Pede 'GetCurrentSceneTransition' $null).responseData.transitionName
+$transAntes = @((Pede 'GetSceneTransitionList' $null).responseData.transitions | ForEach-Object { $_.transitionName })
+Clica (Acha $id 'Vinheta' 'Button') | Out-Null; Start-Sleep 2
+$janelaV = Acha $id 'Vinheta' 'Window'
+Confere 'a mesa tem o botao Vinheta e ele abre a janela' ([bool]$janelaV)
 $script:raizCurta = $janelaV
-Confere 'arquivo da vinheta escolhido na janela de arquivos do Windows' $escolheu
+Confere 'sem arquivo: a janela pede o arquivo e o botao de trocar esta desligado' ((Frase $id 'Escolha o arquivo da vinheta.') -and ((Ligado $id 'TROCAR COM VINHETA') -eq $false))
+function EscolheVinheta([string]$caminho) {
+    $script:raizCurta = $janelaV
+    Aperta $id 'Escolher arquivo'; Start-Sleep 2
+    $script:raizCurta = $null
+    $campo = $null; $abrir = $null
+    foreach ($e in (Elementos $id)) {
+        try {
+            if ($e.Current.AutomationId -eq '1148' -and $e.Current.ControlType.ProgrammaticName -match 'Edit') { $campo = $e }
+            if ($e.Current.AutomationId -eq '1' -and $e.Current.ControlType.ProgrammaticName -match 'Button') { $abrir = $e }
+        } catch {}
+    }
+    $feito = $false
+    if ($campo -and $abrir) {
+        $vp = $null; $ip = $null
+        if ($campo.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+            $vp.SetValue($caminho); Start-Sleep 1
+            if ($abrir.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) { $ip.Invoke(); $feito = $true }
+        }
+    }
+    Start-Sleep 3
+    $script:raizCurta = $janelaV
+    return $feito
+}
+Confere 'arquivo da vinheta escolhido na janela de arquivos do Windows' (EscolheVinheta $vinheta)
 Confere 'com arquivo: vinheta pronta, troca aos 1.0 s, botao de trocar ligado' ((Frase $id 'Vinheta pronta: a prévia entra no ar aos 1.0 s.') -and ((Ligado $id 'TROCAR COM VINHETA') -eq $true)) ((@(Nomes $id | Where-Object { $_ -match 'inheta' }) -join ' ; '))
 Foto 'vinheta-pronta'
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 1
@@ -325,13 +390,56 @@ Confere 'segunda troca com vinheta: Palco aberto no ar' ($noAr -eq 'Palco aberto
 $grav = (Pede 'StopRecord' $null).responseData.outputPath
 Start-Sleep 4
 Analisa $grav 'vinheta' @{ av1 = $av1; v1 = $v1; av2 = $av2; v2 = $v2; v3 = $v3 }
-Confere 'todos os controles da vinheta foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
+$transDepois = @((Pede 'GetSceneTransitionList' $null).responseData.transitions | ForEach-Object { $_.transitionName })
+Confere 'a vinheta nao cria transicao nova no evento' (($transDepois -join ',') -eq ($transAntes -join ',')) "($($transDepois -join ', '))"
+
+# arquivo ruim: nada troca e nada fica preso
+Diz "--- C2. arquivo ruim na vinheta: nada troca, nada fica preso, e a vinheta boa funciona logo depois"
+$ruim = Join-Path $pasta 'ruim.mov'
+[System.IO.File]::WriteAllText($ruim, ('isto nao e um video ' * 200), $utf8)
+Confere 'arquivo ruim escolhido (um texto com nome de video)' (EscolheVinheta $ruim)
+Pede 'SetCurrentPreviewScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 1
+Aperta $id 'TROCAR COM VINHETA'
+Start-Sleep 4
+$noAr = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
+$naPrevia = (Pede 'GetCurrentPreviewScene' $null).responseData.currentPreviewSceneName
+Confere 'com arquivo ruim nada foi para o ar: o programa e a previa continuam como estavam' ($noAr -eq 'Palco aberto' -and $naPrevia -eq 'Plateia') "(no ar: $noAr; previa: $naPrevia)"
+Confere 'nada ficou preso: a janela nao diz mais NO AR e o botao de trocar voltou' ((-not (Frase $id 'Vinheta NO AR')) -and ((Ligado $id 'TROCAR COM VINHETA') -eq $true)) ((@(Nomes $id | Where-Object { $_ -match 'inheta|ATEN' }) -join ' ; '))
+$reg = Registro
+Confere 'o registro diz que a vinheta nao comecou e foi cancelada' ([bool](@($reg | Where-Object { $_ -match 'a vinheta nao comecou a tocar' }).Count))
+Confere 'vinheta boa escolhida de novo' (EscolheVinheta $vinheta)
+Start-Sleep 1
+Aperta $id 'TROCAR COM VINHETA'
+Start-Sleep 5
+$noAr = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
+Confere 'logo depois do arquivo ruim, a vinheta boa troca normalmente (Plateia no ar)' ($noAr -eq 'Plateia') "($noAr)"
+
+# fonte do PIP apagada com o PIP no ar
+Diz "--- B2. apagar a fonte que esta no PIP tira o PIP do ar"
+$script:raizCurta = $janelaP
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null
+Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
+Start-Sleep 3
+$d1 = Seg
+$r = Pede 'RemoveScene' @{ sceneName = 'Slides' }
+$d2 = Seg
+Start-Sleep 2
+Confere 'apagar a fonte que esta no PIP tira o PIP do ar e a janela volta a pedir a fonte' ((Frase $id 'PIP fora do ar. Escolha a fonte que aparece pequena.') -and [bool]$r.requestStatus.result)
+Confere 'o programa continua de pe depois de apagar a fonte do PIP' (-not $pb.HasExited)
+Start-Sleep 2
+$d3 = Seg
+$grav = (Pede 'StopRecord' $null).responseData.outputPath
+Start-Sleep 4
+$reg = Registro
+Confere 'o registro diz que a fonte do PIP nao existe mais' ([bool](@($reg | Where-Object { $_ -match 'a fonte do PIP nao existe mais' }).Count))
+Analisa $grav 'apagada' @{ d1 = $d1; d2 = $d2; d3 = $d3 }
+Confere 'todos os controles foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
 try { $script:ws.Dispose() } catch {}
 $script:raizCurta = $null
 $ok = Fecha $pb; Confere 'fechou sozinho (segunda abertura)' $ok
 $reg = Registro
 $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-vinheta.txt" -Encoding UTF8
-$reg | Where-Object { $_ -match '\[BW vinheta\]|\[BW pip\]' } | Select-Object -First 16 | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
+$reg | Where-Object { $_ -match '\[BW vinheta\]|\[BW pip\]' } | Select-Object -First 30 | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
 
 # ---------- D. a vinheta ficou salva com o evento
 Diz "--- D. abre de novo: arquivo e ponto da vinheta ficaram salvos com o evento"
@@ -358,8 +466,8 @@ $script:raizCurta = Acha $id 'Vinheta' 'Window'
 Confere 'arquivo da vinheta sumido: a janela avisa e o botao de trocar fica desligado' ((Frase $id 'ATENÇÃO: o arquivo da vinheta não foi encontrado.') -and ((Ligado $id 'TROCAR COM VINHETA') -eq $false)) ((@(Nomes $id | Where-Object { $_ -match 'inheta|ATEN' }) -join ' ; '))
 Foto 'vinheta-nao-encontrada'
 & python (Join-Path $PSScriptRoot 'gerar-vinheta.py') ($pasta -replace '\\', '/') | Out-Null
-$voltou = EsperaFrase $id 'Vinheta pronta: a prévia entra no ar aos 0.5 s.' 6
-Confere 'o arquivo voltou com a janela aberta: em ate 6 s ela diz pronta e religa o botao, sem ninguem tocar' ($voltou -and ((Ligado $id 'TROCAR COM VINHETA') -eq $true))
+$voltou = EsperaFrase $id 'Vinheta pronta: a prévia entra no ar aos 0.5 s.' 9
+Confere 'o arquivo voltou com a janela aberta: em ate 9 s ela diz pronta e religa o botao, sem ninguem tocar' ($voltou -and ((Ligado $id 'TROCAR COM VINHETA') -eq $true))
 try { $script:ws.Dispose() } catch {}
 $script:raizCurta = $null
 $ok = Fecha $pb; Confere 'fechou sozinho (quarta abertura)' $ok

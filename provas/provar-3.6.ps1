@@ -348,15 +348,18 @@ Start-Sleep 2
 Remove-Item $v2 -Force
 $apagou = Seg
 Confere 'o arquivo do segundo video foi apagado do computador com o primeiro tocando no ar' (-not (Test-Path $v2))
-Start-Sleep 2
+# os arquivos sao conferidos a cada 5 s, fora da linha da tela
+$viu = EsperaFrase $id 'ATENÇÃO: 1 não encontrado' 8
+$demorou = [math]::Round((Seg) - $apagou, 1)
+Diz "  a janela percebeu o arquivo apagado em $demorou s (a conferencia roda a cada 5 s)"
 $linhas = @(Linhas $id)
-Confere 'a lista mostra na hora que o arquivo nao foi encontrado' ($linhas.Count -eq 2 -and $linhas[1] -match 'não encontrado') "($($linhas -join ' | '))"
+Confere 'em ate 8 s a lista mostra que o arquivo nao foi encontrado' ($linhas.Count -eq 2 -and $linhas[1] -match 'não encontrado') "($($linhas -join ' | '))"
 Confere 'a janela avisa, antes do corte: ATENCAO, 1 nao encontrado' (Frase $id 'ATENÇÃO: 1 não encontrado')
 Foto 'videos-nao-encontrado'
 Marca $id 2 | Out-Null; Aperta $id 'Deixar pronto'; Start-Sleep 1
 $linhas = @(Linhas $id)
 Confere 'arquivo que sumiu nao pode ser marcado como proximo' ($linhas[1] -notmatch 'próximo' -and (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR')) "($($linhas -join ' | '))"
-Start-Sleep 10
+while ((Seg) - $corteD -lt 15) { Start-Sleep -Milliseconds 200 }
 $fimD = Seg
 Confere 'a sequencia pulou o arquivo que sumiu e nao travou: com Repetir, o vermelho esta tocando de novo (espera ate 3 s, por causa do instante da virada)' (EsperaFrase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR' 3)
 $gravD = (Pede 'StopRecord' $null).responseData.outputPath
