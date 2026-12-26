@@ -56,7 +56,9 @@ medianas = []
 for n, e in enumerate(execucoes, 1):
     med = float(np.median(e)); medianas.append(med)
     diz(f'    [{rotulo}] vez {n}: {len(e)} claroes; som menos imagem: mediana {med:+.1f} ms (de {min(e):+.1f} a {max(e):+.1f}); dentro da mesma vez varia {max(e) - min(e):.1f} ms')
-confere(f'[{rotulo}] medida feita em pelo menos 8 execucoes do video', len(execucoes) >= 8, f'({len(execucoes)})')
+confere(f'[{rotulo}] medida feita nas 5 vezes que o video tocou', len(execucoes) >= 5, f'({len(execucoes)})')
 if medianas:
     quadro = 1000.0 / fps
     diz(f'  [{rotulo}] RESULTADO: entre uma vez e outra, a diferenca som-imagem vai de {min(medianas):+.1f} a {max(medianas):+.1f} ms (espalha {max(medianas) - min(medianas):.1f} ms; um quadro da gravacao dura {quadro:.1f} ms)')
+    fora = [x for x in medianas if abs(x) > 30.0]
+    confere(f'[{rotulo}] nenhuma vez com som e imagem a mais de 30 ms um do outro (alvo do lider)', not fora, '(' + ', '.join(f'{x:+.1f}' for x in medianas) + ' ms)')
