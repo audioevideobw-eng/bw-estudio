@@ -65,3 +65,18 @@ for m in range(int(minutos[-1]) + 1):
     s = dif[(minutos >= m) & (minutos < m + 1)]
     if len(s): por_min.append('%d:%+.0f..%+.0f' % (m + 1, s.min(), s.max()))
 print('POR MINUTO (menor..maior): ' + ' '.join(por_min))
+
+# tranco provocado (prova da volta): o maior degrau para cima da diferenca, e em quanto tempo ela volta para dentro de 40 ms e fica
+if len(dif) > 6:
+    d1 = np.diff(dif)
+    k = int(np.argmax(d1))
+    if d1[k] >= 80:
+        depois = dif[k + 1:]; quando = p[k + 1:, 0]
+        fora = np.nonzero(np.abs(depois) > 40)[0]
+        ultimo_fora = int(fora[-1]) if len(fora) else -1
+        voltou = (quando[ultimo_fora + 1] - quando[0]) / 1000.0 if ultimo_fora + 1 < len(depois) else -1.0
+        resto = depois[ultimo_fora + 1:]
+        print('TRANCO degrau=%.1f antes=%.1f logo_depois=%.1f voltou_em_s=%.1f pares_fora=%d depois_da_volta_menor=%.1f depois_da_volta_maior=%.1f pares_depois=%d' % (
+            d1[k], dif[k], depois[0], voltou, len(fora), resto.min() if len(resto) else 0, resto.max() if len(resto) else 0, len(resto)))
+    else:
+        print('TRANCO nenhum (maior degrau para cima: %.1f ms)' % d1[k])

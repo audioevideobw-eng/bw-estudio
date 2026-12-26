@@ -26,6 +26,11 @@ if modo == 'continuo':
     quedas = int((trecho < 0.9 * med).sum())
     print('RESULTADO segundos=%.1f mediana=%.4f menor=%.4f maior=%.4f janelas_abaixo_de_90_por_cento=%d pior_em_s=%.2f' % (
         (b - a) * jan / SR, med, menor, maior, quedas, (a + int(trecho.argmin())) * jan / SR))
+    # estalo: o maior salto de uma amostra para a seguinte, contra o maior salto da propria onda (tom de 440 Hz)
+    y = x[a * jan:b * jan]
+    passo = np.abs(np.diff(y)); pico = float(np.percentile(np.abs(y), 99.9))
+    proprio = pico * 2 * np.pi * 440.0 / SR
+    print('SALTO maior=%.5f da_onda=%.5f vezes=%.3f aos_s=%.3f' % (float(passo.max()), proprio, float(passo.max()) / proprio if proprio > 0 else 0, (a * jan + int(passo.argmax())) / SR))
 else:
     # rajadas: som separado por pelo menos 150 ms de silencio; cada rajada com sua duracao
     lim = 30

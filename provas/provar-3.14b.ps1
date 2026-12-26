@@ -204,6 +204,38 @@ foreach ($par in @(@('Sala', $arqSala, $bS), @('Fone', $arqFone, $bF), @('Telao'
 }
 Confere 'o peso das 12 fontes em 3 saidas foi medido' ($comFontes -gt 0) "($semFontes -> $comFontes)"
 
+# ---------- D. tranco de 130 ms no aparelho: a volta de uma vez nao pode estalar
+Diz "--- D. tranco de 130 ms no aparelho de bancada, com um tom no ar: a emenda da volta nao pode estalar"
+Remove-Item $arqSala -Force -ErrorAction SilentlyContinue
+Prepara "SaidasDeBancada=true`nSaidaSala=arquivo:$arqSala`nSaidasDeBancadaTrancoMs=130`nSaidasDeBancadaTrancoAosS=60`n"
+$pb = Abre; Start-Sleep 25
+Liga | Out-Null
+Pede 'CreateScene' @{ sceneName = 'TD' } | Out-Null
+Tom 'TD' 'Tom do tranco' $tomLongo | Out-Null
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom do tranco'; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
+Pede 'SetCurrentProgramScene' @{ sceneName = 'TD' } | Out-Null
+Start-Sleep 70
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 2
+try { $script:ws.Dispose() } catch {}
+$ok = Fecha $pb; Confere 'fechou sozinho (D)' $ok
+$regD = Registro
+$regD | Set-Content "$Saida\registro-D.txt" -Encoding UTF8
+$regD | Where-Object { $_ -match '\[BW saidas\] Sala: (TRANCO|AJUSTE|BURACO|atraso da saida)' } | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
+$nT = @($regD | Where-Object { $_ -match '\[BW saidas\] Sala: TRANCO DE BANCADA' }).Count
+$nA = @($regD | Where-Object { $_ -match '\[BW saidas\] Sala: AJUSTE' }).Count
+$nB = @($regD | Where-Object { $_ -match '\[BW saidas\] Sala: BURACO' }).Count
+# hora do tranco e hora do ajuste, pelo relogio do registro
+function HoraDe([string]$l) { if ($l -match '^(\d+):(\d+):([\d.]+)') { return [int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [double]$Matches[3] }; return -1 }
+$hT = HoraDe "$(@($regD | Where-Object { $_ -match 'Sala: TRANCO DE BANCADA' })[0])"; $hA = HoraDe "$(@($regD | Where-Object { $_ -match 'Sala: AJUSTE' })[0])"
+$rD = Analisa 'continuo' $arqSala
+Diz "  $rD"
+$vezes = if ($rD -match 'SALTO .*vezes=([\d.]+)') { [double]$Matches[1] } else { 99 }
+$qD = if ($rD -match 'janelas_abaixo_de_90_por_cento=(\d+)') { [int]$Matches[1] } else { -1 }
+Confere 'o tranco de bancada aconteceu, uma vez' ($nT -eq 1) "($nT)"
+Confere 'a volta foi UM ajuste de uma vez, sem buraco, ate 3 s depois do tranco' ($nA -eq 1 -and $nB -eq 0 -and $hT -ge 0 -and ($hA - $hT) -le 3.0 -and ($hA - $hT) -ge 0) "($nA ajuste(s), $nB buraco(s); $([Math]::Round($hA - $hT, 2)) s depois)"
+Confere 'SEM ESTALO: nenhum salto de uma amostra para a outra maior que 1,10x o da propria onda' ($vezes -le 1.10) "($vezes x)"
+Diz "  janelas de 5 ms abaixo de 90% no periodo (a emenda de 10 ms entre dois pontos do tom pode baixar o volume por um instante; nao e criterio): $qD"
+
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
 exit 0

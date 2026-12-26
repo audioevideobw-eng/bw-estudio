@@ -118,7 +118,8 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
     $r = "$(@($linhas | Where-Object { $_ -match '^RESULTADO' })[0])"
     Diz "  reserva da mistura do programa, forcada: $reserva ms"
     $linhas | Select-Object -First 14 | ForEach-Object { Diz "  $_" }
-    $linhas | Where-Object { $_ -match '^(QUEM|PATAMARES|POR MINUTO)' } | ForEach-Object { Diz "  $_" }
+    $linhas | Where-Object { $_ -match '^(QUEM|PATAMARES|POR MINUTO|TRANCO)' } | ForEach-Object { Diz "  $_" }
+    $tranco = "$(@($linhas | Where-Object { $_ -match '^TRANCO' })[0])"
     $atrasados = [int]$e1.renderSkippedFrames - [int]$e0.renderSkippedFrames; $desenhados = [int]$e1.renderTotalFrames - [int]$e0.renderTotalFrames
     Diz "  quadros da imagem no periodo: $desenhados desenhados, $atrasados atrasados (a maquina de prova nao tem placa de video)"
     $resumoDaSaida = "$(@($reg | Where-Object { $_ -match '\[BW saidas\] Sala: atraso da saida' })[-1])" -replace '^[\d:.]+ ', ''
@@ -128,7 +129,9 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
         pares = (Num $r 'pares'); menor = (Num $r 'menor'); maior = (Num $r 'maior'); media = (Num $r 'media'); tendencia = (Num $r 'tendencia_ms_por_minuto'); minutos = (Num $r 'minutos')
         buracos = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: (BURACO|AJUSTE)' }).Count
         caminho = "$(@($reg | Where-Object { $_ -match '\[BW saidas\] Sala: (som tirado direto de cada fonte|caminho ANTIGO)' })[0])" -replace '^[\d:.]+ ', ''
-        atrasados = $atrasados
+        atrasados = $atrasados; tranco = $tranco
+        soBuracos = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: BURACO' }).Count; soAjustes = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: AJUSTE' }).Count
+        trancoNoRegistro = @($reg | Where-Object { $_ -match '\[BW saidas\] Sala: TRANCO DE BANCADA' }).Count
     }
 }
 function Dentro($x) { return ($null -ne $x.menor -and [Math]::Abs($x.menor) -le 40 -and [Math]::Abs($x.maior) -le 40) }
@@ -176,6 +179,13 @@ Confere 'video com som em blocos de 85 ms: todos os pares dentro de 40 ms' ((Den
 Confere 'bloco de 85 ms e MP4 AAC: menos de 20 ms de diferenca entre as medias' ($null -ne $grande.media -and $null -ne $aac.media -and [Math]::Abs($grande.media - $aac.media) -lt 20) "($([Math]::Round($grande.media - $aac.media, 1)) ms)"
 Confere 'video com som em blocos de 85 ms: nenhum buraco nem ajuste' ($grande.buracos -eq 0) "($($grande.buracos))"
 Confere 'MOV PCM 24 e MP4 AAC: nenhum buraco nem ajuste' (($pcm.buracos + $aac.buracos) -eq 0) "($($pcm.buracos) e $($aac.buracos))"
+
+# 3c) TRANCO: aos 80 s o aparelho de bancada para 130 ms e nao recupera (o som fica 130 ms atrasado de uma vez).
+#     Pedido do lider (26/12 15h15): voltar para dentro de 40 ms em ate 3 s, com a emenda de 10 ms (o estalo e medido na 3.14b, com tom).
+$tr = Roda 'novo: tranco de 130 ms no aparelho' "SaidasDeBancadaTrancoMs=130`nSaidasDeBancadaTrancoAosS=80`n" $videoLongo 75
+Confere 'o tranco de bancada aconteceu (registro) e a medida o enxergou (degrau de 100 ms ou mais)' ($tr.trancoNoRegistro -eq 1 -and (Num $tr.tranco 'degrau') -ge 100) "($($tr.tranco))"
+Confere 'depois do tranco, o som volta para dentro de 40 ms da imagem em ate 3 s e fica' ((Num $tr.tranco 'voltou_em_s') -ge 0 -and (Num $tr.tranco 'voltou_em_s') -le 3.0 -and (Num $tr.tranco 'pares_depois') -ge 20) "(voltou em $(Num $tr.tranco 'voltou_em_s') s; depois: de $(Num $tr.tranco 'depois_da_volta_menor') a $(Num $tr.tranco 'depois_da_volta_maior') ms em $(Num $tr.tranco 'pares_depois') pares)"
+Confere 'a volta foi UM ajuste de uma vez, sem buraco' ($tr.soAjustes -eq 1 -and $tr.soBuracos -eq 0) "($($tr.soAjustes) ajuste(s), $($tr.soBuracos) buraco(s))"
 
 # 4) o caminho antigo, para conferir que a medida enxerga o defeito
 $velho = Roda 'antigo: pela mistura do programa' "SaidasPelaMistura=true`n" $videoCurto 64
