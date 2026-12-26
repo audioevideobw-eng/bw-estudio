@@ -1,0 +1,133 @@
+﻿=== PROVA 3.7 (PIP e vinheta) em 2026-12-26 10:17:34Z ===
+maquina do GitHub, sem placa de video: fontes de cor lisa do evento de exemplo; o que foi para o ar e lido na gravacao, quadro a quadro
+[PASSOU] arquivos de prova criados (vinheta com transparencia e tom de 1 kHz) 
+--- A. PIP: liga, muda de canto e de tamanho, desliga; o som da fonte pequena nao entra
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] a fonte Slides ganhou um tom de 1 kHz 
+[PASSOU] a mesa tem o botao PIP 
+[PASSOU] o botao abre a janela PIP 
+[PASSOU] sem fonte escolhida: a janela pede a fonte 
+[PASSOU] sem fonte escolhida, o botao de por no ar esta desligado 
+[PASSOU] escolhida a fonte Slides: pronto, embaixo a direita, ainda fora do ar TitleBar|PIP ; Text|PIP fora do ar. Pronto: Slides, embaixo, à direita ; Text|O PIP leva só a imagem. O som dessa fonte não entra no ar por causa dele. ; Button|Pôr o PIP no ar
+[PASSOU] a janela diz PIP NO AR: Slides, embaixo, a direita 
+[PASSOU] a janela diz PIP fora do ar, com a escolha guardada 
+[PASSOU] todos os botoes foram achados (0 nao achados)
+[PASSOU] fechou sozinho 
+    [BW pip] NO AR: 'Slides', embaixo, à direita, 25% da tela
+    [BW pip] canto trocado com o PIP no ar: em cima, à esquerda
+    [BW pip] tamanho trocado com o PIP no ar: 40%
+    [BW pip] fora do ar
+  gravacao a 60 quadros por segundo, 1559 quadros; um quadro dura 16.7 ms
+[PASSOU] antes de ligar, nao ha PIP no ar (147 quadros olhados, 0 fora do esperado)
+[PASSOU] PIP no ar: Slides pequena embaixo a direita, 25% da tela, no lugar certo ate 8 pontos da tela (202 quadros olhados, 0 fora do esperado)
+[PASSOU] trocar de canto com o PIP no ar: em cima a esquerda, e o canto antigo volta a ser o fundo (159 quadros olhados, 0 fora do esperado)
+[PASSOU] trocar de tamanho com o PIP no ar: Grande, 40% da tela (159 quadros olhados, 0 fora do esperado)
+[PASSOU] tirar do ar: nenhum quadro com PIP depois (189 quadros olhados, 0 fora do esperado)
+  primeiro quadro com PIP: 678 ms depois de comecar a procurar o botao e 516 ms antes do fim da espera do clique
+[PASSOU] com o PIP no ar o som da fonte pequena NAO entra na gravacao (-180.0 dB com o PIP no ar)
+[PASSOU] o tom existia de verdade: cortando para Slides ele aparece na gravacao (-12.0 dB com Slides no ar)
+--- B. abre de novo: a escolha do PIP ficou salva e ele NAO volta no ar sozinho
+[PASSOU] controle remoto ligou (segunda abertura) 
+[PASSOU] ao abrir de novo: fora do ar, com Slides, em cima a esquerda, guardados TitleBar|PIP ; Text|PIP fora do ar. Pronto: Slides, em cima, à esquerda ; Text|O PIP leva só a imagem. O som dessa fonte não entra no ar por causa dele. ; Button|Pôr o PIP no ar
+[PASSOU] a janela do PIP tem a telinha Como vai ficar e o aviso de que o som nao entra 
+  gravacao a 60 quadros por segundo, 1054 quadros; um quadro dura 16.7 ms
+[PASSOU] ao abrir o evento de novo o PIP NAO esta no ar (267 quadros olhados, 0 fora do esperado)
+[PASSOU] ligado depois de reabrir, volta como foi salvo: Slides, em cima a esquerda, Grande (160 quadros olhados, 0 fora do esperado)
+[PASSOU] a telinha Como vai ficar mostra, com o PIP FORA do ar, o programa com a fonte pequena no lugar escolhido (telinha de 642x240 pontos; programa (31, 59, 122), dentro do quadrinho (234, 234, 234), logo ao lado (31, 59, 122))
+[PASSOU] com Slides no ar em tela cheia e tambem no PIP, a janela avisa 
+[PASSOU] voltando outra fonte para o ar, o aviso some 
+--- V. PIP com a fonte Videos: o video anda dentro do quadrinho e o som dele nao entra
+[PASSOU] a lista de videos recebeu um video que troca de cor a cada segundo, e a fonte Videos nasceu 
+[PASSOU] escolhida a fonte Videos para o PIP TitleBar|PIP ; Text|PIP fora do ar. Pronto: Vídeos, em cima, à esquerda ; Text|O PIP leva só a imagem. O som dessa fonte não entra no ar por causa dele. ; Button|Pôr o PIP no ar
+  gravacao a 60 quadros por segundo, 764 quadros; um quadro dura 16.7 ms
+  dentro do quadrinho do PIP: vermelho 0.05 s -> azul 0.98 s -> vermelho 1.02 s -> azul 0.98 s -> vermelho 1.03 s -> azul 0.97 s -> vermelho 0.47 s
+[PASSOU] PIP com a lista de videos: o video ANDA dentro do quadrinho (troca de cor a cada segundo, nao fica parado) (7 trechos em 330 quadros; trechos inteiros de 0.97 a 1.03 s)
+[PASSOU] fora do quadrinho o programa continua igual (0 quadros diferentes em 330)
+[PASSOU] o som do video do PIP NAO entra na gravacao (-180.0 dB)
+[PASSOU] tirado do ar, o quadrinho some (90 quadros olhados, 0 fora do esperado)
+[PASSOU] PIP de volta no ar com Slides, em cima a esquerda (para a prova da vinheta) 
+--- C. vinheta: cobre tudo (inclusive o PIP), a previa entra no ar por baixo no ponto escolhido, o som nao corta
+[PASSOU] as duas cenas da troca ganharam o mesmo tom de 1 kHz 
+[PASSOU] a mesa tem o botao Vinheta e ele abre a janela 
+[PASSOU] sem arquivo: a janela pede o arquivo e o botao de trocar esta desligado 
+[PASSOU] arquivo da vinheta escolhido na janela de arquivos do Windows 
+[PASSOU] com arquivo: vinheta pronta, troca aos 1.0 s, botao de trocar ligado TitleBar|Vinheta ; Text|Vinheta pronta: a prévia entra no ar aos 1.0 s. ; Text|vinheta.mov ; Button|TROCAR COM VINHETA
+[PASSOU] depois da vinheta, a previa (Plateia) esta no ar (Plateia)
+[PASSOU] depois da vinheta, a transicao escolhida volta a ser a de antes (antes: Esmaecer; depois: Esmaecer)
+[PASSOU] a janela volta a dizer Vinheta pronta 
+[PASSOU] ponto da troca mudado para 0.5 s TitleBar|Vinheta ; Text|Vinheta pronta: a prévia entra no ar aos 0.5 s. ; Text|vinheta.mov ; Button|TROCAR COM VINHETA
+[PASSOU] segunda troca com vinheta: Palco aberto no ar (Palco aberto)
+  gravacao a 60 quadros por segundo, 997 quadros; um quadro dura 16.7 ms
+  [troca 1] lado esquerdo (onde a vinheta e opaca): Palco aberto 0.50 s -> verde da vinheta 1.97 s -> Plateia 4.25 s
+  [troca 1] lado direito (onde a vinheta e transparente): Palco aberto 1.45 s -> Plateia 5.27 s
+[PASSOU] [troca 1] a vinheta passa por cima: Palco aberto, vinheta, Plateia, sem nenhum quadro de outra coisa (['Palco aberto', 'verde da vinheta', 'Plateia'])
+  [troca 1] no meio do quadrinho do PIP: Slides 0.50 s -> verde da vinheta 1.97 s -> Slides 4.25 s
+[PASSOU] [troca 1] a vinheta cobre TUDO, inclusive o PIP: no quadrinho, Slides, vinheta, Slides (['Slides', 'verde da vinheta', 'Slides'])
+[PASSOU] [troca 1] por baixo da vinheta a cena troca uma vez so, sem quadro preto (['Palco aberto', 'Plateia'])
+[PASSOU] [troca 1] a vinheta toca inteira (2 s, com folga de 0,15 s) (1.97 s)
+[PASSOU] [troca 1] a cena troca no ponto escolhido (1.0 s depois do comeco da vinheta, com folga de 3 quadros) (950 ms)
+[PASSOU] [troca 1] a cena troca COM a vinheta cobrindo a tela (a troca cai dentro do trecho verde) (vinheta de 0.20 a 2.15 s; troca aos 1.15 s)
+[PASSOU] [troca 1] o som do programa NAO corta na troca (tom de 1 kHz presente em todas as janelas de 50 ms) (148 janelas; menor nivel -9.1 dB, maior -9.0 dB)
+[PASSOU] [troca 1] o som da vinheta sai junto com ela e nao antes (2,5 kHz durante a vinheta: de -17.5 a -9.0 dB; antes: -150.4 dB)
+  [troca 1] primeiro quadro da vinheta: 198 ms depois de comecar a procurar o botao
+  [troca 2] lado esquerdo (onde a vinheta e opaca): Plateia 0.50 s -> verde da vinheta 2.00 s -> Palco aberto 3.50 s
+  [troca 2] lado direito (onde a vinheta e transparente): Plateia 0.97 s -> Palco aberto 5.03 s
+[PASSOU] [troca 2] a vinheta passa por cima: Plateia, vinheta, Palco aberto, sem nenhum quadro de outra coisa (['Plateia', 'verde da vinheta', 'Palco aberto'])
+  [troca 2] no meio do quadrinho do PIP: Slides 0.50 s -> verde da vinheta 2.00 s -> Slides 3.50 s
+[PASSOU] [troca 2] a vinheta cobre TUDO, inclusive o PIP: no quadrinho, Slides, vinheta, Slides (['Slides', 'verde da vinheta', 'Slides'])
+[PASSOU] [troca 2] por baixo da vinheta a cena troca uma vez so, sem quadro preto (['Plateia', 'Palco aberto'])
+[PASSOU] [troca 2] a vinheta toca inteira (2 s, com folga de 0,15 s) (2.00 s)
+[PASSOU] [troca 2] a cena troca no ponto escolhido (0.5 s depois do comeco da vinheta, com folga de 3 quadros) (467 ms)
+[PASSOU] [troca 2] a cena troca COM a vinheta cobrindo a tela (a troca cai dentro do trecho verde) (vinheta de 0.19 a 2.17 s; troca aos 0.65 s)
+[PASSOU] [troca 2] o som do programa NAO corta na troca (tom de 1 kHz presente em todas as janelas de 50 ms) (133 janelas; menor nivel -9.1 dB, maior -9.0 dB)
+[PASSOU] [troca 2] o som da vinheta sai junto com ela e nao antes (2,5 kHz durante a vinheta: de -13.2 a -9.0 dB; antes: -150.7 dB)
+  [troca 2] primeiro quadro da vinheta: 186 ms depois de comecar a procurar o botao
+[PASSOU] a vinheta nao cria transicao nova no evento (Cortar, Esmaecer)
+--- C2. arquivo ruim na vinheta: nada troca, nada fica preso, e a vinheta boa funciona logo depois
+[PASSOU] arquivo ruim escolhido (um texto com nome de video) 
+[PASSOU] com arquivo ruim nada foi para o ar: o programa e a previa continuam como estavam (no ar: Palco aberto; previa: Plateia)
+[PASSOU] nada ficou preso: a janela nao diz mais NO AR e o botao de trocar voltou TitleBar|Vinheta ; Text|Vinheta pronta: a prévia entra no ar aos 0.5 s. ; Button|TROCAR COM VINHETA
+[PASSOU] o registro diz que a vinheta nao comecou e foi cancelada 
+[PASSOU] vinheta boa escolhida de novo 
+[PASSOU] logo depois do arquivo ruim, a vinheta boa troca normalmente (Plateia no ar) (Plateia)
+--- B2. apagar a fonte que esta no PIP tira o PIP do ar
+[PASSOU] apagar a fonte que esta no PIP tira o PIP do ar e a janela volta a pedir a fonte 
+[PASSOU] o programa continua de pe depois de apagar a fonte do PIP 
+[PASSOU] o registro diz que a fonte do PIP nao existe mais 
+  gravacao a 60 quadros por segundo, 455 quadros; um quadro dura 16.7 ms
+[PASSOU] antes de apagar a fonte, o PIP estava no ar (148 quadros olhados, 0 fora do esperado)
+[PASSOU] com a fonte do PIP apagada, nada fica por cima do programa (210 quadros olhados, 0 fora do esperado)
+[PASSOU] todos os controles foram achados (0 nao achados)
+[PASSOU] fechou sozinho (segunda abertura) 
+    [BW pip] NO AR: 'Slides', em cima, à esquerda, 40% da tela
+    [BW pip] fora do ar
+    [BW pip] NO AR: 'Vídeos', em cima, à esquerda, 40% da tela
+    [BW pip] fora do ar
+    [BW pip] NO AR: 'Slides', em cima, à esquerda, 40% da tela
+    [BW vinheta] arquivo escolhido: 'vinheta.mov'
+    [BW vinheta] no ar: 'vinheta.mov', a previa entra aos 1000 ms
+    [BW vinheta] previa no ar aos 1000 ms da vinheta
+    [BW vinheta] acabou
+    [BW vinheta] a troca passa a ser aos 500 ms da vinheta
+    [BW vinheta] no ar: 'vinheta.mov', a previa entra aos 500 ms
+    [BW vinheta] previa no ar aos 500 ms da vinheta
+    [BW vinheta] acabou
+    [BW vinheta] arquivo escolhido: 'ruim.mov'
+    [BW vinheta] no ar: 'ruim.mov', a previa entra aos 500 ms
+    [BW vinheta] a vinheta nao comecou a tocar em 1,5 s: cancelada, nada foi para o ar
+    [BW vinheta] arquivo escolhido: 'vinheta.mov'
+    [BW vinheta] no ar: 'vinheta.mov', a previa entra aos 500 ms
+    [BW vinheta] previa no ar aos 500 ms da vinheta
+    [BW vinheta] acabou
+    [BW pip] a fonte do PIP nao existe mais: PIP fora do ar
+    [BW pip] fora do ar
+--- D. abre de novo: arquivo e ponto da vinheta ficaram salvos com o evento
+[PASSOU] controle remoto ligou (terceira abertura) 
+[PASSOU] ao abrir de novo: vinheta pronta, com a troca aos 0.5 s TitleBar|Vinheta ; Text|Vinheta pronta: a prévia entra no ar aos 0.5 s. ; Text|vinheta.mov ; Button|TROCAR COM VINHETA
+[PASSOU] fechou sozinho (terceira abertura) 
+--- E. arquivo da vinheta que sumiu: avisa e desliga o botao; quando o arquivo volta, a janela percebe sozinha
+[PASSOU] controle remoto ligou (quarta abertura) 
+[PASSOU] arquivo da vinheta sumido: a janela avisa e o botao de trocar fica desligado TitleBar|Vinheta ; Text|ATENÇÃO: o arquivo da vinheta não foi encontrado. ; Text|vinheta.mov (não encontrado) ; Button|TROCAR COM VINHETA
+[PASSOU] o arquivo voltou com a janela aberta: em ate 9 s ela diz pronta e religa o botao, sem ninguem tocar 
+[PASSOU] fechou sozinho (quarta abertura) 
+=== FIM: 0 falha(s) ===
