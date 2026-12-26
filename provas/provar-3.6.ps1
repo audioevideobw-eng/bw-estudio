@@ -87,9 +87,13 @@ function Foto([string]$nome) {
     finally { $g.Dispose(); $bmp.Dispose() }
 }
 function Elementos([int]$idProcesso) {
+    # com um video tocando, a janela muda o texto a toda hora e a leitura da tela pode falhar no meio: tenta de novo
     $raiz = [System.Windows.Automation.AutomationElement]::RootElement
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $idProcesso)
-    return $raiz.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    for ($vez = 0; $vez -lt 8; $vez++) {
+        try { return $raiz.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond) } catch { Start-Sleep -Milliseconds 300 }
+    }
+    return @()
 }
 function Nomes([int]$idProcesso) {
     $l = New-Object System.Collections.Generic.List[string]
