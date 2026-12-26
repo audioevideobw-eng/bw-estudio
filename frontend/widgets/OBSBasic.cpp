@@ -25,6 +25,7 @@
 #include "OBSBasicStats.hpp"
 #include "plugin-manager/PluginManager.hpp"
 #include <bw/BWMesa.hpp>
+#include <bw/BWRotas.hpp>
 #include <bw/bw-marca.hpp>
 
 
@@ -1382,6 +1383,7 @@ void OBSBasic::OBSInit()
 	/* BW 25/12/2026: a mesa (tela do operador com os formatos) entra como um quadro a mais na janela.
 	 * Ela só usa a API pública e pode ser desligada no menu Visualizar. */
 	BWMesa::Instalar(this);
+	BWRotas::Instalar(this);
 
 	if (safe_mode) {
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));

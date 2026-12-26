@@ -101,9 +101,9 @@ void OBSBasic::CreateFirstRunSources()
 	}
 #endif
 
-	if (hasDesktopAudio) {
-		ResetAudioDevice(App()->OutputAudioSource(), "default", Str("Basic.DesktopDevice1"), 1);
-	}
+	/* BW Estúdio (26/12/2026): numa coleção nova o programa NÃO cria a captura do "som do PC inteiro".
+	 * Só entra som de programa que o operador adicionar como fonte (regra das rotas, tarefa 3.9). */
+	UNUSED_PARAMETER(hasDesktopAudio);
 	if (hasInputAudio) {
 		ResetAudioDevice(App()->InputAudioSource(), "default", Str("Basic.AuxDevice1"), 3);
 	}
