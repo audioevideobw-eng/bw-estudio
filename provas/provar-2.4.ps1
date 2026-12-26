@@ -509,6 +509,44 @@ foreach ($modo in 'mesa desligada', 'parado', 'trocando') {
     Confere "arquivo gravado existe ($modo)" ([bool]$arq -and $arq.Length -gt 100000) "($($arq.Name), $($arq.Length) bytes)"
     if ($arq) { Remove-Item $arq.FullName -Force }
 }
+# ---------- E. troca de formato: quadros atrasados por troca, no jeito antigo e no jeito novo (ordem 2.8)
+Diz "--- E. troca de formato: contagem por troca (maquina sem placa de video: serve para comparar, nao para aprovar)"
+$somaModo = @{ 'de uma vez' = 0; 'aos poucos' = 0 }; $trocasModo = @{ 'de uma vez' = 0; 'aos poucos' = 0 }; $quadrosModo = @{ 'de uma vez' = 0; 'aos poucos' = 0 }
+$nRodada = 0
+foreach ($modoTroca in 'de uma vez', 'aos poucos', 'de uma vez', 'aos poucos') {
+    $nRodada++
+    Prepara
+    if ($modoTroca -eq 'de uma vez') { Add-Content (Join-Path $appBW 'user.ini') "`n[BWEstudio]`nTrocaDeUmaVez=true`n" -Encoding UTF8 }
+    $pb = Abre $Bw 'bw-estudio.exe'
+    Start-Sleep 30
+    Maximiza $pb.Id
+    $pontos = @(foreach ($f in $formatos) { $b = Botao $pb.Id ('^' + [regex]::Escape($f) + '$'); $r = $b.Current.BoundingRectangle; , @([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) })
+    for ($k = 0; $k -lt 24; $k++) {
+        $pt = $pontos[($k + 1) % 4]
+        [BW.Mouse]::SetCursorPos($pt[0], $pt[1]) | Out-Null; Start-Sleep -Milliseconds 100
+        [BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 1300
+    }
+    Start-Sleep 3
+    if ($nRodada -eq 2) { Foto 'depois-de-24-trocas-aos-poucos' }
+    $reg = Registro
+    $linhas = @($reg | ForEach-Object { if ($_ -match 'troca de formato n\. (\d+) \((\d) -> (\d), (de uma vez|aos poucos)\): (\d+) quadros atrasados no desenho e (\d+) pulados na codificacao, em (\d+) quadros') { [pscustomobject]@{ n = [int]$Matches[1]; modo = $Matches[4]; atrasados = [int]$Matches[5]; pulados = [int]$Matches[6]; quadros = [int]$Matches[7] } } })
+    $soma = ($linhas | Measure-Object atrasados -Sum).Sum; $qd = ($linhas | Measure-Object quadros -Sum).Sum; $pior = ($linhas | Measure-Object atrasados -Maximum).Maximum
+    $somaModo[$modoTroca] += $soma; $trocasModo[$modoTroca] += $linhas.Count; $quadrosModo[$modoTroca] += $qd
+    Diz ("  rodada {0} ({1}): {2} trocas no registro; {3} quadros atrasados em {4} ({5:n2} por troca; pior troca: {6}); por troca: {7}" -f $nRodada, $modoTroca, $linhas.Count, $soma, $qd, ($(if ($linhas.Count) { $soma / $linhas.Count } else { 0 })), $pior, (($linhas | ForEach-Object atrasados) -join ' '))
+    Confere "o registro conta os quadros de cada troca, uma linha por troca ($modoTroca, rodada $nRodada)" ($linhas.Count -eq 24 -and -not ($linhas | Where-Object { $_.modo -ne $modoTroca }))
+    $voltas = @($reg | ForEach-Object { if ($_ -match 'quadros de volta depois da troca: (\d+)') { [int]$Matches[1] } })
+    if ($modoTroca -eq 'aos poucos') { Confere "aos poucos: depois de cada troca todos os quadros voltam a ser desenhados (10, ou 9 no Corte direto) (rodada $nRodada)" ($voltas.Count -ge 23 -and -not ($voltas | Where-Object { $_ -ne 9 -and $_ -ne 10 })) "($($voltas.Count) voltas: $(($voltas | Sort-Object -Unique) -join ', '))" }
+    else { Confere "de uma vez: nenhum quadro e pausado (rodada $nRodada)" ($voltas.Count -eq 0) }
+    $arr = @($reg | Where-Object { $_ -match 'quadros perdidos: a conta comeca agora; (\d+) quadros atrasados no arranque ficaram fora' })
+    Confere "os 10 s depois de abrir ficam fora de Quadros perdidos (rodada $nRodada)" ($arr.Count -eq 1) "($(if ($arr.Count) { ($arr[0] -replace '^.*agora; ', '') }))"
+    Confere "trocar de formato 24 vezes nao mudou o que estava no ar (rodada $nRodada)" (@(NoAr).Count -eq 1)
+    $ok = Fecha $pb
+    Confere "fechou sozinho depois das trocas (rodada $nRodada)" $ok
+    Registro | Set-Content "$Saida\registro-E-$nRodada.txt" -Encoding UTF8
+}
+foreach ($m in 'de uma vez', 'aos poucos') { Diz ("  TOTAL {0}: {1} quadros atrasados em {2} trocas ({3:n2} por troca; {4:n3}% de {5} quadros)" -f $m, $somaModo[$m], $trocasModo[$m], ($(if ($trocasModo[$m]) { $somaModo[$m] / $trocasModo[$m] } else { 0 })), ($(if ($quadrosModo[$m]) { 100.0 * $somaModo[$m] / $quadrosModo[$m] } else { 0 })), $quadrosModo[$m]) }
+
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
 exit 0
