@@ -123,7 +123,7 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
     $r = "$(@($linhas | Where-Object { $_ -match '^RESULTADO' })[0])"
     Diz "  reserva da mistura do programa, forcada: $reserva ms"
     $linhas | Select-Object -First 14 | ForEach-Object { Diz "  $_" }
-    $linhas | Where-Object { $_ -match '^(QUEM|PATAMARES|POR MINUTO|TRANCO)' } | ForEach-Object { Diz "  $_" }
+    $linhas | Where-Object { $_ -match '^(QUEM|PATAMARES|POR MINUTO|TRANCO|VIRADAS)' } | ForEach-Object { Diz "  $_" }
     $tranco = "$(@($linhas | Where-Object { $_ -match '^TRANCO' })[0])"
     $naGravacao = ''
     if ($gravado -and (Test-Path $gravado)) {
@@ -133,7 +133,7 @@ function Roda([string]$nome, [string]$mais, [string]$video, [int]$segundos, [int
         $lg | Set-Content (Join-Path $Saida "analise-da-gravacao-$curto.txt") -Encoding UTF8
         $naGravacao = "$(@($lg | Where-Object { $_ -match '^RESULTADO' })[0])"
         Diz "  NA GRAVACAO do programa, no mesmo periodo ($leu): $naGravacao"
-        $lg | Where-Object { $_ -match '^(POR MINUTO|TRANCO)' } | ForEach-Object { Diz "    $_" }
+        $lg | Where-Object { $_ -match '^(POR MINUTO|TRANCO|VIRADAS)' } | ForEach-Object { Diz "    $_" }
         Remove-Item $gravado -Force -ErrorAction SilentlyContinue
     } else { Diz "  (sem gravacao nesta rodada: '$gravado')" }
     $atrasados = [int]$e1.renderSkippedFrames - [int]$e0.renderSkippedFrames; $desenhados = [int]$e1.renderTotalFrames - [int]$e0.renderTotalFrames
@@ -185,14 +185,14 @@ $aac = Roda 'novo: MP4 com som AAC' '' (Join-Path $pasta 'sincronia-30-aac.mp4')
 foreach ($l in @(Get-Content (Join-Path $Saida 'registro-novoMOV*.txt') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'entrega o som em blocos' } | Select-Object -First 1)) { Diz "  MOV PCM 24: $($l -replace '^[\d:.]+ ', '')" }
 Confere 'MOV com PCM 24: todos os pares dentro de 40 ms' ((Dentro $pcm) -and $pcm.pares -ge 90) "(de $($pcm.menor) a $($pcm.maior) ms; media $($pcm.media); $($pcm.pares) pares)"
 Confere 'MP4 com AAC: todos os pares dentro de 40 ms' ((Dentro $aac) -and $aac.pares -ge 90) "(de $($aac.menor) a $($aac.maior) ms; media $($aac.media); $($aac.pares) pares)"
-Confere 'MOV PCM 24 e MP4 AAC: menos de 20 ms de diferenca entre as medias' ($null -ne $pcm.media -and $null -ne $aac.media -and [Math]::Abs($pcm.media - $aac.media) -lt 20) "($([Math]::Round($pcm.media - $aac.media, 1)) ms)"
+Diz "  CONHECIDO (lider, 26/12 16h35: nao e criterio): o som AAC sai $([Math]::Round($aac.media - $pcm.media, 1)) ms depois do PCM do MOV; vem do leitor de midia, antes das saidas"
 # o MOV e entregue em blocos de 21 ms (o leitor de MOV corta o PCM em 1024 amostras). Video com som em bloco de 85 ms de verdade: MKV com PCM 24.
 $grande = Roda 'novo: MKV com PCM 24 em blocos de 85 ms' '' (Join-Path $pasta 'sincronia-30-pcm24-bloco-grande.mkv') 125
 $blocoVisto = "$(@(Get-Content (Join-Path $Saida 'registro-novoMKV*.txt') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'entrega o som em blocos' })[0])" -replace '^[\d:.]+ ', ''
 Diz "  $blocoVisto"
 Confere 'o video de bloco grande chegou mesmo em blocos de 80 ms ou mais' ($blocoVisto -match 'blocos de (8\d|9\d|1\d\d) ms') "($blocoVisto)"
 Confere 'video com som em blocos de 85 ms: todos os pares dentro de 40 ms' ((Dentro $grande) -and $grande.pares -ge 90) "(de $($grande.menor) a $($grande.maior) ms; media $($grande.media); $($grande.pares) pares)"
-Confere 'bloco de 85 ms e MP4 AAC: menos de 20 ms de diferenca entre as medias' ($null -ne $grande.media -and $null -ne $aac.media -and [Math]::Abs($grande.media - $aac.media) -lt 20) "($([Math]::Round($grande.media - $aac.media, 1)) ms)"
+Confere 'CRITERIO DO LIDER: bloco de 85 ms (MKV) contra bloco de 21 ms (MOV), o mesmo PCM 24: menos de 15 ms entre as medias' ($null -ne $grande.media -and $null -ne $pcm.media -and [Math]::Abs($grande.media - $pcm.media) -lt 15) "($([Math]::Round($grande.media - $pcm.media, 1)) ms)"
 Confere 'video com som em blocos de 85 ms: nenhum buraco nem ajuste' ($grande.buracos -eq 0) "($($grande.buracos))"
 Confere 'MOV PCM 24 e MP4 AAC: nenhum buraco nem ajuste' (($pcm.buracos + $aac.buracos) -eq 0) "($($pcm.buracos) e $($aac.buracos))"
 
@@ -202,6 +202,16 @@ $tr = Roda 'novo: tranco de 130 ms no aparelho' "SaidasDeBancadaTrancoMs=130`nSa
 Confere 'o tranco de bancada aconteceu (registro) e a medida o enxergou (degrau de 100 ms ou mais)' ($tr.trancoNoRegistro -eq 1 -and (Num $tr.tranco 'degrau') -ge 100) "($($tr.tranco))"
 Confere 'depois do tranco, o som volta para dentro de 40 ms da imagem em ate 3 s e fica' ((Num $tr.tranco 'voltou_em_s') -ge 0 -and (Num $tr.tranco 'voltou_em_s') -le 3.0 -and (Num $tr.tranco 'pares_depois') -ge 20) "(voltou em $(Num $tr.tranco 'voltou_em_s') s; depois: de $(Num $tr.tranco 'depois_da_volta_menor') a $(Num $tr.tranco 'depois_da_volta_maior') ms em $(Num $tr.tranco 'pares_depois') pares)"
 Confere 'a volta foi UM ajuste de uma vez, sem buraco' ($tr.soAjustes -eq 1 -and $tr.soBuracos -eq 0) "($($tr.soAjustes) ajuste(s), $($tr.soBuracos) buraco(s))"
+
+# 3d) TRAVAMENTO DA LINHA DE DESENHO por 2 s, de proposito, com o video repetindo (passo b do lider, 26/12 16h35).
+#     Pergunta: depois do travamento, a IMAGEM da fonte volta ao lugar ou fica atrasada para sempre? E na gravacao?
+#     Nao e criterio do nosso som: e a medida que diz de quem e o defeito. O tamanho da fila de quadros da fonte nao e lido
+#     (campo interno da libobs, sem funcao publica); o atraso da imagem e medido pela virada do video.
+$trava = Roda 'novo: desenho travado 2 s' "SaidasDeBancadaTravarDesenhoAosS=75`n" $videoCurto 110
+$nTrava = @(Get-Content (Join-Path $Saida 'registro-novodesenho*.txt') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'TRAVANDO A LINHA DE DESENHO' }).Count
+Confere 'o travamento do desenho aconteceu, uma vez (registro)' ($nTrava -eq 1) "($nTrava)"
+Diz "  NA SALA: $(@(Get-Content (Join-Path $Saida 'analise-novodesenho*.txt') | Where-Object { $_ -match '^VIRADAS' })[0])"
+Diz "  (a lista de cada virada, antes e depois do travamento, esta em analise-novodesenhotravado2s.txt e analise-da-gravacao-novodesenhotravado2s.txt)"
 
 # 4) o caminho antigo, para conferir que a medida enxerga o defeito
 $velho = Roda 'antigo: pela mistura do programa' "SaidasPelaMistura=true`n" $videoCurto 64

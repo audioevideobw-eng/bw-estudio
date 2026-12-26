@@ -19,12 +19,31 @@ if len(sys.argv) > 4:
 if len(cl) < 5 or len(bp) < 5:
     print('RESULTADO pares=0'); sys.exit(0)
 
+# O video tem um clarao e um bip por segundo: casando cada bip com o clarao MAIS PERTO, um erro de +400 e um de -600
+# sao o mesmo numero (foi assim que li invertido o defeito de 26/12; quem viu foi o lider). O que desempata e a VIRADA do
+# video que repete: ali a pausa e de 2 s, na imagem e no som. Cada virada do som e casada com a virada da imagem mais
+# perto (ate 6 s), e essa distancia guia o casamento dos bips em volta. Sem virada (video sem repetir), vale o mais perto.
+def viradas(x):
+    d = np.diff(x)
+    return x[1:][(d > 1500) & (d < 2600)]
+vc, vb = viradas(cl), viradas(bp)
+guia_t, guia_s = [], []
+for t in vb:
+    if len(vc):
+        k = int(np.argmin(np.abs(vc - t)))
+        if abs(t - vc[k]) <= 6000:
+            guia_t.append(t); guia_s.append(t - vc[k])
+guia_t, guia_s = np.array(guia_t), np.array(guia_s)
 pares = []
 for t in bp:
-    k = int(np.argmin(np.abs(cl - t)))
+    s = float(guia_s[int(np.argmin(np.abs(guia_t - t)))]) if len(guia_t) else 0.0
+    k = int(np.argmin(np.abs(cl - (t - s))))
     d = t - cl[k]
-    if abs(d) <= 500:
+    if abs(d - s) <= 500:
         pares.append((t, cl[k], d))
+if len(guia_s):
+    print('CADA VIRADA (s desde o 1o bip: som menos imagem em ms): ' + ' '.join('%.0f:%+.0f' % ((t - bp[0]) / 1000.0, v) for t, v in zip(guia_t, guia_s)))
+    print('VIRADAS casadas: %d; som menos imagem nelas: menor=%.1f maior=%.1f ms' % (len(guia_s), guia_s.min(), guia_s.max()))
 p = np.array(pares)
 t0 = p[0, 0]
 minutos = (p[:, 0] - t0) / 60000.0

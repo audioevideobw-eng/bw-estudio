@@ -86,7 +86,39 @@ def continuo(nome, x):
     pior = float(por_janela.max()) / float(np.median(por_janela))
     confere(f'saida {nome} (relogio seguido): 18 s sem buraco de silencio e sem salto maior que 1,10x o do proprio som', buracos == 0 and pior <= 1.10, f'({buracos} trechos mudos; pior salto {pior:.3f}x em {n} janelas)')
 
-if modo_sala == 'igual': compara('Sala', sala, tg[3])
+# Criterio do lider (26/12 16h35): com o som tirado direto de cada fonte, a saida com MAIS de uma fonte nao e mais identica
+# a trilha da mistura (cada fonte tem a sua fila). Vale: cada fonte identica, amostra por amostra; e a diferenca entre
+# duas fontes de ate 1 ms, medida no comeco e no fim da gravacao, sem crescer.
+def por_fonte(nome, x, partes):
+    n = 8 * SR
+    dur = len(tg[0])
+    janelas = (('comeco', x[-dur + 2 * SR:-dur + 10 * SR]), ('fim', x[-22 * SR:-14 * SR]))
+    total = sum(p for _, p in partes)
+    rel = {}
+    for qual, a in janelas:
+        if len(a) < n or len(total) < n + 2 * SR:
+            confere(f'saida {nome} ({qual}): trecho para comparar', False, '(curto demais)'); return
+        m = 1 << int(np.ceil(np.log2(len(total) + SR)))
+        c = np.fft.irfft(np.fft.rfft(total, m) * np.conj(np.fft.rfft(a[:SR], m)), m)[:len(total) - n - 200]
+        pos = max(int(np.argmax(c)), 100)
+        resto = a.copy(); desl = []
+        for rot, parte in partes:
+            melhor, onde = None, 0
+            for d in range(-60, 61):
+                v = float(np.dot(a, parte[pos + d:pos + d + n]))
+                if melhor is None or v > melhor + 1e-9 or (abs(v - melhor) <= 1e-9 and abs(d) < abs(onde)): melhor, onde = v, d
+            desl.append(onde); resto = resto - parte[pos + onde:pos + onde + n]
+        pico = 20.0 * np.log10(max(float(np.max(np.abs(resto))), 1e-10))
+        rms = 20.0 * np.log10(max(float(np.sqrt(np.mean(resto ** 2))), 1e-10))
+        rel[qual] = (max(desl) - min(desl))
+        confere(f'saida {nome} ({qual}): cada fonte identica a da trilha, sem amostra faltando nem sobrando', pico <= -80.0,
+                f'(sobra: media {rms:.1f} dB, pico {pico:.1f} dB; ' + ', '.join(f'{r} {d:+d} amostras' for (r, _), d in zip(partes, desl)) + ')')
+    if len(partes) > 1:
+        confere(f'saida {nome}: diferenca entre as duas fontes de ate 1 ms, e igual no comeco e no fim de {dur / SR / 60:.1f} minutos',
+                max(rel.values()) <= 48 and abs(rel['fim'] - rel['comeco']) <= 1,
+                f"(comeco: {rel['comeco']} amostras = {rel['comeco'] / 48.0:.3f} ms; fim: {rel['fim']} amostras = {rel['fim'] / 48.0:.3f} ms)")
+
+if modo_sala == 'igual': por_fonte('Sala', sala, (('Tom A', tg[3] - tg[5]), ('Tom C', tg[5])))
 else: continuo('Sala', sala)
-if modo_fone == 'igual': compara('Fone', fone, tg[4])
+if modo_fone == 'igual': por_fonte('Fone', fone, (('Tom B', tg[4]),))
 else: continuo('Fone', fone)

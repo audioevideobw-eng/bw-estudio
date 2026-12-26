@@ -77,7 +77,7 @@ New-Item $pasta -ItemType Directory -Force | Out-Null
 $py = @"
 import numpy as np, wave, sys
 for nome, f in (('tom-a', 440.0), ('tom-b', 1000.0), ('tom-c', 2500.0)):
-    t = np.arange(48000 * 240) / 48000.0
+    t = np.arange(48000 * 690) / 48000.0
     x = (0.25 * np.sin(2 * np.pi * f * t) * 32767.0).astype('<i2')
     w = wave.open(sys.argv[1] + '/' + nome + '.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
     w.writeframes(np.column_stack([x, x]).tobytes()); w.close()
@@ -113,7 +113,7 @@ Pede 'SetInputAudioTracks' @{ inputName = 'Tom C'; inputAudioTracks = @{ '1' = $
 $ta = Trilhas 'Tom A'; $tb = Trilhas 'Tom B'; $tc = Trilhas 'Tom C'
 Confere 'rotas postas: Tom A so Sala, Tom B so Fone, Tom C na Sala e no Telao' ($ta -eq '4' -and $tb -eq '5' -and $tc -eq '4,6' -and $script:recusados -eq 0) "($ta | $tb | $tc)"
 Pede 'StartRecord' $null | Out-Null
-Start-Sleep 30
+Start-Sleep 610   # 10 minutos: a diferenca entre duas fontes na mesma saida e medida no comeco e no fim
 $gravando = (Pede 'GetRecordStatus' $null).responseData.outputActive
 Confere 'com um aparelho que nao existe, o programa continua gravando depois de 30 s' ([bool]$gravando)
 $vivo = -not $pb.HasExited
