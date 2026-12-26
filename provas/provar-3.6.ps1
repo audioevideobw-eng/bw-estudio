@@ -436,10 +436,14 @@ foreach ($clipe in @('sincronia-60.mkv', 'sincronia-30.mkv')) {
         $script:raizCurta = $janelaS
         $atraso = (Pede 'GetInputAudioSyncOffset' @{ inputName = 'Vídeos (entrada)' }).responseData.inputAudioSyncOffset
         if ($abertura -eq 1) { Confere "[$clipe] o som da fonte da lista esta atrasado em 35 ms (ajuste de sincronia da fonte)" ($atraso -eq 35) "($atraso ms)" }
+        $e0 = (Pede 'GetStats' $null).responseData
         Pede 'StartRecord' $null | Out-Null; Start-Sleep 2
         Pede 'SetCurrentProgramScene' @{ sceneName = 'Vídeos' } | Out-Null
         Start-Sleep 15
         foreach ($vez in 2..5) { Aperta $id 'Tocar do começo'; Start-Sleep 15 }
+        $e1 = (Pede 'GetStats' $null).responseData
+        # quadros que a MAQUINA nao desenhou a tempo (repete o anterior): um clarao de 1 quadro some quando cai num deles
+        Diz ("  [$clipe, pela lista, abertura $abertura] durante a medida a maquina desenhou {0} quadros e atrasou {1} (o quadro anterior e repetido); o codificador pulou {2}" -f ($e1.renderTotalFrames - $e0.renderTotalFrames), ($e1.renderSkippedFrames - $e0.renderSkippedFrames), ($e1.outputSkippedFrames - $e0.outputSkippedFrames))
         $g = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 5
         try { $script:ws.Dispose() } catch {}
         $script:raizCurta = $null
