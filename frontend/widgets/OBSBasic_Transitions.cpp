@@ -506,6 +506,37 @@ void OBSBasic::AddTransition(const char *id)
 	}
 }
 
+/* BW Estúdio (3.7): a transição de vinheta (stinger) da mesa. É criada do mesmo jeito que o botão "+" das transições
+ * cria, só que sem perguntar nome nem abrir a janela de propriedades; por ser configurável, fica salva com o evento
+ * junto com as outras. */
+OBSSource OBSBasic::BWTransicaoDaVinheta(bool criar)
+{
+	const char *nome = "Vinheta BW";
+	obs_source_t *existente = FindTransition(nome);
+	if (existente || !criar) {
+		return existente;
+	}
+
+	OBSSourceAutoRelease nova = obs_source_create_private("obs_stinger_transition", nome, nullptr);
+	if (!nova) {
+		blog(LOG_ERROR, "[BW vinheta] este programa nao tem a transicao de vinheta");
+		return nullptr;
+	}
+	InitTransition(nova);
+
+	std::string uuid = obs_source_get_uuid(nova);
+	transitions.insert({uuid, nova.Get()});
+	transitionNameToUuids.insert({nome, uuid});
+	transitionUuids.push_back(uuid);
+
+	emit TransitionAdded(QString::fromUtf8(nome), QString::fromStdString(uuid));
+	OnEvent(OBS_FRONTEND_EVENT_TRANSITION_LIST_CHANGED);
+	ClearQuickTransitionWidgets();
+	RefreshQuickTransitions();
+	blog(LOG_INFO, "[BW vinheta] transicao de vinheta criada neste evento");
+	return nova.Get();
+}
+
 void OBSBasic::on_transitionAdd_clicked()
 {
 	bool foundConfigurableTransitions = false;

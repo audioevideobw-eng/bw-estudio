@@ -27,7 +27,9 @@
 #include <bw/BWMesa.hpp>
 #include <bw/BWRotas.hpp>
 #include <bw/BWSaidas.hpp>
+#include <bw/BWPip.hpp>
 #include <bw/BWVideos.hpp>
+#include <bw/BWVinheta.hpp>
 #include <bw/bw-marca.hpp>
 
 
@@ -1407,6 +1409,8 @@ void OBSBasic::OBSInit()
 	BWRotas::Instalar(this);
 	BWSaidas::Instalar(this);
 	BWVideos::Instalar(this);
+	BWPip::Instalar(this);
+	BWVinheta::Instalar(this);
 
 	if (safe_mode) {
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));
