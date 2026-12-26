@@ -1,0 +1,362 @@
+﻿20:55:59.609: CPU Name: INTEL(R) XEON(R) PLATINUM 8573C
+20:55:59.609: CPU Speed: 2300MHz
+20:55:59.609: Physical Cores: 2, Logical Cores: 4
+20:55:59.610: Physical Memory: 16378MB Total, 13271MB Free
+20:55:59.610: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+20:55:59.610: Running as administrator: true
+20:55:59.610: Windows 10/11 Gaming Features:
+20:55:59.610: 	Game Mode: Probably On (no reg key set)
+20:55:59.611: Current Date/Time: 2026-12-26, 20:55:59
+20:55:59.611: Browser Hardware Acceleration: true
+20:55:59.611: Hide OBS windows from screen capture: false
+20:55:59.613: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+20:55:59.613: Portable mode: false
+20:56:03.046: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+20:56:03.046: OBS 32.2.2-121-g22650a5d9 (64-bit, windows)
+20:56:03.046: ---------------------------------
+20:56:03.056: ---------------------------------
+20:56:03.056: audio settings reset:
+20:56:03.056: 	samples per sec: 48000
+20:56:03.056: 	speakers:        2
+20:56:03.056: 	max buffering:   960 milliseconds
+20:56:03.056: 	buffering type:  dynamically increasing
+20:56:03.059: ---------------------------------
+20:56:03.059: Initializing D3D11...
+20:56:03.059: Available Video Adapters: 
+20:56:03.065: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+20:56:03.068: D3D11 loaded successfully, feature level used: b000
+20:56:03.068: DXGI increase maximum frame latency success
+20:56:04.630: ---------------------------------
+20:56:04.630: video settings reset:
+20:56:04.630: 	base resolution:   1600x900
+20:56:04.630: 	output resolution: 1280x720
+20:56:04.630: 	downscale filter:  Bicubic
+20:56:04.630: 	fps:               30/1
+20:56:04.630: 	format:            NV12
+20:56:04.630: 	YUV mode:          Rec. 709/Partial
+20:56:04.630: NV12 texture support not available
+20:56:04.630: P010 texture support not available
+20:56:04.631: Audio monitoring device:
+20:56:04.631: 	name: Padrão
+20:56:04.631: 	id: default
+20:56:04.641: ---------------------------------
+20:56:04.643: No AJA devices found, skipping loading AJA UI plugin
+20:56:04.643: Failed to initialize module 'aja-output-ui.dll'
+20:56:04.645: No AJA devices found, skipping loading AJA plugin
+20:56:04.645: Failed to initialize module 'aja.dll'
+20:56:04.645: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+20:56:04.646: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+20:56:04.647: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+20:56:04.648: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+20:56:04.652: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+20:56:04.652: Failed to initialize module 'decklink.dll'
+20:56:04.665: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+20:56:04.665: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+20:56:04.665: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+20:56:04.669: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+20:56:04.669: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+20:56:04.669: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+20:56:04.669: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+20:56:05.594: [obs-browser]: Version 2.26.9
+20:56:05.594: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+20:56:05.594: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+20:56:05.660: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+20:56:05.660:  (126)
+20:56:05.660: NVENC not supported
+20:56:05.660: Failed to initialize module 'obs-nvenc.dll'
+20:56:05.788: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+20:56:05.788: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+20:56:05.788: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+20:56:05.789: [obs-websocket] [Config::Load] Existing configuration not found, using defaults.
+20:56:05.790: [obs-websocket] [Config::Load] (FirstLoad) Generating new server password.
+20:56:05.798: [obs-websocket] [obs_module_load] Module loaded.
+20:56:06.701: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+20:56:06.710: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+20:56:06.739: ---------------------------------
+20:56:06.739:   Loaded Modules:
+20:56:06.739:     win-wasapi.dll
+20:56:06.739:     win-dshow.dll
+20:56:06.739:     win-capture.dll
+20:56:06.739:     vlc-video.dll
+20:56:06.739:     text-freetype2.dll
+20:56:06.739:     rtmp-services.dll
+20:56:06.739:     obs-x264.dll
+20:56:06.739:     obs-websocket.dll
+20:56:06.739:     obs-webrtc.dll
+20:56:06.739:     obs-vst.dll
+20:56:06.739:     obs-transitions.dll
+20:56:06.739:     obs-text.dll
+20:56:06.739:     obs-qsv11.dll
+20:56:06.739:     obs-outputs.dll
+20:56:06.739:     obs-filters.dll
+20:56:06.739:     obs-ffmpeg.dll
+20:56:06.739:     obs-browser.dll
+20:56:06.739:     nv-filters.dll
+20:56:06.739:     image-source.dll
+20:56:06.739:     frontend-tools.dll
+20:56:06.739:     decklink-output-ui.dll
+20:56:06.739:     decklink-captions.dll
+20:56:06.739:     coreaudio-encoder.dll
+20:56:06.739: ---------------------------------
+20:56:06.739: ---------------------------------
+20:56:06.739: Available Encoders:
+20:56:06.739:   Video Encoders:
+20:56:06.739: 	- ffmpeg_svt_av1 (SVT-AV1)
+20:56:06.739: 	- ffmpeg_aom_av1 (AOM AV1)
+20:56:06.739: 	- obs_x264 (x264)
+20:56:06.739:   Audio Encoders:
+20:56:06.739: 	- ffmpeg_aac (FFmpeg AAC)
+20:56:06.739: 	- ffmpeg_opus (FFmpeg Opus)
+20:56:06.739: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+20:56:06.739: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+20:56:06.739: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+20:56:06.739: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+20:56:06.739: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+20:56:06.739: ==== Startup complete ===============================================
+20:56:06.793: All scene data cleared
+20:56:06.793: ------------------------------------------------
+20:56:06.807: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+20:56:06.807: Deduplication logic is being applied to all monitored sources.
+20:56:06.807: [win-wasapi: 'Som do computador'] update settings:
+20:56:06.807: 	device id: default
+20:56:06.807: 	use device timing: 1
+20:56:06.808: [Loaded global audio device]: 'Som do computador'
+20:56:06.808: [win-wasapi: 'Mesa de som'] update settings:
+20:56:06.808: 	device id: default
+20:56:06.808: 	use device timing: 0
+20:56:06.808: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+20:56:06.808: WASAPI: Device 'default' failed to start (source: Som do computador)
+20:56:06.808: [Loaded global audio device]: 'Mesa de som'
+20:56:06.808: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+20:56:06.808: WASAPI: Device 'default' failed to start (source: Mesa de som)
+20:56:06.814: Switched to scene 'Palco aberto'
+20:56:06.814: ------------------------------------------------
+20:56:06.814: Loaded scenes:
+20:56:06.814: - scene 'Palco aberto':
+20:56:06.814:     - source: 'Cor 1' (color_source_v3)
+20:56:06.814: - scene 'Câmera do púlpito':
+20:56:06.814:     - source: 'Cor 2' (color_source_v3)
+20:56:06.814: - scene 'Plateia':
+20:56:06.814:     - source: 'Cor 3' (color_source_v3)
+20:56:06.814: - scene 'Celular BW':
+20:56:06.814:     - source: 'Cor 4' (color_source_v3)
+20:56:06.814: - scene 'Slides':
+20:56:06.814:     - source: 'Cor 5' (color_source_v3)
+20:56:06.814: - scene 'Reunião Teams':
+20:56:06.814:     - source: 'Cor 6' (color_source_v3)
+20:56:06.814: - scene 'Vídeo de abertura':
+20:56:06.814:     - source: 'Cor 7' (color_source_v3)
+20:56:06.814: - scene 'Notebook do palco':
+20:56:06.814:     - source: 'Cor 8' (color_source_v3)
+20:56:06.814: ------------------------------------------------
+20:56:06.840: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+20:56:06.840: Deduplication logic is being applied to all monitored sources.
+20:56:07.000: [BW saidas] motor ligado; 0 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+20:56:07.000: [BW rotas] motor ligado; subida e descida de 15 ms
+20:56:07.000: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+20:56:07.000: [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+20:56:07.000: [BW rotas] fontes de som preparadas: 2
+20:56:07.000: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+20:56:07.000: [BW mesa] menu Ferramentas vazio: escondido
+20:56:07.001: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+20:56:07.001: Switched to Preview/Program mode
+20:56:07.001: ------------------------------------------------
+20:56:07.057: [BW som] fontes com som no painel: 2
+20:56:07.064: [BW mesa] no ar: 'Palco aberto'
+20:56:07.078: [BW mesa] aviso de saida de som sem aparelho: na tela
+20:56:07.082: [BW mesa] aviso de microfone aberto: na tela
+20:56:07.082: [BW mesa] mesa na tela
+20:56:07.215: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+20:56:07.382: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+20:56:09.803: [BW abertura] evento aberto
+20:56:09.981: [BW abertura] evento aberto
+20:56:16.053: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+20:56:42.521: [BW mesa] formato 0
+20:56:42.881: [BW mesa] quadros de volta depois da troca: 10
+20:56:43.521: [BW mesa] troca de formato n. 1 (0 -> 0, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:56:47.802: [BW mesa] formato 1
+20:56:48.162: [BW mesa] quadros de volta depois da troca: 10
+20:56:48.803: [BW mesa] troca de formato n. 2 (0 -> 1, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:56:53.512: [BW mesa] formato 2
+20:56:53.872: [BW mesa] quadros de volta depois da troca: 10
+20:56:54.512: [BW mesa] troca de formato n. 3 (1 -> 2, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:56:58.665: [BW mesa] formato 3
+20:56:58.990: [BW mesa] quadros de volta depois da troca: 9
+20:56:59.665: [BW mesa] troca de formato n. 4 (2 -> 3, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:57:11.006: [BW mesa] formato 0
+20:57:11.366: [BW mesa] quadros de volta depois da troca: 10
+20:57:12.006: [BW mesa] troca de formato n. 5 (3 -> 0, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:57:16.213: [BW mesa] formato 1
+20:57:16.572: [BW mesa] quadros de volta depois da troca: 10
+20:57:17.213: [BW mesa] troca de formato n. 6 (0 -> 1, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:57:21.377: [BW mesa] formato 2
+20:57:21.737: [BW mesa] quadros de volta depois da troca: 10
+20:57:22.377: [BW mesa] troca de formato n. 7 (1 -> 2, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:57:26.525: [BW mesa] formato 3
+20:57:26.849: [BW mesa] quadros de volta depois da troca: 9
+20:57:27.525: [BW mesa] troca de formato n. 8 (2 -> 3, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:57:37.711: [BW mesa] formato 0
+20:57:38.072: [BW mesa] quadros de volta depois da troca: 10
+20:57:38.711: [BW mesa] troca de formato n. 9 (3 -> 0, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:57:40.039: [BW mesa] selecionada: 'Plateia'
+20:57:40.047: User switched to scene 'Plateia'
+20:57:44.324: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+20:57:44.324: User switched Program to scene 'Plateia'
+20:57:44.324: [BW mesa] corte pedido (cut_transition)
+20:57:44.338: [BW mesa] no ar: 'Plateia'
+20:57:44.344: User switched to scene 'Palco aberto'
+20:57:48.605: [BW mesa] selecionada: 'Slides'
+20:57:48.612: User switched to scene 'Slides'
+20:57:51.883: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+20:57:51.883: User switched Program to scene 'Slides'
+20:57:51.883: [BW mesa] corte pedido (fade_transition)
+20:57:52.204: [BW mesa] no ar: 'Slides'
+20:57:52.209: User switched to scene 'Plateia'
+20:57:58.451: User switched to scene 'Vídeo de abertura'
+20:57:59.148: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+20:57:59.149: User switched Program to scene 'Vídeo de abertura'
+20:57:59.149: [BW mesa] corte pedido (cut_transition)
+20:57:59.171: [BW mesa] no ar: 'Vídeo de abertura'
+20:57:59.177: User switched to scene 'Slides'
+20:58:01.876: User switched to scene 'Câmera do púlpito'
+20:58:03.589: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+20:58:03.589: User switched Program to scene 'Câmera do púlpito'
+20:58:03.589: [BW mesa] corte pedido (cut_transition)
+20:58:03.604: [BW mesa] no ar: 'Câmera do púlpito'
+20:58:03.610: User switched to scene 'Vídeo de abertura'
+20:58:10.623: User switched to scene 'Slides'
+20:58:15.972: [BW mesa] formato 3
+20:58:16.296: [BW mesa] quadros de volta depois da troca: 9
+20:58:16.972: [BW mesa] troca de formato n. 10 (0 -> 3, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:58:20.208: [BW mesa] selecionada: 'Celular BW'
+20:58:20.209: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+20:58:20.209: User switched Program to scene 'Celular BW'
+20:58:20.209: [BW mesa] no ar por corte direto: 'Celular BW'
+20:58:20.237: [BW mesa] no ar: 'Celular BW'
+20:58:20.244: User switched to scene 'Câmera do púlpito'
+20:58:24.455: [BW mesa] formato 0
+20:58:24.814: [BW mesa] quadros de volta depois da troca: 10
+20:58:25.455: [BW mesa] troca de formato n. 11 (3 -> 0, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:58:39.552: Loading branches from file failed: Opening file failed.
+20:58:52.070: [BW mesa] tela de montagem
+20:58:57.485: User switched to scene 'Reunião Teams'
+20:58:58.707: [BW som] fontes com som no painel: 2
+20:58:58.716: [BW mesa] mesa na tela
+20:59:04.433: [BW mesa] formato 0
+20:59:04.794: [BW mesa] quadros de volta depois da troca: 10
+20:59:05.434: [BW mesa] troca de formato n. 12 (0 -> 0, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:59:07.782: [BW mesa] selecionada: 'Plateia'
+20:59:07.789: User switched to scene 'Plateia'
+20:59:11.256: [BW mesa] fonte renomeada: 'Plateia' -> 'Plateia 2'
+20:59:11.258: Source 'Plateia' renamed to 'Plateia 2'
+20:59:18.659: [BW mesa] selecionada: 'Slides'
+20:59:18.665: User switched to scene 'Slides'
+20:59:24.020: User switched to scene 'Slides'
+20:59:28.207: User switched to scene 'Slides'
+20:59:28.910: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+20:59:28.910: User switched Program to scene 'Slides'
+20:59:28.910: [BW mesa] corte pedido (cut_transition)
+20:59:28.935: [BW mesa] no ar: 'Slides'
+20:59:28.941: User switched to scene 'Celular BW'
+20:59:32.715: [BW mesa] formato 3
+20:59:33.039: [BW mesa] quadros de volta depois da troca: 9
+20:59:33.715: [BW mesa] troca de formato n. 13 (0 -> 3, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:59:36.985: [BW mesa] selecionada: 'Celular BW'
+20:59:36.986: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+20:59:36.986: User switched Program to scene 'Celular BW'
+20:59:36.986: [BW mesa] no ar por corte direto: 'Celular BW'
+20:59:37.002: [BW mesa] no ar: 'Celular BW'
+20:59:37.008: User switched to scene 'Slides'
+20:59:39.976: [BW mesa] formato 0
+20:59:40.336: [BW mesa] quadros de volta depois da troca: 10
+20:59:40.976: [BW mesa] troca de formato n. 14 (3 -> 0, aos poucos): 0 quadros atrasados no desenho e 0 pulados na codificacao, em 30 quadros (1 s depois da troca)
+20:59:41.163: ==== Shutting down ==================================================
+20:59:41.193: Deduplication logic stopped.
+20:59:41.194: WASAPI: Device '' Terminated
+20:59:41.194: WASAPI: Device '' Terminated
+20:59:41.206: All scene data cleared
+20:59:41.206: ------------------------------------------------
+20:59:41.261: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.264: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.271: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.271: Tried to call obs_frontend_remove_save_callback with no callbacks!
+20:59:41.271: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.271: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.271: Tried to call obs_frontend_remove_save_callback with no callbacks!
+20:59:41.271: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.271: Tried to call obs_frontend_remove_save_callback with no callbacks!
+20:59:41.271: Tried to call obs_frontend_remove_save_callback with no callbacks!
+20:59:41.272: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.272: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.273: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.335: [obs-websocket] [obs_module_unload] Shutting down...
+20:59:41.335: Tried to call obs_frontend_remove_event_callback with no callbacks!
+20:59:41.335: [obs-websocket] [obs_module_unload] Finished shutting down.
+20:59:41.337: [Scripting] Total detached callbacks: 0
+20:59:41.337: Freeing OBS context data
+20:59:41.365: == Profiler Results =============================
+20:59:41.365: run_program_init: 7645.86 ms
+20:59:41.365:  ┣OBSApp::AppInit: 35.986 ms
+20:59:41.365:  ┃ ┗OBSApp::InitLocale: 3.879 ms
+20:59:41.365:  ┗OBSApp::OBSInit: 7482.93 ms
+20:59:41.365:    ┣obs_startup: 10.765 ms
+20:59:41.365:    ┗OBSBasic::OBSInit: 4036.66 ms
+20:59:41.365:      ┣OBSBasic::InitBasicConfig: 10.58 ms
+20:59:41.365:      ┣OBSBasic::ResetAudio: 0.34 ms
+20:59:41.365:      ┣OBSBasic::ResetVideo: 1574.16 ms
+20:59:41.365:      ┃ ┗obs_init_graphics: 1573.47 ms
+20:59:41.365:      ┃   ┗shader compilation: 1561.93 ms
+20:59:41.365:      ┣OBSBasic::InitOBSCallbacks: 0.005 ms
+20:59:41.365:      ┣OBSBasic::InitHotkeys: 0.044 ms
+20:59:41.365:      ┣obs_load_all_modules2: 2097.51 ms
+20:59:41.365:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.171 ms
+20:59:41.365:      ┃ ┣obs_init_module(aja.dll): 0.165 ms
+20:59:41.365:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.476 ms
+20:59:41.365:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+20:59:41.365:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+20:59:41.365:      ┃ ┣obs_init_module(decklink.dll): 3.064 ms
+20:59:41.365:      ┃ ┣obs_init_module(frontend-tools.dll): 9.547 ms
+20:59:41.365:      ┃ ┣obs_init_module(image-source.dll): 0.008 ms
+20:59:41.365:      ┃ ┣obs_init_module(nv-filters.dll): 0.268 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-browser.dll): 0.686 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 1.391 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-filters.dll): 0.039 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.14 ms
+20:59:41.365:      ┃ ┃ ┗nvenc_check: 0.132 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-outputs.dll): 0.018 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-qsv11.dll): 57.365 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-text.dll): 0.319 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-transitions.dll): 0.01 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-vst.dll): 0.006 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.011 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-websocket.dll): 9.688 ms
+20:59:41.365:      ┃ ┣obs_init_module(obs-x264.dll): 0.002 ms
+20:59:41.365:      ┃ ┣obs_init_module(rtmp-services.dll): 0.02 ms
+20:59:41.365:      ┃ ┣obs_init_module(text-freetype2.dll): 0.273 ms
+20:59:41.365:      ┃ ┣obs_init_module(vlc-video.dll): 0.064 ms
+20:59:41.365:      ┃ ┣obs_init_module(win-capture.dll): 2.712 ms
+20:59:41.365:      ┃ ┣obs_init_module(win-dshow.dll): 29.951 ms
+20:59:41.365:      ┃ ┣obs_init_module(win-wasapi.dll): 0.725 ms
+20:59:41.365:      ┃ ┗reset_win32_symbol_paths: 0.222 ms
+20:59:41.365:      ┣OBSBasic::InitService: 2.445 ms
+20:59:41.365:      ┣OBSBasic::ResetOutputs: 0.782 ms
+20:59:41.365:      ┣OBSBasic::CreateHotkeys: 0.051 ms
+20:59:41.365:      ┣OBSBasic::InitPrimitives: 0.259 ms
+20:59:41.365:      ┗OBSBasic::Load: 71.181 ms
+20:59:41.365: obs_hotkey_thread(25 ms): min=0.003 ms, median=0.007 ms, max=17.569 ms, 99th percentile=0.126 ms, 100% below 25 ms
+20:59:41.365: audio_thread(Audio): min=0.006 ms, median=0.025 ms, max=0.61 ms, 99th percentile=0.055 ms
+20:59:41.365: obs_graphics_thread(33.3333 ms): min=0.05 ms, median=0.858 ms, max=38.286 ms, 99th percentile=8.427 ms, 99.9846% below 33.333 ms
+20:59:41.365:  ┣tick_sources: min=0.001 ms, median=0.01 ms, max=0.988 ms, 99th percentile=0.027 ms
+20:59:41.365:  ┣output_frame: min=0.046 ms, median=0.11 ms, max=6.09 ms, 99th percentile=0.323 ms
+20:59:41.365:  ┃ ┗gs_context(video->graphics): min=0.045 ms, median=0.11 ms, max=6.089 ms, 99th percentile=0.318 ms
+20:59:41.365:  ┃   ┣render_video: min=0.02 ms, median=0.07 ms, max=5.545 ms, 99th percentile=0.168 ms
+20:59:41.365:  ┃   ┃ ┗render_main_texture: min=0.018 ms, median=0.067 ms, max=5.54 ms, 99th percentile=0.162 ms
+20:59:41.365:  ┃   ┗gs_flush: min=0.024 ms, median=0.038 ms, max=5.584 ms, 99th percentile=0.155 ms
+20:59:41.365:  ┗render_displays: min=0 ms, median=0.728 ms, max=38.122 ms, 99th percentile=8.217 ms
+20:59:41.365: OBSBasicSettings::LoadThemeList: 0.358 ms
+20:59:41.365: =================================================
+20:59:41.365: == Profiler Time Between Calls ==================
+20:59:41.365: obs_hotkey_thread(25 ms): min=24.056 ms, median=25.487 ms, max=43.478 ms, 50.6685% within ±2% of 25 ms (1.19871% lower, 48.1328% higher)
+20:59:41.365: obs_graphics_thread(33.3333 ms): min=24.46 ms, median=33.333 ms, max=42.207 ms, 99.8% within ±2% of 33.333 ms (0.0923077% lower, 0.107692% higher)
+20:59:41.365: =================================================
+20:59:41.377: Number of memory leaks: 0
