@@ -343,6 +343,10 @@ $script:raizCurta = Acha $id 'Vídeos' 'Window'
 $noArDepoisDoBotao = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
 Confere 'abrir a janela Videos pelo botao da mesa nao muda o que esta no ar' ($noArDepoisDoBotao -eq $noArAoAbrir) "(antes: $noArAoAbrir; depois: $noArDepoisDoBotao)"
 if ($noArDepoisDoBotao -eq 'Vídeos') { Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 2 }
+# a lista pode ter andado sozinha desde a abertura (a fonte abriu no ar): com ela fora do ar, o vermelho volta a ser o pronto,
+# senao o Windows nao deixa apagar o azul (o programa segura o arquivo do video que esta pronto)
+Marca $id 1 | Out-Null; Aperta $id 'Deixar pronto'; Start-Sleep 2
+Confere 'fora do ar, Deixar pronto escolhe na hora: o vermelho e o pronto' (Frase $id 'video-1-vermelho.mp4 (1 de 2) · fora do ar')
 $linhas = @(Linhas $id)
 Confere 'ao abrir de novo, a lista esta como ficou (2 videos)' ($linhas.Count -eq 2 -and $linhas[0] -match 'video-1-vermelho' -and $linhas[1] -match 'video-2-azul') "($($linhas -join ' | '))"
 $noArNaMedida = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
