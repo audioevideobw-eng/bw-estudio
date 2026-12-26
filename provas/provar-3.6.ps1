@@ -385,14 +385,17 @@ $script:raizCurta = $null
 & python (Join-Path $PSScriptRoot 'gerar-videos.py') ($pasta -replace '\\', '/') | Out-Null
 
 # ---------- S. sincronia da fonte de midia (achado da 1.8): clarao e bip no mesmo instante do arquivo
+foreach ($semFila in @($false, $true)) {
 foreach ($clipe in @('sincronia-60.mkv', 'sincronia-30.mkv')) {
-    Diz "--- S. sincronia som e imagem de um video tocado pela fonte de midia: $clipe, gravando a 60 quadros, 2 aberturas do programa x 5 vezes"
+    $jeito = if ($semFila) { 'SEM a fila de quadros (ajuste de medida bw_sem_fila)' } else { 'como o programa toca hoje (fila de fabrica)' }
+    $curto = if ($semFila) { 'sem fila' } else { 'de fabrica' }
+    Diz "--- S. sincronia som e imagem de um video tocado pela fonte de midia, $jeito : $clipe, gravando a 60 quadros, 2 aberturas do programa x 5 vezes"
     $gravs = @()
     foreach ($abertura in 1..2) {
         Prepara
         $pb = Abre; Start-Sleep 25
         if (-not (Liga)) { Confere "[$clipe] controle remoto ligou" $false; try { Stop-Process -Id $pb.Id -Force } catch {}; continue }
-        Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pasta $clipe); is_local_file = $true; looping = $false; restart_on_activate = $true }; sceneItemEnabled = $true } | Out-Null
+        Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Sincronia'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pasta $clipe); is_local_file = $true; looping = $false; restart_on_activate = $true; bw_sem_fila = $semFila }; sceneItemEnabled = $true } | Out-Null
         Start-Sleep 2
         Pede 'StartRecord' $null | Out-Null; Start-Sleep 2
         Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
@@ -402,11 +405,12 @@ foreach ($clipe in @('sincronia-60.mkv', 'sincronia-30.mkv')) {
         try { $script:ws.Dispose() } catch {}
         $ok = Fecha $pb
         if ($g -and (Test-Path $g)) {
-            $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-sincronia.py') $g "$clipe, abertura $abertura" 2>&1
+            $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-sincronia.py') $g "$clipe, $curto, abertura $abertura" 2>&1
             foreach ($l in $saidaPy) { $l = "$l"; if ($l -notmatch 'pelo menos 8 execucoes') { Diz $l } }
             Remove-Item $g -Force -ErrorAction SilentlyContinue
         } else { Confere "[$clipe] gravacao da abertura $abertura existe" $false }
     }
+}
 }
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
