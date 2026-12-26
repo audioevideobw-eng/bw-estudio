@@ -1,0 +1,64 @@
+﻿=== PROVA 3.7 (PIP e vinheta) em 2026-12-26 08:56:55Z ===
+maquina do GitHub, sem placa de video: fontes de cor lisa do evento de exemplo; o que foi para o ar e lido na gravacao, quadro a quadro
+[PASSOU] arquivos de prova criados (vinheta com transparencia e tom de 1 kHz) 
+--- A. PIP: liga, muda de canto e de tamanho, desliga; o som da fonte pequena nao entra
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] a fonte Slides ganhou um tom de 1 kHz 
+[PASSOU] a mesa tem o botao PIP 
+[PASSOU] o botao abre a janela PIP 
+[PASSOU] sem fonte escolhida: a janela pede a fonte 
+[PASSOU] sem fonte escolhida, o botao de por no ar esta desligado 
+[PASSOU] escolhida a fonte Slides: pronto, embaixo a direita, ainda fora do ar TitleBar|PIP ; Text|PIP fora do ar. Pronto: Slides, embaixo, à direita ; Button|Pôr o PIP no ar
+[PASSOU] a janela diz PIP NO AR: Slides, embaixo, a direita 
+[PASSOU] a janela diz PIP fora do ar, com a escolha guardada 
+[PASSOU] todos os botoes foram achados (0 nao achados)
+[PASSOU] fechou sozinho 
+    [BW pip] NO AR: 'Slides', embaixo, à direita, 25% da tela
+    [BW pip] canto trocado com o PIP no ar: em cima, à esquerda
+    [BW pip] tamanho trocado com o PIP no ar: 40%
+    [BW pip] fora do ar
+  gravacao a 60 quadros por segundo, 1253 quadros; um quadro dura 16.7 ms
+[FALHOU] antes de ligar, nao ha PIP no ar (138 quadros olhados, 19 fora do esperado; primeiro: (3.18, (541, 296), 'Slides', 'Palco aberto'))
+[FALHOU] PIP no ar: Slides pequena embaixo a direita, 25% da tela, no lugar certo ate 8 pontos da tela (168 quadros olhados, 168 fora do esperado; primeiro: (4.5, (626, 296), 'Slides', 'Palco aberto'))
+[FALHOU] trocar de canto com o PIP no ar: em cima a esquerda, e o canto antigo volta a ser o fundo (161 quadros olhados, 161 fora do esperado; primeiro: (8.3, (184, 64), 'Slides', 'Palco aberto'))
+[FALHOU] trocar de tamanho com o PIP no ar: Grande, 40% da tela (160 quadros olhados, 160 fora do esperado; primeiro: (11.98, (280, 91), 'Slides', 'Palco aberto'))
+[PASSOU] tirar do ar: nenhum quadro com PIP depois (122 quadros olhados, 0 fora do esperado)
+  do toque em Por o PIP no ar ate o primeiro quadro com PIP: -490 ms (o toque e medido depois do clique, que espera meio segundo)
+[PASSOU] com o PIP no ar o som da fonte pequena NAO entra na gravacao (-180.0 dB com o PIP no ar)
+[PASSOU] o tom existia de verdade: cortando para Slides ele aparece na gravacao (-12.0 dB com Slides no ar)
+--- B. abre de novo: a escolha do PIP ficou salva, ele NAO volta no ar sozinho; apagar a fonte tira o PIP do ar
+[PASSOU] controle remoto ligou (segunda abertura) 
+[PASSOU] ao abrir de novo: fora do ar, com Slides, em cima a esquerda, guardados TitleBar|PIP ; Text|PIP fora do ar. Pronto: Slides, em cima, à esquerda ; Button|Pôr o PIP no ar
+[PASSOU] apagar a fonte que esta no PIP tira o PIP do ar e a janela volta a pedir a fonte 
+[PASSOU] o programa continua de pe depois de apagar a fonte do PIP 
+[PASSOU] o registro diz que a fonte do PIP nao existe mais 
+  gravacao a 60 quadros por segundo, 988 quadros; um quadro dura 16.7 ms
+[PASSOU] ao abrir o evento de novo o PIP NAO esta no ar (258 quadros olhados, 0 fora do esperado)
+[FALHOU] ligado depois de reabrir, volta como foi salvo: Slides, em cima a esquerda, Grande (120 quadros olhados, 120 fora do esperado; primeiro: (10.25, (280, 91), 'Slides', 'Palco aberto'))
+[PASSOU] com a fonte do PIP apagada, nada fica por cima do programa (140 quadros olhados, 0 fora do esperado)
+--- C. vinheta: a previa entra no ar por baixo da vinheta, no ponto escolhido
+[PASSOU] a mesa tem o botao Vinheta e ele abre a janela 
+[PASSOU] sem arquivo: a janela pede o arquivo e o botao de trocar esta desligado 
+[PASSOU] evento que nunca usou vinheta nao ganha transicao nova so de abrir a janela (Cortar, Esmaecer)
+[PASSOU] arquivo da vinheta escolhido na janela de arquivos do Windows 
+[PASSOU] com arquivo: vinheta pronta, troca aos 1.0 s, botao de trocar ligado TitleBar|Vinheta ; Text|Vinheta pronta: a prévia entra no ar aos 1.0 s. ; Text|vinheta.mov ; Button|TROCAR COM VINHETA
+[PASSOU] depois da vinheta, a previa (Plateia) esta no ar (Plateia)
+[PASSOU] depois da vinheta, a transicao escolhida volta a ser a de antes (antes: Esmaecer; depois: Esmaecer)
+[PASSOU] a janela volta a dizer Vinheta pronta 
+[PASSOU] ponto da troca mudado para 0.5 s TitleBar|Vinheta ; Text|Vinheta pronta: a prévia entra no ar aos 0.5 s. ; Text|vinheta.mov ; Button|TROCAR COM VINHETA
+[PASSOU] segunda troca com vinheta: Palco aberto no ar (Palco aberto)
+  gravacao a 60 quadros por segundo, 1030 quadros; um quadro dura 16.7 ms
+  [troca 1] lado esquerdo (onde a vinheta e opaca): Palco aberto 1.20 s -> verde da vinheta 1.97 s -> Plateia 4.12 s
+  [troca 1] lado direito (onde a vinheta e transparente): Palco aberto 2.17 s -> Plateia 5.12 s
+[PASSOU] [troca 1] a vinheta passa por cima: Palco aberto, vinheta, Plateia, sem nenhum quadro de outra coisa (['Palco aberto', 'verde da vinheta', 'Plateia'])
+[PASSOU] [troca 1] por baixo da vinheta a cena troca uma vez so, sem quadro preto (['Palco aberto', 'Plateia'])
+[PASSOU] [troca 1] a vinheta toca inteira (2 s, com folga de 0,15 s) (1.97 s)
+[PASSOU] [troca 1] a cena troca no ponto escolhido (1.0 s depois do comeco da vinheta, com folga de 3 quadros) (967 ms)
+  [troca 1] do toque ate o primeiro quadro da vinheta: 215 ms (o toque e medido depois do clique, que espera meio segundo)
+  [troca 2] lado esquerdo (onde a vinheta e opaca): Plateia 1.22 s -> verde da vinheta 1.95 s -> Palco aberto 2.83 s
+  [troca 2] lado direito (onde a vinheta e transparente): Plateia 1.68 s -> Palco aberto 4.32 s
+[PASSOU] [troca 2] a vinheta passa por cima: Plateia, vinheta, Palco aberto, sem nenhum quadro de outra coisa (['Plateia', 'verde da vinheta', 'Palco aberto'])
+[PASSOU] [troca 2] por baixo da vinheta a cena troca uma vez so, sem quadro preto (['Plateia', 'Palco aberto'])
+[PASSOU] [troca 2] a vinheta toca inteira (2 s, com folga de 0,15 s) (1.95 s)
+[PASSOU] [troca 2] a cena troca no ponto escolhido (0.5 s depois do comeco da vinheta, com folga de 3 quadros) (467 ms)
+  [troca 2] do toque ate o primeiro quadro da vinheta: 225 ms (o toque e medido depois do clique, que espera meio segundo)
