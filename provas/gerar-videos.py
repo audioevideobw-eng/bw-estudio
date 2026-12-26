@@ -43,7 +43,7 @@ def tom(f): return lambda i: 0.25 * np.sin(2 * np.pi * f * i / SR)
 pasta = sys.argv[1]
 gerar(pasta + '/video-1-vermelho.mp4', 6, 30, liso((255, 0, 0)), tom(440))
 gerar(pasta + '/video-2-azul.mp4', 6, 30, liso((0, 0, 255)), tom(1000))
-gerar(pasta + '/video-3-branco.mp4', 6, 30, liso((255, 255, 255)), tom(2500))
+gerar(pasta + '/video-3-branco.mp4', 12, 30, liso((255, 255, 255)), tom(2500))
 
 # sincronia: a cada segundo, um quadro branco (os outros pretos) e, no MESMO instante, um bip de 1 kHz de 20 ms
 def clarao(fps):

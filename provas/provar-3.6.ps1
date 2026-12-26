@@ -86,6 +86,14 @@ function Foto([string]$nome) {
     catch { Diz "  (foto $nome falhou: $($_.Exception.Message))" }
     finally { $g.Dispose(); $bmp.Dispose() }
 }
+function FotoPng([string]$nome) {
+    $w = [BW.Mouse]::GetSystemMetrics(0); $h = [BW.Mouse]::GetSystemMetrics(1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen(0, 0, 0, 0, (New-Object System.Drawing.Size $w, $h)); $bmp.Save((Join-Path $Saida "$nome.png"), [System.Drawing.Imaging.ImageFormat]::Png) }
+    catch { Diz "  (foto $nome falhou: $($_.Exception.Message))" }
+    finally { $g.Dispose(); $bmp.Dispose() }
+}
 function Elementos([int]$idProcesso) {
     # com um video tocando, a janela muda o texto a toda hora e a leitura da tela pode falhar no meio: tenta de novo
     $raiz = [System.Windows.Automation.AutomationElement]::RootElement
@@ -192,21 +200,62 @@ $trilhas = Trilhas 'Vídeos (entrada)'
 Confere 'o som dos videos entra como fonte nova: so Gravacao e Transmissao' ($trilhas -eq '1,2') "($trilhas)"
 Foto 'videos-lista'
 
-# ---------- B. cortar para Videos: toca do comeco, em sequencia
-Diz "--- B. cortar para Videos"
+# ---------- B. cortar para Videos: toca do comeco; marcar outro no meio NAO muda o ar; sem preto entre os videos
+Diz "--- B. no ar: Deixar pronto so marca, troca sem preto, fim segurando o ultimo quadro ou em preto"
+function EsperaFrase([int]$idProcesso, [string]$pedaco, [int]$segundos) {
+    $ate = (Get-Date).AddSeconds($segundos)
+    while ((Get-Date) -lt $ate) { if (Frase $idProcesso $pedaco) { return $true }; Start-Sleep -Milliseconds 150 }
+    return $false
+}
+function Tempo([int]$idProcesso) { return (@(Nomes $idProcesso | Where-Object { $_ -match '\|(Faltam|Dura)' }) -join ' ; ') }
 Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
 Start-Sleep 3
 $script:recusados = 0
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Vídeos' } | Out-Null
 $corte = Seg
+Start-Sleep 1
+# no meio do vermelho, marcar o branco: o ar nao pode mudar em nenhum quadro
+Marca $id 3 | Out-Null; Aperta $id 'Deixar pronto'; $marcou = Seg
+$nj = Nomes $id
+$nj | Where-Object { $_ -match 'Tocando|Pronto|Faltam|Dura' } | ForEach-Object { Diz "    na janela: $_" }
+Confere 'no ar: a janela diz Tocando, NO AR e quanto falta' ([bool](@($nj | Where-Object { $_ -like '*Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR*' }).Count) -and [bool](@($nj | Where-Object { $_ -like '*Faltam 00:0*' }).Count))
+Diz ("  marcou o branco {0:N1} s depois do corte (o vermelho tem 6 s)" -f ($marcou - $corte))
+$linhas = Linhas $id
+Confere 'Deixar pronto com a fonte NO AR so marca: a lista mostra o branco como proximo e o vermelho segue pronto' ($linhas.Count -eq 3 -and $linhas[2] -match 'próximo' -and $linhas[0] -match 'pronto') "($($linhas -join ' | '))"
+Confere 'depois de marcar, a janela continua dizendo que o vermelho esta tocando no ar' (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR')
+Foto 'videos-proximo-marcado'
+# o marcado entra quando o atual acaba; o branco tem 12 s: o aviso dos 10 s so aparece depois
+$entrou = EsperaFrase $id 'Tocando: video-3-branco.mp4 (3 de 3) · NO AR' 10
+$tempoCedo = Tempo $id
+FotoPng 'videos-faltam-normal'
+Confere 'quando o vermelho acaba, entra o video marcado (o branco), e nao o seguinte da lista' $entrou
+Confere 'com mais de 10 s para acabar, o Faltam esta normal' ($tempoCedo -match 'Faltam 00:1' -and $tempoCedo -notmatch 'menos de 10') "($tempoCedo)"
+Start-Sleep 5
+$tempoTarde = Tempo $id
+FotoPng 'videos-faltam-ambar'
+Confere 'faltando menos de 10 s do video no ar, o Faltam avisa' ($tempoTarde -match 'Faltam 00:0\d \(menos de 10 segundos\)') "($tempoTarde)"
+$ambar = & python (Join-Path $PSScriptRoot 'contar-cor.py') (Join-Path $Saida 'videos-faltam-normal.png') (Join-Path $Saida 'videos-faltam-ambar.png') 2>&1
+foreach ($l in $ambar) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+Start-Sleep 10
+$fim1 = Seg
+Confere 'depois do branco, sem repetir, a lista para nele' (Frase $id 'video-3-branco.mp4 (3 de 3)')
+# parado no fim, ainda no ar: marcar o vermelho e tocar; depois a sequencia normal vermelho, azul, branco
+Marca $id 1 | Out-Null; Aperta $id 'Deixar pronto'; Start-Sleep 1
+$linhas = Linhas $id
+Confere 'com o video acabado mas a fonte no ar, Deixar pronto tambem so marca' ($linhas[0] -match 'próximo' -and (Frase $id 'video-3-branco.mp4 (3 de 3)')) "($($linhas -join ' | '))"
+Aperta $id 'Tocar do começo'; $tocou2 = Seg
+Start-Sleep 1
+Confere 'Tocar do comeco toca o video marcado (o vermelho)' (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR')
+$azul = EsperaFrase $id 'Tocando: video-2-azul.mp4 (2 de 3) · NO AR' 10
+Confere 'em sequencia, depois do vermelho entra o azul' $azul
 Start-Sleep 2
-$n = Nomes $id
-$n | Where-Object { $_ -match 'Tocando|Pronto|Faltam|Dura' } | ForEach-Object { Diz "    na janela: $_" }
-Confere 'no ar: a janela diz Tocando, NO AR e quanto falta' ([bool](@($n | Where-Object { $_ -like '*Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR*' }).Count) -and [bool](@($n | Where-Object { $_ -like '*Faltam 00:0*' }).Count))
-Foto 'videos-tocando'
-Start-Sleep 21
-$fim = Seg
-Confere 'depois do ultimo, sem repetir: a lista para no terceiro' (Frase $id 'video-3-branco.mp4 (3 de 3)')
+Aperta $id 'Tela preta no fim'
+Start-Sleep 4
+$branco = EsperaFrase $id 'Tocando: video-3-branco.mp4 (3 de 3) · NO AR' 6
+Confere 'depois do azul entra o branco' $branco
+Start-Sleep 15
+$fim2 = Seg
+Aperta $id 'Tela preta no fim'
 
 # ---------- C. comandos
 Diz "--- C. comandos da janela"
@@ -214,13 +263,17 @@ Aperta $id 'Tocar do começo'; Start-Sleep 1
 Confere 'Tocar do comeco toca o video que esta pronto (o terceiro)' (Frase $id 'Tocando: video-3-branco.mp4 (3 de 3) · NO AR')
 Aperta $id 'Parar'; Start-Sleep 2
 Confere 'Parar para, e parar NAO faz a lista andar sozinha' (Frase $id 'Pronto: video-3-branco.mp4 (3 de 3)')
+Marca $id 3 | Out-Null; Aperta $id 'Tirar da lista'; Start-Sleep 1
+Confere 'o video da fonte que esta no ar, mesmo parado, nao sai da lista' ((Linhas $id).Count -eq 3)
 Marca $id 1 | Out-Null; Aperta $id 'Deixar pronto'; Start-Sleep 2
-Confere 'Deixar pronto escolhe sem tocar, e trocar de video NAO faz a lista andar sozinha' (Frase $id 'Pronto: video-1-vermelho.mp4 (1 de 3)')
+Confere 'parado no ar, Deixar pronto marca, e marcar NAO faz a lista andar sozinha' ((Frase $id 'Pronto: video-3-branco.mp4 (3 de 3)') -and (Linhas $id)[0] -match 'próximo')
 Aperta $id 'Tocar do começo'; Start-Sleep 1
 Aperta $id 'Pausar'
 $c1 = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData.mediaCursor; Start-Sleep 2
 $c2 = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData.mediaCursor
 Confere 'Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado' ((Frase $id 'Pausado: video-1-vermelho.mp4') -and $c1 -eq $c2 -and $c1 -gt 0 -and $c1 -lt 4500) "($c1 ms e $c2 ms)"
+Marca $id 1 | Out-Null; Aperta $id 'Tirar da lista'; Start-Sleep 1
+Confere 'o video pausado no ar nao sai da lista' ((Linhas $id).Count -eq 3 -and (Frase $id 'Pausado: video-1-vermelho.mp4'))
 Aperta $id 'Continuar'; Start-Sleep -Milliseconds 300
 $c3 = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData.mediaCursor
 Confere 'Continuar segue de onde parou' ((Frase $id 'Tocando: video-1-vermelho.mp4') -and $c3 -gt $c2) "($c2 ms -> $c3 ms)"
@@ -230,9 +283,14 @@ Marca $id 2 | Out-Null; Aperta $id 'Tirar da lista'
 Confere 'o video que esta tocando no ar nao sai da lista' ((Linhas $id).Count -eq 3)
 Aperta $id 'Repetir a lista'
 Marca $id 3 | Out-Null; Aperta $id 'Deixar pronto'; Aperta $id 'Tocar do começo'
-Start-Sleep 8
-Confere 'com Repetir, depois do ultimo video volta ao primeiro sozinho' (Frase $id 'video-1-vermelho.mp4 (1 de 3)')
+Start-Sleep 1
+Confere 'tocando o azul, marcar o branco e Tocar do comeco: toca o branco' (Frase $id 'Tocando: video-3-branco.mp4 (3 de 3) · NO AR')
+$voltou = EsperaFrase $id 'Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR' 16
+Confere 'com Repetir, depois do ultimo video volta ao primeiro sozinho' $voltou
 Aperta $id 'Parar'; Start-Sleep 1
+# sair do ar: a lista nao pode andar sozinha
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 3
+Confere 'cortar para outra fonte nao faz a lista andar: o vermelho segue pronto, fora do ar' (Frase $id 'video-1-vermelho.mp4 (1 de 3) · fora do ar')
 Marca $id 3 | Out-Null; Aperta $id 'Subir'
 $linhas = Linhas $id
 Confere 'Subir troca a ordem: o branco passa a ser o segundo' ($linhas.Count -eq 3 -and $linhas[1] -match 'video-3-branco' -and $linhas[2] -match 'video-2-azul') "($($linhas -join ' | '))"
@@ -247,23 +305,67 @@ try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
 $reg = Registro
 $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-videos.txt" -Encoding UTF8
-$reg | Where-Object { $_ -match '\[BW videos\]' } | Select-Object -First 14 | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
+$reg | Where-Object { $_ -match '\[BW videos\]' } | Select-Object -First 30 | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
 $mj = Join-Path $Saida 'marcas.json'
-[System.IO.File]::WriteAllText($mj, (@{ corte = $corte; fim = $fim } | ConvertTo-Json), $utf8)
+[System.IO.File]::WriteAllText($mj, (@{ modo = 'lista'; corte = $corte; marcou = $marcou; fim1 = $fim1; tocou2 = $tocou2; fim2 = $fim2 } | ConvertTo-Json), $utf8)
 if ($grav -and (Test-Path $grav)) {
     $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-videos.py') $grav $mj 2>&1
     foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
     Remove-Item $grav -Force -ErrorAction SilentlyContinue
 } else { Confere 'gravacao existe' $false }
 
-# ---------- D. salvo com o evento
-Diz "--- D. abre de novo: a lista ficou salva com o evento"
+# ---------- D. salvo com o evento; arquivo apagado no meio
+Diz "--- D. abre de novo: a lista ficou salva com o evento; um arquivo e apagado com a lista no ar"
 Prepara $false
 $pb = Abre; Start-Sleep 25; $id = $pb.Id
+Confere 'controle remoto ligou (segunda abertura)' (Liga)
 Clica (Acha $id 'Vídeos' 'Button') | Out-Null; Start-Sleep 2
 $linhas = Linhas $id
-Confere 'ao abrir de novo, a lista esta como ficou (2 videos) e o Repetir continua ligado' ($linhas.Count -eq 2 -and $linhas[0] -match 'video-1-vermelho' -and $linhas[1] -match 'video-2-azul') "($($linhas -join ' | '))"
+Confere 'ao abrir de novo, a lista esta como ficou (2 videos)' ($linhas.Count -eq 2 -and $linhas[0] -match 'video-1-vermelho' -and $linhas[1] -match 'video-2-azul') "($($linhas -join ' | '))"
+Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
+Start-Sleep 3
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Vídeos' } | Out-Null
+$corteD = Seg
+Start-Sleep 2
+Remove-Item $v2 -Force
+$apagou = Seg
+Confere 'o arquivo do segundo video foi apagado do computador com o primeiro tocando no ar' (-not (Test-Path $v2))
+Start-Sleep 2
+$linhas = Linhas $id
+Confere 'a lista mostra na hora que o arquivo nao foi encontrado' ($linhas.Count -eq 2 -and $linhas[1] -match 'não encontrado') "($($linhas -join ' | '))"
+Confere 'a janela avisa, antes do corte: ATENCAO, 1 nao encontrado' (Frase $id 'ATENÇÃO: 1 não encontrado')
+Foto 'videos-nao-encontrado'
+Marca $id 2 | Out-Null; Aperta $id 'Deixar pronto'; Start-Sleep 1
+$linhas = Linhas $id
+Confere 'arquivo que sumiu nao pode ser marcado como proximo' ($linhas[1] -notmatch 'próximo' -and (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR')) "($($linhas -join ' | '))"
+Start-Sleep 10
+$fimD = Seg
+Confere 'a sequencia pulou o arquivo que sumiu e nao travou: com Repetir, o vermelho toca de novo' (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR')
+$gravD = (Pede 'StopRecord' $null).responseData.outputPath
+Start-Sleep 5
+try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho (segunda abertura)' $ok
+$reg = Registro
+Confere 'o registro diz que pulou o arquivo nao encontrado' ([bool](@($reg | Where-Object { $_ -match 'arquivo nao encontrado na sequencia' }).Count))
+[System.IO.File]::WriteAllText($mj, (@{ modo = 'sumiu'; corte = $corteD; apagou = $apagou; fim = $fimD } | ConvertTo-Json), $utf8)
+if ($gravD -and (Test-Path $gravD)) {
+    $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-videos.py') $gravD $mj 2>&1
+    foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+    Remove-Item $gravD -Force -ErrorAction SilentlyContinue
+} else { Confere 'gravacao da segunda abertura existe' $false }
+# terceira abertura: o arquivo ja nao existe quando o evento abre
+Prepara $false
+$pb = Abre; Start-Sleep 25; $id = $pb.Id
+$avisoNaMesa = Frase $id 'arquivo da lista não foi encontrado'
+Clica (Acha $id 'Vídeos' 'Button') | Out-Null; Start-Sleep 2
+$linhas = Linhas $id
+Confere 'ao abrir o evento com um arquivo sumido, a lista marca: nao encontrado' ($linhas.Count -eq 2 -and $linhas[1] -match 'não encontrado' -and $linhas[0] -notmatch 'não encontrado') "($($linhas -join ' | '))"
+$reg = Registro
+Confere 'ao abrir o evento, o registro aponta qual arquivo nao foi encontrado' ([bool](@($reg | Where-Object { $_ -match 'video 2 de 2 nao encontrado' }).Count))
+Diz "  (aviso na mesa ainda visivel 25 s depois de abrir: $avisoNaMesa; nao conta como prova, o aviso some sozinho)"
+$ok = Fecha $pb; Confere 'fechou sozinho (terceira abertura)' $ok
+# os videos de cor voltam para as proximas partes nao dependerem do que foi apagado
+& python (Join-Path $PSScriptRoot 'gerar-videos.py') ($pasta -replace '\\', '/') | Out-Null
 
 # ---------- S. sincronia da fonte de midia (achado da 1.8): clarao e bip no mesmo instante do arquivo
 foreach ($clipe in @('sincronia-60.mkv', 'sincronia-30.mkv')) {

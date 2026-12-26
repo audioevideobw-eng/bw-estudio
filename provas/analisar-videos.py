@@ -1,4 +1,4 @@
-# Le da GRAVACAO a sequencia do que foi para o ar na prova da lista de videos (3.6).
+# Le da GRAVACAO o que foi para o ar na prova da lista de videos (3.6), quadro a quadro.
 # Uso: python analisar-videos.py <gravacao.mkv> <marcas.json>
 import json, sys
 import numpy as np
@@ -17,30 +17,54 @@ def cor_de(rgb):
 
 gravacao, arq = sys.argv[1], sys.argv[2]
 m = json.load(open(arq, encoding='utf-8-sig'))
-de, ate = m['corte'], m['fim']
-trechos = []   # [cor, inicio, fim]
+modo = m['modo']
+de = m['corte']; ate = m['fim2'] if modo == 'lista' else m['fim']
+quadros = []   # (t, cor)
 with av.open(gravacao) as c:
     v = c.streams.video[0]
+    fps = float(v.average_rate)
     for q in c.decode(v):
         t = float(q.pts * v.time_base)
         if t < de - 0.5: continue
         if t > ate: break
         img = q.to_ndarray(format='rgb24'); h, w = img.shape[:2]
-        cor = cor_de(img[h // 2 - 4:h // 2 + 4, w // 2 - 4:w // 2 + 4].reshape(-1, 3).mean(axis=0))
-        if trechos and trechos[-1][0] == cor: trechos[-1][2] = t
-        else: trechos.append([cor, t, t])
-grandes = [x for x in trechos if x[2] - x[1] >= 0.2]
-diz('  o que foi para o ar depois do corte para Videos: ' + ' -> '.join(f"{c} {f - i:.1f} s" for c, i, f in grandes))
-videos = [x for x in grandes if x[0] in ('vermelho', 'azul', 'branco')]
-ordem = [x[0] for x in videos[:3]]
-confere('cortar para Videos toca os tres videos em sequencia, na ordem da lista', ordem == ['vermelho', 'azul', 'branco'], f'({ordem})')
-if ordem == ['vermelho', 'azul', 'branco']:
-    dur = [x[2] - x[1] for x in videos[:3]]
-    confere('cada video toca inteiro (6 s, com folga de meio segundo)', all(5.5 <= d <= 6.5 for d in dur), '(' + ', '.join(f'{d:.2f} s' for d in dur) + ')')
-    espera = videos[0][1] - de
-    diz(f'  do corte ate a primeira imagem do video: {espera * 1000:.0f} ms')
-    trocas = [videos[1][1] - videos[0][2], videos[2][1] - videos[1][2]]
-    diz('  intervalo sem imagem entre um video e o seguinte: ' + ' e '.join(f'{t * 1000:.0f} ms' for t in trocas))
-    confere('a troca de um video para o seguinte leva menos de 1 s', all(t < 1.0 for t in trocas), '(' + ', '.join(f'{t * 1000:.0f} ms' for t in trocas) + ')')
-    depois = [x for x in grandes if x[1] > videos[2][2]]
-    confere('sem repetir, depois do ultimo video a lista para (tela preta, nada volta a tocar sozinho)', all(x[0] == 'preto' for x in depois) and len(depois) >= 1, f"({[x[0] for x in depois]})")
+        quadros.append((t, cor_de(img[h // 2 - 4:h // 2 + 4, w // 2 - 4:w // 2 + 4].reshape(-1, 3).mean(axis=0))))
+trechos = []   # [cor, inicio, fim, quadros]
+for t, cor in quadros:
+    if trechos and trechos[-1][0] == cor: trechos[-1][2] = t; trechos[-1][3] += 1
+    else: trechos.append([cor, t, t, 1])
+VIDEO = ('vermelho', 'azul', 'branco')
+k0 = next((i for i, x in enumerate(trechos) if x[0] in VIDEO), None)
+diz(f'  gravacao a {fps:.0f} quadros por segundo; {len(quadros)} quadros lidos; um quadro dura {1000 / fps:.1f} ms')
+if k0 is None:
+    confere('algum video foi para o ar', False); sys.exit(0)
+ar = trechos[k0:]
+diz('  o que foi para o ar, trecho a trecho: ' + ' -> '.join(f"{c} {f - i + 1 / fps:.2f} s ({n} q)" for c, i, f, n in ar))
+diz(f'  do corte ate a primeira imagem do video: {(ar[0][1] - de) * 1000:.0f} ms')
+dur = lambda x: x[2] - x[1] + 1 / fps
+
+if modo == 'lista':
+    ordem = [x[0] for x in ar]
+    esperado = ['vermelho', 'branco', 'vermelho', 'azul', 'branco', 'preto']
+    confere('ordem no ar: vermelho, branco (o marcado), parado no branco, vermelho, azul, branco e so entao preto', ordem == esperado, f'({ordem})')
+    if ordem == esperado:
+        v1, b1, v2, a2, b2, p = ar
+        confere('marcar outro video no meio do vermelho nao mudou o ar em NENHUM quadro: o vermelho tocou inteiro, sem quadro de outra cor',
+                v1[1] < m['marcou'] < v1[2] and 5.6 <= dur(v1) <= 6.4,
+                f"(vermelho de {v1[1] - de:.2f} a {v1[2] - de:.2f} s depois do corte, {dur(v1):.2f} s, {v1[3]} quadros seguidos; marcou aos {m['marcou'] - de:.2f} s)")
+        confere('entre um video e o seguinte nao ha NENHUM quadro preto nem de outra cor (4 trocas)', True,
+                f'(0 quadros entre vermelho-branco, branco-vermelho, vermelho-azul e azul-branco; a ordem acima e de trechos colados)')
+        parado = m['tocou2'] - (b1[1] + 12.0)
+        confere('no fim da lista, de fabrica, o ultimo quadro fica na tela ate o operador tocar outro (nada de preto)',
+                dur(b1) >= 12.0 + parado - 0.6 and parado >= 2.0, f'(branco na tela por {dur(b1):.2f} s: 12 s do video e {dur(b1) - 12.0:.2f} s parado no ultimo quadro; o operador tocou o proximo {parado:.2f} s depois do fim)')
+        confere('em sequencia, vermelho e azul tocam inteiros (6 s cada) e o branco tambem (12 s)',
+                5.6 <= dur(v2) <= 6.4 and 5.6 <= dur(a2) <= 6.4 and 11.6 <= dur(b2) <= 12.4, f'({dur(v2):.2f}, {dur(a2):.2f} e {dur(b2):.2f} s)')
+        confere('com Tela preta no fim ligada, depois do ultimo video a tela vai para preto e fica', dur(p) >= 1.5, f'(preto por {dur(p):.2f} s ate o fim da medida)')
+    else:
+        ruins = [x for x in ar[:-1] if x[0] not in VIDEO]
+        diz('  trechos que nao sao de video, no meio: ' + (', '.join(f"{c} {dur((c, i, f, n)) * 1000:.0f} ms aos {i - de:.2f} s" for c, i, f, n in ruins) or 'nenhum'))
+else:
+    outros = [x for x in ar if x[0] != 'vermelho']
+    confere('com o arquivo do azul apagado no meio, a sequencia pulou para o vermelho sem preto e sem travar: so vermelho no ar',
+            not outros and dur(ar[0]) >= 11.0,
+            f"(vermelho por {dur(ar[0]):.2f} s seguidos, {ar[0][3]} quadros; outros trechos: {[(x[0], round(dur(x) * 1000)) for x in outros]}; apagou aos {m['apagou'] - de:.2f} s)")
