@@ -53,5 +53,6 @@ jobs:
           if git fetch -q origin provas 2>/dev/null; then git checkout -q -B provas origin/provas; else git checkout -q --orphan provas; git rm -rfq --cached . ; fi
           dest="3.6/rodada-${GITHUB_RUN_ID}"; mkdir -p "$dest"; cp -r /c/p/saida/. "$dest"/ 2>/dev/null || true
           echo "compilacao ${RODADA}" > "$dest/origem.txt"
-          git add -f 3.6 && git commit -q -m "Provas da 3.6, rodada ${GITHUB_RUN_ID} (compilação ${RODADA})" && git push -q origin provas
+          git add -f 3.6 && git commit -q -m "Provas da 3.6, rodada ${GITHUB_RUN_ID} (compilação ${RODADA})"
+          for vez in 1 2 3 4 5 6; do if git push -q origin provas; then break; fi; sleep $((vez * 7)); git fetch -q origin provas && git rebase -q origin/provas; done
           ls -la "$dest"
