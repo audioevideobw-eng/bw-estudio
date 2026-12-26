@@ -73,6 +73,16 @@ void OBSBasic::InitDefaultTransitions()
 		}
 	}
 
+	/* BW Estúdio (3.12c): a transição MOVER vem de fábrica em toda coleção de cenas. Ela tem ajustes, então a regra
+	 * de cima não a cria. Entra na frente, para a última da lista (a que fica escolhida ao abrir) continuar a mesma. */
+	if (obs_source_get_display_name("move_transition")) {
+		OBSSourceAutoRelease mover = obs_source_create_private("move_transition", "Mover", NULL);
+		if (mover) {
+			InitTransition(mover);
+			defaultTransitions.insert(defaultTransitions.begin(), OBSSource(mover));
+		}
+	}
+
 	for (OBSSource &tr : defaultTransitions) {
 		std::string uuid = obs_source_get_uuid(tr);
 

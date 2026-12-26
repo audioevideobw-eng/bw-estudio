@@ -1231,6 +1231,15 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	fusao->setMinimumSize(80, 32);
 	fusao->setToolTip(T("Põe a PRÉVIA no ar, com fusão"));
+	/* MOVER (3.12c, desenho MesaNova): a fonte que está nas duas cenas desliza e muda de tamanho até o lugar novo;
+	 * a que só está numa delas entra ou sai em fusão. Motor: Move Transition (Exeldro, GPL v2), em plugins/. */
+	mover = new BWBotao(T("MOVER"), false, quadroBotoes);
+	mover->setObjectName("bwFusao");
+	mover->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	mover->setMinimumSize(80, 32);
+	mover->setToolTip(T("Põe a PRÉVIA no ar movendo o que está nas duas cenas até o lugar novo"));
+	connect(mover, &QPushButton::clicked, this, [this]() { Cortar("move_transition"); });
+
 	/* TELA PRETA (3.12c, desenho MesaNova): apaga a imagem do Master, o som continua; apertar de novo volta */
 	telaPreta = new BWBotao(T("TELA PRETA"), false, quadroBotoes);
 	telaPreta->setObjectName("bwTelaPreta");
@@ -1861,22 +1870,27 @@ void BWMesa::AcertarBotoes()
 	const int altura = quadroBotoes->height();
 	const int espaco = 10;
 
-	/* três botões: CORTAR fica com metade; FUSÃO e TELA PRETA dividem o resto */
+	/* quatro botões: CORTAR fica com 2 partes de 5; FUSÃO, MOVER e TELA PRETA com 1 parte cada */
+	QWidget *outros[3] = {fusao, mover, telaPreta};
 	if (linhaBotoes->direction() == QBoxLayout::TopToBottom) {
-		const int alturaCortar = std::max(36, (altura - 2 * espaco) / 2);
-		const int resto = std::max(32, (altura - 2 * espaco - alturaCortar) / 2);
-		cortar->setGeometry(0, 0, largura, alturaCortar);
-		fusao->setGeometry(0, alturaCortar + espaco, largura, resto);
-		if (telaPreta) {
-			telaPreta->setGeometry(0, alturaCortar + espaco + resto + espaco, largura, resto);
+		const int parte = std::max(28, (altura - 3 * espaco) / 5);
+		cortar->setGeometry(0, 0, largura, parte * 2);
+		int y = parte * 2 + espaco;
+		for (QWidget *botao : outros) {
+			if (botao) {
+				botao->setGeometry(0, y, largura, parte);
+				y += parte + espaco;
+			}
 		}
 	} else {
-		const int larguraCortar = std::max(60, (largura - 2 * espaco) / 2);
-		const int resto = std::max(60, (largura - 2 * espaco - larguraCortar) / 2);
-		cortar->setGeometry(0, 0, larguraCortar, altura);
-		fusao->setGeometry(larguraCortar + espaco, 0, resto, altura);
-		if (telaPreta) {
-			telaPreta->setGeometry(larguraCortar + espaco + resto + espaco, 0, resto, altura);
+		const int parte = std::max(48, (largura - 3 * espaco) / 5);
+		cortar->setGeometry(0, 0, parte * 2, altura);
+		int x = parte * 2 + espaco;
+		for (QWidget *botao : outros) {
+			if (botao) {
+				botao->setGeometry(x, 0, parte, altura);
+				x += parte + espaco;
+			}
 		}
 	}
 }
@@ -2057,8 +2071,10 @@ void BWMesa::Cortar(const char *transicao)
 	/* sem achar a transição pedida, não corta com outra calado */
 	if (!DefinirTransicao(transicao)) {
 		blog(LOG_WARNING, "[BW mesa] transicao '%s' nao encontrada; nada foi para o ar", transicao);
-		Avisar(strcmp(transicao, "cut_transition") == 0 ? T("Não achei o corte seco. Nada foi para o ar.")
-								: T("Não achei a fusão. Nada foi para o ar."));
+		Avisar(strcmp(transicao, "cut_transition") == 0
+			       ? T("Não achei o corte seco. Nada foi para o ar.")
+			       : (strcmp(transicao, "move_transition") == 0 ? T("Não achei o MOVER. Nada foi para o ar.")
+									      : T("Não achei a fusão. Nada foi para o ar.")));
 		return;
 	}
 

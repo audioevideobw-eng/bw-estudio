@@ -295,6 +295,7 @@ private:
 	QBoxLayout *linhaBotoes = nullptr;
 	BWBotao *cortar = nullptr;
 	BWBotao *fusao = nullptr;
+	BWBotao *mover = nullptr;
 	BWBotao *telaPreta = nullptr;
 	QWidget *barraDoOverlay = nullptr;
 	QScrollArea *rolagemFontes = nullptr;
