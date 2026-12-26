@@ -713,6 +713,8 @@ private:
 		uint64_t semRotaDesde[6] = {};
 		float noArDaVoltaAnterior = 0.0f;
 		float noArVisto = 0.0f;
+		bool atrasoSoNaMistura = false;
+		bool marcaLida = false;
 	};
 
 	/* linha de som da fonte: vira 2 canais e entrega a cada saída ligada. Não espera por ninguém. */
@@ -974,7 +976,13 @@ private:
 				const bool muda = tomada->muda.load() || obs_source_muted(fonte);
 				{
 					/* de 0 a 500 ms; atraso negativo não existe aqui (não dá para adiantar o som) */
-					const int64_t pedido = obs_source_get_sync_offset(fonte);
+					/* a lista de Vídeos marca o atraso dela como "só na mistura" (ver BWVideos): aqui vale zero */
+					if (volta % 50 == 1 || !tomada->marcaLida) {
+						OBSDataAutoRelease marcas = obs_source_get_private_settings(fonte);
+						tomada->atrasoSoNaMistura = obs_data_get_bool(marcas, "bw_atraso_so_na_mistura");
+						tomada->marcaLida = true;
+					}
+					const int64_t pedido = tomada->atrasoSoNaMistura ? 0 : obs_source_get_sync_offset(fonte);
 					const int64_t limitado = pedido < 0 ? 0 : (pedido > 500000000LL ? 500000000LL : pedido);
 					/* na taxa do programa (48.000 ou 44.100), que é a do som que a tomada recebe */
 					audio_t *somDoPrograma = obs_get_audio();
