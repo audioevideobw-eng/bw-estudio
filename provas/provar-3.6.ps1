@@ -349,8 +349,10 @@ $noArNaMedida = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgra
 Confere 'a medida do arquivo apagado comeca com a fonte Videos fora do ar' ($noArNaMedida -ne 'Vídeos') "($noArNaMedida)"
 Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
 Start-Sleep 3
+$antesDoCorteD = Seg
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Vídeos' } | Out-Null
 $corteD = Seg
+Diz ("  o pedido de corte para Videos levou {0:N0} ms para responder" -f (($corteD - $antesDoCorteD) * 1000))
 Start-Sleep 2
 Remove-Item $v2 -Force
 $apagou = Seg
@@ -365,7 +367,8 @@ Confere 'a janela avisa, antes do corte: ATENCAO, 1 nao encontrado' (Frase $id '
 Foto 'videos-nao-encontrado'
 Marca $id 2 | Out-Null; Aperta $id 'Deixar pronto'; Start-Sleep 1
 $linhas = @(Linhas $id)
-Confere 'arquivo que sumiu nao pode ser marcado como proximo' ($linhas[1] -notmatch 'próximo' -and (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR')) "($($linhas -join ' | '))"
+Confere 'arquivo que sumiu nao pode ser marcado como proximo' ($linhas.Count -eq 2 -and $linhas[1] -notmatch 'próximo' -and $linhas[1] -match 'não encontrado') "($($linhas -join ' | '))"
+Confere 'e o video que esta no ar continua tocando (espera ate 3 s, por causa do instante da virada)' (EsperaFrase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR' 3)
 while ((Seg) - $corteD -lt 15) { Start-Sleep -Milliseconds 200 }
 $fimD = Seg
 Confere 'a sequencia pulou o arquivo que sumiu e nao travou: com Repetir, o vermelho esta tocando de novo (espera ate 3 s, por causa do instante da virada)' (EsperaFrase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR' 3)
@@ -374,6 +377,7 @@ Start-Sleep 5
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho (segunda abertura)' $ok
 $reg = Registro
+$reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-videos-2.txt" -Encoding UTF8
 Confere 'o registro diz que pulou o arquivo nao encontrado' ([bool](@($reg | Where-Object { $_ -match 'arquivo nao encontrado na sequencia' }).Count))
 [System.IO.File]::WriteAllText($mj, (@{ modo = 'sumiu'; corte = $corteD; apagou = $apagou; fim = $fimD } | ConvertTo-Json), $utf8)
 if ($gravD -and (Test-Path $gravD)) {
