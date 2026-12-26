@@ -17,7 +17,9 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStandardPaths>
+#include <QRegularExpression>
 #include <QStyle>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -180,6 +182,11 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 	corpo->addLayout(direita, 1);
 	coluna->addLayout(corpo, 1);
 
+	tempoDeTirar = new QTimer(this);
+	tempoDeTirar->setSingleShot(true);
+	tempoDeTirar->setInterval(5000);
+	connect(tempoDeTirar, &QTimer::timeout, this, &BWAdicionarFonte::DesistirDeTirar);
+
 	ultimaPasta = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
 	hide();
 }
@@ -209,8 +216,21 @@ void BWAdicionarFonte::Dizer(const QString &texto)
 	recado->setVisible(!texto.isEmpty());
 }
 
+/* Sem o segundo toque em 5 s, o botão volta para "Na mesa" e nada sai */
+void BWAdicionarFonte::DesistirDeTirar()
+{
+	tempoDeTirar->stop();
+	const int indice = pedidoDeTirar;
+	pedidoDeTirar = -1;
+	if (indice >= 0 && indice < int(cartoes.size())) {
+		Marcar(cartoes[size_t(indice)]);
+	}
+}
+
 void BWAdicionarFonte::Limpar()
 {
+	tempoDeTirar->stop();
+	pedidoDeTirar = -1;
 	for (Cartao &cartao : cartoes) {
 		grade->removeWidget(cartao.quadro);
 		delete cartao.quadro;
@@ -228,15 +248,37 @@ std::vector<BWAdicionarFonte::Item> BWAdicionarFonte::Listar(Aba qual)
 					 "video_device_id"});
 		}
 	} else if (qual == Telas) {
+		/* Nomes de operador, não os do sistema: "Tela 1 (principal)" e o nome do programa da janela.
+		 * O nome comprido do sistema vai para a linha de baixo e para a dica do cartão. */
+		int numeroDaTela = 0;
 		for (auto &par : ListaDaPropriedade("monitor_capture", "monitor_id")) {
-			itens.push_back({par.first, T("Tela inteira"), "monitor_capture", par.second, "monitor_id"});
+			numeroDaTela++;
+			/* a tela principal do Windows é sempre a que começa no ponto 0,0 */
+			const bool principal = par.first.contains(QStringLiteral("@ 0,0"));
+			const QRegularExpressionMatch tamanho = QRegularExpression(QStringLiteral("(\\d+)x(\\d+)")).match(par.first);
+			const QString nome = principal ? T("Tela %1 (principal)").arg(numeroDaTela) : T("Tela %1").arg(numeroDaTela);
+			const QString detalhe = tamanho.hasMatch() ? T("Tela inteira, %1").arg(tamanho.captured(0)) : T("Tela inteira");
+			itens.push_back({nome, detalhe, "monitor_capture", par.second, "monitor_id"});
 		}
 		for (auto &par : ListaDaPropriedade("window_capture", "window")) {
 			/* a janela do próprio programa não entra: daria imagem dentro da imagem */
 			if (par.second.find("bw-estudio.exe") != std::string::npos) {
 				continue;
 			}
-			itens.push_back({par.first, T("Só a janela"), "window_capture", par.second, "window"});
+			/* a lista vem como "[programa.exe]: título da janela" */
+			const QRegularExpressionMatch partes =
+				QRegularExpression(QStringLiteral("^\\[(.+?)(\\.exe)?\\]:\\s*(.*)$"), QRegularExpression::CaseInsensitiveOption)
+					.match(par.first);
+			QString nome = par.first;
+			QString detalhe = T("Só a janela");
+			if (partes.hasMatch() && !partes.captured(1).isEmpty()) {
+				nome = partes.captured(1);
+				nome[0] = nome[0].toUpper();
+				if (!partes.captured(3).isEmpty()) {
+					detalhe = T("Janela: %1").arg(partes.captured(3));
+				}
+			}
+			itens.push_back({nome, detalhe, "window_capture", par.second, "window"});
 		}
 	} else {
 		/* vídeos e imagens que já estão na mesa; os novos entram pelo botão de escolher */
@@ -357,6 +399,7 @@ void BWAdicionarFonte::CriarCartao(const Item &item)
 	nome->setToolTip(item.nome);
 	nome->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 	QLabel *detalhe = new QLabel(item.detalhe, cartao.quadro);
+	detalhe->setToolTip(item.detalhe);
 	detalhe->setObjectName("bwCartaoDetalhe");
 	detalhe->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 	textos->addWidget(nome);
@@ -388,6 +431,7 @@ void BWAdicionarFonte::Marcar(Cartao &cartao)
 	cartao.botao->setAccessibleName((naMesa ? T("Tirar %1") : T("Adicionar %1")).arg(cartao.item.nome));
 	cartao.botao->setToolTip(naMesa ? T("Já está na mesa. Tocar tira da mesa.") : T("Põe na mesa como fonte nova"));
 	cartao.botao->setProperty("naMesa", naMesa);
+	cartao.botao->setProperty("tirar", false);
 	cartao.botao->style()->unpolish(cartao.botao);
 	cartao.botao->style()->polish(cartao.botao);
 
@@ -411,7 +455,26 @@ void BWAdicionarFonte::Alternar(size_t indice)
 	Cartao &cartao = cartoes[indice];
 	Dizer(QString());
 
+	if (pedidoDeTirar >= 0 && pedidoDeTirar != int(indice)) {
+		DesistirDeTirar();
+	}
+
 	if (CenaDaMesa(cartao.item)) {
+		/* primeiro toque: só pergunta. O botão vira "Tirar?" por 5 s; o segundo toque tira. */
+		if (pedidoDeTirar != int(indice)) {
+			pedidoDeTirar = int(indice);
+			cartao.botao->setText(T("Tirar?"));
+			cartao.botao->setAccessibleName(T("Confirmar: tirar %1").arg(cartao.item.nome));
+			cartao.botao->setToolTip(T("Toque de novo para tirar da mesa. Some sozinho em 5 segundos."));
+			cartao.botao->setProperty("tirar", true);
+			cartao.botao->style()->unpolish(cartao.botao);
+			cartao.botao->style()->polish(cartao.botao);
+			tempoDeTirar->start();
+			return;
+		}
+		tempoDeTirar->stop();
+		pedidoDeTirar = -1;
+
 		if (aba == Arquivos) {
 			if (Tirar(cartao.item)) {
 				AbrirAba(aba);

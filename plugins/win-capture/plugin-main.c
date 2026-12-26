@@ -144,11 +144,11 @@ bool obs_module_load(void)
 
 	obs_register_source(&window_capture_info);
 
-	char *config_path = obs_module_config_path(NULL);
-
-	init_hook_files();
-	init_hooks_thread = CreateThread(NULL, 0, init_hooks, config_path, 0, NULL);
-	obs_register_source(&game_capture_info);
+	/* BW Estúdio (25/12/2026, autorizado pelo líder): a edição BW não carrega a captura de jogo.
+	 * Sem init_hook_files(), o programa não confere nem troca os arquivos de %ProgramData%\obs-studio-hook,
+	 * que são do OBS Studio instalado no mesmo computador. Sem a thread init_hooks e sem registrar
+	 * game_capture_info. Captura de tela e de janela seguem como na base. */
+	(void)init_hooks;
 
 	return true;
 }

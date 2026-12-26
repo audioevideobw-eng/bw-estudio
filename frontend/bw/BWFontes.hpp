@@ -21,6 +21,7 @@ class QGridLayout;
 class QLabel;
 class QPushButton;
 class QScrollArea;
+class QTimer;
 
 class BWAdicionarFonte : public QWidget {
 	Q_OBJECT
@@ -78,4 +79,9 @@ private:
 	QGridLayout *grade = nullptr;
 	std::vector<Cartao> cartoes;
 	QString ultimaPasta;
+
+	/* tirar da mesa pede dois toques: o primeiro vira "Tirar?" por 5 s */
+	int pedidoDeTirar = -1;
+	QTimer *tempoDeTirar = nullptr;
+	void DesistirDeTirar();
 };

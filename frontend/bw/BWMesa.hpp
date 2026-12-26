@@ -29,8 +29,10 @@ class QAction;
 class QBoxLayout;
 class QGridLayout;
 class QLabel;
+class QLineEdit;
 class QMainWindow;
 class QPushButton;
+class QShortcut;
 class QStackedLayout;
 class QTimer;
 
@@ -51,16 +53,28 @@ public:
 	void DefinirEstado(const char *estado);
 	void LigarImagem(bool ligar);
 	OBSSource Fonte();
+	/* dois cliques no nome trocam o nome da fonte (só nos quadros de fonte, e só onde a mesa deixar) */
+	void PermitirRenomear(bool permitir);
 
 signals:
 	void Tocado();
+	/* a mesa desliga as teclas de corte enquanto o nome está sendo escrito */
+	void Renomeando(bool escrevendo);
+	void Recado(const QString &texto);
+	void Renomeada();
 
 protected:
 	bool eventFilter(QObject *alvo, QEvent *evento) override;
 	void mousePressEvent(QMouseEvent *evento) override;
+	void mouseDoubleClickEvent(QMouseEvent *evento) override;
 
 private:
 	static void Desenhar(void *dados, uint32_t cx, uint32_t cy);
+	void ComecarRenomear();
+	void TerminarRenomear(bool guardar);
+
+	QLineEdit *caixaNome = nullptr;
+	bool podeRenomear = false;
 
 	Tipo tipo;
 	OBSQTDisplay *tela = nullptr;
@@ -173,6 +187,7 @@ private:
 	qint64 inicioGravacao = 0;
 	qint64 inicioTransmissao = 0;
 	QString ultimoNoAr;
+	std::vector<QShortcut *> atalhos;
 
 	/* confirmação dentro da mesa: não trava o corte e some sozinha em 5 s */
 	QWidget *barraConfirma = nullptr;

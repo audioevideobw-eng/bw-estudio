@@ -23,9 +23,11 @@
 #include <QFont>
 #include <QGridLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -98,6 +100,11 @@ const char *const kEstilo = R"(
 	min-height: 42px; max-height: 42px; min-width: 110px; max-width: 110px;
 }
 #bwMesa QPushButton#bwCartaoBotao[naMesa="true"] { background: #FFB547; color: #06080D; }
+#bwMesa QPushButton#bwCartaoBotao[tirar="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
+#bwMesa QLineEdit#bwRenomear {
+	background: #06080D; color: #F5F1EA; border: 1px solid #FFB547; border-radius: 4px;
+	padding: 0 6px; font-size: 14px; font-weight: 600;
+}
 #bwMesa #bwPergunta { color: #FFB547; font-size: 14px; font-weight: 700; }
 #bwMesa QPushButton#bwSim { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa #bwAviso {
@@ -307,6 +314,17 @@ bool BWVideo::eventFilter(QObject *alvo, QEvent *evento)
 		emit Tocado();
 	}
 
+	if (caixaNome && alvo == caixaNome) {
+		if (evento->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(evento)->key() == Qt::Key_Escape) {
+			TerminarRenomear(false);
+			return true;
+		}
+		/* clicou fora sem dar Enter: o nome antigo fica */
+		if (evento->type() == QEvent::FocusOut) {
+			TerminarRenomear(false);
+		}
+	}
+
 	return QFrame::eventFilter(alvo, evento);
 }
 
@@ -314,6 +332,82 @@ void BWVideo::mousePressEvent(QMouseEvent *evento)
 {
 	emit Tocado();
 	QFrame::mousePressEvent(evento);
+}
+
+void BWVideo::PermitirRenomear(bool permitir)
+{
+	podeRenomear = permitir;
+	if (!permitir) {
+		TerminarRenomear(false);
+	}
+}
+
+/* Dois cliques no NOME da fonte abrem a caixa para trocar o nome. No resto do quadro, nada muda. */
+void BWVideo::mouseDoubleClickEvent(QMouseEvent *evento)
+{
+	if (tipo == Tipo::Fonte && podeRenomear && !caixaNome) {
+		const QPoint naFaixa = faixa->mapFrom(this, evento->pos());
+		if (direita->geometry().contains(naFaixa)) {
+			ComecarRenomear();
+			return;
+		}
+	}
+
+	emit Tocado();
+}
+
+void BWVideo::ComecarRenomear()
+{
+	OBSSource atual = Fonte();
+	if (!atual) {
+		return;
+	}
+
+	caixaNome = new QLineEdit(QT_UTF8(obs_source_get_name(atual)), faixa);
+	caixaNome->setObjectName("bwRenomear");
+	caixaNome->setAccessibleName(QString::fromUtf8("Novo nome da fonte"));
+	caixaNome->setMaxLength(60);
+	caixaNome->setGeometry(direita->geometry());
+	caixaNome->installEventFilter(this);
+	connect(caixaNome, &QLineEdit::returnPressed, this, [this]() { TerminarRenomear(true); });
+	caixaNome->show();
+	caixaNome->selectAll();
+	caixaNome->setFocus(Qt::MouseFocusReason);
+
+	emit Renomeando(true);
+}
+
+void BWVideo::TerminarRenomear(bool guardar)
+{
+	if (!caixaNome) {
+		return;
+	}
+
+	QLineEdit *caixa = caixaNome;
+	caixaNome = nullptr;
+	const QString novo = caixa->text().trimmed();
+	caixa->removeEventFilter(this);
+	caixa->hide();
+	caixa->deleteLater();
+	emit Renomeando(false);
+
+	OBSSource atual = Fonte();
+	if (!guardar || !atual || novo.isEmpty() || novo == QT_UTF8(obs_source_get_name(atual))) {
+		return;
+	}
+
+	/* cenas e fontes dividem os nomes no programa: nome repetido não entra */
+	OBSSourceAutoRelease repetida = obs_get_source_by_name(QT_TO_UTF8(novo));
+	if (repetida) {
+		emit Recado(QString::fromUtf8("Já existe uma fonte chamada %1. O nome não mudou.").arg(novo));
+		return;
+	}
+
+	blog(LOG_INFO, "[BW mesa] fonte renomeada: '%s' -> '%s'", obs_source_get_name(atual), QT_TO_UTF8(novo));
+	obs_source_set_name(atual, QT_TO_UTF8(novo));
+	direita->setText(novo);
+	direita->setToolTip(novo);
+	emit Renomeada();
 }
 
 /* Roda na thread de vídeo. Mostra o quadro inteiro, sem cortar borda. */
@@ -658,12 +752,14 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	for (int i = 0; i < 8; i++) {
 		QShortcut *tecla = new QShortcut(QKeySequence(Qt::Key_1 + i), this);
 		tecla->setAutoRepeat(false);
+		atalhos.push_back(tecla);
 		connect(tecla, &QShortcut::activated, this, [this, i]() { TocarFonte(i); });
 	}
 	for (Qt::Key tecla : {Qt::Key_Return, Qt::Key_Enter}) {
 		QShortcut *atalho = new QShortcut(QKeySequence(tecla), this);
 		/* tecla segurada não pode cortar várias vezes: a imagem ficaria piscando no público */
 		atalho->setAutoRepeat(false);
+		atalhos.push_back(atalho);
 		connect(atalho, &QShortcut::activated, this, [this]() { Cortar("cut_transition"); });
 	}
 
@@ -896,6 +992,9 @@ void BWMesa::DefinirFormato(Formato novo)
 
 	formato = novo;
 	botoesFormato[formato]->setChecked(true);
+	for (BWVideo *video : fontes) {
+		video->PermitirRenomear(formato != CorteDireto);
+	}
 	Arrumar();
 	MarcarFontes();
 
@@ -1031,6 +1130,11 @@ void BWMesa::AcertarBotoes()
 
 void BWMesa::LimparFontes()
 {
+	/* se um nome estava sendo escrito, a caixa some junto com o quadro: as teclas voltam */
+	for (QShortcut *atalho : atalhos) {
+		atalho->setEnabled(true);
+	}
+
 	for (BWVideo *video : fontes) {
 		gradeFontes->removeWidget(video);
 		delete video;
@@ -1067,6 +1171,22 @@ void BWMesa::RefazerFontes()
 		video->LigarImagem(mesaVisivel && !adicionando);
 		const int indice = int(i);
 		connect(video, &BWVideo::Tocado, this, [this, indice]() { TocarFonte(indice); });
+		/* no Corte direto o primeiro clique já põe no ar: lá não se troca nome */
+		video->PermitirRenomear(formato != CorteDireto);
+		/* enquanto o nome é escrito, Enter e as teclas 1 a 8 são da caixa de texto, não da mesa */
+		connect(video, &BWVideo::Renomeando, this, [this](bool escrevendo) {
+			for (QShortcut *atalho : atalhos) {
+				atalho->setEnabled(!escrevendo);
+			}
+		});
+		connect(video, &BWVideo::Recado, this, [this](const QString &texto) { Avisar(texto); });
+		/* o nome novo aparece na hora também em PRÉVIA e NO AR. Se a fonte renomeada está no ar,
+		 * o registro NÃO ganha linha "no ar": nada mudou para o público. */
+		connect(video, &BWVideo::Renomeada, this, [this]() {
+			OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
+			ultimoNoAr = cenaNoAr ? QT_UTF8(obs_source_get_name(cenaNoAr)) : QString();
+			MarcarFontes();
+		});
 		fontes.push_back(video);
 	}
 
@@ -1220,8 +1340,11 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 		return;
 	}
 
-	if (QAction *assistente = janela->findChild<QAction *>("autoConfigure")) {
-		assistente->setVisible(false);
+	/* assistente automático e gerenciador de plugins (este, resposta 3 do líder em 25/12, 19h15) */
+	for (const char *nome : {"autoConfigure", "actionOpenPluginManager"}) {
+		if (QAction *acao = janela->findChild<QAction *>(nome)) {
+			acao->setVisible(false);
+		}
 	}
 
 	obs_module_t *ferramentas = obs_get_module("frontend-tools");
