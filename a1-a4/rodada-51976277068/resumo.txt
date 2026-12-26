@@ -1,0 +1,38 @@
+﻿=== PROVA A1 e A4 (som da janela de programa; 1080p de fabrica) em 2026-12-26 16:36:26Z ===
+--- A4.1 perfil novo: a saida nasce do tamanho da tela de trabalho, sem reduzir
+[PASSOU] controle remoto da prova ligou 
+  tela de trabalho 1600 x 900; saida 1600 x 900
+[PASSOU] perfil novo: a saida tem o MESMO tamanho da tela de trabalho (o programa original reduziria) 
+[PASSOU] fechou sozinho 
+--- A4.2 perfil como o do dono: tela 1920 x 1080 e saida 1280 x 720 que ninguem escolheu
+[PASSOU] a saida passou a 1920 x 1080 sozinha, uma vez (saida 1920 x 1080)
+[PASSOU] o registro diz o que mudou 
+[PASSOU] a gravacao sai em 1920 x 1080 (medido no arquivo) (1920x1080)
+[PASSOU] fechou sozinho (perfil antigo) 
+[PASSOU] o perfil guardou a saida inteira e a marca de ja conferido 
+--- A4.3 depois disso, quem escolher 1280 x 720 fica com 1280 x 720
+[PASSOU] a escolha do operador e respeitada (1280 x 720 continua) (saida 1280 x 720)
+[PASSOU] fechou sozinho (escolha do operador) 
+--- A1. duas janelas do MESMO programa: a primeira entra com o som do programa, a segunda sem (nao soma duas vezes)
+[PASSOU] controle remoto da prova ligou (A1) 
+  janelas do programa de prova na lista: 2
+[PASSOU] as duas janelas do mesmo programa aparecem na lista (Text|Adicionar fonte ; Button|Adicionar Tela 1 (principal) ; Button|Adicionar Powershell ; Button|Adicionar Powershell ; Button|Adicionar WindowsTerminal ; Button|Adicionar WindowsTerminal ; Button|Adicionar SystemPropertiesPerformance)
+[PASSOU] a tela diz: entrou com o som do PROGRAMA INTEIRO 
+[PASSOU] segunda janela do mesmo programa: a tela diz que entrou SEM som e por que 
+  fontes de janela: Powershell (entrada) ; Powershell (entrada) 2
+[PASSOU] nos ajustes das fontes: exatamente uma com o som do programa ligado e uma sem (com: Powershell (entrada); sem: Powershell (entrada) 2)
+[PASSOU] o registro diz o som de cada janela 
+--- A1. painel Som: a janela com som aparece; a sem som aparece apagada, com o motivo, e nunca some
+  Text|Powershell (entrada): Som do PROGRAMA INTEIRO (todas as janelas e abas dele) ; Text|Powershell (entrada) 2: Sem som: o som desse programa já entra por Powershell (entrada)
+[PASSOU] painel Som: a janela com som diz que e o som do PROGRAMA INTEIRO 
+[PASSOU] painel Som: a janela sem som continua na lista, com o motivo 
+[PASSOU] a janela com som tem a chave Aberto/Mudo 
+[PASSOU] ligar o som na segunda janela NAO liga (o som do programa ja entra pela primeira) 
+[PASSOU] a chave deixa o som do programa mudo 
+[PASSOU] janela antiga, criada sem som: aparece apagada, com o motivo 
+[PASSOU] Ligar som pelo painel liga o som do programa dessa janela 
+[PASSOU] e ela volta a dizer PROGRAMA INTEIRO 
+[PASSOU] nenhum pedido recusado (0)
+[PASSOU] nenhum botao procurado ficou sem achar (0)
+[PASSOU] fechou sozinho (A1) 
+=== FIM: 0 falha(s) ===
