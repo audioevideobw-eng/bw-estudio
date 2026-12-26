@@ -1,0 +1,120 @@
+﻿=== PROVA 3.9b-1 (motor das rotas de som) em 2026-12-26 03:25:52Z ===
+maquina do GitHub, sem aparelho de som: os tons vem de arquivos e a conferencia e feita na gravacao
+[PASSOU] tres arquivos de tom criados (440, 1000 e 2500 Hz, 4 minutos, -12 dB) 
+--- rodada 'rampa': RotaSuaveMs=15
+[PASSOU] [rampa] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] [rampa] motor das rotas ligado com 15 ms 
+  (pedido CreateInput recusado: No source was found by the name of `Palco aberto` within the canvas `Main`.)
+  (pedido CreateInput recusado: No source was found by the name of `Palco aberto` within the canvas `Main`.)
+  (pedido CreateInput recusado: No source was found by the name of `Palco aberto` within the canvas `Main`.)
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+[FALHOU] fonte nova 'Tom A' entra so em Gravacao e Transmissao (misturas 1 e 2) ()
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+[FALHOU] fonte nova 'Tom B' entra so em Gravacao e Transmissao (misturas 1 e 2) ()
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom C` within the canvas `Main`.)
+[FALHOU] fonte nova 'Tom C' entra so em Gravacao e Transmissao (misturas 1 e 2) ()
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Som do computador` within the canvas `Main`.)
+[PASSOU] captura do som do PC inteiro ('Som do computador'): nada ligado por padrao ()
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Mesa de som` within the canvas `Main`.)
+[FALHOU] entrada de som comum ('Mesa de som'): Gravacao e Transmissao ()
+    [BW rotas] motor ligado; subida e descida de 15 ms
+    [BW rotas] fontes de som preparadas: 0
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom C` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom C` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom C` within the canvas `Main`.)
+[PASSOU] [rampa] gravacao feita (2026-12-26 03-26-26.mkv, 72.1 MB)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+[PASSOU] [rampa] fechou sozinho 
+  [rampa] gravacao: 6 trilhas de som, 30.5 s; comandos ate 30.6 s
+[PASSOU] [rampa] a gravacao tem as 6 trilhas separadas (6)
+  [rampa] nivel de cada tom em cada trilha, longe das viradas (dB; o tom cheio da -12):
+    trilha 1: Tom A: ligado -200.0 (1), desligado -200.0 (2) <<< | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 2: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado -200.0 (1), desligado -200.0 (2) <<< | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 3: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 4: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado -200.0 (1), desligado -200.0 (2) <<<
+    trilha 5: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (2) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 6: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+[FALHOU] [rampa] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+[PASSOU] [rampa] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0000 dB, )
+  [rampa] viradas do Tom B na trilha 5: achadas 0 (comandos: 12)
+  [rampa] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes 0.000 amostra, depois 0.000 amostra
+[PASSOU] [rampa] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+--- salva com o evento: abre de novo e confere as rotas
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+[FALHOU] ao abrir de novo, as rotas do Tom A voltaram como ficaram (1 e 6; a 2 desligada) ()
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+[FALHOU] e as do Tom B tambem (1 e 2) ()
+[PASSOU] fonte que a mesa ja conhece nao volta para as rotas de fonte nova (0 linhas de fonte nova)
+--- rodada 'seco': RotaSuaveMs=0
+[PASSOU] [seco] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] [seco] motor das rotas ligado com 0 ms 
+  (pedido CreateInput recusado: No source was found by the name of `Palco aberto` within the canvas `Main`.)
+  (pedido CreateInput recusado: No source was found by the name of `Palco aberto` within the canvas `Main`.)
+  (pedido CreateInput recusado: No source was found by the name of `Palco aberto` within the canvas `Main`.)
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Tom C` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom A` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom B` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom C` within the canvas `Main`.)
+  (pedido SetInputAudioTracks recusado: No source was found by the name of `Tom C` within the canvas `Main`.)
+[PASSOU] [seco] gravacao feita (2026-12-26 03-28-01.mkv, 72.1 MB)
+[PASSOU] [seco] fechou sozinho 
+  [seco] gravacao: 6 trilhas de som, 30.5 s; comandos ate 30.5 s
+[PASSOU] [seco] a gravacao tem as 6 trilhas separadas (6)
+  [seco] nivel de cada tom em cada trilha, longe das viradas (dB; o tom cheio da -12):
+    trilha 1: Tom A: ligado -200.0 (1), desligado -200.0 (2) <<< | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 2: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado -200.0 (1), desligado -200.0 (2) <<< | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 3: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 4: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado -200.0 (1), desligado -200.0 (2) <<<
+    trilha 5: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (2) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 6: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+[FALHOU] [seco] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+[PASSOU] [seco] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0000 dB, )
+  [seco] viradas do Tom B na trilha 5: achadas 0 (comandos: 12)
+  [seco] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes 0.000 amostra, depois 0.000 amostra
+[PASSOU] [seco] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+--- comparacao do salto entre amostras ao ligar e desligar
+[FALHOU] medidas das duas rodadas disponiveis 
+=== FIM: 9 falha(s) ===
+  falhou: fonte nova 'Tom A' entra so em Gravacao e Transmissao (misturas 1 e 2)
+  falhou: fonte nova 'Tom B' entra so em Gravacao e Transmissao (misturas 1 e 2)
+  falhou: fonte nova 'Tom C' entra so em Gravacao e Transmissao (misturas 1 e 2)
+  falhou: entrada de som comum ('Mesa de som'): Gravacao e Transmissao
+  falhou: [rampa] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+  falhou: ao abrir de novo, as rotas do Tom A voltaram como ficaram (1 e 6; a 2 desligada)
+  falhou: e as do Tom B tambem (1 e 2)
+  falhou: [seco] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+  falhou: medidas das duas rodadas disponiveis
