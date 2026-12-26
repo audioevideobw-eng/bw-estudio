@@ -169,9 +169,18 @@ void BWRotas::Preparar(obs_source_t *fonte)
 		return;
 	}
 
+	/* So recebe as rotas de fonte nova quem ainda esta com as chaves de fabrica (todas ligadas). Evento
+	 * montado antes das rotas, com trilhas ja escolhidas pelo operador: respeita e so marca. */
+	const uint32_t atuais = obs_source_get_audio_mixers(fonte) & kTodas;
+	obs_data_set_bool(guardado, "bw_rotas", true);
+	if (atuais != kTodas) {
+		blog(LOG_INFO, "[BW rotas] fonte '%s' ja tinha rotas escolhidas (0x%02x): mantidas",
+		     obs_source_get_name(fonte), atuais);
+		return;
+	}
+
 	const uint32_t rotas = EhSomDoPcInteiro(fonte) ? 0u : kPadrao;
 	obs_source_set_audio_mixers(fonte, rotas);
-	obs_data_set_bool(guardado, "bw_rotas", true);
 
 	blog(LOG_INFO, "[BW rotas] fonte nova '%s': %s", obs_source_get_name(fonte),
 	     rotas ? "Gravacao e Transmissao ligadas, o resto desligado"
