@@ -5499,6 +5499,7 @@ static inline void process_audio_source_tick(obs_source_t *source, uint32_t mixe
 
 	if (source->audio_input_buf[0].size < size) {
 		source->audio_pending = true;
+		source->audio_mix_had_audio = false;
 		pthread_mutex_unlock(&source->audio_buf_mutex);
 		return;
 	}
@@ -5507,6 +5508,14 @@ static inline void process_audio_source_tick(obs_source_t *source, uint32_t mixe
 		deque_peek_front(&source->audio_input_buf[ch], source->audio_output_buf[0][ch], size);
 
 	pthread_mutex_unlock(&source->audio_buf_mutex);
+
+	/* BW Estudio: se a fonte estava sem som no bloco anterior (parada, sem sinal), nao ha o que descer nem
+	 * subir: o ganho vai direto ao destino. Sem isto, a rota desligada com a fonte calada vazaria a descida
+	 * inteira quando o som voltasse. */
+	if (mix_fade && !source->audio_mix_had_audio) {
+		for (size_t mix = 0; mix < MAX_AUDIO_MIXES; mix++)
+			source->audio_mix_gain[mix] = (source_mixers & (1 << mix)) != 0 ? 1.0f : 0.0f;
+	}
 
 	for (size_t mix = 1; mix < MAX_AUDIO_MIXES; mix++) {
 		uint32_t mix_and_val = (1 << mix);
@@ -5551,6 +5560,7 @@ static inline void process_audio_source_tick(obs_source_t *source, uint32_t mixe
 
 	apply_audio_volume(source, mixers, channels, sample_rate);
 	source->audio_pending = false;
+	source->audio_mix_had_audio = true;
 }
 
 void obs_source_audio_render(obs_source_t *source, uint32_t mixers, size_t channels, size_t sample_rate, size_t size)
@@ -5575,6 +5585,7 @@ void obs_source_audio_render(obs_source_t *source, uint32_t mixers, size_t chann
 
 	if (!source->audio_ts) {
 		source->audio_pending = true;
+		source->audio_mix_had_audio = false;
 		return;
 	}
 

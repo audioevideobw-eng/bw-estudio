@@ -884,6 +884,7 @@ struct obs_source {
 	 * audio_mix_fade_ms == 0 (padrao) mantem o corte seco original. */
 	uint32_t audio_mix_fade_ms;
 	bool audio_mix_gain_ready;
+	bool audio_mix_had_audio;
 	float audio_mix_gain[MAX_AUDIO_MIXES];
 	float user_volume;
 	float volume;
