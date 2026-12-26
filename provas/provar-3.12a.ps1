@@ -257,6 +257,26 @@ for ($v = 1; $v -le 2; $v++) {
     $ok = Fecha $pb; Confere "fechou sozinho (abertura $v)" $ok
 }
 Confere 'abriu na mesa nas 2 vezes' ($abriuNaMesa -eq 2) "($abriuNaMesa)"
+
+# ---------- F. disco: gravando, cabe menos de 1 hora
+Diz "--- F. disco quase cheio (fingido: 0,02 GB livres) com a gravacao rodando: aviso de quanto cabe"
+Add-Content (Join-Path $appBW 'user.ini') "DiscoLivreDeBancadaGB=0.02`n" -Encoding UTF8
+$pb = Start-Process (Join-Path $exe 'bw-estudio.exe') -WorkingDirectory $exe -PassThru; Start-Sleep 25; $id = $pb.Id
+Liga | Out-Null
+Confere 'sem gravar, nao ha aviso de disco' (-not (Frase $id 'cabem só'))
+Pede 'StartRecord' $null | Out-Null; Start-Sleep 16
+$frases = @(Nomes $id | Where-Object { $_ -match 'cabem s. (\d+) min de grava' })
+$minutos = if ($frases.Count -and $frases[0] -match 'cabem s. (\d+) min') { [int]$Matches[1] } else { -1 }
+Confere 'gravando: aviso fixo diz quantos minutos cabem (entre 0 e 59)' ($minutos -ge 0 -and $minutos -lt 60) "($minutos min)"
+Confere 'o estado do disco, no alto, mostra tambem quanto cabe' ([bool](@(Nomes $id | Where-Object { $_ -match 'cabem \d+ min' -and $_ -match 'Disco' }).Count))
+Foto 'aviso-disco'
+Aperta $id 'Entendi o aviso do disco'; Start-Sleep 3
+Confere 'Entendi tira o aviso do disco e ele nao volta sozinho na mesma gravacao' (-not (Frase $id 'cabem só'))
+Pede 'StopRecord' $null | Out-Null; Start-Sleep 6
+Confere 'a gravacao nao foi interrompida pelo aviso (parou so quando pedido)' ([bool](@(Registro | Where-Object { $_ -match 'aviso de disco .*na tela' }).Count))
+try { $script:ws.Dispose() } catch {}
+$ok = Fecha $pb; Confere 'fechou sozinho (disco)' $ok
+Get-ChildItem ([Environment]::GetFolderPath('MyVideos')) -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 $reg = Registro
 $reg | Set-Content "$Saida\registro.txt" -Encoding UTF8
 Confere 'nenhum pedido recusado' ($script:recusados -eq 0) "($($script:recusados))"
