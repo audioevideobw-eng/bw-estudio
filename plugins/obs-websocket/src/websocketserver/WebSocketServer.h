@@ -19,6 +19,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <atomic>
 #include <mutex>
 #include <QObject>
 #include <QThreadPool>
@@ -90,6 +91,8 @@ private:
 	QThreadPool _threadPool;
 
 	std::thread _serverThread;
+	/* BW Estudio (versao modificada): a linha do servidor ainda esta rodando? (ver Stop) */
+	std::atomic<bool> _bwLinhaRodando = false;
 	websocketpp::server<websocketpp::config::asio> _server;
 
 	std::string _authenticationSecret;
