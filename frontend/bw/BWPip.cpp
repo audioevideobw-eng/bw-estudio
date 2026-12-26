@@ -4,6 +4,7 @@
 #include "BWPip.hpp"
 
 #include <qt-wrappers.hpp>
+#include <widgets/OBSQTDisplay.hpp>
 
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -12,6 +13,7 @@
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <mutex>
 
 namespace {
@@ -164,6 +166,9 @@ void BWPip::Evento(enum obs_frontend_event evento, void *dados)
 		eu->Desmontar();
 		eu->fonte.clear();
 		emit eu->Mudou();
+	} else if (evento == OBS_FRONTEND_EVENT_SCENE_CHANGED) {
+		/* mudou o que está no ar: o aviso de "mesma fonte grande e pequena" pode ter mudado */
+		emit eu->Mudou();
 	} else if (evento == OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED || evento == OBS_FRONTEND_EVENT_FINISHED_LOADING ||
 		   evento == OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED) {
 		/* abriu um evento, ou a fonte do PIP foi apagada ou trocou de nome */
@@ -209,6 +214,10 @@ void BWPip::Ler()
 	fonte = achada;
 	canto = cantoLido;
 	tamanho = tamanhoLido;
+	if (!noAr && previa) {
+		Montar();
+		Apontar();
+	}
 	Arrumar();
 }
 
@@ -252,7 +261,10 @@ void BWPip::Montar()
 		blog(LOG_ERROR, "[BW pip] nao consegui criar a camada do PIP");
 		return;
 	}
-	cena = obs_scene_get_source(nova);
+	{
+		std::lock_guard<std::mutex> guarda(travaDaCena);
+		cena = obs_scene_get_source(nova);
+	}
 	espelho = imagem.Get();
 	item = obs_scene_add(nova, imagem);
 	/* Com filtro de escala a cena desenha a peça primeiro numa imagem do tamanho da fonte e só depois reduz.
@@ -263,21 +275,33 @@ void BWPip::Montar()
 	}
 }
 
-/* aponta o espelho para a fonte escolhida e mantém essa fonte "à mostra" enquanto o PIP está no ar
- * (câmera e vídeo só atualizam a imagem quando alguém está mostrando) */
+/* Aponta o espelho para a fonte escolhida.
+ * NO AR a fonte fica ATIVA: é o que faz a lista de vídeos tocar e a câmera abrir. Ativa não quer dizer som no ar:
+ * o som só entra pela árvore de fontes dos canais de saída, e o espelho não mostra filhos para essa árvore.
+ * Só na telinha da janela (fora do ar) ela fica apenas "à mostra", que não dispara nada. */
 void BWPip::Apontar()
 {
 	OBSSourceAutoRelease alvo = fonte.isEmpty() ? nullptr : obs_get_source_by_name(QT_TO_UTF8(fonte));
-	OBSSource novo = noAr ? OBSSource(alvo.Get()) : OBSSource();
+	OBSSource querAtiva = noAr ? OBSSource(alvo.Get()) : OBSSource();
+	OBSSource querAMostra = (previa && !noAr) ? OBSSource(alvo.Get()) : OBSSource();
 
-	if (novo != mostrando) {
-		if (novo) {
-			obs_source_inc_showing(novo);
+	if (querAtiva != ativa) {
+		if (querAtiva) {
+			obs_source_inc_active(querAtiva);
+		}
+		if (ativa) {
+			obs_source_dec_active(ativa);
+		}
+		ativa = querAtiva;
+	}
+	if (querAMostra != mostrando) {
+		if (querAMostra) {
+			obs_source_inc_showing(querAMostra);
 		}
 		if (mostrando) {
 			obs_source_dec_showing(mostrando);
 		}
-		mostrando = novo;
+		mostrando = querAMostra;
 	}
 
 	if (espelho) {
@@ -329,9 +353,13 @@ void BWPip::Desmontar()
 	if (noAr) {
 		obs_set_output_source(CANAL_DO_PIP, nullptr);
 		noAr = false;
+		noArVisto = false;
 		blog(LOG_INFO, "[BW pip] fora do ar (evento fechando)");
 	}
+	const bool previaDeAntes = previa;
+	previa = false;
 	Apontar();
+	previa = previaDeAntes;
 	if (espelho) {
 		Espelho *e = static_cast<Espelho *>(obs_obj_get_data(espelho));
 		if (e) {
@@ -346,7 +374,62 @@ void BWPip::Desmontar()
 	}
 	item = nullptr;
 	espelho = nullptr;
-	cena = nullptr;
+	{
+		std::lock_guard<std::mutex> guarda(travaDaCena);
+		cena = nullptr;
+	}
+}
+
+bool BWPip::MesmaDoAr() const
+{
+	if (fonte.isEmpty()) {
+		return false;
+	}
+	OBSSourceAutoRelease doAr = obs_frontend_get_current_scene();
+	return doAr && fonte == QT_UTF8(obs_source_get_name(doAr));
+}
+
+void BWPip::Previa(bool sim)
+{
+	previa = sim;
+	if (sim) {
+		Montar();
+	}
+	Apontar();
+	Arrumar();
+}
+
+/* Telinha da janela: o programa como está saindo e, com o PIP ainda fora do ar, a camada do PIP por cima,
+ * para o operador ver como vai ficar antes de pôr no ar. Com o PIP no ar, o programa já vem com ele. */
+void BWPip::DesenharPrevia(void *dados, uint32_t cx, uint32_t cy)
+{
+	BWPip *eu = static_cast<BWPip *>(dados);
+	struct obs_video_info tela = {};
+	if (!eu || !obs_get_video_info(&tela) || !tela.base_width || !tela.base_height || !cx || !cy) {
+		return;
+	}
+	const float largura = float(tela.base_width);
+	const float altura = float(tela.base_height);
+	const float escala = std::min(float(cx) / largura, float(cy) / altura);
+	const int novaLargura = std::max(1, int(largura * escala));
+	const int novaAltura = std::max(1, int(altura * escala));
+
+	OBSSource camada;
+	{
+		std::lock_guard<std::mutex> guarda(eu->travaDaCena);
+		camada = eu->cena;
+	}
+
+	gs_projection_push();
+	gs_viewport_push();
+	gs_set_viewport((int(cx) - novaLargura) / 2, (int(cy) - novaAltura) / 2, novaLargura, novaAltura);
+	gs_ortho(0.0f, largura, 0.0f, altura, -100.0f, 100.0f);
+	obs_render_main_texture();
+	if (camada && !eu->noArVisto) {
+		obs_source_video_render(camada);
+	}
+	gs_viewport_pop();
+	gs_projection_pop();
 }
 
 bool BWPip::PorNoAr(bool sim)
@@ -367,10 +450,12 @@ bool BWPip::PorNoAr(bool sim)
 		Apontar();
 		Arrumar();
 		obs_set_output_source(CANAL_DO_PIP, cena);
+		noArVisto = true;
 		blog(LOG_INFO, "[BW pip] NO AR: '%s', %s, %d%% da tela", QT_TO_UTF8(fonte), QT_TO_UTF8(NomeDoCanto(canto)), tamanho);
 	} else {
 		obs_set_output_source(CANAL_DO_PIP, nullptr);
 		noAr = false;
+		noArVisto = false;
 		Apontar();
 		blog(LOG_INFO, "[BW pip] fora do ar");
 	}
@@ -392,6 +477,9 @@ void BWPip::DefinirFonte(const QString &nome)
 	}
 	fonte = nome;
 	Marcar();
+	if (!noAr) {
+		Apontar();
+	}
 	if (noAr) {
 		if (!FonteExiste()) {
 			PorNoAr(false);
@@ -447,10 +535,28 @@ BWPipPainel::BWPipPainel(QWidget *parent) : QDialog(parent)
 	tudo->setContentsMargins(16, 16, 16, 16);
 	tudo->setSpacing(10);
 
+	/* como vai ficar: o programa com a imagem pequena por cima, antes de ir para o ar */
+	tela = new OBSQTDisplay(this);
+	tela->setObjectName("bwPipTela");
+	tela->setAccessibleName(T("Como vai ficar"));
+	tela->setMinimumSize(428, 240);
+	tela->SetDisplayBackgroundColor(QColor(6, 8, 13));
+	connect(tela, &OBSQTDisplay::DisplayCreated, this, [](OBSQTDisplay *janela) {
+		if (BWPip *motor = BWPip::Motor()) {
+			obs_display_add_draw_callback(janela->GetDisplay(), BWPip::DesenharPrevia, motor);
+		}
+	});
+	tudo->addWidget(tela, 1);
+
 	estado = new QLabel(this);
 	estado->setObjectName("bwPipEstado");
 	estado->setWordWrap(true);
 	tudo->addWidget(estado);
+
+	QLabel *sobreOSom = new QLabel(T("O PIP leva só a imagem. O som dessa fonte não entra no ar por causa dele."), this);
+	sobreOSom->setObjectName("bwPipSobreOSom");
+	sobreOSom->setWordWrap(true);
+	tudo->addWidget(sobreOSom);
 
 	QLabel *rotuloFonte = new QLabel(T("Fonte que aparece pequena"), this);
 	tudo->addWidget(rotuloFonte);
@@ -521,10 +627,31 @@ BWPipPainel::BWPipPainel(QWidget *parent) : QDialog(parent)
 	}
 }
 
+BWPipPainel::~BWPipPainel()
+{
+	if (BWPip *motor = BWPip::Motor()) {
+		if (tela && tela->GetDisplay()) {
+			obs_display_remove_draw_callback(tela->GetDisplay(), BWPip::DesenharPrevia, motor);
+		}
+		motor->Previa(false);
+	}
+}
+
 void BWPipPainel::showEvent(QShowEvent *evento)
 {
 	QDialog::showEvent(evento);
+	if (BWPip *motor = BWPip::Motor()) {
+		motor->Previa(true);
+	}
 	Atualizar();
+}
+
+void BWPipPainel::hideEvent(QHideEvent *evento)
+{
+	QDialog::hideEvent(evento);
+	if (BWPip *motor = BWPip::Motor()) {
+		motor->Previa(false);
+	}
 }
 
 void BWPipPainel::Atualizar()
@@ -568,6 +695,9 @@ void BWPipPainel::Atualizar()
 		frase = T("PIP fora do ar. Escolha a fonte que aparece pequena.");
 	} else {
 		frase = T("PIP fora do ar. Pronto: %1, %2").arg(motor->Fonte(), BWPip::NomeDoCanto(motor->OndeFica()));
+	}
+	if (existe && motor->MesmaDoAr()) {
+		frase += T(" · ATENÇÃO: essa também é a fonte que está no ar em tela cheia.");
 	}
 	if (estado->text() != frase) {
 		estado->setText(frase);

@@ -17,9 +17,13 @@
 #include <QObject>
 #include <QString>
 
+#include <atomic>
+#include <mutex>
+
 class QComboBox;
 class QLabel;
 class QPushButton;
+class OBSQTDisplay;
 
 class BWPip : public QObject {
 	Q_OBJECT
@@ -42,6 +46,12 @@ public:
 	/* devolve false se não deu (sem fonte escolhida ou a fonte não existe mais) */
 	bool PorNoAr(bool sim);
 	bool FonteExiste() const;
+	/* a fonte pequena é a mesma que está no ar em tela cheia */
+	bool MesmaDoAr() const;
+	/* a janela do PIP está aberta: a camada fica montada para a telinha mostrar como vai ficar */
+	void Previa(bool sim);
+	/* desenha, na telinha da janela, o programa com o PIP por cima (roda na linha de vídeo) */
+	static void DesenharPrevia(void *dados, uint32_t cx, uint32_t cy);
 
 	static QString NomeDoCanto(Canto qual);
 
@@ -63,7 +73,11 @@ private:
 	OBSSource cena;    /* cena particular da camada */
 	OBSSource espelho; /* fonte particular que só desenha a imagem da fonte escolhida */
 	obs_sceneitem_t *item = nullptr;
-	OBSSource mostrando; /* fonte que mantemos "à mostra" enquanto o PIP está no ar */
+	OBSSource mostrando; /* fonte mantida "à mostra" enquanto só a telinha da janela a desenha */
+	OBSSource ativa;     /* fonte mantida ATIVA enquanto o PIP está no ar (vídeo toca, câmera abre) */
+	std::mutex travaDaCena; /* a telinha lê 'cena' na linha de vídeo */
+	std::atomic<bool> noArVisto{false};
+	bool previa = false;
 
 	QString fonte;
 	Canto canto = EmbaixoDireita;
@@ -77,12 +91,16 @@ class BWPipPainel : public QDialog {
 public:
 	explicit BWPipPainel(QWidget *parent = nullptr);
 
+	~BWPipPainel();
+
 protected:
 	void showEvent(QShowEvent *evento) override;
+	void hideEvent(QHideEvent *evento) override;
 
 private:
 	void Atualizar();
 
+	OBSQTDisplay *tela = nullptr;
 	QLabel *estado = nullptr;
 	QComboBox *fontes = nullptr;
 	QPushButton *cantos[4] = {};

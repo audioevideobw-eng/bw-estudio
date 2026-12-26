@@ -1517,12 +1517,6 @@ private:
 	void InitDefaultTransitions();
 	void InitTransition(obs_source_t *transition);
 	obs_source_t *FindTransition(const char *name);
-
-public:
-	/* BW Estúdio (3.7): a transição de vinheta da mesa, uma só por evento. Com 'criar', nasce se não existir. */
-	OBSSource BWTransicaoDaVinheta(bool criar);
-
-private:
 	OBSSource GetCurrentTransition();
 	obs_data_array_t *SaveTransitions();
 	void LoadTransitions(obs_data_array_t *transitions, obs_load_source_cb cb, void *private_data);

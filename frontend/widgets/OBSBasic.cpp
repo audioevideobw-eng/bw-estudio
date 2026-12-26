@@ -1145,6 +1145,11 @@ void OBSBasic::OBSInit()
 	}
 	UpdateEditMenu();
 
+	/* BW 26/12/2026: o PIP e a vinheta guardam a escolha junto com o evento, pelo aviso de salvar e abrir que o
+	 * programa dá aos módulos. Precisam estar instalados ANTES de o primeiro evento abrir. */
+	BWPip::Instalar(this);
+	BWVinheta::Instalar(this);
+
 	{
 		ProfileScope("OBSBasic::Load");
 		const std::string sceneCollectionName{
@@ -1409,8 +1414,6 @@ void OBSBasic::OBSInit()
 	BWRotas::Instalar(this);
 	BWSaidas::Instalar(this);
 	BWVideos::Instalar(this);
-	BWPip::Instalar(this);
-	BWVinheta::Instalar(this);
 
 	if (safe_mode) {
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));
