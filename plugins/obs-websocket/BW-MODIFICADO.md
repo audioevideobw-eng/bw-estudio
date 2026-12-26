@@ -15,6 +15,11 @@ ficar completo num lugar só.
    Entraram dois comandos internos, `bw_controle_ler` e `bw_controle_ligar`, usados pela janela "Controle remoto"
    da mesa (`src/obs-websocket.cpp`).
 4. Saiu a pasta `.github` (automação do repositório original).
+5. **Fechar não fica preso.** Ao parar o servidor, o programa espera até 3 s pelas ligações; a que não fechar é
+   cortada (`WebSocketServer::Stop`). No original a espera não tinha fim: um programa de fora que deixasse a ligação
+   aberta segurava o fechamento.
+6. **O endereço do computador na rede não vai para o registro** (`WebSocketServer::Start`).
+7. A contagem de "programas ligados" só inclui quem entrou com a senha (`bw_controle_ler`).
 
 O protocolo não mudou: programas feitos para o obs-websocket 5 (o plugin do OBS para Stream Deck, por exemplo)
 ligam em 127.0.0.1, na porta e com a senha mostradas na janela "Controle remoto".

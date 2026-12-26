@@ -104,7 +104,14 @@ bool obs_module_load(void)
 				 calldata_set_bool(cd, "ligado", _config->ServerEnabled && _webSocketServer->IsListening());
 				 calldata_set_int(cd, "porta", _config->ServerPort);
 				 calldata_set_string(cd, "senha", _config->ServerPassword.c_str());
-				 calldata_set_int(cd, "clientes", (long long)_webSocketServer->GetWebSocketSessions().size());
+				 /* so conta quem entrou com a senha: ligacao recusada nao e programa ligado */
+				 long long ligados = 0;
+				 for (auto &sessao : _webSocketServer->GetWebSocketSessions()) {
+					 if (sessao.isIdentified) {
+						 ligados++;
+					 }
+				 }
+				 calldata_set_int(cd, "clientes", ligados);
 			 },
 			 nullptr);
 	proc_handler_add(comandos, "void bw_controle_ligar(in bool ligar)",

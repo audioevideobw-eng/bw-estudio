@@ -66,6 +66,7 @@ void WebSocketServer::ServerRunner()
 	} catch (...) {
 		blog(LOG_ERROR, "[WebSocketServer::ServerRunner] websocketpp instance returned an error");
 	}
+	_bwLinhaRodando = false;
 	blog(LOG_INFO, "[WebSocketServer::ServerRunner] IO thread exited.");
 }
 
@@ -115,10 +116,11 @@ void WebSocketServer::Start()
 
 	_server.start_accept();
 
+	_bwLinhaRodando = true;
 	_serverThread = std::thread(&WebSocketServer::ServerRunner, this);
 
-	blog(LOG_INFO, "[WebSocketServer::Start] Server started successfully on port %d. Possible connect address: %s",
-	     conf->ServerPort.load(), Utils::Platform::GetLocalAddress().c_str());
+	/* BW Estudio (versao modificada): o endereco do computador na rede nao vai para o registro */
+	blog(LOG_INFO, "[WebSocketServer::Start] Server started successfully on port %d (127.0.0.1)", conf->ServerPort.load());
 }
 
 void WebSocketServer::Stop()
@@ -147,13 +149,27 @@ void WebSocketServer::Stop()
 	}
 	lock.unlock();
 
-	_threadPool.waitForDone();
+	/* BW Estudio (versao modificada): fechar o programa nao pode ficar preso a um programa de fora que nao fecha a
+	 * ligacao dele (visto na prova 3.8: uma ligacao recusada e deixada aberta segurava o fechamento para sempre).
+	 * Espera ate 3 s pelos pedidos em andamento e pelas ligacoes; o que sobrar e cortado. */
+	if (!_threadPool.waitForDone(3000)) {
+		blog(LOG_WARNING, "[WebSocketServer::Stop] BW: pedidos ainda em andamento depois de 3 s");
+	}
 
-	// This can delay the thread that it is running on. Bad but kinda required.
-	while (_sessions.size() > 0)
+	for (int espera = 0; espera < 300 && (_sessions.size() > 0 || _bwLinhaRodando.load()); espera++)
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 
+	if (_bwLinhaRodando.load()) {
+		blog(LOG_WARNING, "[WebSocketServer::Stop] BW: %d ligacao(oes) nao fecharam em 3 s; cortadas", (int)_sessions.size());
+		_server.stop();
+	}
+
 	_serverThread.join();
+
+	{
+		std::unique_lock<std::mutex> sobra(_sessionMutex);
+		_sessions.clear();
+	}
 
 	blog(LOG_INFO, "[WebSocketServer::Stop] Server stopped successfully");
 }
