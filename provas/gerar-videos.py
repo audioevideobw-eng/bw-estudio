@@ -55,4 +55,7 @@ def bip(i):
 # som sem perda (PCM em MKV), para o bip nao ganhar atraso de codificador
 gerar(pasta + '/sincronia-30.mkv', 12, 30, clarao(30), bip, True)
 gerar(pasta + '/sincronia-60.mkv', 12, 60, clarao(60), bip, True)
+# 80 s sem repetir: para ver se a diferenca entre som e imagem cresce com o tempo (prova 3.14)
+if len(sys.argv) > 2 and sys.argv[2] == 'longa':
+    gerar(pasta + '/sincronia-30-longa.mkv', 80, 30, clarao(30), bip, True)
 print('videos gerados')
