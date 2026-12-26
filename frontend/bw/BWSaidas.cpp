@@ -246,7 +246,7 @@ public:
 		 * entregar este pedaço sobrariam menos de 12 ms. O alvo sobe 10 ms e o seguidor enche a fila devagar.
 		 * No máximo uma subida a cada 5 s. */
 		quadrosDesdeASubida += n;
-		if (!enchendo && fisico - double(n) < 0.012 * taxa && quadrosDesdeASubida > uint64_t(taxa) * 5 &&
+		if (!enchendo && !fonteCalada && !pendente && fisico - double(n) < 0.012 * taxa && quadrosDesdeASubida > uint64_t(taxa) * 5 &&
 		    alvo < double(taxa) * kFilaAlvoTetoMs / 1000.0) {
 			alvo += 0.010 * taxa;
 			maximo = alvo + double(taxa) * kFilaFolgaMs / 1000.0;
