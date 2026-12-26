@@ -65,8 +65,9 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QDialog(parent)
 
 	/* o risco, em texto curto e sempre à vista */
 	QLabel *risco = new QLabel(
-		T("Travado: microfone e mesa não voltam para a Sala, porque dá microfonia. Se a fonte não é microfone "
-		  "(o notebook do palestrante, por exemplo), toque em Travado duas vezes para liberar."),
+		T("Microfonia: microfone e mesa não voltam para a Sala. Se a fonte não é microfone (o notebook do "
+		  "palestrante, por exemplo), toque em Microfonia duas vezes para liberar. Daria eco: quem está na "
+		  "reunião ouviria a própria voz; não se libera."),
 		this);
 	risco->setObjectName("bwRotasNota");
 	risco->setWordWrap(true);
@@ -315,9 +316,11 @@ void BWRotasPainel::AcertarChaves()
 			const bool perguntando = libera && pedindo == linha.fonte && agora < pedindoAte;
 			const bool ligada = !trava && motor->Ligada(fonte, mistura);
 
-			/* palavra escrita E cor: verde ligado, cinza desligado, apagado travado, âmbar na pergunta */
+			/* As palavras do desenho aprovado: "Envia" e "Não"; a trava diz o motivo ("Microfonia", "Daria eco").
+			 * Palavra escrita E cor: claro cheio envia, escuro não, apagado travado, âmbar na pergunta. */
 			const QString texto = perguntando ? T("Liberar mesmo?")
-							  : (trava ? T("Travado") : (ligada ? T("Ligado") : T("Desligado")));
+							  : (trava ? (mistura == BWRotas::Sala ? T("Microfonia") : T("Daria eco"))
+								   : (ligada ? T("Envia") : T("Não")));
 			const QString estado = perguntando ? T("travada, liberar mesmo?")
 							   : (trava ? (libera ? T("travada, toque para liberar") : T("travada"))
 								    : (ligada ? T("ligada") : T("desligada")));
@@ -336,7 +339,7 @@ void BWRotasPainel::AcertarChaves()
 			} else if (trava) {
 				chave->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x2A, 0x2F, 0x3A), QColor(0x6B, 0x72, 0x80), 13);
 			} else if (ligada) {
-				chave->DefinirCores(QColor(0x12, 0x33, 0x25), QColor(0x7F, 0xE0, 0xB0), QColor(0xCF, 0xF5, 0xE2), 13);
+				chave->DefinirCores(QColor(0xF3, 0xEE, 0xE6), QColor(0xF3, 0xEE, 0xE6), QColor(0x0B, 0x0D, 0x12), 13);
 			} else {
 				chave->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0xB4, 0xB8, 0xC2), 13);
 			}
