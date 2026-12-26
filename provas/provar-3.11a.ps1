@@ -127,6 +127,13 @@ function Aperta([int]$idProcesso, [string]$nome) {
 }
 $script:marcas = @(); $script:semControle = 0
 function Marca([string]$nome) { Start-Sleep -Milliseconds 2500; $script:marcas += , @{ nome = $nome; t = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3) }; Start-Sleep -Milliseconds 1200 }
+function Quadros { $r = (Pede 'GetStats' $null).responseData; return @{ atrasados = [int]$r.renderSkippedFrames; total = [int]$r.renderTotalFrames } }
+function Peso([string]$quando, $de, $ate) {
+    $t = $ate.total - $de.total; $a = $ate.atrasados - $de.atrasados
+    $p = if ($t -gt 0) { [math]::Round(100.0 * $a / $t, 1) } else { -1 }
+    Diz "  peso no desenho, $($quando): $a quadros atrasados em $t ($p%)"
+    return $p
+}
 function TemTexto([int]$idProcesso, [string]$pedaco) { return [bool](@(Nomes $idProcesso | Where-Object { $_ -like "*$pedaco*" }).Count) }
 
 Diz "=== PROVA 3.11a (janela Ajustar imagem) em $(Get-Date -Format u) ==="
@@ -176,6 +183,9 @@ $noAr = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneNa
 Confere 'a fonte de prova (Cartão), criada como a mesa cria, esta no ar e na previa' ($noAr -eq 'Cartão' -and $script:recusados -eq 0) "($noAr)"
 
 Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
+# peso: 15 s gravando com a janela FECHADA, para comparar depois com ela aberta (maquina sem placa de video: so vale a comparacao)
+$q0 = Quadros; Start-Sleep 15; $q1 = Quadros
+$pesoFechada = Peso 'gravando, janela Ajustar fechada' $q0 $q1
 Marca 'antes de tudo'
 
 # ---------- a janela
@@ -230,6 +240,11 @@ Desliza $id 'Cortar à esquerda' 40
 Aperta $id 'Aplicar no ar'
 Foto 'ajustar-corte'
 Marca 'corte de 40% a esquerda aplicado'
+
+# peso com a janela ABERTA e parada: 15 s
+$q2 = Quadros; Start-Sleep 15; $q3 = Quadros
+$pesoAberta = Peso 'gravando, janela Ajustar aberta' $q2 $q3
+Diz "  (so informa: esta maquina desenha sem placa de video. O que conta e medir no PC do dono.)"
 
 # ---------- fechar sem aplicar descarta
 Desliza $id 'Zoom' 300
