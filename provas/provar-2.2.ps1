@@ -193,6 +193,14 @@ try { wevtutil sl $logDns /e:false 2>$null; wevtutil cl $logDns 2>$null; wevtuti
 $pb = Abre $Bw 'bw-estudio.exe'
 Start-Sleep 35
 SaiDaMesa $pb
+# de fabrica o controle remoto (WebSocket) vem desligado: sem porta aberta, o Firewall do Windows nao tem o que perguntar
+try {
+    $portas = @(Get-NetTCPConnection -State Listen -OwningProcess $pb.Id -ErrorAction SilentlyContinue)
+    $portasUdp = @(Get-NetUDPEndpoint -OwningProcess $pb.Id -ErrorAction SilentlyContinue | Where-Object { $_.LocalAddress -notin '127.0.0.1', '::1' })
+    Diz "  portas de rede que o BW abriu para ouvir: TCP $($portas.Count) ($(($portas | ForEach-Object { $_.LocalAddress + ':' + $_.LocalPort }) -join ', ')); UDP fora do proprio PC $($portasUdp.Count)"
+    Confere 'de fabrica o BW nao abre nenhuma porta de rede para ouvir (controle remoto desligado)' ($portas.Count -eq 0)
+    Confere 'registro: o servidor do controle remoto nao foi iniciado' (-not (Get-ChildItem (Join-Path $appBW 'obs-studio\logs') -File | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content | Where-Object { $_ -match 'WebSocket server is enabled|WebSocketServer::Start' }))
+} catch { Diz "  portas: erro $($_.Exception.Message)" }
 $pb.Refresh()
 Confere 'BW abriu de novo e continua aberto' (-not $pb.HasExited)
 $titulo = $pb.MainWindowTitle
