@@ -1,0 +1,366 @@
+﻿22:20:58.992: CPU Name: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+22:20:58.992: CPU Speed: 2793MHz
+22:20:58.992: Physical Cores: 2, Logical Cores: 4
+22:20:58.992: Physical Memory: 16378MB Total, 13595MB Free
+22:20:58.992: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+22:20:58.992: Running as administrator: true
+22:20:58.992: Windows 10/11 Gaming Features:
+22:20:58.992: 	Game Mode: Probably On (no reg key set)
+22:20:58.993: Current Date/Time: 2026-12-26, 22:20:58
+22:20:58.993: Browser Hardware Acceleration: true
+22:20:58.994: Hide OBS windows from screen capture: false
+22:20:58.995: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+22:20:58.995: Portable mode: false
+22:20:59.306: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+22:20:59.306: OBS 32.2.2-119-g0ccfec5b9 (64-bit, windows)
+22:20:59.306: ---------------------------------
+22:20:59.316: ---------------------------------
+22:20:59.317: audio settings reset:
+22:20:59.317: 	samples per sec: 48000
+22:20:59.317: 	speakers:        2
+22:20:59.317: 	max buffering:   960 milliseconds
+22:20:59.317: 	buffering type:  dynamically increasing
+22:20:59.319: ---------------------------------
+22:20:59.319: Initializing D3D11...
+22:20:59.319: Available Video Adapters: 
+22:20:59.324: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+22:20:59.328: D3D11 loaded successfully, feature level used: b000
+22:20:59.328: DXGI increase maximum frame latency success
+22:20:59.412: ---------------------------------
+22:20:59.412: video settings reset:
+22:20:59.412: 	base resolution:   1280x720
+22:20:59.412: 	output resolution: 640x360
+22:20:59.412: 	downscale filter:  Bicubic
+22:20:59.412: 	fps:               30/1
+22:20:59.412: 	format:            NV12
+22:20:59.412: 	YUV mode:          Rec. 709/Partial
+22:20:59.412: NV12 texture support not available
+22:20:59.412: P010 texture support not available
+22:20:59.412: Audio monitoring device:
+22:20:59.412: 	name: Padrão
+22:20:59.412: 	id: default
+22:20:59.415: ---------------------------------
+22:20:59.417: No AJA devices found, skipping loading AJA UI plugin
+22:20:59.417: Failed to initialize module 'aja-output-ui.dll'
+22:20:59.418: No AJA devices found, skipping loading AJA plugin
+22:20:59.418: Failed to initialize module 'aja.dll'
+22:20:59.419: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+22:20:59.420: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+22:20:59.421: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+22:20:59.421: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+22:20:59.425: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+22:20:59.426: Failed to initialize module 'decklink.dll'
+22:20:59.433: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+22:20:59.434: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+22:20:59.434: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+22:20:59.435: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+22:20:59.435: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+22:20:59.435: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+22:20:59.435: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+22:20:59.446: [obs-browser]: Version 2.26.9
+22:20:59.446: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+22:20:59.446: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+22:20:59.451: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+22:20:59.451:  (126)
+22:20:59.451: NVENC not supported
+22:20:59.451: Failed to initialize module 'obs-nvenc.dll'
+22:20:59.500: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+22:20:59.500: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+22:20:59.500: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+22:20:59.508: [obs-websocket] [obs_module_load] Module loaded.
+22:20:59.512: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+22:20:59.519: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+22:20:59.520: ---------------------------------
+22:20:59.520:   Loaded Modules:
+22:20:59.520:     win-wasapi.dll
+22:20:59.520:     win-dshow.dll
+22:20:59.520:     win-capture.dll
+22:20:59.520:     vlc-video.dll
+22:20:59.520:     text-freetype2.dll
+22:20:59.520:     rtmp-services.dll
+22:20:59.520:     obs-x264.dll
+22:20:59.521:     obs-websocket.dll
+22:20:59.521:     obs-webrtc.dll
+22:20:59.521:     obs-vst.dll
+22:20:59.521:     obs-transitions.dll
+22:20:59.521:     obs-text.dll
+22:20:59.521:     obs-qsv11.dll
+22:20:59.521:     obs-outputs.dll
+22:20:59.521:     obs-filters.dll
+22:20:59.521:     obs-ffmpeg.dll
+22:20:59.521:     obs-browser.dll
+22:20:59.521:     nv-filters.dll
+22:20:59.521:     image-source.dll
+22:20:59.521:     frontend-tools.dll
+22:20:59.521:     decklink-output-ui.dll
+22:20:59.521:     decklink-captions.dll
+22:20:59.521:     coreaudio-encoder.dll
+22:20:59.521: ---------------------------------
+22:20:59.521: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+22:20:59.521: [obs-websocket] [WebSocketServer::Start] BW: so neste computador (127.0.0.1)
+22:20:59.521: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455 (127.0.0.1)
+22:20:59.521: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+22:20:59.522: ---------------------------------
+22:20:59.522: Available Encoders:
+22:20:59.522:   Video Encoders:
+22:20:59.522: 	- ffmpeg_svt_av1 (SVT-AV1)
+22:20:59.522: 	- ffmpeg_aom_av1 (AOM AV1)
+22:20:59.522: 	- obs_x264 (x264)
+22:20:59.522:   Audio Encoders:
+22:20:59.522: 	- ffmpeg_aac (FFmpeg AAC)
+22:20:59.522: 	- ffmpeg_opus (FFmpeg Opus)
+22:20:59.522: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+22:20:59.522: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+22:20:59.522: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+22:20:59.522: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+22:20:59.522: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+22:20:59.522: ==== Startup complete ===============================================
+22:20:59.598: All scene data cleared
+22:20:59.598: ------------------------------------------------
+22:20:59.602: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+22:20:59.602: Deduplication logic is being applied to all monitored sources.
+22:20:59.602: [win-wasapi: 'Som do computador'] update settings:
+22:20:59.602: 	device id: default
+22:20:59.602: 	use device timing: 1
+22:20:59.602: [Loaded global audio device]: 'Som do computador'
+22:20:59.603: [win-wasapi: 'Mesa de som'] update settings:
+22:20:59.603: 	device id: default
+22:20:59.603: 	use device timing: 0
+22:20:59.603: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+22:20:59.603: WASAPI: Device 'default' failed to start (source: Som do computador)
+22:20:59.603: [Loaded global audio device]: 'Mesa de som'
+22:20:59.603: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+22:20:59.603: WASAPI: Device 'default' failed to start (source: Mesa de som)
+22:20:59.609: Switched to scene 'Palco aberto'
+22:20:59.609: ------------------------------------------------
+22:20:59.609: Loaded scenes:
+22:20:59.609: - scene 'Palco aberto':
+22:20:59.609:     - source: 'Cor 1' (color_source_v3)
+22:20:59.609: - scene 'Câmera do púlpito':
+22:20:59.609:     - source: 'Cor 2' (color_source_v3)
+22:20:59.609: - scene 'Plateia':
+22:20:59.609:     - source: 'Cor 3' (color_source_v3)
+22:20:59.609: - scene 'Celular BW':
+22:20:59.609:     - source: 'Cor 4' (color_source_v3)
+22:20:59.609: - scene 'Slides':
+22:20:59.609:     - source: 'Cor 5' (color_source_v3)
+22:20:59.609: - scene 'Reunião Teams':
+22:20:59.609:     - source: 'Cor 6' (color_source_v3)
+22:20:59.609: - scene 'Vídeo de abertura':
+22:20:59.609:     - source: 'Cor 7' (color_source_v3)
+22:20:59.609: - scene 'Notebook do palco':
+22:20:59.609:     - source: 'Cor 8' (color_source_v3)
+22:20:59.609: ------------------------------------------------
+22:20:59.615: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+22:20:59.615: Deduplication logic is being applied to all monitored sources.
+22:20:59.797: [BW saidas] BANCADA: anotando a hora dos claroes da imagem do programa
+22:20:59.797: [BW saidas] BANCADA: forcando a reserva da mistura do programa a crescer 600 ms
+22:20:59.797: [BW saidas] Sala: som tirado direto de cada fonte (fila de 60 ms por fonte)
+22:20:59.798: [BW saidas] Sala: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+22:20:59.803: [BW saidas] motor ligado; 1 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+22:20:59.803: [BW rotas] motor ligado; subida e descida de 15 ms
+22:20:59.803: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+22:20:59.803: [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+22:20:59.803: [BW rotas] fontes de som preparadas: 2
+22:20:59.803: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+22:20:59.803: [BW mesa] menu Ferramentas vazio: escondido
+22:20:59.804: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+22:20:59.805: Switched to Preview/Program mode
+22:20:59.805: ------------------------------------------------
+22:20:59.869: [BW som] fontes com som no painel: 2
+22:20:59.878: [BW mesa] no ar: 'Palco aberto'
+22:20:59.896: [BW mesa] aviso de microfone aberto: na tela
+22:20:59.896: [BW mesa] mesa na tela
+22:21:00.050: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+22:21:00.196: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+22:21:02.414: adding 597 milliseconds of audio buffering, total audio buffering is now 597 milliseconds (source: bw-bancada-reserva)
+22:21:02.414: 
+22:21:02.642: [BW abertura] evento aberto
+22:21:02.797: [BW abertura] evento aberto
+22:21:09.884: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+22:21:23.541: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from 127.0.0.1:51937
+22:21:23.548: [obs-websocket] [BW controle] BANCADA: o controle remoto aceita os pedidos de montar cena (so para prova)
+22:21:23.548: User added scene 'Sinc'
+22:21:23.579: [Media Source 'Sincronia']: settings:
+22:21:23.579: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/sincronia-30.mkv
+22:21:23.579: 	input_format:            (null)
+22:21:23.579: 	speed:                   100
+22:21:23.579: 	is_looping:              yes
+22:21:23.579: 	is_linear_alpha:         no
+22:21:23.579: 	is_hw_decoding:          no
+22:21:23.579: 	is_clear_on_media_end:   yes
+22:21:23.579: 	restart_on_activate:     no
+22:21:23.579: 	close_when_inactive:     no
+22:21:23.579: 	full_decode:             no
+22:21:23.579: 	ffmpeg_options:          
+22:21:23.690: [BW rotas] fonte 'Sincronia' ja tinha rotas escolhidas (0x09): mantidas
+22:21:23.690: User added source 'Sincronia' (ffmpeg_source) to scene 'Sinc'
+22:21:23.885: [BW som] fontes com som no painel: 3
+22:21:37.606: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+22:21:37.607: User switched Program to scene 'Sinc'
+22:21:37.927: [BW mesa] no ar: 'Sinc'
+22:21:39.613: ---------------------------------
+22:21:39.613: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+22:21:39.613: [x264 encoder: 'advanced_video_recording'] settings:
+22:21:39.613: 	rate_control: CBR
+22:21:39.613: 	bitrate:      6000
+22:21:39.613: 	buffer size:  6000
+22:21:39.613: 	crf:          23
+22:21:39.613: 	fps_num:      30
+22:21:39.613: 	fps_den:      1
+22:21:39.613: 	width:        640
+22:21:39.613: 	height:       360
+22:21:39.613: 	keyint:       250
+22:21:39.613: 
+22:21:39.616: ---------------------------------
+22:21:39.616: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+22:21:39.616: 
+22:21:39.616: ---------------------------------
+22:21:39.616: [FFmpeg pcm_s24le encoder: 'Track2'] bitrate: 0, channels: 2, channel_layout: stereo, track: 2
+22:21:39.616: 
+22:21:39.616: ---------------------------------
+22:21:39.616: [FFmpeg pcm_s24le encoder: 'Track3'] bitrate: 0, channels: 2, channel_layout: stereo, track: 3
+22:21:39.616: 
+22:21:39.616: ---------------------------------
+22:21:39.616: [FFmpeg pcm_s24le encoder: 'Track4'] bitrate: 0, channels: 2, channel_layout: stereo, track: 4
+22:21:39.616: 
+22:21:39.616: ---------------------------------
+22:21:39.616: [FFmpeg pcm_s24le encoder: 'Track5'] bitrate: 0, channels: 2, channel_layout: stereo, track: 5
+22:21:39.616: 
+22:21:39.616: ---------------------------------
+22:21:39.616: [FFmpeg pcm_s24le encoder: 'Track6'] bitrate: 0, channels: 2, channel_layout: stereo, track: 6
+22:21:39.616: 
+22:21:39.647: ==== Recording Start ===============================================
+22:21:39.647: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-26 22-21-39.mkv'...
+22:21:57.256: [BW saidas] Sala: BURACO (faltou som na fila); fonte 'Sincronia'; fila logo antes: 0.4 ms; a fonte estava ha 0.0 ms sem entregar (entre as duas ultimas entregas: 70.9 ms); entre as duas ultimas retiradas da saida: 6.3 ms
+22:31:39.480: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-26 22-21-39.mkv' stopped
+22:31:39.480: Output 'adv_file_output': stopping
+22:31:39.480: Output 'adv_file_output': Total frames output: 17974
+22:31:39.480: Output 'adv_file_output': Total drawn frames: 17907 (17996 attempted)
+22:31:39.480: Output 'adv_file_output': Number of lagged frames due to rendering lag/stalls: 89 (0.5%)
+22:31:39.482: ==== Recording Stop ================================================
+22:31:42.776: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+22:31:42.776: User switched Program to scene 'Plateia'
+22:31:43.087: [BW mesa] no ar: 'Plateia'
+22:31:43.100: User switched to scene 'Sinc'
+22:31:43.107: [BW midia] capa tirada (arquivo aberto 1 vez(es) nesta sessao, somando todos)
+22:31:51.793: [obs-websocket] [WebSocketServer::onClose] WebSocket client `127.0.0.1:51937` has disconnected with code `1006` and reason: End of File
+22:31:51.794: ==== Shutting down ==================================================
+22:31:51.845: Deduplication logic stopped.
+22:31:51.845: WASAPI: Device '' Terminated
+22:31:51.845: WASAPI: Device '' Terminated
+22:31:51.863: Not all sources were cleared when clearing scene data:
+22:31:51.863: 
+22:31:51.863: - Sincronia
+22:31:51.863: 
+22:31:51.863: [BW saidas] Sala: atraso da saida de 58 a 71 ms (alvo 60 na fila, subiu 1 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 1 buracos; relogio do aparelho seguido (reamostragem de -0.0158% a +0.0891%)
+22:31:51.925: [BW som] fontes com som no painel: 1
+22:31:51.926: [BW mesa] aviso de saida de som sem aparelho: na tela
+22:31:51.927: Tried to call obs_frontend_streaming_active with no callbacks!
+22:31:51.927: Tried to call obs_frontend_recording_active with no callbacks!
+22:31:51.927: Tried to call obs_frontend_get_current_record_output_path with no callbacks!
+22:31:51.928: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.932: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.939: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.939: Tried to call obs_frontend_remove_save_callback with no callbacks!
+22:31:51.939: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.939: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.939: Tried to call obs_frontend_remove_save_callback with no callbacks!
+22:31:51.939: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.939: Tried to call obs_frontend_remove_save_callback with no callbacks!
+22:31:51.939: Tried to call obs_frontend_remove_save_callback with no callbacks!
+22:31:51.943: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.943: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.943: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.990: [obs-websocket] [obs_module_unload] Shutting down...
+22:31:51.991: [obs-websocket] [WebSocketServer::ServerRunner] IO thread exited.
+22:31:51.992: [obs-websocket] [WebSocketServer::Stop] Server stopped successfully
+22:31:51.992: Tried to call obs_frontend_remove_event_callback with no callbacks!
+22:31:51.992: [obs-websocket] [obs_module_unload] Finished shutting down.
+22:31:51.994: [Scripting] Total detached callbacks: 0
+22:31:51.994: Freeing OBS context data
+22:31:52.025: == Profiler Results =============================
+22:31:52.025: run_program_init: 1330.35 ms
+22:31:52.025:  ┣OBSApp::AppInit: 35.08 ms
+22:31:52.025:  ┃ ┗OBSApp::InitLocale: 2.635 ms
+22:31:52.025:  ┗OBSApp::OBSInit: 904.754 ms
+22:31:52.025:    ┣obs_startup: 1.672 ms
+22:31:52.025:    ┗OBSBasic::OBSInit: 590.463 ms
+22:31:52.025:      ┣OBSBasic::InitBasicConfig: 10.492 ms
+22:31:52.025:      ┣OBSBasic::ResetAudio: 0.359 ms
+22:31:52.025:      ┣OBSBasic::ResetVideo: 95.548 ms
+22:31:52.025:      ┃ ┗obs_init_graphics: 94.864 ms
+22:31:52.025:      ┃   ┗shader compilation: 83.493 ms
+22:31:52.025:      ┣OBSBasic::InitOBSCallbacks: 0.006 ms
+22:31:52.025:      ┣OBSBasic::InitHotkeys: 0.044 ms
+22:31:52.025:      ┣obs_load_all_modules2: 105.268 ms
+22:31:52.025:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.182 ms
+22:31:52.025:      ┃ ┣obs_init_module(aja.dll): 0.132 ms
+22:31:52.025:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.492 ms
+22:31:52.025:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+22:31:52.025:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+22:31:52.025:      ┃ ┣obs_init_module(decklink.dll): 3.377 ms
+22:31:52.025:      ┃ ┣obs_init_module(frontend-tools.dll): 4.9 ms
+22:31:52.025:      ┃ ┣obs_init_module(image-source.dll): 0.014 ms
+22:31:52.025:      ┃ ┣obs_init_module(nv-filters.dll): 0.294 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-browser.dll): 0.702 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 0.623 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-filters.dll): 0.042 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.161 ms
+22:31:52.025:      ┃ ┃ ┗nvenc_check: 0.151 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-outputs.dll): 0.014 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-qsv11.dll): 40.132 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-text.dll): 0.397 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-transitions.dll): 0.015 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-vst.dll): 0.004 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.008 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-websocket.dll): 7.982 ms
+22:31:52.025:      ┃ ┣obs_init_module(obs-x264.dll): 0.002 ms
+22:31:52.025:      ┃ ┣obs_init_module(rtmp-services.dll): 0.023 ms
+22:31:52.025:      ┃ ┣obs_init_module(text-freetype2.dll): 0.282 ms
+22:31:52.025:      ┃ ┣obs_init_module(vlc-video.dll): 0.055 ms
+22:31:52.025:      ┃ ┣obs_init_module(win-capture.dll): 2.393 ms
+22:31:52.025:      ┃ ┣obs_init_module(win-dshow.dll): 1.794 ms
+22:31:52.025:      ┃ ┣obs_init_module(win-wasapi.dll): 0.673 ms
+22:31:52.025:      ┃ ┗reset_win32_symbol_paths: 0.217 ms
+22:31:52.025:      ┣OBSBasic::InitService: 2.468 ms
+22:31:52.025:      ┣OBSBasic::ResetOutputs: 0.282 ms
+22:31:52.025:      ┣OBSBasic::CreateHotkeys: 0.05 ms
+22:31:52.025:      ┣OBSBasic::InitPrimitives: 0.316 ms
+22:31:52.025:      ┗OBSBasic::Load: 85.295 ms
+22:31:52.025: obs_hotkey_thread(25 ms): min=0.006 ms, median=0.014 ms, max=16.206 ms, 99th percentile=0.166 ms, 100% below 25 ms
+22:31:52.025: audio_thread(Audio): min=0.023 ms, median=6.521 ms, max=123.387 ms, 99th percentile=28.288 ms
+22:31:52.025:  ┗receive_audio: min=0.001 ms, median=0.057 ms, max=11.051 ms, 99th percentile=1.198 ms, 5.51517 calls per parent call
+22:31:52.025:    ┣buffer_audio: min=0 ms, median=0.002 ms, max=0.154 ms, 99th percentile=0.003 ms
+22:31:52.025:    ┗do_encode: min=0.005 ms, median=0.052 ms, max=11.049 ms, 99th percentile=1.194 ms
+22:31:52.025:      ┣encode(Track1): min=0.005 ms, median=0.026 ms, max=0.113 ms, 99th percentile=0.047 ms, 0.166662 calls per parent call
+22:31:52.025:      ┣send_packet: min=0 ms, median=0.04 ms, max=11.038 ms, 99th percentile=1.167 ms
+22:31:52.025:      ┣encode(Track2): min=0.005 ms, median=0.011 ms, max=0.084 ms, 99th percentile=0.026 ms, 0.166668 calls per parent call
+22:31:52.025:      ┣encode(Track3): min=0.004 ms, median=0.01 ms, max=0.149 ms, 99th percentile=0.022 ms, 0.166668 calls per parent call
+22:31:52.025:      ┣encode(Track4): min=0.004 ms, median=0.01 ms, max=0.092 ms, 99th percentile=0.023 ms, 0.166668 calls per parent call
+22:31:52.025:      ┣encode(Track5): min=0.004 ms, median=0.009 ms, max=0.122 ms, 99th percentile=0.021 ms, 0.166668 calls per parent call
+22:31:52.026:      ┗encode(Track6): min=0.004 ms, median=0.009 ms, max=0.075 ms, 99th percentile=0.021 ms, 0.166668 calls per parent call
+22:31:52.026: obs_graphics_thread(33.3333 ms): min=0.129 ms, median=28.142 ms, max=132.408 ms, 99th percentile=40.831 ms, 94.2266% below 33.333 ms
+22:31:52.026:  ┣tick_sources: min=0.002 ms, median=0.019 ms, max=6.043 ms, 99th percentile=0.076 ms
+22:31:52.026:  ┣output_frame: min=0.114 ms, median=24.317 ms, max=125.526 ms, 99th percentile=36.412 ms
+22:31:52.026:  ┃ ┣gs_context(video->graphics): min=0.113 ms, median=20.199 ms, max=119.921 ms, 99th percentile=34.724 ms
+22:31:52.026:  ┃ ┃ ┣render_video: min=0.035 ms, median=19.408 ms, max=119.713 ms, 99th percentile=33.695 ms
+22:31:52.026:  ┃ ┃ ┃ ┣render_main_texture: min=0.029 ms, median=18.902 ms, max=75.175 ms, 99th percentile=29.056 ms
+22:31:52.026:  ┃ ┃ ┃ ┣render_output_texture: min=0.052 ms, median=0.077 ms, max=5.75 ms, 99th percentile=0.138 ms, 0.918967 calls per parent call
+22:31:52.026:  ┃ ┃ ┃ ┣render_convert_texture: min=0.047 ms, median=0.062 ms, max=63.092 ms, 99th percentile=8.41 ms, 0.918967 calls per parent call
+22:31:52.026:  ┃ ┃ ┃ ┗stage_output_texture: min=0.007 ms, median=0.013 ms, max=10.097 ms, 99th percentile=8.322 ms, 0.918967 calls per parent call
+22:31:52.026:  ┃ ┃ ┣gs_flush: min=0.004 ms, median=0.084 ms, max=11.858 ms, 99th percentile=8.075 ms
+22:31:52.026:  ┃ ┃ ┗download_frame: min=0 ms, median=0.003 ms, max=9.57 ms, 99th percentile=7.2 ms, 0.918967 calls per parent call
+22:31:52.026:  ┃ ┗output_video_data: min=0.066 ms, median=0.133 ms, max=25.823 ms, 99th percentile=8.795 ms, 0.918916 calls per parent call
+22:31:52.026:  ┗render_displays: min=0 ms, median=2.203 ms, max=33.164 ms, 99th percentile=11.269 ms
+22:31:52.026: video_thread(video): min=0.423 ms, median=0.654 ms, max=13.645 ms, 99th percentile=8.033 ms
+22:31:52.026:  ┗receive_video: min=0.395 ms, median=0.646 ms, max=13.637 ms, 99th percentile=7.989 ms
+22:31:52.026:    ┗do_encode: min=0.395 ms, median=0.644 ms, max=13.635 ms, 99th percentile=7.987 ms
+22:31:52.026:      ┣encode(advanced_video_recording): min=0.334 ms, median=0.516 ms, max=12.004 ms, 99th percentile=7.653 ms
+22:31:52.026:      ┗send_packet: min=0.023 ms, median=0.103 ms, max=12.895 ms, 99th percentile=2.462 ms
+22:31:52.026: =================================================
+22:31:52.026: == Profiler Time Between Calls ==================
+22:31:52.026: obs_hotkey_thread(25 ms): min=24.119 ms, median=33.172 ms, max=83.51 ms, 5.36505% within ±2% of 25 ms (0.248843% lower, 94.3861% higher)
+22:31:52.026: obs_graphics_thread(33.3333 ms): min=19.592 ms, median=33.333 ms, max=132.422 ms, 91.4036% within ±2% of 33.333 ms (3.7824% lower, 4.81396% higher)
+22:31:52.026: =================================================
+22:31:52.156: Number of memory leaks: 0
