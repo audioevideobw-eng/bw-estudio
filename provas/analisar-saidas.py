@@ -41,6 +41,8 @@ def do_arquivo(caminho):
     return bruto[:len(bruto) // 2 * 2].reshape(-1, 2).mean(axis=1).astype(np.float64)
 
 gravacao, arq_sala, arq_fone = sys.argv[1:4]
+modo_sala = sys.argv[4] if len(sys.argv) > 4 else 'igual'
+modo_fone = sys.argv[5] if len(sys.argv) > 5 else 'igual'
 tg = trilhas_de(gravacao)
 sala, fone = do_arquivo(arq_sala), do_arquivo(arq_fone)
 diz(f'  gravacao: {len(tg)} trilhas, {len(tg[0]) / SR if tg else 0:.1f} s; saida da Sala: {len(sala) / SR:.1f} s; saida do Fone: {len(fone) / SR:.1f} s')
@@ -74,5 +76,17 @@ def compara(nome, x, trilha):
     pico = 20.0 * np.log10(max(float(np.max(np.abs(dif))), 1e-10))
     confere(f'saida {nome}: 8 s seguidos iguais a trilha da mesma mistura, sem amostra faltando nem sobrando', pico <= -80.0, f'(diferenca: media {rms:.1f} dB, pico {pico:.1f} dB)')
 
-compara('Sala', sala, tg[3])
-compara('Fone', fone, tg[4])
+def continuo(nome, x):
+    """saida reamostrada (o seguidor entrou): nao da para comparar amostra por amostra; confere que nao ha buraco nem estalo"""
+    y = x[-27 * SR:-9 * SR]
+    quieto = (np.abs(y) < 0.005).astype(np.int32)
+    buracos = int(np.count_nonzero(np.convolve(quieto, np.ones(24, dtype=np.int32), 'valid') == 24))
+    d = np.abs(np.diff(y)); n = len(d) // 4800
+    por_janela = d[:n * 4800].reshape(n, 4800).max(axis=1)
+    pior = float(por_janela.max()) / float(np.median(por_janela))
+    confere(f'saida {nome} (relogio seguido): 18 s sem buraco de silencio e sem salto maior que 1,10x o do proprio som', buracos == 0 and pior <= 1.10, f'({buracos} trechos mudos; pior salto {pior:.3f}x em {n} janelas)')
+
+if modo_sala == 'igual': compara('Sala', sala, tg[3])
+else: continuo('Sala', sala)
+if modo_fone == 'igual': compara('Fone', fone, tg[4])
+else: continuo('Fone', fone)

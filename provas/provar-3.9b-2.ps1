@@ -126,12 +126,16 @@ $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-C
 $reg | Where-Object { $_ -match '\[BW saidas\]' } | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
 Confere 'registro: Sala e Fone saindo' (@($reg | Where-Object { $_ -match '\[BW saidas\] (Sala|Fone): saindo para um arquivo de bancada' }).Count -eq 2)
 Confere 'registro: Telao avisa uma vez que nao achou o aparelho e segue procurando' (@($reg | Where-Object { $_ -match '\[BW saidas\] Telao: aparelho nao encontrado; procurando de novo' }).Count -eq 1)
-$atrasos = @($reg | Where-Object { $_ -match '\[BW saidas\] (Sala|Fone): atraso da saida de (\d+) a (\d+) ms .*a mistura chega (\d+) ms depois.*; (\d+) ajustes de uma vez; (\d+) buracos; relogio do aparelho igual ao do programa, som entregue sem mexer' })
-Confere 'registro: atraso anotado para Sala e Fone ao fechar; sem diferenca de relogio, o som sai sem mexer' ($atrasos.Count -eq 2)
-$ajustes = 0; $buracos = 0; foreach ($l in $atrasos) { if ($l -match '; (\d+) ajustes de uma vez; (\d+) buracos') { $ajustes += [int]$Matches[1]; $buracos += [int]$Matches[2] } }
+$atrasos = @($reg | Where-Object { $_ -match '\[BW saidas\] (Sala|Fone): atraso da saida de (\d+) a (\d+) ms .*a mistura chega (\d+) ms depois.*; (\d+) ajustes de uma vez; (\d+) buracos; relogio do aparelho (seguido|igual)' })
+Confere 'registro: atraso anotado para Sala e Fone ao fechar' ($atrasos.Count -eq 2)
+$ajustes = 0; $buracos = 0; $modo = @{ Sala = 'falta'; Fone = 'falta' }
+foreach ($l in $atrasos) { if ($l -match '\] (Sala|Fone): .*; (\d+) ajustes de uma vez; (\d+) buracos; relogio do aparelho (seguido|igual)') { $modo[$Matches[1]] = $Matches[4]; $ajustes += [int]$Matches[2]; $buracos += [int]$Matches[3] } }
 Confere 'nenhum ajuste de uma vez e nenhum buraco em 30 s' ($atrasos.Count -eq 2 -and $ajustes -eq 0 -and $buracos -eq 0) "($ajustes ajustes, $buracos buracos)"
+$fila = @($reg | Where-Object { $_ -match 'adding (\d+) milliseconds of audio buffering' })
+Diz "  o programa aumentou a propria fila de som $($fila.Count) vez(es) nesta rodada; saida da Sala: relogio $($modo.Sala); do Fone: $($modo.Fone)"
+Diz "  (com 'igual', a saida tem de ser identica a trilha, amostra por amostra; com 'seguido', o som foi reamostrado e a conferencia e de continuidade)"
 if ($grav -and (Test-Path $grav) -and (Test-Path $arqSala) -and (Test-Path $arqFone)) {
-    $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-saidas.py') $grav $arqSala $arqFone 2>&1
+    $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-saidas.py') $grav $arqSala $arqFone $modo.Sala $modo.Fone 2>&1
     foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
 } else { Confere 'gravacao e arquivos das saidas existem para comparar' $false }
 
@@ -145,25 +149,32 @@ Confere 'sem SaidasDeBancada, a saida para arquivo nao liga e nenhum arquivo e c
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
 
 # ---------- 4. relogio do aparelho: ensaio em tempo simulado (2 horas em segundos), com a mesma classe que toca de verdade
-Diz "--- 4. relogio do aparelho, 2 h em tempo simulado (aparelho a 48.000, 47.990 e 48.010 Hz)"
-Prepara "SaidasDeBancada=true`nSaidasEnsaioDeRelogio=48000,47990,48010`nSaidasEnsaioSegundos=7200`n"
+Diz "--- 4. relogio do aparelho, 2 h em tempo simulado (aparelho a 48.000, 47.990 e 48.010 Hz; e os dois ultimos com o som chegando aos trancos)"
+Prepara "SaidasDeBancada=true`nSaidasEnsaioDeRelogio=48000,47990,48010,47990t,48010t`nSaidasEnsaioSegundos=7200`n"
 $pb = Abre
 $ens = @()
-for ($k = 0; $k -lt 60 -and $ens.Count -lt 3; $k++) { Start-Sleep 5; try { $ens = @(Registro | Where-Object { $_ -match '\[BW saidas\] ensaio de relogio' }) } catch { $ens = @() } }
-Confere 'os tres ensaios terminaram' ($ens.Count -eq 3) "($($ens.Count))"
+for ($k = 0; $k -lt 80 -and $ens.Count -lt 5; $k++) { Start-Sleep 5; try { $ens = @(Registro | Where-Object { $_ -match '\[BW saidas\] ensaio de relogio' }) } catch { $ens = @() } }
+Confere 'os cinco ensaios terminaram' ($ens.Count -eq 5) "($($ens.Count))"
 foreach ($l in $ens) {
     Diz ("    " + ($l -replace '^[\d:.]+ ', ''))
-    if ($l -match 'aparelho a (\d+) Hz, (\d+) s simulados em ([\d.]+) s: (\d+) ajustes de uma vez, (\d+) buracos, atraso medio de ([\d.]+) a ([\d.]+) ms \(alvo (\d+)\), fila nunca abaixo de ([\d.]+) ms, maior salto ([\d.]+)x .* em (\d+) amostras, reamostragem de ([+-][\d.]+)% a ([+-][\d.]+)%, relogio (.+)$') {
-        $hz = [int]$Matches[1]; $seg = [int]$Matches[2]; $aj = [int]$Matches[4]; $bu = [int]$Matches[5]
-        $de = [double]::Parse($Matches[6], [Globalization.CultureInfo]::InvariantCulture); $ate = [double]::Parse($Matches[7], [Globalization.CultureInfo]::InvariantCulture); $alvo = [int]$Matches[8]
-        $salto = [double]::Parse($Matches[10], [Globalization.CultureInfo]::InvariantCulture)
-        $r1 = [double]::Parse($Matches[12], [Globalization.CultureInfo]::InvariantCulture); $r2 = [double]::Parse($Matches[13], [Globalization.CultureInfo]::InvariantCulture); $rel = $Matches[14]
-        Confere "aparelho a $hz Hz, $seg s: 0 ajuste de uma vez e 0 buraco" ($seg -eq 7200 -and $aj -eq 0 -and $bu -eq 0) "($aj ajustes, $bu buracos)"
-        Confere "aparelho a $hz Hz: atraso dentro de 20 ms do alvo do comeco ao fim" ($de -ge ($alvo - 20) -and $ate -le ($alvo + 20)) "(de $de a $ate ms; alvo $alvo)"
-        Confere "aparelho a $hz Hz: tom de 1 kHz sem salto maior que 1,10x" ($salto -le 1.10 -and $salto -gt 0.5) "($($salto)x em $($Matches[11]) amostras)"
-        Confere "aparelho a $hz Hz: reamostragem nunca passa de 0,1%" ($r1 -ge -0.1001 -and $r2 -le 0.1001) "(de $r1% a $r2%)"
-        if ($hz -eq 48000) { Confere 'aparelho no mesmo relogio do programa: o som sai sem mexer' ($rel -match '^igual') "($rel)" }
-        else { Confere "aparelho a $hz Hz: o relogio foi seguido" ($rel -match '^seguido') "($rel)" }
+    if ($l -match 'aparelho a (\d+) Hz( com o som chegando aos trancos)?, (\d+) s simulados em ([\d.]+) s: (\d+) ajustes de uma vez, (\d+) buracos, atraso medio de ([\d.]+) a ([\d.]+) ms \(alvo (\d+), subiu (\d+) vezes\), fila nunca abaixo de ([\d.]+) ms, maior salto ([\d.]+)x .* em (\d+) amostras, reamostragem de ([+-][\d.]+)% a ([+-][\d.]+)%, relogio (.+)$') {
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        $hz = [int]$Matches[1]; $trancos = [bool]$Matches[2]; $seg = [int]$Matches[3]; $aj = [int]$Matches[5]; $bu = [int]$Matches[6]
+        $de = [double]::Parse($Matches[7], $inv); $ate = [double]::Parse($Matches[8], $inv); $alvo = [int]$Matches[9]; $sub = [int]$Matches[10]
+        $salto = [double]::Parse($Matches[12], $inv); $amostras = $Matches[13]
+        $r1 = [double]::Parse($Matches[14], $inv); $r2 = [double]::Parse($Matches[15], $inv); $rel = $Matches[16]
+        if (-not $trancos) {
+            Confere "aparelho a $hz Hz, $seg s: 0 ajuste de uma vez e 0 buraco" ($seg -eq 7200 -and $aj -eq 0 -and $bu -eq 0) "($aj ajustes, $bu buracos)"
+            Confere "aparelho a $hz Hz: atraso dentro de 20 ms do alvo do comeco ao fim, e o alvo nao precisou subir" ($sub -eq 0 -and $de -ge ($alvo - 20) -and $ate -le ($alvo + 20)) "(de $de a $ate ms; alvo $alvo)"
+            Confere "aparelho a $hz Hz: tom de 1 kHz sem salto maior que 1,10x" ($salto -le 1.10 -and $salto -gt 0.5) "($($salto)x em $amostras amostras)"
+            Confere "aparelho a $hz Hz: reamostragem nunca passa de 0,1%" ($r1 -ge -0.1001 -and $r2 -le 0.1001) "(de $r1% a $r2%)"
+            if ($hz -eq 48000) { Confere 'aparelho no mesmo relogio do programa: o som sai sem mexer' ($rel -match '^igual') "($rel)" }
+            else { Confere "aparelho a $hz Hz: o relogio foi seguido" ($rel -match '^seguido') "($rel)" }
+        } else {
+            # caso a mais, que o lider nao pediu: 3.600 atrasos de 45 ms na chegada do som em 2 h. O limite de buracos (3) e meu.
+            Confere "aos trancos, aparelho a $hz Hz: nenhum estalo (salto ate 1,10x) e nenhum ajuste de uma vez" ($seg -eq 7200 -and $aj -eq 0 -and $salto -le 1.10 -and $salto -gt 0.5) "($($salto)x; $aj ajustes)"
+            Confere "aos trancos, aparelho a $hz Hz: o alvo da fila subiu sozinho e sobraram no maximo 3 buracos em 2 h" ($sub -ge 1 -and $bu -le 3) "(alvo foi a $alvo ms em $sub subidas; $bu buracos)"
+        }
     } else { Confere 'linha do ensaio no formato esperado' $false }
 }
 $ok = Fecha $pb; Confere 'fechou sozinho depois do ensaio' $ok
@@ -188,13 +199,16 @@ foreach ($hz in @(47990, 48010)) {
     $ok = Fecha $pb; Confere "[$hz] fechou sozinho" $ok
     $reg = Registro
     $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-relogio-$hz.txt" -Encoding UTF8
-    $lin = @($reg | Where-Object { $_ -match '\[BW saidas\] Fone: atraso da saida de (\d+) a (\d+) ms .*; (\d+) ajustes de uma vez; (\d+) buracos; relogio do aparelho (seguido|igual)' })
+    $lin = @($reg | Where-Object { $_ -match '\[BW saidas\] Fone: atraso da saida de (\d+) a (\d+) ms \(alvo (\d+) na fila, subiu (\d+) vezes.*; (\d+) ajustes de uma vez; (\d+) buracos; relogio do aparelho (seguido|igual)' })
     $lin | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
-    if ($lin.Count -eq 1 -and $lin[0] -match 'atraso da saida de (\d+) a (\d+) ms .*; (\d+) ajustes de uma vez; (\d+) buracos; relogio do aparelho (seguido|igual)') {
-        $de = [int]$Matches[1]; $ate = [int]$Matches[2]
-        Confere "[$hz] 0 ajuste de uma vez e 0 buraco em 4 minutos" ([int]$Matches[3] -eq 0 -and [int]$Matches[4] -eq 0) "($($Matches[3]) ajustes, $($Matches[4]) buracos)"
-        Confere "[$hz] atraso dentro de 20 ms do alvo (50), depois do arranque" ($de -ge 30 -and $ate -le 70) "(de $de a $ate ms)"
-        Confere "[$hz] o relogio do aparelho foi seguido" ($Matches[5] -eq 'seguido')
+    $fila = @($reg | Where-Object { $_ -match 'adding (\d+) milliseconds of audio buffering' })
+    Diz "  o programa aumentou a propria fila de som $($fila.Count) vez(es) nesta rodada"
+    if ($lin.Count -eq 1 -and $lin[0] -match 'atraso da saida de (\d+) a (\d+) ms \(alvo (\d+) na fila, subiu (\d+) vezes.*; (\d+) ajustes de uma vez; (\d+) buracos; relogio do aparelho (seguido|igual)') {
+        $de = [int]$Matches[1]; $ate = [int]$Matches[2]; $alvo = [int]$Matches[3]; $sub = [int]$Matches[4]
+        Confere "[$hz] 0 ajuste de uma vez e 0 buraco em 4 minutos" ([int]$Matches[5] -eq 0 -and [int]$Matches[6] -eq 0) "($($Matches[5]) ajustes, $($Matches[6]) buracos)"
+        # o alvo comeca em 60; se subiu no meio (som aos trancos), a faixa aceita vai do alvo de fabrica menos 20 ao alvo final mais 20
+        Confere "[$hz] atraso dentro de 20 ms do alvo, depois do arranque" ($de -ge 40 -and $ate -le ($alvo + 20)) "(de $de a $ate ms; alvo de fabrica 60, alvo no fim $alvo, subiu $sub vezes)"
+        Confere "[$hz] o relogio do aparelho foi seguido" ($Matches[7] -eq 'seguido')
     } else { Confere "[$hz] linha de resumo da saida no registro" $false "($($lin.Count))" }
     if (Test-Path $arqFone) {
         $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-relogio.py') $arqFone $hz "$hz" 2>&1
