@@ -325,11 +325,6 @@ Confere 'segunda troca com vinheta: Palco aberto no ar' ($noAr -eq 'Palco aberto
 $grav = (Pede 'StopRecord' $null).responseData.outputPath
 Start-Sleep 4
 Analisa $grav 'vinheta' @{ v1 = $v1; v2 = $v2; v3 = $v3 }
-# arquivo que sumiu
-Remove-Item $vinheta -Force
-Start-Sleep 3
-Confere 'arquivo da vinheta apagado: a janela avisa e o botao de trocar desliga' ((Frase $id 'ATENÇÃO: o arquivo da vinheta não foi encontrado.') -and ((Ligado $id 'TROCAR COM VINHETA') -eq $false)) ((@(Nomes $id | Where-Object { $_ -match 'inheta|ATEN' }) -join ' ; '))
-& python (Join-Path $PSScriptRoot 'gerar-vinheta.py') ($pasta -replace '\\', '/') | Out-Null
 Confere 'todos os controles da vinheta foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
 try { $script:ws.Dispose() } catch {}
 $script:raizCurta = $null
@@ -350,6 +345,24 @@ Confere 'ao abrir de novo: vinheta pronta, com a troca aos 0.5 s' (Frase $id 'Vi
 try { $script:ws.Dispose() } catch {}
 $script:raizCurta = $null
 $ok = Fecha $pb; Confere 'fechou sozinho (terceira abertura)' $ok
+
+# ---------- E. arquivo da vinheta que sumiu (com o programa aberto o Windows nao deixa apagar: ele segura o arquivo)
+Diz "--- E. arquivo da vinheta que sumiu: avisa e desliga o botao; quando o arquivo volta, a janela percebe sozinha"
+Remove-Item $vinheta -Force
+Prepara $false
+$pb = Abre; Start-Sleep 25; $id = $pb.Id
+Confere 'controle remoto ligou (quarta abertura)' (Liga)
+Pede 'SetStudioModeEnabled' @{ studioModeEnabled = $true } | Out-Null; Start-Sleep 2
+Clica (Acha $id 'Vinheta' 'Button') | Out-Null; Start-Sleep 2
+$script:raizCurta = Acha $id 'Vinheta' 'Window'
+Confere 'arquivo da vinheta sumido: a janela avisa e o botao de trocar fica desligado' ((Frase $id 'ATENÇÃO: o arquivo da vinheta não foi encontrado.') -and ((Ligado $id 'TROCAR COM VINHETA') -eq $false)) ((@(Nomes $id | Where-Object { $_ -match 'inheta|ATEN' }) -join ' ; '))
+Foto 'vinheta-nao-encontrada'
+& python (Join-Path $PSScriptRoot 'gerar-vinheta.py') ($pasta -replace '\\', '/') | Out-Null
+$voltou = EsperaFrase $id 'Vinheta pronta: a prévia entra no ar aos 0.5 s.' 6
+Confere 'o arquivo voltou com a janela aberta: em ate 6 s ela diz pronta e religa o botao, sem ninguem tocar' ($voltou -and ((Ligado $id 'TROCAR COM VINHETA') -eq $true))
+try { $script:ws.Dispose() } catch {}
+$script:raizCurta = $null
+$ok = Fecha $pb; Confere 'fechou sozinho (quarta abertura)' $ok
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
