@@ -193,8 +193,15 @@ foreach ($hz in @(47990, 48010)) {
     Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '1' = $false; '2' = $false; '5' = $true } } | Out-Null
     $tb = Trilhas 'Tom B'
     Confere "[$hz] Tom B so no Fone" ($tb -eq '5' -and $script:recusados -eq 0) "($tb)"
+    # grava junto a trilha 5 (a mesma mistura do Fone): buraco na saida E na trilha veio de antes; so na saida, e nosso.
+    # A marca: o tom sai do Fone por 1 s. Esse silencio comprido acerta o tempo da saida com o da trilha.
+    Pede 'StartRecord' $null | Out-Null; Start-Sleep 3
+    Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '5' = $false } } | Out-Null
+    Start-Sleep 1
+    Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '5' = $true } } | Out-Null
     Start-Sleep 240
     Confere "[$hz] o programa continua aberto depois de 4 minutos" (-not $pb.HasExited)
+    $gravR = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 4
     try { $script:ws.Dispose() } catch {}
     $ok = Fecha $pb; Confere "[$hz] fechou sozinho" $ok
     $reg = Registro
@@ -211,7 +218,7 @@ foreach ($hz in @(47990, 48010)) {
         Confere "[$hz] o relogio do aparelho foi seguido" ($Matches[7] -eq 'seguido')
     } else { Confere "[$hz] linha de resumo da saida no registro" $false "($($lin.Count))" }
     if (Test-Path $arqFone) {
-        $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-relogio.py') $arqFone $hz "$hz" 2>&1
+        $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-relogio.py') $arqFone $hz "$hz" $gravR 2>&1
         foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
     } else { Confere "[$hz] arquivo da saida existe" $false }
 }
