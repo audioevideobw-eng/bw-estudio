@@ -26,6 +26,7 @@
 #include "plugin-manager/PluginManager.hpp"
 #include <bw/BWMesa.hpp>
 #include <bw/BWRotas.hpp>
+#include <bw/BWSaidas.hpp>
 #include <bw/bw-marca.hpp>
 
 
@@ -1403,6 +1404,7 @@ void OBSBasic::OBSInit()
 	 * Ela só usa a API pública e pode ser desligada no menu Visualizar. */
 	BWMesa::Instalar(this);
 	BWRotas::Instalar(this);
+	BWSaidas::Instalar(this);
 
 	if (safe_mode) {
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));
