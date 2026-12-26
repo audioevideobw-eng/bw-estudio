@@ -25,7 +25,7 @@ with av.open(gravacao) as c:
     fps = float(v.average_rate)
     for q in c.decode(v):
         t = float(q.pts * v.time_base)
-        if t < de - 0.5: continue
+        if t < de - 2.5: continue
         if t > ate: break
         img = q.to_ndarray(format='rgb24'); h, w = img.shape[:2]
         quadros.append((t, cor_de(img[h // 2 - 4:h // 2 + 4, w // 2 - 4:w // 2 + 4].reshape(-1, 3).mean(axis=0))))
@@ -35,6 +35,8 @@ for t, cor in quadros:
     else: trechos.append([cor, t, t, 1])
 VIDEO = ('vermelho', 'azul', 'branco')
 k0 = next((i for i, x in enumerate(trechos) if x[0] in VIDEO), None)
+if k0: diz('  antes do corte (2,5 s): ' + ' -> '.join(f"{c} {f - i + 1 / fps:.2f} s" for c, i, f, n in trechos[:k0]))
+else: diz('  ATENCAO: 2,5 s antes do instante anotado como corte a imagem ja era de video')
 diz(f'  gravacao a {fps:.0f} quadros por segundo; {len(quadros)} quadros lidos; um quadro dura {1000 / fps:.1f} ms')
 if k0 is None:
     confere('algum video foi para o ar', False); sys.exit(0)
