@@ -1,0 +1,71 @@
+﻿=== PROVA 3.9b-1 (motor das rotas de som) em 2026-12-26 03:33:21Z ===
+maquina do GitHub, sem aparelho de som: os tons vem de arquivos e a conferencia e feita na gravacao
+[PASSOU] tres arquivos de tom criados (440, 1000 e 2500 Hz, 4 minutos, -12 dB) 
+--- rodada 'rampa': RotaSuaveMs=15
+[PASSOU] [rampa] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] [rampa] motor das rotas ligado com 15 ms 
+[PASSOU] [rampa] abriu o evento de exemplo (cena 'Palco aberto') (Palco aberto)
+[PASSOU] fonte nova 'Tom A' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] fonte nova 'Tom B' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] fonte nova 'Tom C' entra so em Gravacao e Transmissao (misturas 1 e 2) (1,2)
+[PASSOU] captura do som do PC inteiro ('Som do computador'): nada ligado por padrao ()
+[PASSOU] entrada de som comum ('Mesa de som'): Gravacao e Transmissao (1,2)
+    [BW rotas] motor ligado; subida e descida de 15 ms
+    [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+    [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fontes de som preparadas: 2
+    [BW rotas] fonte nova 'Tom A': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fonte nova 'Tom B': Gravacao e Transmissao ligadas, o resto desligado
+    [BW rotas] fonte nova 'Tom C': Gravacao e Transmissao ligadas, o resto desligado
+[PASSOU] [rampa] todos os comandos de rota foram aceitos (0 recusados)
+[PASSOU] [rampa] gravacao feita (2026-12-26 03-33-55.mkv, 71.9 MB)
+[PASSOU] [rampa] fechou sozinho 
+  [rampa] gravacao: 6 trilhas de som, 30.4 s; comandos ate 30.5 s
+[PASSOU] [rampa] a gravacao tem as 6 trilhas separadas (6)
+  [rampa] nivel de cada tom em cada trilha, longe das viradas (dB; o tom cheio da -12):
+    trilha 1: Tom A: ligado -200.0 (2), desligado -200.0 (1) <<< | Tom B: ligado -200.0 (1), desligado - (0) <<< | Tom C: ligado -200.0 (1), desligado - (0) <<<
+    trilha 2: Tom A: ligado -200.0 (1), desligado - (0) <<< | Tom B: ligado -200.0 (2), desligado -200.0 (1) <<< | Tom C: ligado -200.0 (1), desligado - (0) <<<
+    trilha 3: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 4: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado -200.0 (1), desligado -200.0 (2) <<<
+    trilha 5: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (2) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 6: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+[FALHOU] [rampa] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+[FALHOU] [rampa] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0000 dB, )
+  [rampa] viradas do Tom B na trilha 5: achadas 0 (comandos: 12)
+  [rampa] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes 0.000 amostra, depois 0.000 amostra
+[FALHOU] [rampa] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+--- salva com o evento: abre de novo e confere as rotas
+[PASSOU] ao abrir de novo, as rotas do Tom A voltaram como ficaram (1 e 6; a 2 desligada) (1,6)
+[PASSOU] e as do Tom B tambem (1 e 2) (1,2)
+[PASSOU] fonte que a mesa ja conhece nao volta para as rotas de fonte nova (0 linhas de fonte nova)
+--- rodada 'seco': RotaSuaveMs=0
+[PASSOU] [seco] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] [seco] motor das rotas ligado com 0 ms 
+[PASSOU] [seco] abriu o evento de exemplo (cena 'Palco aberto') (Palco aberto)
+[PASSOU] [seco] todos os comandos de rota foram aceitos (0 recusados)
+[PASSOU] [seco] gravacao feita (2026-12-26 03-35-29.mkv, 71.9 MB)
+[PASSOU] [seco] fechou sozinho 
+  [seco] gravacao: 6 trilhas de som, 30.4 s; comandos ate 30.5 s
+[PASSOU] [seco] a gravacao tem as 6 trilhas separadas (6)
+  [seco] nivel de cada tom em cada trilha, longe das viradas (dB; o tom cheio da -12):
+    trilha 1: Tom A: ligado -200.0 (2), desligado -200.0 (1) <<< | Tom B: ligado -200.0 (1), desligado - (0) <<< | Tom C: ligado -200.0 (1), desligado - (0) <<<
+    trilha 2: Tom A: ligado -200.0 (1), desligado - (0) <<< | Tom B: ligado -200.0 (2), desligado -200.0 (1) <<< | Tom C: ligado -200.0 (1), desligado - (0) <<<
+    trilha 3: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 4: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado -200.0 (1), desligado -200.0 (2) <<<
+    trilha 5: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (2) | Tom C: ligado - (0), desligado -200.0 (1)
+    trilha 6: Tom A: ligado - (0), desligado -200.0 (1) | Tom B: ligado - (0), desligado -200.0 (1) | Tom C: ligado - (0), desligado -200.0 (1)
+[FALHOU] [seco] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+[FALHOU] [seco] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0000 dB, )
+  [seco] viradas do Tom B na trilha 5: achadas 0 (comandos: 12)
+  [seco] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes 0.000 amostra, depois 0.000 amostra
+[FALHOU] [seco] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+--- comparacao do salto entre amostras ao ligar e desligar
+[FALHOU] medidas das duas rodadas disponiveis 
+=== FIM: 7 falha(s) ===
+  falhou: [rampa] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+  falhou: [rampa] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0000 dB, )
+  falhou: [rampa] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+  falhou: [seco] em cada trilha so os tons ligados: ligado acima de -20 dB, desligado abaixo de -60 dB
+  falhou: [seco] mudar uma rota nao mexe nas outras: tons que ficaram ligados nao variam (maior variacao: 0.0000 dB, )
+  falhou: [seco] sincronia igual antes e depois de desligar e religar (diferenca 0.000 amostra)
+  falhou: medidas das duas rodadas disponiveis
