@@ -1844,6 +1844,11 @@ bool PorCapa(BWVideo *video, const BWMidia::DaCena &midia)
 	/* imagem parada já aparece viva; vídeo e áudio só têm imagem viva enquanto tocam */
 	const bool mostrar = sumido || (midia.tipo != BWMidia::Imagem && !MidiaTocando(midia));
 	video->Capa()->Definir(midia.tipo, capa, QFileInfo(midia.caminho).fileName());
+	if (video->CapaNaTela() != mostrar) {
+		blog(LOG_INFO, "[BW mesa] quadro de '%s': %s (estado da midia: %d; arquivo %s)", obs_source_get_name(midia.entrada),
+		     mostrar ? "capa" : "imagem viva", midia.entrada ? int(obs_source_media_get_state(midia.entrada)) : -1,
+		     sumido ? "NAO encontrado" : "no lugar");
+	}
 	video->MostrarCapa(mostrar);
 	return mostrar;
 }

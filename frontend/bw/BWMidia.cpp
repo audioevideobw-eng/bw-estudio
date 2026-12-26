@@ -419,9 +419,28 @@ OBSSource Duplicar(obs_source_t *cena, QString *erro)
 		/* fonte criada pela mesa: a cópia ganha uma entrada só dela (mesmo arquivo ou aparelho, mesmos ajustes) */
 		const QString nomeEntrada = NomeLivre(T("%1 (entrada)").arg(nomeCena));
 		OBSSourceAutoRelease entrada = obs_source_duplicate(entradaOriginal, QT_TO_UTF8(nomeEntrada), false);
+		/* vídeo, áudio e imagem em arquivo: o programa não duplica esse tipo sozinho (devolve a mesma fonte).
+		 * Aqui a cópia precisa ser independente (tocar, repetir e trocar de arquivo sem mexer na original),
+		 * então nasce uma entrada nova com os mesmos ajustes, filtros, volume e rotas de som.
+		 * Câmera e placa continuam divididas entre as duas (o aparelho só abre uma vez). */
+		const char *tipoDaEntrada = obs_source_get_unversioned_id(entradaOriginal);
+		const bool deArquivo = tipoDaEntrada && (strcmp(tipoDaEntrada, "ffmpeg_source") == 0 || strcmp(tipoDaEntrada, "image_source") == 0);
+		if (entrada && entrada.Get() == entradaOriginal.Get() && deArquivo) {
+			OBSDataAutoRelease ajustesOriginais = obs_source_get_settings(entradaOriginal);
+			OBSDataAutoRelease ajustesDaCopia = obs_data_create();
+			obs_data_apply(ajustesDaCopia, ajustesOriginais);
+			entrada = obs_source_create(obs_source_get_id(entradaOriginal), QT_TO_UTF8(nomeEntrada), ajustesDaCopia, nullptr);
+			if (entrada) {
+				obs_source_copy_filters(entrada, entradaOriginal);
+				obs_source_set_volume(entrada, obs_source_get_volume(entradaOriginal));
+				obs_source_set_muted(entrada, obs_source_muted(entradaOriginal));
+				obs_source_set_audio_mixers(entrada, obs_source_get_audio_mixers(entradaOriginal));
+			}
+		}
+		const bool dividida = entrada && entrada.Get() == entradaOriginal.Get();
 		OBSSceneAutoRelease copia = entrada ? obs_scene_create(QT_TO_UTF8(nomeCena)) : nullptr;
 		if (!copia) {
-			if (entrada) {
+			if (entrada && !dividida) {
 				obs_source_remove(entrada);
 			}
 			if (erro) {
@@ -442,7 +461,7 @@ OBSSource Duplicar(obs_source_t *cena, QString *erro)
 		OBSDataAutoRelease guardado = obs_source_get_private_settings(nova);
 		obs_data_set_string(guardado, "bw_fonte_tipo", obs_data_get_string(guardadoOriginal, "bw_fonte_tipo"));
 		obs_data_set_string(guardado, "bw_fonte_chave", obs_data_get_string(guardadoOriginal, "bw_fonte_chave"));
-		obs_data_set_string(guardado, "bw_fonte_entrada", QT_TO_UTF8(nomeEntrada));
+		obs_data_set_string(guardado, "bw_fonte_entrada", dividida ? obs_source_get_name(entradaOriginal) : QT_TO_UTF8(nomeEntrada));
 	} else {
 		/* cena montada à mão: a cópia aponta para as mesmas entradas */
 		OBSSceneAutoRelease copia = obs_scene_duplicate(original, QT_TO_UTF8(nomeCena), OBS_SCENE_DUP_REFS);
