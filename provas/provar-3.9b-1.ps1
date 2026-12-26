@@ -35,13 +35,17 @@ function Prepara([int]$rampaMs, [string]$perfil = 'trilhas') {
     } elseif ($perfil -eq 'simples') {
         # modo simples, gravacao na "mesma qualidade da transmissao" (o caso em que os dois dividiam o som)
         $ini = "[General]`nName=Rotas`n`n[Output]`nMode=Simple`n`n[SimpleOutput]`nRecQuality=Stream`nRecFormat2=mkv`nStreamEncoder=x264`nVBitrate=1500`n"
+    } elseif ($perfil -eq 'srt') {
+        # modo avancado com SRT, perfil ANTIGO: a soma de chaves da transmissao vale 1 (a mistura da Gravacao); 6 trilhas sem perda
+        $ini = "[General]`nName=Rotas`n`n[Output]`nMode=Advanced`n`n[AdvOut]`nStreamMultiTrackAudioMixes=1`nRecType=Standard`nRecFormat2=mkv`nRecTracks=63`nEncoder=obs_x264`nRecEncoder=obs_x264`nRecAudioEncoder=ffmpeg_pcm_s24le`n"
     } else {
         # modo avancado, perfil ANTIGO: transmissao escolhida na trilha 1; gravacao usando o codificador da transmissao
         $ini = "[General]`nName=Rotas`n`n[Output]`nMode=Advanced`n`n[AdvOut]`nTrackIndex=1`nRecType=Standard`nRecFormat2=mkv`nEncoder=obs_x264`nRecEncoder=none`n"
     }
     [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\basic.ini'), $ini + $comum, $utf8)
     # receptor local: so nesta maquina; a "chave" e a palavra teste, nao e segredo
-    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\service.json'), '{"type":"rtmp_custom","settings":{"server":"rtmp://127.0.0.1:1935/live","key":"teste","use_auth":false}}', $utf8)
+    $servico = if ($perfil -eq 'srt') { '{"type":"rtmp_custom","settings":{"server":"srt://127.0.0.1:9710","key":"","use_auth":false}}' } else { '{"type":"rtmp_custom","settings":{"server":"rtmp://127.0.0.1:1935/live","key":"teste","use_auth":false}}' }
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\service.json'), $servico, $utf8)
     $cfg = @{ first_load = $false; server_enabled = $true; server_port = 4455; alerts_enabled = $false; auth_required = $true; server_password = $senha } | ConvertTo-Json
     [System.IO.File]::WriteAllText((Join-Path $appBW 'plugin_config\obs-websocket\config.json'), $cfg, $utf8)
 }
@@ -263,6 +267,46 @@ foreach ($rodada in @(@{ nome = 'simples, transmissao antes'; perfil = 'simples'
         Confere "[$rot] o perfil antigo (transmissao na trilha 1) passou para a trilha 2" ($iniDepois -match '(?m)^TrackIndex=2\s*$' -and $iniDepois -match 'BWTransmissaoNaMistura2=true')
     }
 }
+
+# ---------- SRT no modo avancado (falta apontada pelo lider): o receptor e o proprio programa
+$rot = 'avancado com SRT, perfil antigo'
+Diz "--- transmissao SRT para um receptor local (uma fonte do proprio programa, que so entra na 6a trilha da gravacao): $rot"
+Prepara 15 'srt'
+$pb = Abre
+Start-Sleep 25
+if (Liga) {
+    $script:recusados = 0
+    foreach ($t in $tons.Keys) { $r = Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = $t; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pastaTons $arquivos[$t]); is_local_file = $true; looping = $true }; sceneItemEnabled = $true }; if (-not $r.requestStatus.result) { $script:recusados++ } }
+    $r = Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Retorno SRT'; inputKind = 'ffmpeg_source'; inputSettings = @{ is_local_file = $false; input = 'srt://127.0.0.1:9710?mode=listener'; input_format = 'mpegts'; restart_on_activate = $false; reconnect_delay_sec = 2; clear_on_media_end = $false }; sceneItemEnabled = $true }; if (-not $r.requestStatus.result) { $script:recusados++ }
+    Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
+    Start-Sleep 4
+    $r = Pede 'SetInputAudioTracks' @{ inputName = 'Tom A'; inputAudioTracks = @{ '2' = $false } }; if (-not $r.requestStatus.result) { $script:recusados++ }
+    $r = Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '1' = $false } }; if (-not $r.requestStatus.result) { $script:recusados++ }
+    $r = Pede 'SetInputAudioTracks' @{ inputName = 'Retorno SRT'; inputAudioTracks = @{ '1' = $false; '2' = $false; '6' = $true } }; if (-not $r.requestStatus.result) { $script:recusados++ }
+    $ta = Trilhas 'Tom A'; $tb = Trilhas 'Tom B'; $tc = Trilhas 'Tom C'; $tr = Trilhas 'Retorno SRT'
+    Confere "[$rot] rotas postas: Tom A so Gravacao, Tom B so Transmissao, Tom C nas duas, retorno so na 6a trilha" ($ta -eq '1' -and $tb -eq '2' -and $tc -eq '1,2' -and $tr -eq '6' -and $script:recusados -eq 0) "($ta | $tb | $tc | $tr)"
+    Pede 'StartRecord' $null | Out-Null; Start-Sleep 3
+    $noAr = $false
+    for ($vez = 1; $vez -le 3 -and -not $noAr; $vez++) { Pede 'StartStream' $null | Out-Null; Start-Sleep 8; $noAr = [bool](Pede 'GetStreamStatus' $null).responseData.outputActive }
+    Confere "[$rot] transmissao SRT no ar para o receptor local" $noAr "(tentativas: $($vez - 1))"
+    Start-Sleep 22
+    $grav = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 2
+    Pede 'StopStream' $null | Out-Null
+    Start-Sleep 6
+    $rec = (Pede 'GetRecordStatus' $null).responseData.outputActive; $str = (Pede 'GetStreamStatus' $null).responseData.outputActive
+    Confere "[$rot] gravacao e transmissao pararam de verdade antes de fechar" (-not $rec -and -not $str) "(gravando: $rec; transmitindo: $str)"
+    try { $script:ws.Dispose() } catch {}
+    $ok = Fecha $pb
+    Confere "[$rot] fechou sozinho" $ok
+    Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-srt.txt" -Encoding UTF8
+    if ($grav -and (Test-Path $grav)) {
+        $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-transmissao.py') $grav 'trilha6' $rot 2>&1
+        foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+        Remove-Item $grav -Force -ErrorAction SilentlyContinue
+    } else { Confere "[$rot] gravacao existe para comparar" $false }
+    $iniDepois = Get-Content (Join-Path $appBW 'basic\profiles\Rotas\basic.ini') -Raw
+    Confere "[$rot] o perfil antigo (soma de chaves 1) passou para 2, so a mistura Transmissao" ($iniDepois -match '(?m)^StreamMultiTrackAudioMixes=2\s*$')
+} else { Confere "[$rot] controle remoto ligou" $false; try { Stop-Process -Id $pb.Id -Force } catch {} }
 
 # ---------- comparacao: com rampa e com corte seco
 Diz "--- comparacao do salto entre amostras ao ligar e desligar"

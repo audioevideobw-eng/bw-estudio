@@ -1,5 +1,5 @@
 # Compara o som que foi para a GRAVACAO com o que foi para a TRANSMISSAO (tarefa 3.9b-1, correcao 1 do lider).
-# Uso: python analisar-transmissao.py <gravacao> <transmissao.npy> <rotulo>
+# Uso: python analisar-transmissao.py <gravacao> <transmissao.npy | trilha6> <rotulo>
 # Tom A (440 Hz) so na Gravacao; Tom B (1000 Hz) so na Transmissao; Tom C (2500 Hz) nas duas.
 import sys
 import numpy as np
@@ -36,7 +36,13 @@ def nivel(x, f):
 
 gravacao, fluxo, rotulo = sys.argv[1], sys.argv[2], sys.argv[3]
 tg = trilhas_de(gravacao)
-x_t = np.load(fluxo).astype(np.float64)
+if fluxo == 'trilha6':
+    # receptor SRT e o proprio programa: a transmissao volta por uma fonte que so entra na 6a trilha da gravacao.
+    # Vale o trecho final, com a transmissao ja chegando.
+    x_t = tg[5][-9 * SR:] if len(tg) >= 6 else np.zeros(0)
+    tg[0] = tg[0][-9 * SR:]
+else:
+    x_t = np.load(fluxo).astype(np.float64)
 diz(f'  [{rotulo}] gravacao: {len(tg)} trilha(s), {len(tg[0]) / SR if tg else 0:.1f} s; transmissao recebida: {len(x_t) / SR:.1f} s')
 confere(f'[{rotulo}] a gravacao tem som e a transmissao chegou ao receptor local', bool(tg) and len(tg[0]) > 6 * SR and len(x_t) > 6 * SR)
 if not tg or len(tg[0]) <= 6 * SR or len(x_t) <= 6 * SR: sys.exit(0)
