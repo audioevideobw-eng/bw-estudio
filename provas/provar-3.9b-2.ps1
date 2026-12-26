@@ -90,6 +90,7 @@ Diz "--- 1. de fabrica"
 Prepara ''
 $pb = Abre; Start-Sleep 22
 $reg = Registro
+$reg | Where-Object { $_ -match 'BURACO|AJUSTE de uma vez' } | Select-Object -First 20 | ForEach-Object { Diz ("    " + $_) }
 $lin = @($reg | Where-Object { $_ -match '\[BW saidas\] motor ligado; (\d+) de 3 saidas com aparelho escolhido.*mostra (\d+) aparelhos' })
 $aparelhos = if ($lin.Count -eq 1 -and $lin[0] -match 'mostra (\d+) aparelhos') { [int]$Matches[1] } else { -1 }
 Confere 'de fabrica: motor das saidas ligado, 0 de 3 saidas escolhidas' ($lin.Count -eq 1 -and $lin[0] -match 'ligado; 0 de 3')
@@ -122,6 +123,7 @@ Start-Sleep 5
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho com as tres saidas ligadas' $ok
 $reg = Registro
+$reg | Where-Object { $_ -match 'BURACO|AJUSTE de uma vez' } | Select-Object -First 20 | ForEach-Object { Diz ("    " + $_) }
 $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-saidas.txt" -Encoding UTF8
 $reg | Where-Object { $_ -match '\[BW saidas\]' } | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
 Confere 'registro: Sala e Fone saindo' (@($reg | Where-Object { $_ -match '\[BW saidas\] (Sala|Fone): saindo para um arquivo de bancada' }).Count -eq 2)
@@ -145,6 +147,7 @@ Remove-Item $arqSala -Force -ErrorAction SilentlyContinue
 Prepara "SaidaSala=arquivo:$($arqSala -replace '\\','/')`n"
 $pb = Abre; Start-Sleep 22
 $reg = Registro
+$reg | Where-Object { $_ -match 'BURACO|AJUSTE de uma vez' } | Select-Object -First 20 | ForEach-Object { Diz ("    " + $_) }
 Confere 'sem SaidasDeBancada, a saida para arquivo nao liga e nenhum arquivo e criado' ((-not (Test-Path $arqSala)) -and @($reg | Where-Object { $_ -match 'saindo para um arquivo' }).Count -eq 0)
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
 
@@ -205,6 +208,7 @@ foreach ($hz in @(47990, 48010)) {
     try { $script:ws.Dispose() } catch {}
     $ok = Fecha $pb; Confere "[$hz] fechou sozinho" $ok
     $reg = Registro
+    $reg | Where-Object { $_ -match 'BURACO|AJUSTE de uma vez' } | Select-Object -First 20 | ForEach-Object { Diz ("    " + $_) }
     $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-relogio-$hz.txt" -Encoding UTF8
     $lin = @($reg | Where-Object { $_ -match '\[BW saidas\] Fone: atraso da saida de (\d+) a (\d+) ms \(alvo (\d+) na fila, subiu (\d+) vezes.*; (\d+) ajustes de uma vez; (\d+) buracos; relogio do aparelho (seguido|igual)' })
     $lin | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
