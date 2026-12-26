@@ -129,3 +129,18 @@ antes = atraso('Tom A', 1, 2, *ini); depois = atraso('Tom A', 1, 2, *fimj)
 diz(f'  [{rotulo}] sincronia do Tom A entre a trilha 1 (desligada e religada) e a trilha 2 (sempre ligada): antes {antes:.3f} amostra, depois {depois:.3f} amostra')
 tem_som = all(nivel(trilhas[m-1], TONS['Tom A'], *j) >= TEM for m in (1, 2) for j in (ini, fimj))
 confere(f'[{rotulo}] sincronia igual antes e depois de desligar e religar', tem_som and abs(antes) < 0.2 and abs(depois) < 0.2, f'(diferenca {abs(depois - antes):.3f} amostra)')
+
+# correcao 4: rota desligada com a fonte calada nao vaza a descida quando o som volta
+c = ev.get('calada')
+if c:
+    f = TONS['Tom C']; x6 = trilhas[5]; x1 = trilhas[0]
+    antes6 = nivel(x6, f, int((c['liga'] + 0.8) * SR), int((c['pausa'] - 0.4) * SR))
+    calado1 = nivel(x1, f, int((c['pausa'] + 0.6) * SR), int((c['volta'] - 0.3) * SR))
+    fim_c = min(c['fim'], dur) - 0.3
+    voltou1 = nivel(x1, f, int((c['volta'] + 1.5) * SR), int(fim_c * SR))
+    pedaco = x6[int((c['desliga'] + 0.4) * SR):int(fim_c * SR)]
+    pico = float(np.max(np.abs(pedaco))) if len(pedaco) else 1.0
+    pico_db = 20.0 * np.log10(max(pico, 1e-10))
+    diz(f'  [{rotulo}] fonte calada: Tom C na trilha 6 antes de parar {antes6:.1f} dB; na trilha 1 com a fonte parada {calado1:.1f} dB e depois de voltar {voltou1:.1f} dB')
+    confere(f'[{rotulo}] a prova da fonte calada mediu de verdade (tom presente antes, fonte calou, fonte voltou)', antes6 >= TEM and calado1 <= NAO_TEM and voltou1 >= TEM)
+    confere(f'[{rotulo}] rota desligada com a fonte calada: nada vaza na trilha 6 quando o som volta (pico abaixo de -60 dB)', len(pedaco) > SR and pico_db <= NAO_TEM, f'(pico {pico_db:.1f} dB em {len(pedaco) / SR:.1f} s)')

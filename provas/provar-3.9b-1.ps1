@@ -20,15 +20,28 @@ $tons = [ordered]@{ 'Tom A' = 440; 'Tom B' = 1000; 'Tom C' = 2500 }
 $pastaTons = Join-Path $env:TEMP 'bw-tons'
 $senha = [Guid]::NewGuid().ToString('N')   # sorteada nesta maquina; nao vai para o registro nem para o resumo
 
-function Prepara([int]$rampaMs) {
+function Prepara([int]$rampaMs, [string]$perfil = 'trilhas') {
     Remove-Item (Join-Path $env:APPDATA 'bw-estudio') -Recurse -Force -ErrorAction SilentlyContinue
     New-Item (Join-Path $appBW 'basic\scenes') -ItemType Directory -Force | Out-Null
     New-Item (Join-Path $appBW 'basic\profiles\Rotas') -ItemType Directory -Force | Out-Null
     New-Item (Join-Path $appBW 'plugin_config\obs-websocket') -ItemType Directory -Force | Out-Null
-    Copy-Item (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') (Join-Path $appBW 'basic\scenes\Convencao.json')
+    # evento de exemplo + uma fonte "antiga": feita antes das rotas, com as trilhas 3 e 6 escolhidas a mao
+    & python (Join-Path $pastaTons 'evento.py') (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') (Join-Path $appBW 'basic\scenes\Convencao.json') (Join-Path $pastaTons 'tom-a.wav')
     [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`nProfile=Rotas`nProfileDir=Rotas`n`n[BWEstudio]`nRotaSuaveMs=$rampaMs`n", $utf8)
-    # gravacao sem perda (PCM de 24 bits) com as 6 trilhas, para medir amostra por amostra
-    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\basic.ini'), "[General]`nName=Rotas`n`n[Output]`nMode=Advanced`n`n[AdvOut]`nRecType=Standard`nRecFormat2=mkv`nRecTracks=63`nRecEncoder=obs_x264`nRecAudioEncoder=ffmpeg_pcm_s24le`nTrackIndex=2`n`n[Video]`nBaseCX=1280`nBaseCY=720`nOutputCX=640`nOutputCY=360`nFPSType=0`nFPSCommon=30`n`n[Audio]`nSampleRate=48000`nChannelSetup=Stereo`n", $utf8)
+    $comum = "`n[Video]`nBaseCX=1280`nBaseCY=720`nOutputCX=640`nOutputCY=360`nFPSType=0`nFPSCommon=30`n`n[Audio]`nSampleRate=48000`nChannelSetup=Stereo`n"
+    if ($perfil -eq 'trilhas') {
+        # gravacao sem perda (PCM de 24 bits) com as 6 trilhas, para medir amostra por amostra
+        $ini = "[General]`nName=Rotas`n`n[Output]`nMode=Advanced`n`n[AdvOut]`nRecType=Standard`nRecFormat2=mkv`nRecTracks=63`nRecEncoder=obs_x264`nRecAudioEncoder=ffmpeg_pcm_s24le`n"
+    } elseif ($perfil -eq 'simples') {
+        # modo simples, gravacao na "mesma qualidade da transmissao" (o caso em que os dois dividiam o som)
+        $ini = "[General]`nName=Rotas`n`n[Output]`nMode=Simple`n`n[SimpleOutput]`nRecQuality=Stream`nRecFormat2=mkv`nStreamEncoder=x264`nVBitrate=1500`n"
+    } else {
+        # modo avancado, perfil ANTIGO: transmissao escolhida na trilha 1; gravacao usando o codificador da transmissao
+        $ini = "[General]`nName=Rotas`n`n[Output]`nMode=Advanced`n`n[AdvOut]`nTrackIndex=1`nRecType=Standard`nRecFormat2=mkv`nEncoder=obs_x264`nRecEncoder=none`n"
+    }
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\basic.ini'), $ini + $comum, $utf8)
+    # receptor local: so nesta maquina; a "chave" e a palavra teste, nao e segredo
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\service.json'), '{"type":"rtmp_custom","settings":{"server":"rtmp://127.0.0.1:1935/live","key":"teste","use_auth":false}}', $utf8)
     $cfg = @{ first_load = $false; server_enabled = $true; server_port = 4455; alerts_enabled = $false; auth_required = $true; server_password = $senha } | ConvertTo-Json
     [System.IO.File]::WriteAllText((Join-Path $appBW 'plugin_config\obs-websocket\config.json'), $cfg, $utf8)
 }
@@ -89,6 +102,19 @@ for nome, f in (('tom-a', 440.0), ('tom-b', 1000.0), ('tom-c', 2500.0)):
 "@
 [System.IO.File]::WriteAllText((Join-Path $pastaTons 'tons.py'), $py, $utf8)
 & python (Join-Path $pastaTons 'tons.py') $pastaTons
+$py2 = @"
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf-8'))
+cena = [x for x in d['sources'] if x['name'] == 'Notebook do palco'][0]
+item = json.loads(json.dumps(cena['settings']['items'][0])); item['name'] = 'Tom antigo'; item['id'] = 2
+cena['settings']['items'].append(item); cena['settings']['id_counter'] = 2
+d['sources'].insert(0, {'name': 'Tom antigo', 'id': 'ffmpeg_source', 'versioned_id': 'ffmpeg_source',
+    'settings': {'local_file': sys.argv[3], 'is_local_file': True, 'looping': True}, 'mixers': 36, 'sync': 0, 'flags': 0, 'volume': 1.0, 'balance': 0.5,
+    'enabled': True, 'muted': False, 'push-to-mute': False, 'push-to-mute-delay': 0, 'push-to-talk': False, 'push-to-talk-delay': 0,
+    'hotkeys': {}, 'deinterlace_mode': 0, 'deinterlace_field_order': 0, 'monitoring_type': 0, 'private_settings': {}})
+json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
+"@
+[System.IO.File]::WriteAllText((Join-Path $pastaTons 'evento.py'), $py2, $utf8)
 Confere 'tres arquivos de tom criados (440, 1000 e 2500 Hz, 4 minutos, -12 dB)' (@(Get-ChildItem $pastaTons -Filter *.wav).Count -eq 3)
 $arquivos = @{ 'Tom A' = 'tom-a.wav'; 'Tom B' = 'tom-b.wav'; 'Tom C' = 'tom-c.wav' }
 $medidas = @{}
@@ -117,6 +143,8 @@ foreach ($rodada in @(@{ nome = 'rampa'; ms = 15 }, @{ nome = 'seco'; ms = 0 }))
         foreach ($t in $tons.Keys) { $tr = Trilhas $t; Confere "fonte nova '$t' entra so em Gravacao e Transmissao (misturas 1 e 2)" ($tr -eq '1,2') "($tr)" }
         $trPc = Trilhas 'Som do computador'; Confere "captura do som do PC inteiro ('Som do computador'): nada ligado por padrao" ($trPc -eq '') "($trPc)"
         $trMesa = Trilhas 'Mesa de som'; Confere "entrada de som comum ('Mesa de som'): Gravacao e Transmissao" ($trMesa -eq '1,2') "($trMesa)"
+        $trAnt = Trilhas 'Tom antigo'; $linAnt = @(Registro | Where-Object { $_ -match "\[BW rotas\] fonte 'Tom antigo' ja tinha rotas escolhidas \(0x24\): mantidas" })
+        Confere "fonte de evento antigo com trilhas escolhidas a mao (3 e 6): ficam como estavam" ($trAnt -eq '3,6' -and $linAnt.Count -eq 1) "($trAnt; $($linAnt.Count) linha no registro)"
         Registro | Where-Object { $_ -match '\[BW rotas\]' } | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
     }
     $inicial = @{}; foreach ($t in $tons.Keys) { $inicial[$t] = @{}; $lig = (Trilhas $t) -split ','; foreach ($m in 1..6) { $inicial[$t]["$m"] = ($lig -contains "$m") } }
@@ -130,6 +158,18 @@ foreach ($rodada in @(@{ nome = 'rampa'; ms = 15 }, @{ nome = 'seco'; ms = 0 }))
     Vira 'Tom C' 4 $true; Start-Sleep 3; Vira 'Tom C' 4 $false; Start-Sleep 3
     $fim = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3)
     Confere "[$rot] todos os comandos de rota foram aceitos" ($script:recusados -eq 0) "($($script:recusados) recusados)"
+    # correcao 4: rota desligada com a fonte calada nao pode vazar a descida quando o som volta
+    $v = @{}
+    Pede 'SetInputAudioTracks' @{ inputName = 'Tom C'; inputAudioTracks = @{ '6' = $true } } | Out-Null
+    $v.liga = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3); Start-Sleep 3
+    $r = Pede 'TriggerMediaInputAction' @{ inputName = 'Tom C'; mediaAction = 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE' }; if (-not $r.requestStatus.result) { $script:recusados++ }
+    $v.pausa = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3); Start-Sleep -Milliseconds 1500
+    Pede 'SetInputAudioTracks' @{ inputName = 'Tom C'; inputAudioTracks = @{ '6' = $false } } | Out-Null
+    $v.desliga = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3); Start-Sleep -Milliseconds 1500
+    $r = Pede 'TriggerMediaInputAction' @{ inputName = 'Tom C'; mediaAction = 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY' }; if (-not $r.requestStatus.result) { $script:recusados++ }
+    $v.volta = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3); Start-Sleep 4
+    $v.fim = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3)
+    Confere "[$rot] comandos de parar e voltar a fonte aceitos" ($script:recusados -eq 0) "($($script:recusados) recusados)"
     $r = Pede 'StopRecord' $null
     $grav = $r.responseData.outputPath
     Start-Sleep 4
@@ -144,7 +184,7 @@ foreach ($rodada in @(@{ nome = 'rampa'; ms = 15 }, @{ nome = 'seco'; ms = 0 }))
     Confere "[$rot] fechou sozinho" $ok
     Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-$rot.txt" -Encoding UTF8
     $ej = Join-Path $Saida "eventos-$rot.json"
-    [System.IO.File]::WriteAllText($ej, (@{ eventos = $script:eventos; inicial = $inicial; fim = $fim } | ConvertTo-Json -Depth 6), $utf8)
+    [System.IO.File]::WriteAllText($ej, (@{ eventos = $script:eventos; inicial = $inicial; fim = $fim; calada = $v } | ConvertTo-Json -Depth 6), $utf8)
     $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-rotas.py') $grav $ej $rot 2>&1
     foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
     $mj = $ej -replace '\.json$', '-medidas.json'
@@ -162,6 +202,61 @@ foreach ($rodada in @(@{ nome = 'rampa'; ms = 15 }, @{ nome = 'seco'; ms = 0 }))
             try { $script:ws.Dispose() } catch {}
         } else { Confere 'controle remoto na segunda abertura' $false }
         $ok = Fecha $pb
+    }
+}
+
+# ---------- correcao 1: a transmissao sai da mistura Transmissao e a gravacao da mistura Gravacao
+foreach ($rodada in @(@{ nome = 'simples, transmissao antes'; perfil = 'simples'; ordem = 'T' }, @{ nome = 'simples, gravacao antes'; perfil = 'simples'; ordem = 'G' }, @{ nome = 'avancado, perfil antigo'; perfil = 'avancado'; ordem = 'T' })) {
+    $rot = $rodada.nome
+    Diz "--- transmissao para um receptor local, gravando junto: $rot"
+    Prepara 15 $rodada.perfil
+    $npy = Join-Path $env:TEMP 'bw-fluxo.npy'; Remove-Item $npy -Force -ErrorAction SilentlyContinue
+    $pb = Abre
+    Start-Sleep 25
+    if (-not (Liga)) { Confere "[$rot] controle remoto ligou" $false; try { Stop-Process -Id $pb.Id -Force } catch {}; continue }
+    $script:recusados = 0
+    foreach ($t in $tons.Keys) { $r = Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = $t; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pastaTons $arquivos[$t]); is_local_file = $true; looping = $true }; sceneItemEnabled = $true }; if (-not $r.requestStatus.result) { $script:recusados++ } }
+    Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
+    Start-Sleep 4
+    # Tom A so na Gravacao; Tom B so na Transmissao; Tom C nas duas
+    $r = Pede 'SetInputAudioTracks' @{ inputName = 'Tom A'; inputAudioTracks = @{ '2' = $false } }; if (-not $r.requestStatus.result) { $script:recusados++ }
+    $r = Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '1' = $false } }; if (-not $r.requestStatus.result) { $script:recusados++ }
+    $ta = Trilhas 'Tom A'; $tb = Trilhas 'Tom B'; $tc = Trilhas 'Tom C'
+    Confere "[$rot] rotas postas: Tom A so Gravacao, Tom B so Transmissao, Tom C nas duas" ($ta -eq '1' -and $tb -eq '2' -and $tc -eq '1,2' -and $script:recusados -eq 0) "($ta | $tb | $tc)"
+    $rx = Start-Process python -ArgumentList "`"$(Join-Path $PSScriptRoot 'receber-transmissao.py')`" `"$npy`"" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $env:TEMP 'bw-rx.txt') -RedirectStandardError (Join-Path $env:TEMP 'bw-rx-erro.txt')
+    Start-Sleep 5
+    if ($rodada.ordem -eq 'T') {
+        Pede 'StartStream' $null | Out-Null; Start-Sleep 7
+        $noAr = (Pede 'GetStreamStatus' $null).responseData.outputActive
+        Pede 'StartRecord' $null | Out-Null; Start-Sleep 14
+    } else {
+        Pede 'StartRecord' $null | Out-Null; Start-Sleep 5
+        Pede 'StartStream' $null | Out-Null; Start-Sleep 14
+        $noAr = (Pede 'GetStreamStatus' $null).responseData.outputActive
+    }
+    Confere "[$rot] transmissao no ar para o receptor local" ([bool]$noAr)
+    if ($rodada.ordem -eq 'T') {
+        $grav = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 3
+        Pede 'StopStream' $null | Out-Null
+    } else {
+        Pede 'StopStream' $null | Out-Null; Start-Sleep 3
+        $grav = (Pede 'StopRecord' $null).responseData.outputPath
+    }
+    if (-not $rx.WaitForExit(40000)) { Diz '  (o receptor nao terminou em 40 s; encerrado)'; try { Stop-Process -Id $rx.Id -Force } catch {} }
+    Get-Content (Join-Path $env:TEMP 'bw-rx.txt') -ErrorAction SilentlyContinue | ForEach-Object { Diz "    $_" }
+    try { $script:ws.Dispose() } catch {}
+    $ok = Fecha $pb
+    Confere "[$rot] fechou sozinho" $ok
+    $marca = $rot -replace '[^a-z]', '-'
+    Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-$marca.txt" -Encoding UTF8
+    if ($grav -and (Test-Path $grav) -and (Test-Path $npy)) {
+        $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-transmissao.py') $grav $npy $rot 2>&1
+        foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+        Remove-Item $grav -Force -ErrorAction SilentlyContinue
+    } else { Confere "[$rot] gravacao e transmissao recebida existem para comparar" $false }
+    if ($rodada.perfil -eq 'avancado') {
+        $iniDepois = Get-Content (Join-Path $appBW 'basic\profiles\Rotas\basic.ini') -Raw
+        Confere "[$rot] o perfil antigo (transmissao na trilha 1) passou para a trilha 2" ($iniDepois -match '(?m)^TrackIndex=2\s*$' -and $iniDepois -match 'BWTransmissaoNaMistura2=true')
     }
 }
 
