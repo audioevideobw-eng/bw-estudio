@@ -2,6 +2,8 @@
 target_sources(
   obs-studio
   PRIVATE
+    bw/BWAjustar.cpp
+    bw/BWAjustar.hpp
     bw/BWFontes.cpp
     bw/BWFontes.hpp
     bw/BWMesa.cpp

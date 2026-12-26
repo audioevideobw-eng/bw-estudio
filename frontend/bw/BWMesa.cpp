@@ -5,6 +5,7 @@
 ******************************************************************************/
 #include "BWMesa.hpp"
 #include "BWFontes.hpp"
+#include "BWAjustar.hpp"
 #include "BWRotasPainel.hpp"
 #include "BWSom.hpp"
 
@@ -665,6 +666,18 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		rotas->activateWindow();
 	});
 	linhaFormatos->addWidget(botaoRotas);
+	/* Ajustar imagem: corte, zoom, cor e recorte de fundo da fonte que está na prévia */
+	botaoAjustar = new QPushButton(T("Ajustar imagem"), this);
+	botaoAjustar->setObjectName("bwPainelBotao");
+	botaoAjustar->setToolTip(T("Corte, zoom, cor e recorte de fundo. Só vai para o ar em Aplicar no ar."));
+	connect(botaoAjustar, &QPushButton::clicked, this, [this]() {
+		if (!ajustar) {
+			ajustar = new BWAjustar(window());
+		}
+		OBSSourceAutoRelease naPrevia = obs_frontend_get_current_preview_scene();
+		ajustar->Abrir(naPrevia);
+	});
+	linhaFormatos->addWidget(botaoAjustar);
 	linhaFormatos->addStretch(1);
 
 	barraConfirma = new QWidget(this);
