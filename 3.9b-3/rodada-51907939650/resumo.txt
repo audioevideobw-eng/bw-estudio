@@ -1,0 +1,51 @@
+﻿=== PROVA 3.9b-3 (painel Rotas e travas) em 2026-12-26 06:16:37Z ===
+maquina do GitHub, sem aparelho de som: o Fone sai para um arquivo de bancada, o Telao aponta para um aparelho que nao existe
+--- 1. o painel
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] fontes de prova criadas (2 tons e a captura do Zoom) (0 recusados)
+[PASSOU] a mesa tem o botao Rotas 
+[PASSOU] o botao abre a janela Rotas de som 
+[PASSOU] as 6 saidas estao no cabecalho: Gravacao, Transmissao, Reuniao, Sala, Fone, Telao (faltam: )
+[PASSOU] cada som tem as 6 chaves: 5 sons x 6 saidas = 30 botoes (30)
+[PASSOU] fonte nova: ligada em Gravacao e Transmissao, desligada no resto 
+[PASSOU] som do PC inteiro: desligado nas 6 (6)
+[PASSOU] trava a vista: Mesa de som em Sala aparece travada, com o convite para liberar 
+[PASSOU] trava a vista: Zoom em Reuniao aparece travada 
+[PASSOU] so essas duas estao travadas (2)
+[PASSOU] Reuniao nao finge que envia: diz "pelo microfone da interface" 
+[PASSOU] Sala, Fone e Telao tem a caixa de escolher o aparelho (Sala, Fone, Telão)
+[PASSOU] Gravacao, Transmissao e Reuniao nao tem caixa de aparelho 
+[PASSOU] estado das saidas: Sala sem aparelho 
+[PASSOU] estado das saidas: Telao procurando o aparelho (o programa segue) 
+[PASSOU] estado das saidas: Fone tocando (Text|Fone: tocando · 58 ms)
+--- 2. virar chaves pelo painel
+[PASSOU] clicar em Tom A / Sala liga: o botao vira "ligada" e a fonte entra na mistura 4 (1,2,4)
+[PASSOU] mudar uma rota nao mexe nas outras fontes (Tom B 1,2; Mesa 1,2)
+[PASSOU] clicar de novo desliga (1,2)
+[PASSOU] da para tirar um som so da Gravacao (fica na Transmissao) (2)
+--- 3. travas
+[PASSOU] um toque na chave travada (Mesa de som / Sala) nao liga: vira a pergunta "Liberar mesmo?" (1,2)
+[PASSOU] sem o segundo toque, em 5 s a pergunta some e continua travada 
+[PASSOU] a trava da Reuniao nao tem liberar: o toque nao muda nada 
+[PASSOU] a trava vale tambem por fora do painel: pedido pelo controle remoto de por a Mesa de som na Sala e recusado (1,2)
+[PASSOU] Zoom na Reuniao e recusado; no mesmo pedido, Zoom no Fone entra (1,2,5)
+[PASSOU] o painel mostra o que mudou por fora: Zoom no Fone ligado 
+[PASSOU] registro: 2 linhas de rota travada recusada 
+[PASSOU] a mesma captura apontada para outro programa (Bloco de Notas) deixa de ser reuniao: destrava 
+[PASSOU] apontada para o Teams, trava de novo (1,2,5)
+--- 3b. liberar a trava da Sala e travar de novo
+[PASSOU] dois toques liberam: a chave vira uma chave comum, desligada 
+[PASSOU] liberar nao liga sozinho 
+[PASSOU] aparece o botao de travar de novo 
+[PASSOU] liberada, a Mesa de som liga na Sala (1,2,4)
+[PASSOU] travar de novo desliga a rota e volta a travar (1,2)
+[PASSOU] registro: liberada pelo operador e travada de novo 
+[PASSOU] fechar a janela Rotas nao fecha o programa; a mesa continua 
+[PASSOU] fechou sozinho 
+--- 4b. abre de novo: a liberacao ficou salva com o evento
+[PASSOU] ao abrir de novo, a Mesa de som continua liberada e ligada na Sala, como ficou (deixei 1,2,4; voltou 1,2,4)
+[PASSOU] fechou sozinho (segunda abertura) 
+--- 5. evento antigo com a Mesa de som ligada na Sala
+[PASSOU] ao abrir, a rota travada que vinha ligada (Mesa de som na Sala) e desligada; as outras ficam (1,2; 1 linha)
+[PASSOU] fechou sozinho (evento antigo) 
+=== FIM: 0 falha(s) ===
