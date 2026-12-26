@@ -301,7 +301,9 @@ $voltou = EsperaFrase $id 'Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR' 16
 Confere 'com Repetir, depois do ultimo video volta ao primeiro sozinho' $voltou
 Aperta $id 'Parar'; Start-Sleep 1
 # sair do ar: a lista nao pode andar sozinha
-Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 3
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
+# a previa tambem sai de Videos: ao reabrir, o programa poe no ar a fonte que estava na previa
+Pede 'SetCurrentPreviewScene' @{ sceneName = 'Plateia' } | Out-Null; $script:recusados = 0; Start-Sleep 3
 Confere 'cortar para outra fonte nao faz a lista andar: o vermelho segue pronto, fora do ar' (Frase $id 'video-1-vermelho.mp4 (1 de 3) · fora do ar')
 Marca $id 3 | Out-Null; Aperta $id 'Subir'
 $linhas = @(Linhas $id)
@@ -336,6 +338,8 @@ Clica (Acha $id 'Vídeos' 'Button') | Out-Null; Start-Sleep 2
 $script:raizCurta = Acha $id 'Vídeos' 'Window'
 $linhas = @(Linhas $id)
 Confere 'ao abrir de novo, a lista esta como ficou (2 videos)' ($linhas.Count -eq 2 -and $linhas[0] -match 'video-1-vermelho' -and $linhas[1] -match 'video-2-azul') "($($linhas -join ' | '))"
+$noArAoAbrir = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
+Confere 'ao abrir de novo, a fonte Videos NAO esta no ar (a medida comeca com ela fora do ar)' ($noArAoAbrir -ne 'Vídeos') "($noArAoAbrir)"
 Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
 Start-Sleep 3
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Vídeos' } | Out-Null
@@ -354,7 +358,7 @@ $linhas = @(Linhas $id)
 Confere 'arquivo que sumiu nao pode ser marcado como proximo' ($linhas[1] -notmatch 'próximo' -and (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR')) "($($linhas -join ' | '))"
 Start-Sleep 10
 $fimD = Seg
-Confere 'a sequencia pulou o arquivo que sumiu e nao travou: com Repetir, o vermelho toca de novo' (Frase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR')
+Confere 'a sequencia pulou o arquivo que sumiu e nao travou: com Repetir, o vermelho esta tocando de novo (espera ate 3 s, por causa do instante da virada)' (EsperaFrase $id 'Tocando: video-1-vermelho.mp4 (1 de 2) · NO AR' 3)
 $gravD = (Pede 'StopRecord' $null).responseData.outputPath
 Start-Sleep 5
 try { $script:ws.Dispose() } catch {}

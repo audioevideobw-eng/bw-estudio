@@ -210,20 +210,20 @@ Confere 'escolhida a fonte Slides: pronto, embaixo a direita, ainda fora do ar' 
 Foto 'pip-pronto'
 Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
 Start-Sleep 3
-Aperta $id 'Pôr o PIP no ar'; $m1 = Seg
+$a1 = Seg; Aperta $id 'Pôr o PIP no ar'; $m1 = Seg
 Start-Sleep 1
 Confere 'a janela diz PIP NO AR: Slides, embaixo, a direita' (Frase $id 'PIP NO AR: Slides, embaixo, à direita')
 Foto 'pip-no-ar'
 Start-Sleep 2
-Aperta $id 'Em cima, à esquerda'; $m2 = Seg
+$a2 = Seg; Aperta $id 'Em cima, à esquerda'; $m2 = Seg
 Start-Sleep 3
-Aperta $id 'Grande'; $m3 = Seg
+$a3 = Seg; Aperta $id 'Grande'; $m3 = Seg
 Start-Sleep 3
-Aperta $id 'Tirar o PIP do ar'; $m4 = Seg
+$a4 = Seg; Aperta $id 'Tirar o PIP do ar'; $m4 = Seg
 Start-Sleep 1
 Confere 'a janela diz PIP fora do ar, com a escolha guardada' (Frase $id 'PIP fora do ar. Pronto: Slides, em cima, à esquerda')
 Start-Sleep 2
-Pede 'SetCurrentProgramScene' @{ sceneName = 'Slides' } | Out-Null; $m5 = Seg
+$a5 = Seg; Pede 'SetCurrentProgramScene' @{ sceneName = 'Slides' } | Out-Null; $m5 = Seg
 Start-Sleep 3
 $m6 = Seg
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null
@@ -236,7 +236,7 @@ $ok = Fecha $pb; Confere 'fechou sozinho' $ok
 $reg = Registro
 $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-pip.txt" -Encoding UTF8
 $reg | Where-Object { $_ -match '\[BW pip\]' } | Select-Object -First 12 | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
-Analisa $grav 'pip' @{ m1 = $m1; m2 = $m2; m3 = $m3; m4 = $m4; m5 = $m5; m6 = $m6 }
+Analisa $grav 'pip' @{ a1 = $a1; m1 = $m1; a2 = $a2; m2 = $m2; a3 = $a3; m3 = $m3; a4 = $a4; m4 = $m4; a5 = $a5; m5 = $m5; m6 = $m6 }
 
 # ---------- B. salvo com o evento; nao volta no ar sozinho; fonte apagada
 Diz "--- B. abre de novo: a escolha do PIP ficou salva, ele NAO volta no ar sozinho; apagar a fonte tira o PIP do ar"
@@ -250,7 +250,7 @@ Clica (Acha $id 'PIP' 'Button') | Out-Null; Start-Sleep 2
 $script:raizCurta = Acha $id 'PIP' 'Window'
 Confere 'ao abrir de novo: fora do ar, com Slides, em cima a esquerda, guardados' (Frase $id 'PIP fora do ar. Pronto: Slides, em cima, à esquerda') ((@(Nomes $id | Where-Object { $_ -match 'PIP' }) -join ' ; '))
 $b1 = Seg
-Aperta $id 'Pôr o PIP no ar'; $b2 = Seg
+$ab2 = Seg; Aperta $id 'Pôr o PIP no ar'; $b2 = Seg
 Start-Sleep 3
 $b3 = Seg
 $r = Pede 'RemoveScene' @{ sceneName = 'Slides' }
@@ -264,7 +264,7 @@ Start-Sleep 4
 $script:raizCurta = $null
 $reg = Registro
 Confere 'o registro diz que a fonte do PIP nao existe mais' ([bool](@($reg | Where-Object { $_ -match 'a fonte do PIP nao existe mais' }).Count))
-Analisa $grav 'reaberto' @{ b1 = $b1; b2 = $b2; b3 = $b3; b4 = $b4 }
+Analisa $grav 'reaberto' @{ b1 = $b1; ab2 = $ab2; b2 = $b2; b3 = $b3; b4 = $b4 }
 
 # ---------- C. vinheta (na mesma abertura)
 Diz "--- C. vinheta: a previa entra no ar por baixo da vinheta, no ponto escolhido"
@@ -303,7 +303,7 @@ Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-
 Pede 'SetCurrentPreviewScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 1
 Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date
 Start-Sleep 3
-Aperta $id 'TROCAR COM VINHETA'; $v1 = Seg
+$av1 = Seg; Aperta $id 'TROCAR COM VINHETA'; $v1 = Seg
 Start-Sleep 5
 $noAr = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
 $depois = (Pede 'GetCurrentSceneTransition' $null).responseData.transitionName
@@ -317,14 +317,14 @@ if ($giro) { $giro.SetValue(0.5) } else { $script:semControle++ }
 Start-Sleep 1
 Confere 'ponto da troca mudado para 0.5 s' (Frase $id 'Vinheta pronta: a prévia entra no ar aos 0.5 s.') ((@(Nomes $id | Where-Object { $_ -match 'inheta' }) -join ' ; '))
 Pede 'SetCurrentPreviewScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 1
-Aperta $id 'TROCAR COM VINHETA'; $v2 = Seg
+$av2 = Seg; Aperta $id 'TROCAR COM VINHETA'; $v2 = Seg
 Start-Sleep 5
 $v3 = Seg
 $noAr = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName
 Confere 'segunda troca com vinheta: Palco aberto no ar' ($noAr -eq 'Palco aberto') "($noAr)"
 $grav = (Pede 'StopRecord' $null).responseData.outputPath
 Start-Sleep 4
-Analisa $grav 'vinheta' @{ v1 = $v1; v2 = $v2; v3 = $v3 }
+Analisa $grav 'vinheta' @{ av1 = $av1; v1 = $v1; av2 = $av2; v2 = $v2; v3 = $v3 }
 Confere 'todos os controles da vinheta foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
 try { $script:ws.Dispose() } catch {}
 $script:raizCurta = $null

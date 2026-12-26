@@ -79,28 +79,30 @@ def confere_pip(rotulo, de, ate, fundo, pip, canto=None, tamanho=None):
                 ruins.append((round(t, 2), (round(px), round(py)), nome_da_cor(ponto(img, px, py)), alvo)); break
     confere(rotulo, vistos >= 30 and not ruins, f'({vistos} quadros olhados, {len(ruins)} fora do esperado' + (f'; primeiro: {ruins[0]}' if ruins else '') + ')')
 
+# Cada toque tem duas marcas: 'a' antes de procurar o botao e 'm' depois do clique (que espera meio segundo).
+# O efeito acontece entre as duas. Cada janela olhada vai de 0,3 s depois de um 'm' ate a marca 'a' do toque seguinte.
 if m['modo'] == 'pip':
     F, P = 'Palco aberto', 'Slides'
-    confere_pip('antes de ligar, nao ha PIP no ar', m['m1'] - 2.5, m['m1'] - 0.2, F, None)
-    confere_pip('PIP no ar: Slides pequena embaixo a direita, 25% da tela, no lugar certo ate 8 pontos da tela', m['m1'] + 0.8, m['m2'] - 0.2, F, P, 'embaixo direita', 25)
-    confere_pip('trocar de canto com o PIP no ar: em cima a esquerda, e o canto antigo volta a ser o fundo', m['m2'] + 0.8, m['m3'] - 0.2, F, P, 'cima esquerda', 25)
-    confere_pip('trocar de tamanho com o PIP no ar: Grande, 40% da tela', m['m3'] + 0.8, m['m4'] - 0.2, F, P, 'cima esquerda', 40)
-    confere_pip('tirar do ar: nenhum quadro com PIP depois', m['m4'] + 0.8, m['m5'] - 0.2, F, None)
+    confere_pip('antes de ligar, nao ha PIP no ar', m['a1'] - 2.5, m['a1'] - 0.05, F, None)
+    confere_pip('PIP no ar: Slides pequena embaixo a direita, 25% da tela, no lugar certo ate 8 pontos da tela', m['m1'] + 0.3, m['a2'] - 0.05, F, P, 'embaixo direita', 25)
+    confere_pip('trocar de canto com o PIP no ar: em cima a esquerda, e o canto antigo volta a ser o fundo', m['m2'] + 0.3, m['a3'] - 0.05, F, P, 'cima esquerda', 25)
+    confere_pip('trocar de tamanho com o PIP no ar: Grande, 40% da tela', m['m3'] + 0.3, m['a4'] - 0.05, F, P, 'cima esquerda', 40)
+    confere_pip('tirar do ar: nenhum quadro com PIP depois', m['m4'] + 0.3, m['a5'] - 0.05, F, None)
     # quanto demorou para aparecer e para sumir
     x, y, w, h = caixa('embaixo direita', 25)
-    apareceu = next((t for t, img in quadros if t > m['m1'] - 0.5 and perto(ponto(img, x + w / 2, y + h / 2), cor_da_fonte[P])), None)
-    if apareceu is not None: diz(f"  do toque em Por o PIP no ar ate o primeiro quadro com PIP: {(apareceu - m['m1']) * 1000:.0f} ms (o toque e medido depois do clique, que espera meio segundo)")
-    sem = nivel(m['m1'] + 0.8, m['m4'] - 0.2); com = nivel(m['m5'] + 1.0, m['m6'] - 0.2)
+    apareceu = next((t for t, img in quadros if t > m['a1'] and perto(ponto(img, x + w / 2, y + h / 2), cor_da_fonte[P])), None)
+    if apareceu is not None: diz(f"  primeiro quadro com PIP: {(apareceu - m['a1']) * 1000:.0f} ms depois de comecar a procurar o botao e {(m['m1'] - apareceu) * 1000:.0f} ms antes do fim da espera do clique")
+    sem = nivel(m['m1'] + 0.3, m['a4'] - 0.05); com = nivel(m['m5'] + 1.0, m['m6'] - 0.2)
     confere('com o PIP no ar o som da fonte pequena NAO entra na gravacao', sem is not None and sem < -60.0, f'({sem:.1f} dB com o PIP no ar)' if sem is not None else '(sem som para medir)')
     confere('o tom existia de verdade: cortando para Slides ele aparece na gravacao', com is not None and com > -30.0, f'({com:.1f} dB com Slides no ar)' if com is not None else '(sem som para medir)')
 elif m['modo'] == 'reaberto':
     F, P = 'Palco aberto', 'Slides'
-    confere_pip('ao abrir o evento de novo o PIP NAO esta no ar', m['b1'] - 4.5, m['b1'] - 0.2, F, None)
-    confere_pip('ligado depois de reabrir, volta como foi salvo: Slides, em cima a esquerda, Grande', m['b2'] + 0.8, m['b3'] - 0.2, F, P, 'cima esquerda', 40)
+    confere_pip('ao abrir o evento de novo o PIP NAO esta no ar', m['b1'] - 4.5, m['ab2'] - 0.05, F, None)
+    confere_pip('ligado depois de reabrir, volta como foi salvo: Slides, em cima a esquerda, Grande', m['b2'] + 0.3, m['b3'] - 0.05, F, P, 'cima esquerda', 40)
     confere_pip('com a fonte do PIP apagada, nada fica por cima do programa', m['b3'] + 1.5, m['b4'] - 0.2, F, None)
 else:
     A, B = 'Palco aberto', 'Plateia'
-    def troca(rotulo, clique, fim, de, para, ponto_s):
+    def troca(rotulo, antes, clique, fim, de, para, ponto_s):
         esq = [(t, nome_da_cor(ponto(img, 160, 180))) for t, img in quadros if clique - 1.0 <= t <= fim]
         dirt = [(t, nome_da_cor(ponto(img, 480, 180))) for t, img in quadros if clique - 1.0 <= t <= fim]
         def trechos(l):
@@ -121,6 +123,6 @@ else:
             confere(f'[{rotulo}] a vinheta toca inteira (2 s, com folga de 0,15 s)', 1.85 <= dura <= 2.15, f'({dura:.2f} s)')
             quando = td[1][1] - te[1][1]
             confere(f'[{rotulo}] a cena troca no ponto escolhido ({ponto_s:.1f} s depois do comeco da vinheta, com folga de 3 quadros)', abs(quando - ponto_s) <= 3.2 / fps + 1 / 30, f'({quando * 1000:.0f} ms)')
-            diz(f"  [{rotulo}] do toque ate o primeiro quadro da vinheta: {(te[1][1] - clique) * 1000:.0f} ms (o toque e medido depois do clique, que espera meio segundo)")
-    troca('troca 1', m['v1'], m['v2'] - 1.5, A, B, 1.0)
-    troca('troca 2', m['v2'], m['v3'], B, A, 0.5)
+            diz(f"  [{rotulo}] primeiro quadro da vinheta: {(te[1][1] - antes) * 1000:.0f} ms depois de comecar a procurar o botao")
+    troca('troca 1', m['av1'], m['v1'], m['av2'] - 1.5, A, B, 1.0)
+    troca('troca 2', m['av2'], m['v2'], m['v3'], B, A, 0.5)

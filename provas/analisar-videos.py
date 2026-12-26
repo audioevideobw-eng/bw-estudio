@@ -34,9 +34,9 @@ for t, cor in quadros:
     if trechos and trechos[-1][0] == cor: trechos[-1][2] = t; trechos[-1][3] += 1
     else: trechos.append([cor, t, t, 1])
 VIDEO = ('vermelho', 'azul', 'branco')
-k0 = next((i for i, x in enumerate(trechos) if x[0] in VIDEO), None)
-if k0: diz('  antes do corte (2,5 s): ' + ' -> '.join(f"{c} {f - i + 1 / fps:.2f} s" for c, i, f, n in trechos[:k0]))
-else: diz('  ATENCAO: 2,5 s antes do instante anotado como corte a imagem ja era de video')
+k0 = next((i for i, x in enumerate(trechos) if x[0] in VIDEO and x[2] >= de - 0.3), None)
+if k0 is not None and k0 > 0: diz('  antes do corte (2,5 s): ' + ' -> '.join(f"{c} {f - i + 1 / fps:.2f} s" for c, i, f, n in trechos[:k0]))
+if any(x[0] in VIDEO for x in trechos[:k0 or 0]) or (k0 == 0 and trechos[0][1] < de - 0.3): diz('  ATENCAO: antes do instante anotado como corte a imagem ja era de video')
 diz(f'  gravacao a {fps:.0f} quadros por segundo; {len(quadros)} quadros lidos; um quadro dura {1000 / fps:.1f} ms')
 if k0 is None:
     confere('algum video foi para o ar', False); sys.exit(0)
@@ -70,3 +70,19 @@ else:
     confere('com o arquivo do azul apagado no meio, a sequencia pulou para o vermelho sem preto e sem travar: so vermelho no ar',
             not outros and dur(ar[0]) >= 11.0,
             f"(vermelho por {dur(ar[0]):.2f} s seguidos, {ar[0][3]} quadros; outros trechos: {[(x[0], round(dur(x) * 1000)) for x in outros]}; apagou aos {m['apagou'] - de:.2f} s)")
+    # imagem vermelha parada e vermelho tocando de novo sao iguais na tela: o SOM do video (tom de 440 Hz) diz qual dos dois
+    with av.open(gravacao) as c:
+        a = c.streams.audio[0]
+        r = av.AudioResampler(format='fltp', layout='mono', rate=48000)
+        ped = []; t0 = None
+        for q in c.decode(a):
+            if t0 is None: t0 = float(q.pts * a.time_base)
+            for f in r.resample(q): ped.append(f.to_ndarray()[0])
+    x = np.concatenate(ped)
+    def nivel(d, a_):
+        p = x[max(0, int((d - t0) * 48000)):max(0, int((a_ - t0) * 48000))].astype(np.float64)
+        return 20 * np.log10(max(float(np.sqrt(np.mean(p ** 2))) if len(p) else 0.0, 1e-9))
+    ini = ar[0][1]
+    n1, n2 = nivel(ini + 1.0, ini + 5.0), nivel(ini + 7.0, ini + 11.0)
+    confere('o vermelho TOCOU de novo depois de pular o azul (o tom do video continua na gravacao; imagem parada seria silencio)',
+            n1 > -30.0 and n2 > -30.0, f'(som na primeira vez: {n1:.1f} dB; na segunda, de 7 a 11 s depois do comeco: {n2:.1f} dB)')
