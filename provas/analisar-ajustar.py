@@ -83,7 +83,7 @@ for m in marcas:
 
 # faixas: TODOS os quadros de um trecho. O verde do cartao nao pode faltar em nenhum (nem por um quadro).
 for fx in faixas:
-    olhados = 0; ruins = []
+    olhados = 0; ruins = []; vistos = set()
     with av.open(gravacao) as c:
         v = c.streams.video[0]
         for q in c.decode(v):
@@ -94,9 +94,14 @@ for fx in faixas:
             olhados += 1
             for p in ('fundo', 'borda-esq', 'borda-dir', 'meio-esq'):
                 x, y = PONTOS[p]; px, py = int(x * w / 1920), int(y * h / 1080)
-                cor = classe(img[max(0, py - 3):py + 4, max(0, px - 3):px + 4].reshape(-1, 3).mean(axis=0))
-                if cor != 'verde':
-                    ruins.append((round(t, 3), p, cor)); break
+                r, g, b = [float(k) for k in img[max(0, py - 3):py + 4, max(0, px - 3):px + 4].reshape(-1, 3).mean(axis=0)]
+                # "o verde esta la": verde forte, com ou sem a cor mexida (com saturacao -30 o verde puro vira 114,238,115).
+                # Recortado, o ponto ficaria preto (0,0,0).
+                if not (g > 140 and g - max(r, b) > 60):
+                    ruins.append((round(t, 3), p, f'{r:.0f},{g:.0f},{b:.0f}')); break
+                vistos.add((int(r) // 8, int(g) // 8, int(b) // 8))
     dur = fx['ate'] - fx['de']
+    # a prova so vale se a cor mudou de verdade no ar durante o trecho (dois verdes diferentes vistos)
+    confere(f"no ar, {fx['nome']}: a cor mudou de verdade (mais de um verde visto)", len(vistos) >= 2, f'({len(vistos)} verdes diferentes)')
     confere(f"no ar, {fx['nome']}: o verde esta la em TODOS os quadros", olhados >= dur * 50 and not ruins,
             f"({olhados} quadros olhados em {dur:.0f} s, {len(ruins)} sem o verde" + (': ' + ', '.join(f'{r[0]}s {r[1]}={r[2]}' for r in ruins[:5]) if ruins else '') + ')')
