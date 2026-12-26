@@ -1,0 +1,533 @@
+﻿19:00:16.970: CPU Name: AMD EPYC 9V45 96-Core Processor                
+19:00:16.970: CPU Speed: 2596MHz
+19:00:16.970: Physical Cores: 2, Logical Cores: 4
+19:00:16.970: Physical Memory: 16378MB Total, 13662MB Free
+19:00:16.970: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+19:00:16.970: Running as administrator: true
+19:00:16.970: Windows 10/11 Gaming Features:
+19:00:16.970: 	Game Mode: Probably On (no reg key set)
+19:00:16.971: Current Date/Time: 2026-12-26, 19:00:16
+19:00:16.971: Browser Hardware Acceleration: true
+19:00:16.971: Hide OBS windows from screen capture: false
+19:00:16.972: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+19:00:16.972: Portable mode: false
+19:00:17.011: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+19:00:17.011: OBS 32.2.2-116-g1dd5b0004 (64-bit, windows)
+19:00:17.011: ---------------------------------
+19:00:17.020: ---------------------------------
+19:00:17.020: audio settings reset:
+19:00:17.020: 	samples per sec: 48000
+19:00:17.020: 	speakers:        2
+19:00:17.020: 	max buffering:   960 milliseconds
+19:00:17.020: 	buffering type:  dynamically increasing
+19:00:17.021: ---------------------------------
+19:00:17.021: Initializing D3D11...
+19:00:17.021: Available Video Adapters: 
+19:00:17.025: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+19:00:17.027: D3D11 loaded successfully, feature level used: b000
+19:00:17.027: DXGI increase maximum frame latency success
+19:00:17.069: ---------------------------------
+19:00:17.069: video settings reset:
+19:00:17.069: 	base resolution:   1280x720
+19:00:17.069: 	output resolution: 640x360
+19:00:17.069: 	downscale filter:  Bicubic
+19:00:17.069: 	fps:               30/1
+19:00:17.069: 	format:            NV12
+19:00:17.069: 	YUV mode:          Rec. 709/Partial
+19:00:17.070: NV12 texture support not available
+19:00:17.070: P010 texture support not available
+19:00:17.070: Audio monitoring device:
+19:00:17.070: 	name: Padrão
+19:00:17.070: 	id: default
+19:00:17.072: ---------------------------------
+19:00:17.073: No AJA devices found, skipping loading AJA UI plugin
+19:00:17.073: Failed to initialize module 'aja-output-ui.dll'
+19:00:17.074: No AJA devices found, skipping loading AJA plugin
+19:00:17.074: Failed to initialize module 'aja.dll'
+19:00:17.074: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+19:00:17.075: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+19:00:17.076: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+19:00:17.076: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+19:00:17.079: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+19:00:17.079: Failed to initialize module 'decklink.dll'
+19:00:17.084: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+19:00:17.084: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+19:00:17.084: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+19:00:17.086: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+19:00:17.086: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+19:00:17.086: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+19:00:17.086: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+19:00:17.093: [obs-browser]: Version 2.26.9
+19:00:17.093: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+19:00:17.093: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+19:00:17.096: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+19:00:17.096:  (126)
+19:00:17.096: NVENC not supported
+19:00:17.096: Failed to initialize module 'obs-nvenc.dll'
+19:00:17.128: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+19:00:17.128: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+19:00:17.128: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+19:00:17.133: [obs-websocket] [obs_module_load] Module loaded.
+19:00:17.135: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+19:00:17.139: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+19:00:17.140: ---------------------------------
+19:00:17.140:   Loaded Modules:
+19:00:17.140:     win-wasapi.dll
+19:00:17.140:     win-dshow.dll
+19:00:17.140:     win-capture.dll
+19:00:17.140:     vlc-video.dll
+19:00:17.140:     text-freetype2.dll
+19:00:17.140:     rtmp-services.dll
+19:00:17.140:     obs-x264.dll
+19:00:17.140:     obs-websocket.dll
+19:00:17.140:     obs-webrtc.dll
+19:00:17.140:     obs-vst.dll
+19:00:17.140:     obs-transitions.dll
+19:00:17.140:     obs-text.dll
+19:00:17.140:     obs-qsv11.dll
+19:00:17.140:     obs-outputs.dll
+19:00:17.140:     obs-filters.dll
+19:00:17.140:     obs-ffmpeg.dll
+19:00:17.140:     obs-browser.dll
+19:00:17.140:     nv-filters.dll
+19:00:17.140:     image-source.dll
+19:00:17.140:     frontend-tools.dll
+19:00:17.140:     decklink-output-ui.dll
+19:00:17.140:     decklink-captions.dll
+19:00:17.140:     coreaudio-encoder.dll
+19:00:17.140: ---------------------------------
+19:00:17.140: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+19:00:17.140: [obs-websocket] [WebSocketServer::Start] BW: so neste computador (127.0.0.1)
+19:00:17.141: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455 (127.0.0.1)
+19:00:17.141: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+19:00:17.141: ---------------------------------
+19:00:17.141: Available Encoders:
+19:00:17.141:   Video Encoders:
+19:00:17.141: 	- ffmpeg_svt_av1 (SVT-AV1)
+19:00:17.141: 	- ffmpeg_aom_av1 (AOM AV1)
+19:00:17.141: 	- obs_x264 (x264)
+19:00:17.141:   Audio Encoders:
+19:00:17.141: 	- ffmpeg_aac (FFmpeg AAC)
+19:00:17.141: 	- ffmpeg_opus (FFmpeg Opus)
+19:00:17.141: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+19:00:17.141: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+19:00:17.141: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+19:00:17.141: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+19:00:17.141: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+19:00:17.141: ==== Startup complete ===============================================
+19:00:17.193: All scene data cleared
+19:00:17.193: ------------------------------------------------
+19:00:17.195: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+19:00:17.195: Deduplication logic is being applied to all monitored sources.
+19:00:17.195: [win-wasapi: 'Som do computador'] update settings:
+19:00:17.195: 	device id: default
+19:00:17.195: 	use device timing: 1
+19:00:17.196: [Loaded global audio device]: 'Som do computador'
+19:00:17.196: [win-wasapi: 'Mesa de som'] update settings:
+19:00:17.196: 	device id: default
+19:00:17.196: 	use device timing: 0
+19:00:17.196: [Loaded global audio device]: 'Mesa de som'
+19:00:17.196: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+19:00:17.196: WASAPI: Device 'default' failed to start (source: Som do computador)
+19:00:17.196: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+19:00:17.196: WASAPI: Device 'default' failed to start (source: Mesa de som)
+19:00:17.199: Switched to scene 'Palco aberto'
+19:00:17.199: ------------------------------------------------
+19:00:17.199: Loaded scenes:
+19:00:17.199: - scene 'Palco aberto':
+19:00:17.199:     - source: 'Cor 1' (color_source_v3)
+19:00:17.199: - scene 'Câmera do púlpito':
+19:00:17.199:     - source: 'Cor 2' (color_source_v3)
+19:00:17.199: - scene 'Plateia':
+19:00:17.199:     - source: 'Cor 3' (color_source_v3)
+19:00:17.199: - scene 'Celular BW':
+19:00:17.199:     - source: 'Cor 4' (color_source_v3)
+19:00:17.199: - scene 'Slides':
+19:00:17.199:     - source: 'Cor 5' (color_source_v3)
+19:00:17.199: - scene 'Reunião Teams':
+19:00:17.199:     - source: 'Cor 6' (color_source_v3)
+19:00:17.199: - scene 'Vídeo de abertura':
+19:00:17.199:     - source: 'Cor 7' (color_source_v3)
+19:00:17.199: - scene 'Notebook do palco':
+19:00:17.199:     - source: 'Cor 8' (color_source_v3)
+19:00:17.199: ------------------------------------------------
+19:00:17.205: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+19:00:17.205: Deduplication logic is being applied to all monitored sources.
+19:00:17.302: [BW saidas] Sala: som tirado direto de cada fonte (fila de 60 ms por fonte)
+19:00:17.303: [BW saidas] Sala: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+19:00:17.308: [BW saidas] Fone: som tirado direto de cada fonte (fila de 60 ms por fonte)
+19:00:17.309: [BW saidas] Fone: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+19:00:17.313: [BW saidas] Telao: som tirado direto de cada fonte (fila de 60 ms por fonte)
+19:00:17.314: [BW saidas] Telao: saindo para um arquivo de bancada; o programa a 48000 Hz, o aparelho de bancada a 48000 Hz
+19:00:17.319: [BW saidas] motor ligado; 3 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+19:00:17.319: [BW rotas] motor ligado; subida e descida de 15 ms
+19:00:17.319: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+19:00:17.319: [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+19:00:17.319: [BW rotas] fontes de som preparadas: 2
+19:00:17.319: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+19:00:17.319: [BW mesa] menu Ferramentas vazio: escondido
+19:00:17.320: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+19:00:17.320: Switched to Preview/Program mode
+19:00:17.320: ------------------------------------------------
+19:00:17.357: [BW som] fontes com som no painel: 2
+19:00:17.362: [BW mesa] no ar: 'Palco aberto'
+19:00:17.371: [BW mesa] aviso de microfone aberto: na tela
+19:00:17.371: [BW mesa] mesa na tela
+19:00:17.500: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+19:00:17.671: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+19:00:20.100: [BW abertura] evento aberto
+19:00:20.281: [BW abertura] evento aberto
+19:00:27.350: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+19:00:41.906: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from 127.0.0.1:54684
+19:00:41.910: [obs-websocket] [BW controle] BANCADA: o controle remoto aceita os pedidos de montar cena (so para prova)
+19:00:41.910: User added scene 'Doze'
+19:00:41.978: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+19:00:41.978: User switched Program to scene 'Plateia'
+19:00:42.307: [BW mesa] no ar: 'Plateia'
+19:01:46.996: [Media Source 'Fonte 1']: settings:
+19:01:46.996: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-longo.wav
+19:01:46.996: 	input_format:            (null)
+19:01:46.996: 	speed:                   100
+19:01:46.996: 	is_looping:              yes
+19:01:46.996: 	is_linear_alpha:         no
+19:01:46.996: 	is_hw_decoding:          no
+19:01:46.996: 	is_clear_on_media_end:   yes
+19:01:46.996: 	restart_on_activate:     no
+19:01:46.996: 	close_when_inactive:     no
+19:01:46.996: 	full_decode:             no
+19:01:46.996: 	ffmpeg_options:          
+19:01:47.000: [Media Source 'Fonte 2']: settings:
+19:01:47.000: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.000: 	input_format:            (null)
+19:01:47.000: 	speed:                   100
+19:01:47.000: 	is_looping:              yes
+19:01:47.000: 	is_linear_alpha:         no
+19:01:47.000: 	is_hw_decoding:          no
+19:01:47.000: 	is_clear_on_media_end:   yes
+19:01:47.000: 	restart_on_activate:     no
+19:01:47.000: 	close_when_inactive:     no
+19:01:47.000: 	full_decode:             no
+19:01:47.000: 	ffmpeg_options:          
+19:01:47.001: [BW rotas] fonte 'Fonte 1' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.001: User added source 'Fonte 1' (ffmpeg_source) to scene 'Doze'
+19:01:47.005: [BW rotas] fonte 'Fonte 2' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.005: User added source 'Fonte 2' (ffmpeg_source) to scene 'Doze'
+19:01:47.005: [Media Source 'Fonte 3']: settings:
+19:01:47.005: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.005: 	input_format:            (null)
+19:01:47.005: 	speed:                   100
+19:01:47.005: 	is_looping:              yes
+19:01:47.005: 	is_linear_alpha:         no
+19:01:47.005: 	is_hw_decoding:          no
+19:01:47.005: 	is_clear_on_media_end:   yes
+19:01:47.005: 	restart_on_activate:     no
+19:01:47.005: 	close_when_inactive:     no
+19:01:47.005: 	full_decode:             no
+19:01:47.005: 	ffmpeg_options:          
+19:01:47.015: [Media Source 'Fonte 4']: settings:
+19:01:47.015: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.015: 	input_format:            (null)
+19:01:47.015: 	speed:                   100
+19:01:47.015: 	is_looping:              yes
+19:01:47.015: 	is_linear_alpha:         no
+19:01:47.015: 	is_hw_decoding:          no
+19:01:47.015: 	is_clear_on_media_end:   yes
+19:01:47.015: 	restart_on_activate:     no
+19:01:47.015: 	close_when_inactive:     no
+19:01:47.015: 	full_decode:             no
+19:01:47.015: 	ffmpeg_options:          
+19:01:47.028: [BW rotas] fonte 'Fonte 3' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.028: User added source 'Fonte 3' (ffmpeg_source) to scene 'Doze'
+19:01:47.030: [BW rotas] fonte nova 'Fonte 4': Gravacao e Transmissao ligadas, o resto desligado
+19:01:47.030: User added source 'Fonte 4' (ffmpeg_source) to scene 'Doze'
+19:01:47.033: [Media Source 'Fonte 5']: settings:
+19:01:47.033: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.033: 	input_format:            (null)
+19:01:47.033: 	speed:                   100
+19:01:47.033: 	is_looping:              yes
+19:01:47.033: 	is_linear_alpha:         no
+19:01:47.033: 	is_hw_decoding:          no
+19:01:47.033: 	is_clear_on_media_end:   yes
+19:01:47.033: 	restart_on_activate:     no
+19:01:47.033: 	close_when_inactive:     no
+19:01:47.033: 	full_decode:             no
+19:01:47.033: 	ffmpeg_options:          
+19:01:47.038: [Media Source 'Fonte 6']: settings:
+19:01:47.038: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.038: 	input_format:            (null)
+19:01:47.038: 	speed:                   100
+19:01:47.038: 	is_looping:              yes
+19:01:47.038: 	is_linear_alpha:         no
+19:01:47.038: 	is_hw_decoding:          no
+19:01:47.038: 	is_clear_on_media_end:   yes
+19:01:47.038: 	restart_on_activate:     no
+19:01:47.038: 	close_when_inactive:     no
+19:01:47.038: 	full_decode:             no
+19:01:47.038: 	ffmpeg_options:          
+19:01:47.046: [BW rotas] fonte 'Fonte 5' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.046: User added source 'Fonte 5' (ffmpeg_source) to scene 'Doze'
+19:01:47.049: [BW rotas] fonte 'Fonte 6' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.049: User added source 'Fonte 6' (ffmpeg_source) to scene 'Doze'
+19:01:47.070: [Media Source 'Fonte 7']: settings:
+19:01:47.070: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.070: 	input_format:            (null)
+19:01:47.070: 	speed:                   100
+19:01:47.070: 	is_looping:              yes
+19:01:47.070: 	is_linear_alpha:         no
+19:01:47.070: 	is_hw_decoding:          no
+19:01:47.070: 	is_clear_on_media_end:   yes
+19:01:47.070: 	restart_on_activate:     no
+19:01:47.070: 	close_when_inactive:     no
+19:01:47.070: 	full_decode:             no
+19:01:47.070: 	ffmpeg_options:          
+19:01:47.074: [BW rotas] fonte 'Fonte 7' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.074: User added source 'Fonte 7' (ffmpeg_source) to scene 'Doze'
+19:01:47.074: [Media Source 'Fonte 8']: settings:
+19:01:47.074: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.074: 	input_format:            (null)
+19:01:47.074: 	speed:                   100
+19:01:47.074: 	is_looping:              yes
+19:01:47.074: 	is_linear_alpha:         no
+19:01:47.074: 	is_hw_decoding:          no
+19:01:47.074: 	is_clear_on_media_end:   yes
+19:01:47.074: 	restart_on_activate:     no
+19:01:47.074: 	close_when_inactive:     no
+19:01:47.074: 	full_decode:             no
+19:01:47.074: 	ffmpeg_options:          
+19:01:47.080: [Media Source 'Fonte 9']: settings:
+19:01:47.080: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.080: 	input_format:            (null)
+19:01:47.080: 	speed:                   100
+19:01:47.080: 	is_looping:              yes
+19:01:47.080: 	is_linear_alpha:         no
+19:01:47.080: 	is_hw_decoding:          no
+19:01:47.080: 	is_clear_on_media_end:   yes
+19:01:47.080: 	restart_on_activate:     no
+19:01:47.080: 	close_when_inactive:     no
+19:01:47.080: 	full_decode:             no
+19:01:47.080: 	ffmpeg_options:          
+19:01:47.086: [Media Source 'Fonte 10']: settings:
+19:01:47.086: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.086: 	input_format:            (null)
+19:01:47.086: 	speed:                   100
+19:01:47.086: 	is_looping:              yes
+19:01:47.086: 	is_linear_alpha:         no
+19:01:47.086: 	is_hw_decoding:          no
+19:01:47.086: 	is_clear_on_media_end:   yes
+19:01:47.086: 	restart_on_activate:     no
+19:01:47.086: 	close_when_inactive:     no
+19:01:47.086: 	full_decode:             no
+19:01:47.086: 	ffmpeg_options:          
+19:01:47.101: [BW rotas] fonte 'Fonte 8' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.101: User added source 'Fonte 8' (ffmpeg_source) to scene 'Doze'
+19:01:47.105: [BW rotas] fonte 'Fonte 9' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.105: User added source 'Fonte 9' (ffmpeg_source) to scene 'Doze'
+19:01:47.108: [BW rotas] fonte 'Fonte 10' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.108: User added source 'Fonte 10' (ffmpeg_source) to scene 'Doze'
+19:01:47.110: [Media Source 'Fonte 11']: settings:
+19:01:47.110: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.110: 	input_format:            (null)
+19:01:47.110: 	speed:                   100
+19:01:47.110: 	is_looping:              yes
+19:01:47.110: 	is_linear_alpha:         no
+19:01:47.110: 	is_hw_decoding:          no
+19:01:47.110: 	is_clear_on_media_end:   yes
+19:01:47.110: 	restart_on_activate:     no
+19:01:47.110: 	close_when_inactive:     no
+19:01:47.110: 	full_decode:             no
+19:01:47.110: 	ffmpeg_options:          
+19:01:47.114: [Media Source 'Fonte 12']: settings:
+19:01:47.114: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-saidas/tom-a.wav
+19:01:47.114: 	input_format:            (null)
+19:01:47.114: 	speed:                   100
+19:01:47.114: 	is_looping:              yes
+19:01:47.114: 	is_linear_alpha:         no
+19:01:47.114: 	is_hw_decoding:          no
+19:01:47.114: 	is_clear_on_media_end:   yes
+19:01:47.114: 	restart_on_activate:     no
+19:01:47.114: 	close_when_inactive:     no
+19:01:47.114: 	full_decode:             no
+19:01:47.114: 	ffmpeg_options:          
+19:01:47.125: [BW rotas] fonte 'Fonte 11' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.125: User added source 'Fonte 11' (ffmpeg_source) to scene 'Doze'
+19:01:47.127: [BW rotas] fonte 'Fonte 12' ja tinha rotas escolhidas (0x39): mantidas
+19:01:47.127: User added source 'Fonte 12' (ffmpeg_source) to scene 'Doze'
+19:01:47.136: adding 21 milliseconds of audio buffering, total audio buffering is now 21 milliseconds (source: Fonte 1)
+19:01:47.136: 
+19:01:47.141: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+19:01:47.141: User switched Program to scene 'Doze'
+19:01:47.186: [BW mesa] no ar: 'Doze'
+19:01:47.189: User switched to scene 'Plateia'
+19:01:47.197: [BW saidas] Telao: a fonte 'Fonte 1' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.197: [BW saidas] Sala: a fonte 'Fonte 1' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.198: [BW saidas] Fone: a fonte 'Fonte 1' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.202: [BW saidas] Telao: a fonte 'Fonte 2' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.203: [BW saidas] Fone: a fonte 'Fonte 2' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.204: [BW saidas] Sala: a fonte 'Fonte 2' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.208: [BW saidas] Telao: a fonte 'Fonte 3' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.209: [BW saidas] Fone: a fonte 'Fonte 3' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.210: [BW saidas] Sala: a fonte 'Fonte 3' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.214: [BW saidas] Telao: a fonte 'Fonte 4' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.214: [BW saidas] Fone: a fonte 'Fonte 4' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.217: [BW saidas] Sala: a fonte 'Fonte 4' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.221: [BW saidas] Telao: a fonte 'Fonte 11' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.222: [BW saidas] Sala: a fonte 'Fonte 11' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.225: [BW saidas] Fone: a fonte 'Fonte 11' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.225: [BW saidas] Fone: a fonte 'Fonte 12' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.226: [BW saidas] Telao: a fonte 'Fonte 12' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.228: [BW saidas] Sala: a fonte 'Fonte 12' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.236: [BW saidas] Fone: a fonte 'Fonte 6' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.236: [BW saidas] Fone: a fonte 'Fonte 5' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.237: [BW saidas] Telao: a fonte 'Fonte 6' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.237: [BW saidas] Telao: a fonte 'Fonte 5' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.239: [BW saidas] Sala: a fonte 'Fonte 6' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.239: [BW saidas] Sala: a fonte 'Fonte 5' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.272: [BW saidas] Telao: a fonte 'Fonte 7' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.272: [BW saidas] Fone: a fonte 'Fonte 7' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.273: [BW saidas] Sala: a fonte 'Fonte 7' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.273: [BW saidas] Sala: a fonte 'Fonte 8' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.277: [BW saidas] Telao: a fonte 'Fonte 8' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.277: [BW saidas] Fone: a fonte 'Fonte 8' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.284: [BW saidas] Telao: a fonte 'Fonte 9' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+19:01:47.351: Last log entry repeated for 5 more lines
+19:01:47.352: [BW som] fontes com som no painel: 8
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 3': o relogio do aparelho passou a ser seguido (atraso medio estava em 112.7 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 2': o relogio do aparelho passou a ser seguido (atraso medio estava em 113.1 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 1': o relogio do aparelho passou a ser seguido (atraso medio estava em 113.0 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 6': o relogio do aparelho passou a ser seguido (atraso medio estava em 113.0 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 4': o relogio do aparelho passou a ser seguido (atraso medio estava em 111.2 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 5': o relogio do aparelho passou a ser seguido (atraso medio estava em 113.9 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 7': o relogio do aparelho passou a ser seguido (atraso medio estava em 114.1 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 8': o relogio do aparelho passou a ser seguido (atraso medio estava em 112.8 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 9': o relogio do aparelho passou a ser seguido (atraso medio estava em 113.1 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 10': o relogio do aparelho passou a ser seguido (atraso medio estava em 114.2 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 11': o relogio do aparelho passou a ser seguido (atraso medio estava em 112.7 ms)
+19:05:05.483: [BW saidas] Sala: fonte 'Fonte 12': o relogio do aparelho passou a ser seguido (atraso medio estava em 112.7 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 3': o relogio do aparelho passou a ser seguido (atraso medio estava em 114.4 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 2': o relogio do aparelho passou a ser seguido (atraso medio estava em 115.7 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 1': o relogio do aparelho passou a ser seguido (atraso medio estava em 115.7 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 6': o relogio do aparelho passou a ser seguido (atraso medio estava em 116.2 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 4': o relogio do aparelho passou a ser seguido (atraso medio estava em 115.9 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 5': o relogio do aparelho passou a ser seguido (atraso medio estava em 117.1 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 7': o relogio do aparelho passou a ser seguido (atraso medio estava em 115.3 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 8': o relogio do aparelho passou a ser seguido (atraso medio estava em 115.0 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 9': o relogio do aparelho passou a ser seguido (atraso medio estava em 117.3 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 10': o relogio do aparelho passou a ser seguido (atraso medio estava em 115.5 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 11': o relogio do aparelho passou a ser seguido (atraso medio estava em 116.9 ms)
+19:05:05.483: [BW saidas] Fone: fonte 'Fonte 12': o relogio do aparelho passou a ser seguido (atraso medio estava em 115.0 ms)
+19:11:57.191: [obs-websocket] [WebSocketServer::onClose] WebSocket client `127.0.0.1:54684` has disconnected with code `1006` and reason: End of File
+19:11:57.191: ==== Shutting down ==================================================
+19:11:57.221: Deduplication logic stopped.
+19:11:57.221: WASAPI: Device '' Terminated
+19:11:57.222: WASAPI: Device '' Terminated
+19:11:57.315: [BW saidas] Sala: a fonte 'Fonte 8' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.317: [BW saidas] Telao: a fonte 'Fonte 8' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.317: [BW saidas] Fone: a fonte 'Fonte 8' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.323: [BW saidas] Telao: a fonte 'Fonte 9' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.323: [BW saidas] Fone: a fonte 'Fonte 9' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.327: [BW saidas] Sala: a fonte 'Fonte 9' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.327: [BW saidas] Sala: a fonte 'Fonte 10' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.330: [BW saidas] Telao: a fonte 'Fonte 10' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.330: [BW saidas] Fone: a fonte 'Fonte 10' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.349: [BW saidas] Telao: a fonte 'Fonte 11' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.350: [BW saidas] Sala: a fonte 'Fonte 11' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.351: [BW saidas] Fone: a fonte 'Fonte 11' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.351: [BW saidas] Fone: a fonte 'Fonte 12' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.355: [BW saidas] Sala: a fonte 'Fonte 12' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.356: [BW saidas] Telao: a fonte 'Fonte 12' parou de mandar som (nao e falha: o video acabou ou a fonte saiu)
+19:11:57.389: All scene data cleared
+19:11:57.389: ------------------------------------------------
+19:11:57.389: [BW saidas] Sala: atraso da saida de 58 a 114 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0142% a +0.0568%)
+19:11:57.390: [BW saidas] Fone: atraso da saida de 59 a 117 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0162% a +0.0572%)
+19:11:57.390: [BW saidas] Telao: atraso da saida de 58 a 65 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de -0.0003% a +0.0000%)
+19:11:57.420: Tried to call obs_frontend_get_scenes with no callbacks!
+19:11:57.421: [BW som] fontes com som no painel: 0
+19:11:57.423: [BW mesa] aviso de saida de som sem aparelho: na tela
+19:11:57.423: Tried to call obs_frontend_streaming_active with no callbacks!
+19:11:57.423: Tried to call obs_frontend_recording_active with no callbacks!
+19:11:57.423: Tried to call obs_frontend_get_current_record_output_path with no callbacks!
+19:11:57.424: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.428: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.432: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.432: Tried to call obs_frontend_remove_save_callback with no callbacks!
+19:11:57.432: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.432: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.432: Tried to call obs_frontend_remove_save_callback with no callbacks!
+19:11:57.433: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.433: Tried to call obs_frontend_remove_save_callback with no callbacks!
+19:11:57.433: Tried to call obs_frontend_remove_save_callback with no callbacks!
+19:11:57.434: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.434: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.434: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.496: [obs-websocket] [obs_module_unload] Shutting down...
+19:11:57.496: [obs-websocket] [WebSocketServer::ServerRunner] IO thread exited.
+19:11:57.497: [obs-websocket] [WebSocketServer::Stop] Server stopped successfully
+19:11:57.497: Tried to call obs_frontend_remove_event_callback with no callbacks!
+19:11:57.497: [obs-websocket] [obs_module_unload] Finished shutting down.
+19:11:57.498: [Scripting] Total detached callbacks: 0
+19:11:57.498: Freeing OBS context data
+19:11:57.511: == Profiler Results =============================
+19:11:57.511: run_program_init: 451.985 ms
+19:11:57.511:  ┣OBSApp::AppInit: 19.976 ms
+19:11:57.511:  ┃ ┗OBSApp::InitLocale: 1.638 ms
+19:11:57.511:  ┗OBSApp::OBSInit: 401.352 ms
+19:11:57.511:    ┣obs_startup: 1.054 ms
+19:11:57.511:    ┗OBSBasic::OBSInit: 360.143 ms
+19:11:57.511:      ┣OBSBasic::InitBasicConfig: 8.534 ms
+19:11:57.511:      ┣OBSBasic::ResetAudio: 0.17 ms
+19:11:57.511:      ┣OBSBasic::ResetVideo: 50.098 ms
+19:11:57.511:      ┃ ┗obs_init_graphics: 49.626 ms
+19:11:57.511:      ┃   ┗shader compilation: 42.035 ms
+19:11:57.511:      ┣OBSBasic::InitOBSCallbacks: 0.006 ms
+19:11:57.511:      ┣OBSBasic::InitHotkeys: 0.048 ms
+19:11:57.511:      ┣obs_load_all_modules2: 68.318 ms
+19:11:57.511:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.114 ms
+19:11:57.511:      ┃ ┣obs_init_module(aja.dll): 0.086 ms
+19:11:57.511:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.333 ms
+19:11:57.511:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+19:11:57.511:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+19:11:57.511:      ┃ ┣obs_init_module(decklink.dll): 2.384 ms
+19:11:57.511:      ┃ ┣obs_init_module(frontend-tools.dll): 3.018 ms
+19:11:57.511:      ┃ ┣obs_init_module(image-source.dll): 0.008 ms
+19:11:57.511:      ┃ ┣obs_init_module(nv-filters.dll): 0.726 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-browser.dll): 0.466 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 0.417 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-filters.dll): 0.023 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.079 ms
+19:11:57.511:      ┃ ┃ ┗nvenc_check: 0.073 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-outputs.dll): 0.008 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-qsv11.dll): 25.754 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-text.dll): 0.278 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-transitions.dll): 0.008 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-vst.dll): 0.003 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.007 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-websocket.dll): 4.867 ms
+19:11:57.511:      ┃ ┣obs_init_module(obs-x264.dll): 0.001 ms
+19:11:57.511:      ┃ ┣obs_init_module(rtmp-services.dll): 0.012 ms
+19:11:57.511:      ┃ ┣obs_init_module(text-freetype2.dll): 0.172 ms
+19:11:57.511:      ┃ ┣obs_init_module(vlc-video.dll): 0.029 ms
+19:11:57.511:      ┃ ┣obs_init_module(win-capture.dll): 1.571 ms
+19:11:57.511:      ┃ ┣obs_init_module(win-dshow.dll): 1.357 ms
+19:11:57.511:      ┃ ┣obs_init_module(win-wasapi.dll): 0.506 ms
+19:11:57.511:      ┃ ┗reset_win32_symbol_paths: 0.139 ms
+19:11:57.511:      ┣OBSBasic::InitService: 1.63 ms
+19:11:57.511:      ┣OBSBasic::ResetOutputs: 0.19 ms
+19:11:57.511:      ┣OBSBasic::CreateHotkeys: 0.039 ms
+19:11:57.511:      ┣OBSBasic::InitPrimitives: 0.197 ms
+19:11:57.511:      ┗OBSBasic::Load: 56.325 ms
+19:11:57.511: obs_hotkey_thread(25 ms): min=0.002 ms, median=0.005 ms, max=7.087 ms, 99th percentile=0.059 ms, 100% below 25 ms
+19:11:57.511: audio_thread(Audio): min=0.004 ms, median=0.097 ms, max=1.455 ms, 99th percentile=0.175 ms
+19:11:57.511: obs_graphics_thread(33.3333 ms): min=0.077 ms, median=0.831 ms, max=11.063 ms, 99th percentile=1.636 ms, 100% below 33.333 ms
+19:11:57.511:  ┣tick_sources: min=0.001 ms, median=0.011 ms, max=6.688 ms, 99th percentile=0.026 ms
+19:11:57.511:  ┣output_frame: min=0.028 ms, median=0.052 ms, max=2.277 ms, 99th percentile=0.157 ms
+19:11:57.511:  ┃ ┗gs_context(video->graphics): min=0.028 ms, median=0.052 ms, max=2.277 ms, 99th percentile=0.156 ms
+19:11:57.511:  ┃   ┣render_video: min=0.01 ms, median=0.02 ms, max=0.956 ms, 99th percentile=0.098 ms
+19:11:57.511:  ┃   ┃ ┗render_main_texture: min=0.009 ms, median=0.018 ms, max=0.953 ms, 99th percentile=0.094 ms
+19:11:57.511:  ┃   ┗gs_flush: min=0.012 ms, median=0.031 ms, max=2.19 ms, 99th percentile=0.077 ms
+19:11:57.511:  ┗render_displays: min=0 ms, median=0.765 ms, max=7.45 ms, 99th percentile=1.48 ms
+19:11:57.511: =================================================
+19:11:57.511: == Profiler Time Between Calls ==================
+19:11:57.511: obs_hotkey_thread(25 ms): min=24.087 ms, median=25.476 ms, max=50.444 ms, 54.6691% within ±2% of 25 ms (0.0435177% lower, 45.2874% higher)
+19:11:57.511: obs_graphics_thread(33.3333 ms): min=6.02 ms, median=33.333 ms, max=63.551 ms, 99.9476% within ±2% of 33.333 ms (0.0285565% lower, 0.0237971% higher)
+19:11:57.511: =================================================
+19:11:57.517: Number of memory leaks: 0
