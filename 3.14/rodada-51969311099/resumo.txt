@@ -1,0 +1,26 @@
+﻿=== PROVA 3.14 fase 1 (saidas direto da fonte: som contra imagem) em 2026-12-26 15:38:30Z ===
+[PASSOU] video de prova gerado (um clarao e um bip no mesmo instante, a cada segundo) 
+--- caminho novo (som direto da fonte)
+  [BW saidas] Sala: som tirado direto de cada fonte (fila de 60 ms por fonte)
+  reserva da mistura do programa, forcada: 618 ms; claroes anotados: 59; bips no ar: 59
+  som menos imagem, em ms (positivo = som depois): menor -37.1; mediana -2.5; maior 19.4; media dos 5 primeiros -2.3; dos 5 ultimos -18
+  todas: -2.2 -2.5 -2.1 -2.4 -2.5 -2.3 -1.8 -1.8 -2.9 8.9 8.7 8.7 8.4 8.4 8 8.9 8.1 8.3 8.3 8.2 18.9 19.1 19.4 18.9 19.3 19.1 18.8 19.3 19 19.2 18.9 -36.6 -36.6 -36.8 -37.1 -36.1 -36.4 -36.6 -36.9 -36.2 -36.6 -36.5 -25.7 -25.7 -25.9 -25.9 -26.1 -26.5 -26.3 -25.3 -25.5 -25.5 -25.6 -15.2 -15.2 -15.6 -14.8 -15.1 -29.4
+  [BW saidas] Sala: atraso da saida de 56 a 63 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+[PASSOU] controle remoto da prova ligou 
+[PASSOU] a saida da Sala esta no caminho novo (som direto de cada fonte) 
+[PASSOU] a reserva da mistura do programa cresceu a 550 ms ou mais (o defeito do PC do dono, de proposito) (618 ms)
+[PASSOU] pelo menos 50 bips medidos em 64 s no ar (59 bips; 59 com clarao por perto)
+[PASSOU] ALVO DO LIDER: em todos os bips o som esta a no maximo 40 ms da imagem (de -37.1 a 19.4 ms)
+[FALHOU] a diferenca NAO cresce com o tempo (5 ultimos contra 5 primeiros: ate 10 ms) (-2.3 -> -18 ms)
+[PASSOU] fora do ar a fonte nao soa na Sala: nenhum bip antes de ir para o ar (0)
+[PASSOU] cortou para outra fonte: nenhum bip na Sala depois do corte (o video continuava tocando fora do ar) (0)
+[PASSOU] nenhum buraco nem ajuste de uma vez na Sala (0)
+[PASSOU] fechou sozinho 
+--- caminho antigo (pela mistura), para conferir a medida
+  [BW saidas] Sala: caminho ANTIGO, pela mistura do programa (SaidasPelaMistura=true): herda a reserva dela
+  reserva forcada: 618 ms; bips no ar: 59
+  som menos imagem (o clarao mais perto; com 600 ms de atraso o mais perto e o SEGUINTE, e a conta da uns -400): menor -392.6; mediana -359.9; maior -335.2
+[PASSOU] o caminho antigo esta mesmo ligado nesta rodada 
+[PASSOU] A MEDIDA ENXERGA O DEFEITO: pelo caminho antigo o som fica a mais de 300 ms da imagem (mediana -359.9 ms)
+=== FIM: 1 falha(s) ===
+  falhou: a diferenca NAO cresce com o tempo (5 ultimos contra 5 primeiros: ate 10 ms)
