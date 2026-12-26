@@ -1,0 +1,166 @@
+﻿=== PROVA 3.6 (videos e playlist) em 2026-12-26 11:55:10Z ===
+maquina do GitHub, sem placa de video: videos de cor lisa feitos na hora; o que foi para o ar e lido na gravacao
+[PASSOU] videos de prova criados (3 de cor lisa e 2 de sincronia) 
+--- A. a lista, do zero
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] o evento de exemplo ainda nao tem a fonte Videos 
+[PASSOU] a mesa tem o botao Videos 
+[PASSOU] o botao abre a janela Videos 
+[PASSOU] lista vazia avisa o que fazer 
+[PASSOU] tres videos escolhidos na janela de arquivos do Windows (campo: True; botao Abrir: True)
+[PASSOU] a lista mostra os tres, na ordem, com o primeiro pronto (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4 | 3  video-3-branco.mp4)
+[PASSOU] a fonte Videos nasceu na mesa (uma so, para a lista inteira) 
+[PASSOU] antes do corte: pronto e fora do ar 
+[PASSOU] o som dos videos entra como fonte nova: so Gravacao e Transmissao (1,2)
+[PASSOU] a janela Videos e lida sozinha (leitura rapida para agir no meio do video) 
+--- B. no ar: Deixar pronto so marca, troca sem preto, fim segurando o ultimo quadro ou em preto
+    na janela: ListItem|1  video-1-vermelho.mp4   ← pronto
+    na janela: Button|Deixar pronto
+    na janela: Text|Faltam 00:03 (menos de 10 segundos)
+    na janela: Text|Tocando: video-1-vermelho.mp4 (1 de 3) · NO AR
+[PASSOU] no ar: a janela diz Tocando, NO AR e quanto falta 
+  marcou o branco 2.1 s depois do corte (o vermelho tem 6 s)
+[PASSOU] Deixar pronto com a fonte NO AR so marca: a lista mostra o branco como proximo e o vermelho segue pronto (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4 | 3  video-3-branco.mp4   ← próximo)
+[PASSOU] depois de marcar, a janela continua dizendo que o vermelho esta tocando no ar 
+[PASSOU] quando o vermelho acaba, entra o video marcado (o branco), e nao o seguinte da lista 
+[PASSOU] com mais de 10 s para acabar, o Faltam esta normal (Text|Faltam 00:11)
+[PASSOU] faltando menos de 10 s do video no ar, o Faltam avisa (Text|Faltam 00:06 (menos de 10 segundos))
+[PASSOU] o Faltam fica ambar na tela nos ultimos 10 s (pontos na cor ambar na foto: 3406 antes, 4870 com o aviso)
+[PASSOU] depois do branco, sem repetir, a lista para nele 
+[PASSOU] com o video acabado mas a fonte no ar, Deixar pronto tambem so marca (1  video-1-vermelho.mp4   ← próximo | 2  video-2-azul.mp4 | 3  video-3-branco.mp4   ← pronto)
+[PASSOU] Tocar do comeco toca o video marcado (o vermelho) 
+[PASSOU] em sequencia, depois do vermelho entra o azul 
+[PASSOU] depois do azul entra o branco 
+--- C. comandos da janela
+[PASSOU] Tocar do comeco toca o video que esta pronto (o terceiro) 
+[PASSOU] Parar para, e parar NAO faz a lista andar sozinha 
+[PASSOU] o video da fonte que esta no ar, mesmo parado, nao sai da lista 
+[PASSOU] parado no ar, Deixar pronto marca, e marcar NAO faz a lista andar sozinha 
+[PASSOU] Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado (1733 ms e 1733 ms)
+[PASSOU] o video pausado no ar nao sai da lista 
+[PASSOU] Continuar segue de onde parou (1733 ms -> 2533 ms)
+[PASSOU] Proximo, com um video tocando, passa para o seguinte e continua tocando 
+[PASSOU] o video que esta tocando no ar nao sai da lista 
+[PASSOU] tocando o azul, marcar o branco e Tocar do comeco: toca o branco 
+[PASSOU] com Repetir, depois do ultimo video volta ao primeiro sozinho 
+[PASSOU] cortar para outra fonte nao faz a lista andar: o vermelho segue pronto, fora do ar 
+[PASSOU] Subir troca a ordem: o branco passa a ser o segundo (1  video-1-vermelho.mp4   ← pronto | 2  video-3-branco.mp4 | 3  video-2-azul.mp4)
+[PASSOU] Tirar da lista tira so aquele (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4)
+[PASSOU] o arquivo tirado da lista continua no computador 
+[PASSOU] todos os botoes e linhas foram achados (0 nao achados; 0 pedidos recusados)
+[PASSOU] fechou sozinho 
+    [BW videos] fonte 'Vídeos' criada na mesa
+    [BW videos] som da lista atrasado em 35 ms (sincronia com a imagem)
+    [BW videos] 3 video(s) na lista (+3)
+    [BW videos] video 3 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] video 1 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] no fim: tela preta
+    [BW videos] acabou o video 2 de 3
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] no fim: segura o ultimo quadro
+    [BW videos] tocar do comeco (a fonte esta no ar)
+    [BW videos] parado
+    [BW videos] o video que esta no ar nao sai da lista
+    [BW videos] video 1 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] pausado
+    [BW videos] o video que esta no ar nao sai da lista
+    [BW videos] continuando
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] o video que esta no ar nao sai da lista
+    [BW videos] repetir a lista: sim
+    [BW videos] video 3 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+  antes do corte (2,5 s): outra 2.63 s
+  gravacao a 60 quadros por segundo; 3285 quadros lidos; um quadro dura 16.7 ms
+  o que foi para o ar, trecho a trecho: vermelho 5.92 s (355 q) -> branco 18.37 s (1102 q) -> vermelho 6.07 s (364 q) -> azul 6.02 s (361 q) -> branco 11.95 s (717 q) -> preto 3.80 s (228 q)
+  do corte ate a primeira imagem do video: 145 ms
+[PASSOU] ordem no ar: vermelho, branco (o marcado), parado no branco, vermelho, azul, branco e so entao preto (['vermelho', 'branco', 'vermelho', 'azul', 'branco', 'preto'])
+[PASSOU] marcar outro video no meio do vermelho nao mudou o ar em NENHUM quadro: o vermelho tocou inteiro, sem quadro de outra cor (vermelho de 0.15 a 6.04 s depois do corte, 5.92 s, 355 quadros seguidos; marcou aos 2.08 s)
+[PASSOU] entre um video e o seguinte nao ha NENHUM quadro preto nem de outra cor (4 trocas) (0 quadros entre vermelho-branco, branco-vermelho, vermelho-azul e azul-branco; a ordem acima e de trechos colados)
+[PASSOU] no fim da lista, de fabrica, o ultimo quadro fica na tela ate o operador tocar outro (nada de preto) (branco na tela por 18.37 s: 12 s do video e 6.37 s parado no ultimo quadro; o operador tocou o proximo 6.86 s depois do fim)
+[PASSOU] em sequencia, vermelho e azul tocam inteiros (6 s cada) e o branco tambem (12 s) (6.07, 6.02 e 11.95 s)
+[PASSOU] com Tela preta no fim ligada, depois do ultimo video a tela vai para preto e fica (preto por 3.80 s ate o fim da medida)
+--- D. abre de novo: a lista ficou salva com o evento; um arquivo e apagado com a lista no ar
+[PASSOU] controle remoto ligou (segunda abertura) 
+  ao abrir de novo, antes de tocar em qualquer coisa: no ar 'Vídeos', previa 'Vídeos' (fechou com Plateia no ar)
+[PASSOU] abrir a janela Videos pelo botao da mesa nao muda o que esta no ar (antes: Vídeos; depois: Vídeos)
+[PASSOU] fora do ar, Deixar pronto escolhe na hora: o vermelho e o pronto 
+[PASSOU] ao abrir de novo, a lista esta como ficou (2 videos) (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4)
+[PASSOU] a medida do arquivo apagado comeca com a fonte Videos fora do ar (Plateia)
+  o pedido de corte para Videos levou 3 ms para responder
+[PASSOU] o arquivo do segundo video foi apagado do computador com o primeiro tocando no ar 
+  a janela percebeu o arquivo apagado em 2.6 s (a conferencia roda a cada 5 s)
+[PASSOU] em ate 8 s a lista mostra que o arquivo nao foi encontrado (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4   (não encontrado))
+[PASSOU] a janela avisa, antes do corte: ATENCAO, 1 nao encontrado 
+[PASSOU] arquivo que sumiu nao pode ser marcado como proximo (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4   (não encontrado))
+[PASSOU] e o video que esta no ar continua tocando (espera ate 3 s, por causa do instante da virada) 
+[PASSOU] a sequencia pulou o arquivo que sumiu e nao travou: com Repetir, o vermelho esta tocando de novo (espera ate 3 s, por causa do instante da virada) 
+[PASSOU] fechou sozinho (segunda abertura) 
+[PASSOU] o registro diz que pulou o arquivo nao encontrado 
+  antes do corte (2,5 s): outra 2.58 s
+  gravacao a 60 quadros por segundo; 1059 quadros lidos; um quadro dura 16.7 ms
+  o que foi para o ar, trecho a trecho: vermelho 15.07 s (904 q)
+  do corte ate a primeira imagem do video: 92 ms
+[PASSOU] com o arquivo do azul apagado no meio, a sequencia pulou para o vermelho sem preto e sem travar: so vermelho no ar (vermelho por 15.07 s seguidos, 904 quadros; outros trechos: []; apagou aos 2.01 s)
+[PASSOU] o vermelho TOCOU de novo depois de pular o azul (o tom do video continua na gravacao; imagem parada seria silencio) (som na primeira vez: -12.0 dB; na segunda, de 7 a 11 s depois do comeco: -12.0 dB)
+[PASSOU] ao abrir o evento com um arquivo sumido, a lista marca: nao encontrado (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4   (não encontrado))
+[PASSOU] ao abrir o evento, o registro aponta qual arquivo nao foi encontrado 
+  (aviso na mesa ainda visivel 25 s depois de abrir: False; nao conta como prova, o aviso some sozinho)
+[PASSOU] fechou sozinho (terceira abertura) 
+--- S. sincronia som e imagem tocando pela lista de videos: sincronia-60.mkv, gravando a 60 quadros, 2 aberturas do programa x 5 vezes
+[PASSOU] [sincronia-60.mkv] o som da fonte da lista esta atrasado em 35 ms (ajuste de sincronia da fonte) (35 ms)
+  [sincronia-60.mkv, pela lista, abertura 1] durante a medida a maquina desenhou 4786 quadros e atrasou 170 (o quadro anterior e repetido); o codificador pulou 0
+  [sincronia-60.mkv, pela lista, abertura 1] gravacao a 60 quadros por segundo: 53 claroes e 55 bips achados
+    [sincronia-60.mkv, pela lista, abertura 1] vez 1: 11 claroes; som menos imagem: mediana +6.7 ms (de +6.7 a +6.7); dentro da mesma vez varia 0.0 ms
+    [sincronia-60.mkv, pela lista, abertura 1] vez 2: 11 claroes; som menos imagem: mediana -32.9 ms (de -32.9 a -32.9); dentro da mesma vez varia 0.0 ms
+    [sincronia-60.mkv, pela lista, abertura 1] vez 3: 10 claroes; som menos imagem: mediana -12.3 ms (de -12.3 a -12.3); dentro da mesma vez varia 0.0 ms
+    [sincronia-60.mkv, pela lista, abertura 1] vez 4: 10 claroes; som menos imagem: mediana -29.4 ms (de -29.4 a -29.4); dentro da mesma vez varia 0.0 ms
+    [sincronia-60.mkv, pela lista, abertura 1] vez 5: 11 claroes; som menos imagem: mediana -12.0 ms (de -33.3 a -12.0); dentro da mesma vez varia 21.3 ms
+[PASSOU] [sincronia-60.mkv, pela lista, abertura 1] medida feita nas 5 vezes que o video tocou (5)
+  [sincronia-60.mkv, pela lista, abertura 1] RESULTADO: entre uma vez e outra, a diferenca som-imagem vai de -32.9 a +6.7 ms (espalha 39.6 ms; um quadro da gravacao dura 16.7 ms)
+[FALHOU] [sincronia-60.mkv, pela lista, abertura 1] nenhuma vez com som e imagem a mais de 30 ms um do outro (alvo do lider) (+6.7, -32.9, -12.3, -29.4, -12.0 ms)
+  [sincronia-60.mkv, pela lista, abertura 2] durante a medida a maquina desenhou 4789 quadros e atrasou 983 (o quadro anterior e repetido); o codificador pulou 0
+  [sincronia-60.mkv, pela lista, abertura 2] gravacao a 60 quadros por segundo: 48 claroes e 55 bips achados
+    [sincronia-60.mkv, pela lista, abertura 2] vez 1: 10 claroes; som menos imagem: mediana +5.8 ms (de -15.5 a +5.8); dentro da mesma vez varia 21.3 ms
+    [sincronia-60.mkv, pela lista, abertura 2] vez 2: 9 claroes; som menos imagem: mediana -23.3 ms (de -23.3 a -23.3); dentro da mesma vez varia 0.0 ms
+    [sincronia-60.mkv, pela lista, abertura 2] vez 3: 10 claroes; som menos imagem: mediana -11.6 ms (de -11.6 a -11.6); dentro da mesma vez varia 0.0 ms
+    [sincronia-60.mkv, pela lista, abertura 2] vez 4: 10 claroes; som menos imagem: mediana -23.3 ms (de -23.3 a -23.3); dentro da mesma vez varia 0.0 ms
+    [sincronia-60.mkv, pela lista, abertura 2] vez 5: 5 claroes; som menos imagem: mediana -25.5 ms (de -25.5 a -25.5); dentro da mesma vez varia 0.0 ms
+[PASSOU] [sincronia-60.mkv, pela lista, abertura 2] medida feita nas 5 vezes que o video tocou (5)
+  [sincronia-60.mkv, pela lista, abertura 2] RESULTADO: entre uma vez e outra, a diferenca som-imagem vai de -25.5 a +5.8 ms (espalha 31.3 ms; um quadro da gravacao dura 16.7 ms)
+[PASSOU] [sincronia-60.mkv, pela lista, abertura 2] nenhuma vez com som e imagem a mais de 30 ms um do outro (alvo do lider) (+5.8, -23.3, -11.6, -23.3, -25.5 ms)
+--- S. sincronia som e imagem tocando pela lista de videos: sincronia-30.mkv, gravando a 60 quadros, 2 aberturas do programa x 5 vezes
+[PASSOU] [sincronia-30.mkv] o som da fonte da lista esta atrasado em 35 ms (ajuste de sincronia da fonte) (35 ms)
+  [sincronia-30.mkv, pela lista, abertura 1] durante a medida a maquina desenhou 4786 quadros e atrasou 197 (o quadro anterior e repetido); o codificador pulou 0
+  [sincronia-30.mkv, pela lista, abertura 1] gravacao a 60 quadros por segundo: 55 claroes e 55 bips achados
+    [sincronia-30.mkv, pela lista, abertura 1] vez 1: 11 claroes; som menos imagem: mediana -27.8 ms (de -44.8 a -27.8); dentro da mesma vez varia 17.0 ms
+    [sincronia-30.mkv, pela lista, abertura 1] vez 2: 11 claroes; som menos imagem: mediana -42.1 ms (de -42.1 a -42.1); dentro da mesma vez varia 0.0 ms
+    [sincronia-30.mkv, pela lista, abertura 1] vez 3: 11 claroes; som menos imagem: mediana -48.9 ms (de -48.9 a -48.9); dentro da mesma vez varia 0.0 ms
+    [sincronia-30.mkv, pela lista, abertura 1] vez 4: 11 claroes; som menos imagem: mediana -45.3 ms (de -62.3 a -45.3); dentro da mesma vez varia 17.0 ms
+    [sincronia-30.mkv, pela lista, abertura 1] vez 5: 11 claroes; som menos imagem: mediana -28.2 ms (de -45.2 a -28.2); dentro da mesma vez varia 17.0 ms
+[PASSOU] [sincronia-30.mkv, pela lista, abertura 1] medida feita nas 5 vezes que o video tocou (5)
+  [sincronia-30.mkv, pela lista, abertura 1] RESULTADO: entre uma vez e outra, a diferenca som-imagem vai de -48.9 a -27.8 ms (espalha 21.1 ms; um quadro da gravacao dura 16.7 ms)
+[FALHOU] [sincronia-30.mkv, pela lista, abertura 1] nenhuma vez com som e imagem a mais de 30 ms um do outro (alvo do lider) (-27.8, -42.1, -48.9, -45.3, -28.2 ms)
+  [sincronia-30.mkv, pela lista, abertura 2] durante a medida a maquina desenhou 4790 quadros e atrasou 266 (o quadro anterior e repetido); o codificador pulou 0
+  [sincronia-30.mkv, pela lista, abertura 2] gravacao a 60 quadros por segundo: 55 claroes e 55 bips achados
+    [sincronia-30.mkv, pela lista, abertura 2] vez 1: 11 claroes; som menos imagem: mediana -49.1 ms (de -66.1 a -49.1); dentro da mesma vez varia 17.0 ms
+    [sincronia-30.mkv, pela lista, abertura 2] vez 2: 11 claroes; som menos imagem: mediana -48.0 ms (de -65.0 a -48.0); dentro da mesma vez varia 17.0 ms
+    [sincronia-30.mkv, pela lista, abertura 2] vez 3: 11 claroes; som menos imagem: mediana -45.1 ms (de -62.1 a -45.1); dentro da mesma vez varia 17.0 ms
+    [sincronia-30.mkv, pela lista, abertura 2] vez 4: 11 claroes; som menos imagem: mediana -55.0 ms (de -71.0 a -38.0); dentro da mesma vez varia 33.0 ms
+    [sincronia-30.mkv, pela lista, abertura 2] vez 5: 11 claroes; som menos imagem: mediana +51.0 ms (de -63.2 a +51.0); dentro da mesma vez varia 114.2 ms
+[PASSOU] [sincronia-30.mkv, pela lista, abertura 2] medida feita nas 5 vezes que o video tocou (5)
+  [sincronia-30.mkv, pela lista, abertura 2] RESULTADO: entre uma vez e outra, a diferenca som-imagem vai de -55.0 a +51.0 ms (espalha 106.0 ms; um quadro da gravacao dura 16.7 ms)
+[FALHOU] [sincronia-30.mkv, pela lista, abertura 2] nenhuma vez com som e imagem a mais de 30 ms um do outro (alvo do lider) (-49.1, -48.0, -45.1, -55.0, +51.0 ms)
+=== FIM: 3 falha(s) ===
+  falhou: [sincronia-60.mkv, pela lista, abertura 1] nenhuma vez com som e imagem a mais de 30 ms um do outro (alvo do lider) (+6.7, -32.9, -12.3, -29.4, -12.0 ms)
+  falhou: [sincronia-30.mkv, pela lista, abertura 1] nenhuma vez com som e imagem a mais de 30 ms um do outro (alvo do lider) (-27.8, -42.1, -48.9, -45.3, -28.2 ms)
+  falhou: [sincronia-30.mkv, pela lista, abertura 2] nenhuma vez com som e imagem a mais de 30 ms um do outro (alvo do lider) (-49.1, -48.0, -45.1, -55.0, +51.0 ms)
