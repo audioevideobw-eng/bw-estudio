@@ -3509,6 +3509,10 @@ static inline struct obs_source_frame *cache_video(struct obs_source *source, co
 	pthread_mutex_lock(&source->async_mutex);
 
 	if (source->async_frames.num >= MAX_ASYNC_FRAMES) {
+		/* BW Estúdio (edição modificada): só registro, para a prova do travamento do desenho (26/12/2026).
+		 * Nenhuma mudança de comportamento. */
+		blog(LOG_WARNING, "[BW libobs] fonte '%s': fila de quadros cheia (%d); jogada fora, a escolha do quadro recomeca",
+		     obs_source_get_name(source), (int)source->async_frames.num);
 		free_async_cache(source);
 		source->last_frame_ts = 0;
 		pthread_mutex_unlock(&source->async_mutex);
@@ -4178,6 +4182,15 @@ static inline struct obs_source_frame *get_closest_frame(obs_source_t *source, u
 		return NULL;
 
 	if (!source->last_frame_ts || ready_async_frame(source, sys_time)) {
+		/* BW Estúdio (edição modificada): só registro. Recomeço com mais de um quadro esperando: o que vai para
+		 * a tela é o MAIS VELHO da fila. Nenhuma mudança de comportamento. */
+		if (!source->last_frame_ts && source->async_frames.num > 1) {
+			const uint64_t velho = source->async_frames.array[0]->timestamp;
+			const uint64_t novo = source->async_frames.array[source->async_frames.num - 1]->timestamp;
+			blog(LOG_WARNING,
+			     "[BW libobs] fonte '%s': recomeco com %d quadros na fila; mostra o mais velho, %.0f ms atras do mais novo",
+			     obs_source_get_name(source), (int)source->async_frames.num, (double)(novo - velho) / 1000000.0);
+		}
 		struct obs_source_frame *frame = source->async_frames.array[0];
 		da_erase(source->async_frames, 0);
 

@@ -108,13 +108,15 @@ public:
 		pulando = 0;
 		pulo = 0.0;
 		baseValida = false;
+		marcaValida = false;
 		quadrosAcimaDoMaximo = 0;
 		quadrosAcimaDaVolta = 0;
 		std::fill(anel.begin(), anel.end(), 0.0f);
 	}
 
 	/* som chegando da mistura (2 canais intercalados) */
-	void Entrar(const float *quadros, size_t n)
+	/* marcaDoInicio e duracaoNs: a marca de tempo que a fonte pôs no bloco e o tamanho original dele (0 = não há). */
+	void Entrar(const float *quadros, size_t n, uint64_t marcaDoInicio = 0, uint64_t duracaoNs = 0)
 	{
 		{
 			const uint64_t agora = os_gettime_ns();
@@ -128,7 +130,30 @@ public:
 			 * 1 a 2 s diz a que hora cada amostra "vence". O que está na fila mas ainda não venceu não conta
 			 * como atraso (ver NaoVencido). A fila guarda o bloco inteiro; o som toca sempre alvo ms depois
 			 * da hora dele, seja o bloco de 10, 21 ou 85 ms. */
-			if (fontePodeParar) {
+			/* PELA MARCA DE TEMPO DO BLOCO (26/12, 17h; pedido do líder das 14h05, "sim" do dono às 17h08): a conta
+			 * acima alinhava cada fonte pela chegada, com erro de alguns ms por fonte (medido na 3.9b-2: uns 4,5 ms
+			 * entre duas fontes na mesma saída). Agora é a mesma conta da libobs para a mistura: o acerto é
+			 * "chegada do primeiro bloco menos a marca dele", fixado uma vez, e a hora de cada amostra sai da marca.
+			 * Recomeça só se a marca saltar mais de 2 s (como a libobs); diferença menor que 70 ms da marca esperada
+			 * é tratada como contínua (como a libobs). Parada da fonte NÃO recomeça a conta: o primeiro bloco depois
+			 * de um travamento chega atrasado e fixaria esse atraso para sempre. */
+			if (fontePodeParar && marcaDoInicio) {
+				const int64_t marca = int64_t(marcaDoInicio);
+				const int64_t fora = marcaValida ? (marca > proximaMarca ? marca - proximaMarca : proximaMarca - marca) : 0;
+				if (!marcaValida || fora > 2000000000LL) {
+					acertoDaMarca = int64_t(agora) - marca;
+					marcaValida = true;
+					recomecosDaMarca++;
+					proximaMarca = marca;
+				}
+				const int64_t inicio = (fora < 70000000LL) ? proximaMarca : marca;
+				proximaMarca = inicio + int64_t(duracaoNs);
+				fimVence = proximaMarca + acertoDaMarca;
+				if (double(n) > maiorBloco) {
+					maiorBloco = double(n);
+					blocoMudou = maiorBloco > 0.030 * taxa;
+				}
+			} else if (fontePodeParar) {
 				if (baseValida && pausaDaEntrada > 150000000ULL) {
 					baseValida = false; /* a fonte parou e voltou: recomeça a conta da hora */
 				}
@@ -183,6 +208,14 @@ public:
 	/* Quadros que estão na fila mas cuja hora ainda não chegou (o resto do bloco que a fonte entregou adiantado). */
 	double NaoVencido(uint64_t agora) const
 	{
+		if (fontePodeParar && marcaValida) {
+			const double falta = double(fimVence - int64_t(agora)) * double(taxa) / 1e9;
+			const double naFila = double(escritos) - lido;
+			if (falta <= 0.0 || naFila <= 0.0) {
+				return 0.0;
+			}
+			return falta < naFila ? falta : naFila;
+		}
 		if (!fontePodeParar || !baseValida) {
 			return 0.0;
 		}
@@ -453,6 +486,14 @@ public:
 	uint64_t quadrosDaFonte = 0, inicioDaJanela = 0, quadrosAcimaDoMaximo = 0, quadrosAcimaDaVolta = 0;
 	uint64_t quadrosDesdeADescida = 0, esperaDaDescida = 0;
 	bool jaSubiu = false;
+	/* conta pela marca de tempo (ver Entrar) */
+	bool marcaValida = false;
+	int64_t acertoDaMarca = 0, proximaMarca = 0, fimVence = 0;
+
+public:
+	long recomecosDaMarca = 0;
+
+private:
 	int64_t menorAnterior = 0, menorAtual = 0;
 
 private:
@@ -850,6 +891,8 @@ private:
 		}
 
 		const size_t n = size_t(dados->frames);
+		const uint32_t taxaLida = audio_output_get_sample_rate(obs_get_audio());
+		const uint32_t taxaDoPrograma = taxaLida ? taxaLida : 48000;
 		const float *esquerda = reinterpret_cast<const float *>(dados->data[0]);
 		const float *direita = dados->data[1] ? reinterpret_cast<const float *>(dados->data[1]) : esquerda;
 		if (tomada->intercalado.size() < n * 2) {
@@ -881,7 +924,9 @@ private:
 		for (auto &destino : tomada->destinos) {
 			if (destino && destino->aberta->load()) {
 				std::lock_guard<std::mutex> dela(destino->trava);
-				destino->seguidor.Entrar(vai, quantos);
+				/* com o atraso próprio da fonte (linha de espera acima), o que sai agora "vence" no fim deste bloco */
+				destino->seguidor.Entrar(vai, quantos, dados->timestamp,
+							 uint64_t(double(n) * 1e9 / double(taxaDoPrograma)));
 			}
 		}
 	}
