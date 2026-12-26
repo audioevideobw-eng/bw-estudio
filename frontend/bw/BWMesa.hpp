@@ -49,6 +49,7 @@ class QLabel;
 class QLineEdit;
 class QMainWindow;
 class QPushButton;
+class QScrollArea;
 class QShortcut;
 class QStackedLayout;
 class QTimer;
@@ -296,6 +297,7 @@ private:
 	BWBotao *fusao = nullptr;
 	BWBotao *telaPreta = nullptr;
 	QWidget *barraDoOverlay = nullptr;
+	QScrollArea *rolagemFontes = nullptr;
 	QPushButton *botoesDoOverlay[8] = {};
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;

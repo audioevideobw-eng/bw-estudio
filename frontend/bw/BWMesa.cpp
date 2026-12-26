@@ -51,6 +51,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QShortcut>
 #include <QStackedLayout>
 #include <QStorageInfo>
@@ -276,6 +277,8 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 		}
 		coluna->addWidget(linhaDosNumeros);
 		PintarNumeros(0, false);
+		/* imagem de pelo menos uns 90 pontos de altura, mais o nome e os números */
+		setMinimumSize(48, 156);
 		setCursor(Qt::PointingHandCursor);
 		setAcceptDrops(true);
 	} else {
@@ -1192,6 +1195,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 			botoesDoOverlay[n - 1] = botao;
 		}
 	}
+	barraDoOverlay->setFixedHeight(48);
 	coluna->insertWidget(coluna->count() - 1, barraDoOverlay);
 
 	adicionar = new BWAdicionarFonte(this);
@@ -1260,6 +1264,17 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	gradeFontes->setContentsMargins(0, 0, 0, 0);
 	gradeFontes->setSpacing(12);
 	quadroFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	/* 3.12c (desenho MesaNova): as fontes rolam. Com os números de overlay embaixo de cada quadro, espremer todos
+	 * na altura que sobra deixava a imagem com meia dúzia de pontos (foto da prova 52026533642). Cada quadro tem
+	 * uma altura mínima e, quando não cabem, a grade rola. */
+	rolagemFontes = new QScrollArea(area);
+	rolagemFontes->setObjectName("bwRolagemFontes");
+	rolagemFontes->setWidgetResizable(true);
+	rolagemFontes->setFrameShape(QFrame::NoFrame);
+	rolagemFontes->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	rolagemFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+	rolagemFontes->setStyleSheet("QScrollArea#bwRolagemFontes { background: transparent; } QScrollArea#bwRolagemFontes > QWidget > QWidget { background: transparent; }");
+	rolagemFontes->setWidget(quadroFontes);
 
 	/* ----- teclas: 1 a 8 escolhem, Enter corta ----- */
 	for (int i = 0; i < 8; i++) {
@@ -1651,7 +1666,7 @@ void BWMesa::Arrumar()
 	case ProgramaGrande:
 		colunas = 2;
 		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
-		grade->addWidget(quadroFontes, 0, 0, 2, 1);
+		grade->addWidget(rolagemFontes, 0, 0, 2, 1);
 		grade->addWidget(noAr, 0, 1, 1, 2);
 		grade->addWidget(previa, 1, 1);
 		grade->addWidget(quadroBotoes, 1, 2);
@@ -1664,7 +1679,7 @@ void BWMesa::Arrumar()
 	case Mosaico:
 		colunas = 4;
 		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
-		grade->addWidget(quadroFontes, 0, 0, 1, 3);
+		grade->addWidget(rolagemFontes, 0, 0, 1, 3);
 		grade->addWidget(previa, 1, 0);
 		grade->addWidget(quadroBotoes, 1, 1);
 		grade->addWidget(noAr, 1, 2);
@@ -1679,7 +1694,7 @@ void BWMesa::Arrumar()
 		comPrevia = false;
 		grade->addWidget(noAr, 0, 0);
 		grade->addWidget(avisoDireto, 0, 1);
-		grade->addWidget(quadroFontes, 1, 0, 1, 2);
+		grade->addWidget(rolagemFontes, 1, 0, 1, 2);
 		grade->setColumnStretch(0, 4);
 		grade->setColumnStretch(1, 1);
 		grade->setRowStretch(0, 4);
@@ -1692,7 +1707,7 @@ void BWMesa::Arrumar()
 		grade->addWidget(previa, 0, 0);
 		grade->addWidget(quadroBotoes, 0, 1);
 		grade->addWidget(noAr, 0, 2);
-		grade->addWidget(quadroFontes, 1, 0, 1, 3);
+		grade->addWidget(rolagemFontes, 1, 0, 1, 3);
 		grade->setColumnStretch(0, 4);
 		grade->setColumnStretch(1, 1);
 		grade->setColumnStretch(2, 4);
@@ -1828,9 +1843,9 @@ void BWMesa::AcertarOverlay()
 		botao->setText(QString::number(n) + "\n" + nome);
 		botao->setAccessibleName(QString::fromUtf8("Overlay %1: %2; %3").arg(n).arg(nome).arg(noAr ? "NO AR" : (tem ? "fora do ar" : "livre")));
 		botao->setStyleSheet(
-			noAr ? "QPushButton { text-align: left; padding: 0 7px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 12px; font-weight: 700; }"
-			     : (tem ? "QPushButton { text-align: left; padding: 0 7px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 12px; font-weight: 700; }"
-				    : "QPushButton { text-align: left; padding: 0 7px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 12px; font-weight: 700; }"));
+			noAr ? "QPushButton { text-align: left; padding: 0 7px; min-height: 42px; max-height: 42px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 12px; font-weight: 700; }"
+			     : (tem ? "QPushButton { text-align: left; padding: 0 7px; min-height: 42px; max-height: 42px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 12px; font-weight: 700; }"
+				    : "QPushButton { text-align: left; padding: 0 7px; min-height: 42px; max-height: 42px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 12px; font-weight: 700; }"));
 	}
 }
 
