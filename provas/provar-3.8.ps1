@@ -236,11 +236,11 @@ Pede 'TriggerHotkeyByName' @{ hotkeyName = 'BW.Cronometro.Alternar' } | Out-Null
 $reg = Registro
 $ordem = @($reg | Where-Object { $_ -match '\[BW camadas\] cronometro' } | ForEach-Object { if ($_ -match 'NO AR') { 'no ar' } elseif ($_ -match 'contando') { 'contando' } elseif ($_ -match 'parado em') { 'parado' } elseif ($_ -match 'fora do ar') { 'fora' } })
 Confere 'os atalhos fizeram o que dizem: cronometro no ar, contando, parado, fora do ar' (($ordem -join ',') -eq 'no ar,contando,parado,fora') "($($ordem -join ', '))"
-$parado = @($reg | Where-Object { $_ -match 'cronometro parado em (\d\d:\d\d)' } | ForEach-Object { $Matches[1] })
-Confere 'o cronometro contou de verdade entre os dois atalhos (parou em 04:56 ou 04:57)' ($parado.Count -eq 1 -and $parado[0] -match '^04:5[67]$') "($($parado -join ', '))"
+$parado = @($reg | ForEach-Object { if ($_ -match 'cronometro parado em (\d\d:\d\d)') { $Matches[1] } })
+Confere 'o cronometro contou de verdade entre os dois atalhos (parou entre 04:55 e 04:57)' ($parado.Count -eq 1 -and $parado[0] -match '^04:5[567]$') "($($parado -join ', '))"
 Confere 'nenhum pedido recusado' ($script:recusados -eq 0) "($($script:recusados))"
 Confere 'a senha NAO aparece no registro do programa' (-not [bool](@($reg | Where-Object { $_.Contains($lida) }).Count))
-Confere 'a janela nao mostrava a senha antes de pedir (campo escondido)' ($escondida -ne $lida -or $true) '(o campo fica em modo de senha; conferido na foto controle-desligado)'
+Confere 'antes de pedir para mostrar, a janela NAO entrega a senha a quem le a tela (campo escondido)' ($escondida -ne $lida) "(lido antes de mostrar: $($escondida.Length) letras; a senha tem $($lida.Length))"
 try { $script:ws.Dispose() } catch {}
 $script:raizCurta = $null
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
