@@ -29,7 +29,7 @@ function Prepara {
     # evento de exemplo + uma fonte como a mesa cria (cena "Cartão" com uma imagem dentro, cabendo na tela inteira)
     & python (Join-Path $pasta 'evento.py') (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') (Join-Path $appBW 'basic\scenes\Convencao.json') (Join-Path $pasta 'cartao.png')
     [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`nProfile=Rotas`nProfileDir=Rotas`n", $utf8)
-    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\basic.ini'), "[General]`nName=Rotas`n`n[Output]`nMode=Simple`n`n[SimpleOutput]`nRecQuality=Small`nRecFormat2=mkv`nRecEncoder=x264`n`n[Video]`nBaseCX=1920`nBaseCY=1080`nOutputCX=640`nOutputCY=360`nFPSType=0`nFPSCommon=30`n`n[Audio]`nSampleRate=48000`nChannelSetup=Stereo`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\basic.ini'), "[General]`nName=Rotas`n`n[Output]`nMode=Simple`n`n[SimpleOutput]`nRecQuality=Small`nRecFormat2=mkv`nRecEncoder=x264`n`n[Video]`nBaseCX=1280`nBaseCY=720`nOutputCX=640`nOutputCY=360`nFPSType=0`nFPSCommon=60`n`n[Audio]`nSampleRate=48000`nChannelSetup=Stereo`n", $utf8)
     $cfg = @{ first_load = $false; server_enabled = $true; server_port = 4455; alerts_enabled = $false; auth_required = $true; server_password = $senha } | ConvertTo-Json
     [System.IO.File]::WriteAllText((Join-Path $appBW 'plugin_config\obs-websocket\config.json'), $cfg, $utf8)
 }
@@ -163,7 +163,7 @@ entrada = json.loads(json.dumps([x for x in d['sources'] if x['id'] == 'color_so
 entrada.update({'name': 'Cartão (entrada)', 'id': 'image_source', 'versioned_id': 'image_source', 'settings': {'file': sys.argv[3].replace('\\', '/')}})
 cena = json.loads(json.dumps(modelo)); cena['name'] = 'Cartão'
 item = cena['settings']['items'][0]
-item.update({'name': 'Cartão (entrada)', 'bounds_type': 2, 'bounds_align': 0, 'bounds': {'x': 1920.0, 'y': 1080.0}, 'pos': {'x': 0.0, 'y': 0.0}, 'align': 5})
+item.update({'name': 'Cartão (entrada)', 'bounds_type': 2, 'bounds_align': 0, 'bounds': {'x': 1280.0, 'y': 720.0}, 'pos': {'x': 0.0, 'y': 0.0}, 'align': 5})
 cena['private_settings'] = {'bw_fonte_tipo': 'imagem', 'bw_fonte_chave': sys.argv[3], 'bw_fonte_entrada': 'Cartão (entrada)', 'bw_fonte_ordem': 1}
 d['sources'].insert(0, entrada); d['sources'].append(cena); d['scene_order'].append({'name': 'Cartão'})
 json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
@@ -229,6 +229,16 @@ Marca 'voltar ao original, SEM aplicar'
 Aperta $id 'Aplicar no ar'
 Marca 'original aplicado'
 
+# ---------- so cor, 20 vezes, numa imagem com verde: o verde nao pode faltar no ar em NENHUM quadro (gravacao a 60)
+$script:faixas = @()
+$de = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3)
+for ($k = 0; $k -lt 20; $k++) {
+    Desliza $id 'Saturação' -30; Aperta $id 'Aplicar no ar'
+    Desliza $id 'Saturação' 0; Aperta $id 'Aplicar no ar'
+}
+Start-Sleep 2
+$script:faixas += , @{ nome = 'aplicar so cor 40 vezes (20 ligando e 20 tirando) numa imagem com verde'; de = $de; ate = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3) }
+
 # ---------- cor
 Desliza $id 'Saturação' -100
 Aperta $id 'Aplicar no ar'
@@ -265,10 +275,16 @@ $ok = Fecha $pb; Confere 'fechou sozinho' $ok
 $reg = Registro
 $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-ajustar.txt" -Encoding UTF8
 $reg | Where-Object { $_ -match '\[BW ajustar\]' } | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
-Confere 'registro: 6 aplicacoes, todas com a fonte no ar' (@($reg | Where-Object { $_ -match '\[BW ajustar\] .*ajustes aplicados; a fonte esta no ar' }).Count -eq 6)
+Confere 'registro: 46 aplicacoes (6 dos passos e 40 de so cor), todas com a fonte no ar' (@($reg | Where-Object { $_ -match '\[BW ajustar\] .*ajustes aplicados; a fonte esta no ar' }).Count -eq 46)
+$pesos = @($reg | ForEach-Object { if ($_ -match '\[BW ajustar\] aplicacao n\. (\d+): (\d+) quadros atrasados no desenho e (\d+) pulados na codificacao, em (\d+) quadros') { [pscustomobject]@{ n = [int]$Matches[1]; atrasados = [int]$Matches[2]; pulados = [int]$Matches[3]; quadros = [int]$Matches[4] } } })
+Confere 'registro: cada aplicacao anota os quadros atrasados no segundo seguinte' ($pesos.Count -eq 46) "($($pesos.Count) linhas)"
+if ($pesos.Count) {
+    $primeira = $pesos | Where-Object { $_.n -eq 1 } | Select-Object -First 1
+    Diz ("  quadros atrasados no segundo depois de aplicar: 1a aplicacao (cria o filtro) {0} de {1}; soma das 46: {2} de {3}; pior: {4}" -f $primeira.atrasados, $primeira.quadros, ($pesos | Measure-Object atrasados -Sum).Sum, ($pesos | Measure-Object quadros -Sum).Sum, ($pesos | Measure-Object atrasados -Maximum).Maximum)
+}
 Confere 'registro: fechar sem aplicar descartou' (@($reg | Where-Object { $_ -match '\[BW ajustar\] janela fechada com ajustes que nao foram para o ar: descartados' }).Count -eq 1)
 $mj = Join-Path $Saida 'marcas.json'
-[System.IO.File]::WriteAllText($mj, (@{ marcas = $script:marcas } | ConvertTo-Json -Depth 4), $utf8)
+[System.IO.File]::WriteAllText($mj, (@{ marcas = $script:marcas; faixas = $script:faixas } | ConvertTo-Json -Depth 4), $utf8)
 if ($grav -and (Test-Path $grav)) {
     $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-ajustar.py') $grav $mj 2>&1
     foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }

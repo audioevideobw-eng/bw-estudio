@@ -52,7 +52,9 @@ ESPERADO = {
 }
 
 gravacao, arq = sys.argv[1], sys.argv[2]
-marcas = json.load(open(arq, encoding='utf-8-sig'))['marcas']
+tudo = json.load(open(arq, encoding='utf-8-sig'))
+marcas = tudo['marcas']
+faixas = tudo.get('faixas') or []
 quadros = {}
 with av.open(gravacao) as c:
     v = c.streams.video[0]
@@ -78,3 +80,23 @@ for m in marcas:
         visto[p] = classe(img[max(0, py - 3):py + 4, max(0, px - 3):px + 4].reshape(-1, 3).mean(axis=0))
     erradas = {p: (visto[p], cor) for p, cor in esperado.items() if not (visto[p] == cor or (cor == 'neutro' and visto[p] in ('cinza', 'branco')))}
     confere(f'no ar, {nome}', not erradas, '(' + ', '.join(f'{p}: {visto[p]}' for p in esperado) + ')' + ('' if not erradas else '  ESPERADO: ' + ', '.join(f'{p}: {c[1]}' for p, c in erradas.items())))
+
+# faixas: TODOS os quadros de um trecho. O verde do cartao nao pode faltar em nenhum (nem por um quadro).
+for fx in faixas:
+    olhados = 0; ruins = []
+    with av.open(gravacao) as c:
+        v = c.streams.video[0]
+        for q in c.decode(v):
+            t = float(q.pts * v.time_base)
+            if t < fx['de']: continue
+            if t > fx['ate']: break
+            img = q.to_ndarray(format='rgb24'); h, w = img.shape[:2]
+            olhados += 1
+            for p in ('fundo', 'borda-esq', 'borda-dir', 'meio-esq'):
+                x, y = PONTOS[p]; px, py = int(x * w / 1920), int(y * h / 1080)
+                cor = classe(img[max(0, py - 3):py + 4, max(0, px - 3):px + 4].reshape(-1, 3).mean(axis=0))
+                if cor != 'verde':
+                    ruins.append((round(t, 3), p, cor)); break
+    dur = fx['ate'] - fx['de']
+    confere(f"no ar, {fx['nome']}: o verde esta la em TODOS os quadros", olhados >= dur * 50 and not ruins,
+            f"({olhados} quadros olhados em {dur:.0f} s, {len(ruins)} sem o verde" + (': ' + ', '.join(f'{r[0]}s {r[1]}={r[2]}' for r in ruins[:5]) if ruins else '') + ')')
