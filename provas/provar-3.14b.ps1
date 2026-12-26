@@ -160,7 +160,9 @@ $semFontes = [Math]::Round(($p1 - $p0) / 60 * 100, 1)
 for ($i = 1; $i -le 12; $i++) {
     Tom 'Plateia' "Fonte $i" | Out-Null
     Pede 'SetInputAudioTracks' @{ inputName = "Fonte $i"; inputAudioTracks = @{ '1' = $true; '2' = $false; '3' = $false; '4' = $true; '5' = $true; '6' = $true } } | Out-Null
-    Pede 'SetInputVolume' @{ inputName = "Fonte $i"; inputVolumeMul = 0.08 } | Out-Null
+    # so a Fonte 1 fica audivel: 12 tons iguais somados mudam de volume sozinhos quando a fase entre eles anda, e isso pareceria queda.
+    # As outras 11 passam pelo mesmo caminho inteiro (tomada, fila, seguidor) com volume zero; buraco em qualquer uma vai para o registro.
+    if ($i -gt 1) { Pede 'SetInputVolume' @{ inputName = "Fonte $i"; inputVolumeMul = 0.0 } | Out-Null }
 }
 Start-Sleep 10
 $p2 = (Get-Process -Id $pb.Id).TotalProcessorTime.TotalSeconds; $t2 = Get-Date
@@ -180,7 +182,7 @@ foreach ($par in @(@('Sala', $arqSala, $bS), @('Fone', $arqFone, $bF), @('Telao'
     Diz "  $($par[0]): $r"
     $q = if ($r -match 'janelas_abaixo_de_90_por_cento=(\d+)') { [int]$Matches[1] } else { -1 }
     $s = if ($r -match 'segundos=([\d.]+)') { [double]$Matches[1] } else { 0 }
-    Confere "$($par[0]): 10 minutos de som das 12 fontes sem nenhuma queda (janelas de 5 ms abaixo de 90%)" ($s -ge 595 -and $q -eq 0) "($s s; $q janelas)"
+    Confere "$($par[0]): 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%)" ($s -ge 595 -and $q -eq 0) "($s s; $q janelas)"
     Confere "$($par[0]): nenhum buraco nem ajuste de uma vez no registro" ($par[2] -eq 0) "($($par[2]))"
 }
 Confere 'o peso das 12 fontes em 3 saidas foi medido' ($comFontes -gt 0) "($semFontes -> $comFontes)"
