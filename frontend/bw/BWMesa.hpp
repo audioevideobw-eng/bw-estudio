@@ -27,6 +27,7 @@ class BWAdicionarFonte;
 class BWSom;
 class BWRotasPainel;
 class BWAjustar;
+class BWVideosPainel;
 class OBSQTDisplay;
 class QAction;
 class QBoxLayout;
@@ -180,6 +181,8 @@ private:
 	BWRotasPainel *rotas = nullptr;
 	QPushButton *botaoAjustar = nullptr;
 	BWAjustar *ajustar = nullptr;
+	QPushButton *botaoVideos = nullptr;
+	BWVideosPainel *videos = nullptr;
 	bool painelSom = true;
 
 	QWidget *area = nullptr;
