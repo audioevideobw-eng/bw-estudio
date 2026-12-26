@@ -8,6 +8,7 @@
 #include "BWAjustar.hpp"
 #include "BWRotasPainel.hpp"
 #include "BWSom.hpp"
+#include "BWVideos.hpp"
 
 #include <bw/bw-marca.hpp>
 #include <widgets/OBSQTDisplay.hpp>
@@ -678,6 +679,30 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		ajustar->Abrir(naPrevia);
 	});
 	linhaFormatos->addWidget(botaoAjustar);
+	/* Vídeos: a lista que toca pela fonte Vídeos da mesa */
+	botaoVideos = new QPushButton(T("Vídeos"), this);
+	botaoVideos->setObjectName("bwPainelBotao");
+	botaoVideos->setToolTip(T("Abre a lista de vídeos"));
+	connect(botaoVideos, &QPushButton::clicked, this, [this]() {
+		if (!videos) {
+			videos = new BWVideosPainel(window());
+		}
+		videos->show();
+		videos->raise();
+		videos->activateWindow();
+	});
+	linhaFormatos->addWidget(botaoVideos);
+	/* a fonte Vídeos nasce pelo motor da lista, que é instalado logo depois da mesa: liga o aviso no próximo giro */
+	QTimer::singleShot(0, this, [this]() {
+		if (BWVideos *motor = BWVideos::Motor()) {
+			connect(motor, &BWVideos::Criada, this, [this]() {
+				if (mesaVisivel) {
+					RefazerFontes();
+				}
+			});
+			connect(motor, &BWVideos::Aviso, this, [this](const QString &texto) { Avisar(texto); });
+		}
+	});
 	linhaFormatos->addStretch(1);
 
 	barraConfirma = new QWidget(this);

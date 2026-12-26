@@ -16,5 +16,7 @@ target_sources(
     bw/BWSaidas.hpp
     bw/BWSom.cpp
     bw/BWSom.hpp
+    bw/BWVideos.cpp
+    bw/BWVideos.hpp
     bw/bw-marca.hpp
 )
