@@ -224,8 +224,14 @@ public:
 
 		/* nível médio da fila (cerca de 1 s): os blocos chegam de 21 em 21 ms e fariam o nível dançar.
 		 * Enquanto a fila enche (fonte parada ou recomeçando), a média fica no alvo: não há o que seguir. */
-		if (enchendo && fontePodeParar) {
-			media = alvo;
+		/* a fonte não entrega há mais de um bloco e 60 ms (acabou, ou está travada): a fila só esvazia e não há
+		 * relógio para seguir. Sem isto, o fim de cada vídeo ligava o seguidor por engano (visto na 3.9b-2). */
+		const bool fonteCalada = fontePodeParar && ultimaEntrada &&
+					 ultimaSaida - ultimaEntrada > uint64_t((maiorBloco / double(taxa) + 0.060) * 1e9) && ultimaSaida > ultimaEntrada;
+		if ((enchendo || fonteCalada || pendente) && fontePodeParar) {
+			if (enchendo) {
+				media = alvo;
+			}
 		} else {
 			media += (nivel - media) * (passou < 1.0 ? passou : 1.0);
 		}
@@ -245,8 +251,10 @@ public:
 		}
 
 		const double erro = media - alvo;
-		if (!seguindo && (erro > 0.015 * taxa || erro < -0.015 * taxa)) {
+		if (!seguindo && !fonteCalada && !pendente && !enchendo && (erro > 0.015 * taxa || erro < -0.015 * taxa)) {
 			seguindo = true;
+			jaSeguiu = true;
+			Ocorreu('s', media);
 		}
 
 		/* quanto reamostrar: corrige o erro em uns 10 s, até 0,1%, e muda no máximo 0,02% por segundo */
@@ -367,6 +375,7 @@ public:
 	double MediaMs() const { return media * 1000.0 / double(taxa); }
 	double Razao() const { return razao; }
 	bool Seguindo() const { return seguindo; }
+	bool jaSeguiu = false;
 	bool Enchendo() const { return enchendo; }
 	long ajustes = 0;
 	long buracos = 0;
@@ -574,11 +583,13 @@ public:
 			entrada->seguidor.ajustes = 0;
 			entrada->seguidor.buracos = 0;
 			entrada->seguidor.subidasDoAlvo = 0;
+			entrada->seguidor.jaSeguiu = false;
 			entrada->seguidor.ocorrencias.clear();
 			entrada->ganho = 0.0f;
 		}
 		ajustesDasQueSairam = 0;
 		buracosDasQueSairam = 0;
+		seguiu = false;
 	}
 
 	struct Anotada {
@@ -628,6 +639,7 @@ public:
 					maiorMedia = std::max(maiorMedia, entrada->seguidor.MediaMs());
 					maiorAlvo = std::max(maiorAlvo, entrada->seguidor.AlvoMs());
 					algumaSeguindo = algumaSeguindo || entrada->seguidor.Seguindo();
+					seguiu = seguiu || entrada->seguidor.jaSeguiu;
 					const double r = entrada->seguidor.Razao();
 					if (fabs(r - 1.0) > fabs(razaoMaisLonge - 1.0)) {
 						razaoMaisLonge = r;
@@ -659,7 +671,7 @@ public:
 		mediaMs = tocando ? maiorMedia : double(alvoMs);
 		alvoAgoraMs = tocando ? maiorAlvo : double(alvoMs);
 		razao = razaoMaisLonge;
-		seguindo = algumaSeguindo;
+		seguindo = algumaSeguindo || seguiu;
 		ajustes = somaAjustes;
 		buracos = somaBuracos;
 		subidasDoAlvo = somaSubidas;
@@ -672,6 +684,7 @@ public:
 	double alvoAgoraMs = 0.0;
 	double razao = 1.0;
 	bool seguindo = false;
+	bool seguiu = false; /* alguma fonte desta saída precisou seguir o relógio desde que a saída abriu */
 	long ajustes = 0;
 	long buracos = 0;
 	long subidasDoAlvo = 0;
@@ -1218,6 +1231,11 @@ private:
 					     a.fonte.c_str());
 					continue;
 				}
+				if (o.tipo == 's') {
+					blog(LOG_INFO, "[BW saidas] %s: fonte '%s': o relogio do aparelho passou a ser seguido (atraso medio estava em %.1f ms)",
+					     Nome(), a.fonte.c_str(), o.filaMs);
+					continue;
+				}
 				blog(LOG_WARNING,
 				     "[BW saidas] %s: %s; fonte '%s'; fila logo antes: %.1f ms; a fonte estava ha %.1f ms sem entregar (entre as duas ultimas entregas: %.1f ms); entre as duas ultimas retiradas da saida: %.1f ms",
 				     Nome(),
@@ -1237,6 +1255,10 @@ private:
 			return;
 		}
 		for (const auto &o : seguidor->ocorrencias) {
+			if (o.tipo == 's') {
+				blog(LOG_INFO, "[BW saidas] %s: o relogio do aparelho passou a ser seguido (atraso medio estava em %.1f ms)", Nome(), o.filaMs);
+				continue;
+			}
 			blog(LOG_WARNING,
 			     "[BW saidas] %s: %s; fila logo antes: %.1f ms; a linha de som do programa estava ha %.1f ms sem entregar (entre as duas ultimas entregas: %.1f ms); entre as duas ultimas retiradas da saida: %.1f ms",
 			     Nome(),
