@@ -8,6 +8,7 @@
 #include "BWAjustar.hpp"
 #include "BWRotasPainel.hpp"
 #include "BWSom.hpp"
+#include "BWCamadas.hpp"
 #include "BWPip.hpp"
 #include "BWVideos.hpp"
 #include "BWVinheta.hpp"
@@ -707,6 +708,19 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		pip->activateWindow();
 	});
 	linhaFormatos->addWidget(botaoPip);
+	/* Nome e cargo, logo e cronômetro: por cima do programa, cada um com o seu botão de pôr no ar */
+	botaoCamadas = new QPushButton(T("Nome e logo"), this);
+	botaoCamadas->setObjectName("bwPainelBotao");
+	botaoCamadas->setToolTip(T("Nome e cargo, logo e cronômetro por cima do que está no ar"));
+	connect(botaoCamadas, &QPushButton::clicked, this, [this]() {
+		if (!camadas) {
+			camadas = new BWCamadasPainel(window());
+		}
+		camadas->show();
+		camadas->raise();
+		camadas->activateWindow();
+	});
+	linhaFormatos->addWidget(botaoCamadas);
 	/* Vinheta: vídeo curto que passa por cima na troca da prévia para o ar */
 	botaoVinheta = new QPushButton(T("Vinheta"), this);
 	botaoVinheta->setObjectName("bwPainelBotao");
@@ -729,6 +743,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 				}
 			});
 			connect(motor, &BWVideos::Aviso, this, [this](const QString &texto) { Avisar(texto); });
+		}
+		if (BWCamadas *motorDasCamadas = BWCamadas::Motor()) {
+			connect(motorDasCamadas, &BWCamadas::Aviso, this, [this](const QString &texto) { Avisar(texto); });
 		}
 		if (BWVinheta *motorDaVinheta = BWVinheta::Motor()) {
 			connect(motorDaVinheta, &BWVinheta::Aviso, this, [this](const QString &texto) { Avisar(texto); });

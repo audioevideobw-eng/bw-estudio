@@ -28,6 +28,7 @@
 #include <bw/BWRotas.hpp>
 #include <bw/BWSaidas.hpp>
 #include <bw/BWAbertura.hpp>
+#include <bw/BWCamadas.hpp>
 #include <bw/BWPip.hpp>
 #include <bw/BWVideos.hpp>
 #include <bw/BWVinheta.hpp>
@@ -1151,6 +1152,7 @@ void OBSBasic::OBSInit()
 	BWAbertura::Instalar(this);
 	BWPip::Instalar(this);
 	BWVinheta::Instalar(this);
+	BWCamadas::Instalar(this);
 
 	{
 		ProfileScope("OBSBasic::Load");

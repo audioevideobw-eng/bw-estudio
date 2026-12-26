@@ -6,6 +6,8 @@ target_sources(
     bw/BWAbertura.hpp
     bw/BWAjustar.cpp
     bw/BWAjustar.hpp
+    bw/BWCamadas.cpp
+    bw/BWCamadas.hpp
     bw/BWFontes.cpp
     bw/BWFontes.hpp
     bw/BWMesa.cpp
