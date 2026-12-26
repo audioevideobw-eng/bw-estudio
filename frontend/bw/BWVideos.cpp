@@ -149,6 +149,12 @@ void BWVideos::Acabou(void *dados, calldata_t *)
 
 void BWVideos::AoAcabar()
 {
+	/* O programa dá o mesmo aviso quando o vídeo é parado ou trocado por outro. Só conta o fim de verdade:
+	 * o vídeo tocou até o último quadro e ficou parado ali. */
+	if (Estado() != OBS_MEDIA_STATE_ENDED) {
+		return;
+	}
+
 	const QStringList lista = Lista();
 	const int atual = Atual();
 	blog(LOG_INFO, "[BW videos] acabou o video %d de %d", atual + 1, int(lista.size()));
@@ -682,7 +688,10 @@ void BWVideosPainel::Atualizar()
 		tempo->setText(falta);
 		tempo->setAccessibleName(falta);
 	}
-	pausar->setText(pausado ? T("Continuar") : T("Pausar"));
+	const QString palavra = pausado ? T("Continuar") : T("Pausar");
+	if (pausar->text() != palavra) {
+		pausar->setText(palavra);
+	}
 
 	QString frase;
 	if (arquivos.isEmpty()) {
