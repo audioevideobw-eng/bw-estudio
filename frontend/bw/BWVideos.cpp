@@ -11,6 +11,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
@@ -780,7 +781,7 @@ BWVideosPainel::BWVideosPainel(QWidget *parent) : QDialog(parent)
 	lista->setAccessibleName(T("Lista de vídeos"));
 	connect(lista, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *) {
 		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Escolher(lista->currentRow(), false);
+			motor->Escolher(Marcada(), false);
 		}
 	});
 	meio->addWidget(lista, 1);
@@ -818,18 +819,18 @@ BWVideosPainel::BWVideosPainel(QWidget *parent) : QDialog(parent)
 	});
 	connect(escolher, &QPushButton::clicked, this, [this]() {
 		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Escolher(lista->currentRow(), false);
+			motor->Escolher(Marcada(), false);
 		}
 	});
 	connect(subir, &QPushButton::clicked, this, [this]() {
-		const int linha = lista->currentRow();
+		const int linha = Marcada();
 		if (BWVideos *motor = BWVideos::Motor()) {
 			motor->Mover(linha, -1);
 			lista->setCurrentRow(qMax(0, linha - 1));
 		}
 	});
 	connect(descer, &QPushButton::clicked, this, [this]() {
-		const int linha = lista->currentRow();
+		const int linha = Marcada();
 		if (BWVideos *motor = BWVideos::Motor()) {
 			motor->Mover(linha, 1);
 			lista->setCurrentRow(qMin(lista->count() - 1, linha + 1));
@@ -837,7 +838,7 @@ BWVideosPainel::BWVideosPainel(QWidget *parent) : QDialog(parent)
 	});
 	connect(tirar, &QPushButton::clicked, this, [this]() {
 		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Tirar(lista->currentRow());
+			motor->Tirar(Marcada());
 		}
 	});
 	connect(sequencia, &QPushButton::clicked, this, [](bool marcado) {
@@ -928,6 +929,14 @@ void BWVideosPainel::hideEvent(QHideEvent *evento)
 	QDialog::hideEvent(evento);
 }
 
+/* A linha marcada na lista. Vale a SELEÇÃO (é o que o leitor de tela e outras ajudas de acessibilidade mudam,
+ * sem mexer na linha corrente); sem seleção, a linha corrente. Com o mouse e o teclado as duas andam juntas. */
+int BWVideosPainel::Marcada() const
+{
+	const QModelIndexList escolhidas = lista->selectionModel() ? lista->selectionModel()->selectedRows() : QModelIndexList();
+	return escolhidas.isEmpty() ? lista->currentRow() : escolhidas.first().row();
+}
+
 void BWVideosPainel::Atualizar()
 {
 	BWVideos *motor = BWVideos::Motor();
@@ -945,7 +954,7 @@ void BWVideosPainel::Atualizar()
 	const QString agora = arquivos.join('\n') + QString("|%1|%2|").arg(atual).arg(marcado) + existem;
 	if (agora != retrato) {
 		retrato = agora;
-		const int marcada = lista->currentRow();
+		const int marcada = Marcada();
 		lista->clear();
 		for (int i = 0; i < arquivos.size(); i++) {
 			const QString nome = QFileInfo(arquivos.at(i)).fileName();

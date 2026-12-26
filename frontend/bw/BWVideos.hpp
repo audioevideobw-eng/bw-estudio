@@ -110,6 +110,7 @@ private:
 	QLabel *tempo = nullptr;
 	QLabel *estado = nullptr;
 	QPushButton *sequencia = nullptr;
+	int Marcada() const;
 	QPushButton *repetir = nullptr;
 	QPushButton *fimPreto = nullptr;
 	QPushButton *pausar = nullptr;
