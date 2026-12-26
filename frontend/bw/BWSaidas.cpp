@@ -9,17 +9,19 @@
 #include <obs-frontend-api.h>
 #include <media-io/audio-io.h>
 #include <util/config-file.h>
-#include <util/deque.h>
 #include <util/platform.h>
 #include <util/threading.h>
 
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -41,14 +43,259 @@ BWSaidas *motorDasSaidas = nullptr;
 const char *const kChaves[6] = {nullptr, nullptr, nullptr, "SaidaSala", "SaidaFone", "SaidaTelao"};
 const char *const kNomesSemAcento[6] = {"Gravacao", "Transmissao", "Reuniao", "Sala", "Fone", "Telao"};
 
-/* tamanho de um quadro de som na fila: 2 canais de 32 bits */
+/* tamanho de um quadro de som: 2 canais de 32 bits */
 const size_t kQuadro = 2 * sizeof(float);
-/* a fila entre a mistura e o aparelho: enche até 200 ms; passou disso, volta para 60 ms de uma vez */
-const uint32_t kFilaMaxMs = 200;
-const uint32_t kFilaAlvoMs = 60;
-/* depois de esvaziar, espera juntar 30 ms antes de voltar a entregar, para não picotar */
-const uint32_t kAlmofadaMs = 30;
+/* atraso que a fila procura manter entre a mistura e o aparelho */
+const uint32_t kFilaAlvoMs = 50;
+/* acidente: passou disso (o aparelho parou de puxar por um tempo), a fila volta ao alvo com emenda suave */
+const uint32_t kFilaMaxMs = 250;
+/* o aparelho fica com pouco som guardado: o atraso mora na nossa fila, onde dá para medir e corrigir */
+const uint32_t kNoAparelhoMs = 40;
 const char *const kPrefixoArquivo = "arquivo:";
+
+/* ------------------------------------------------------------------------- */
+/* Seguidor de relógio.
+ * Nenhum aparelho roda a 48.000 Hz exatos. Sem correção, a fila enche ou esvazia aos poucos e, depois de alguns
+ * minutos, é preciso jogar som fora ou falta som. O seguidor entrega o som ao aparelho reamostrando bem fino
+ * (no máximo 0,1% para mais ou para menos, mudando devagar) para manter a fila perto do alvo.
+ * Enquanto a fila nunca saiu de perto do alvo, ele não toca no som: entrega amostra por amostra, igual.
+ * Só o acidente (fila muito acima do máximo) pula som, com emenda de 10 ms. Falta de som vira silêncio e a volta
+ * entra em rampa. Os dois são contados e vão para o registro. */
+class BWSeguidor {
+public:
+	explicit BWSeguidor(uint32_t taxa_) : taxa(taxa_ ? taxa_ : 48000)
+	{
+		anel.assign(size_t(kCapacidade) * 2, 0.0f);
+		alvo = double(taxa) * kFilaAlvoMs / 1000.0;
+		maximo = double(taxa) * kFilaMaxMs / 1000.0;
+		emenda = int(taxa / 100); /* 10 ms */
+		FazerTabela();
+		Limpar();
+	}
+
+	void Limpar()
+	{
+		escritos = kMeio;
+		lido = double(kMeio);
+		razao = 1.0;
+		media = alvo;
+		seguindo = false;
+		enchendo = true;
+		subindo = 0;
+		pulando = 0;
+		pulo = 0.0;
+		std::fill(anel.begin(), anel.end(), 0.0f);
+	}
+
+	/* som chegando da mistura (2 canais intercalados) */
+	void Entrar(const float *quadros, size_t n)
+	{
+		for (size_t i = 0; i < n; i++) {
+			const size_t onde = size_t(escritos & kMascara) * 2;
+			anel[onde] = quadros[i * 2];
+			anel[onde + 1] = quadros[i * 2 + 1];
+			escritos++;
+		}
+
+		/* ninguém está puxando (aparelho parado): o mais velho é sobrescrito; quem lê recomeça do alvo */
+		if (double(escritos) - lido > double(kCapacidade - 4 * kMeio)) {
+			lido = double(escritos) - alvo;
+			razao = 1.0;
+			media = alvo;
+			subindo = emenda;
+			pulando = 0;
+			ajustes++;
+		}
+	}
+
+	/* som saindo para o aparelho: sempre entrega n quadros (silêncio onde faltar) */
+	void Sair(float *destino, size_t n)
+	{
+		const double nivel = double(escritos) - lido;
+		const double passou = double(n) / double(taxa);
+
+		/* nível médio da fila (cerca de 1 s): os blocos chegam de 21 em 21 ms e fariam o nível dançar */
+		media += (nivel - media) * (passou < 1.0 ? passou : 1.0);
+
+		const double erro = media - alvo;
+		if (!seguindo && (erro > 0.015 * taxa || erro < -0.015 * taxa)) {
+			seguindo = true;
+		}
+
+		/* quanto reamostrar: corrige o erro em uns 10 s, até 0,1%, e muda no máximo 0,02% por segundo */
+		double pedida = 1.0;
+		if (seguindo) {
+			pedida = 1.0 + erro / (double(taxa) * 10.0);
+			pedida = pedida > 1.001 ? 1.001 : (pedida < 0.999 ? 0.999 : pedida);
+		}
+		const double passo = 0.0002 * passou;
+		if (pedida > razao + passo) {
+			razao += passo;
+		} else if (pedida < razao - passo) {
+			razao -= passo;
+		} else {
+			razao = pedida;
+		}
+
+		/* acidente: fila muito acima do máximo. Pula de volta ao alvo, emendando 10 ms. */
+		if (pulando == 0 && nivel > maximo) {
+			pulo = double(int64_t(nivel - alvo));
+			pulando = emenda;
+			ajustes++;
+		}
+
+		for (size_t i = 0; i < n; i++) {
+			const double resta = double(escritos) - lido;
+
+			if (enchendo) {
+				/* depois de faltar som, espera a fila chegar ao alvo e volta em rampa */
+				if (resta >= alvo) {
+					enchendo = false;
+					subindo = emenda;
+				} else {
+					destino[i * 2] = 0.0f;
+					destino[i * 2 + 1] = 0.0f;
+					continue;
+				}
+			} else if (resta < double(kMeio + 2) + (pulando ? pulo : 0.0)) {
+				/* faltou som: buraco */
+				buracos++;
+				enchendo = true;
+				pulando = 0;
+				destino[i * 2] = 0.0f;
+				destino[i * 2 + 1] = 0.0f;
+				continue;
+			}
+
+			float esquerda, direita;
+			Ler(lido, esquerda, direita);
+
+			if (pulando > 0) {
+				float e2, d2;
+				Ler(lido + pulo, e2, d2);
+				const float peso = 1.0f - float(pulando) / float(emenda);
+				esquerda += (e2 - esquerda) * peso;
+				direita += (d2 - direita) * peso;
+				if (--pulando == 0) {
+					lido += pulo;
+					media = alvo;
+				}
+			}
+			if (subindo > 0) {
+				const float ganho = 1.0f - float(subindo) / float(emenda);
+				esquerda *= ganho;
+				direita *= ganho;
+				subindo--;
+			}
+			/* o som está acabando: os últimos 10 ms descem em rampa, para o buraco não começar com estalo */
+			if (!pulando && resta < double(kMeio + 2 + emenda)) {
+				const float ganho = float((resta - double(kMeio + 2)) / double(emenda));
+				esquerda *= ganho;
+				direita *= ganho;
+			}
+
+			destino[i * 2] = esquerda;
+			destino[i * 2 + 1] = direita;
+			lido += razao;
+		}
+	}
+
+	double NaFilaMs() const { return (double(escritos) - lido) * 1000.0 / double(taxa); }
+	double MediaMs() const { return media * 1000.0 / double(taxa); }
+	double Razao() const { return razao; }
+	bool Seguindo() const { return seguindo; }
+	bool Enchendo() const { return enchendo; }
+	long ajustes = 0;
+	long buracos = 0;
+
+private:
+	static const int kToques = 32;
+	static const int kMeio = kToques / 2;
+	static const int kFases = 512;
+	static const uint64_t kCapacidade = 1 << 17; /* quadros: 2,7 s a 48 kHz */
+	static const uint64_t kMascara = kCapacidade - 1;
+
+	/* filtro de reamostragem: seno cardinal com janela de Kaiser, 32 pontos, 512 posições entre amostras */
+	void FazerTabela()
+	{
+		tabela.assign(size_t(kFases + 1) * kToques, 0.0f);
+		const double pi = 3.14159265358979323846;
+		const double beta = 9.0;
+		const auto bessel = [](double x) {
+			double soma = 1.0, termo = 1.0;
+			for (int k = 1; k < 40; k++) {
+				termo *= (x / (2.0 * k)) * (x / (2.0 * k));
+				soma += termo;
+			}
+			return soma;
+		};
+		const double base = bessel(beta);
+
+		for (int fase = 0; fase <= kFases; fase++) {
+			const double fracao = double(fase) / double(kFases);
+			double soma = 0.0;
+			double linha[kToques];
+			for (int k = 0; k < kToques; k++) {
+				const double x = double(k - (kMeio - 1)) - fracao;
+				const double seno = (x > -1e-9 && x < 1e-9) ? 1.0 : sin(pi * x) / (pi * x);
+				const double pos = x / double(kMeio);
+				const double janela = (pos <= -1.0 || pos >= 1.0) ? 0.0 : bessel(beta * sqrt(1.0 - pos * pos)) / base;
+				linha[k] = seno * janela;
+				soma += linha[k];
+			}
+			for (int k = 0; k < kToques; k++) {
+				tabela[size_t(fase) * kToques + k] = float(linha[k] / soma);
+			}
+		}
+	}
+
+	inline void Ler(double onde, float &esquerda, float &direita) const
+	{
+		const uint64_t inteiro = uint64_t(onde);
+		const double fracao = onde - double(inteiro);
+
+		/* em cima da amostra: devolve a própria amostra, sem conta nenhuma */
+		if (fracao == 0.0) {
+			const size_t lugar = size_t(inteiro & kMascara) * 2;
+			esquerda = anel[lugar];
+			direita = anel[lugar + 1];
+			return;
+		}
+
+		const double posicao = fracao * double(kFases);
+		const int fase = int(posicao);
+		const float mistura = float(posicao - double(fase));
+		const float *a = &tabela[size_t(fase) * kToques];
+		const float *b = a + kToques;
+
+		float e = 0.0f, d = 0.0f;
+		uint64_t i = inteiro - uint64_t(kMeio - 1);
+		for (int k = 0; k < kToques; k++, i++) {
+			const float peso = a[k] + (b[k] - a[k]) * mistura;
+			const size_t lugar = size_t(i & kMascara) * 2;
+			e += anel[lugar] * peso;
+			d += anel[lugar + 1] * peso;
+		}
+		esquerda = e;
+		direita = d;
+	}
+
+	const uint32_t taxa;
+	std::vector<float> anel;
+	std::vector<float> tabela;
+	uint64_t escritos = 0;
+	double lido = 0.0;
+	double razao = 1.0;
+	double media = 0.0;
+	double alvo = 0.0;
+	double maximo = 0.0;
+	double pulo = 0.0;
+	int emenda = 480;
+	int subindo = 0;
+	int pulando = 0;
+	bool seguindo = false;
+	bool enchendo = true;
+};
 
 bool JuntarAparelho(void *dados, const char *nome, const char *id)
 {
@@ -65,17 +312,18 @@ bool JuntarAparelho(void *dados, const char *nome, const char *id)
 
 class BWSaidaDeSom {
 public:
-	BWSaidaDeSom(int mistura_, const std::string &id_, const std::string &nome_)
+	BWSaidaDeSom(int mistura_, const std::string &id_, const std::string &nome_, double relogioDeBancada_)
 		: mistura(mistura_),
 		  id(id_),
-		  nomeDoAparelho(nome_)
+		  nomeDoAparelho(nome_),
+		  relogioDeBancada(relogioDeBancada_)
 	{
-		deque_init(&fila);
 		audio = obs_get_audio();
 		taxa = audio ? audio_output_get_sample_rate(audio) : 48000;
 		if (taxa == 0) {
 			taxa = 48000;
 		}
+		seguidor = std::make_unique<BWSeguidor>(taxa);
 
 		struct audio_convert_info pedido = {};
 		pedido.samples_per_sec = taxa;
@@ -104,7 +352,6 @@ public:
 		if (fio.joinable()) {
 			fio.join();
 		}
-		deque_free(&fila);
 	}
 
 	const std::string &Id() const { return id; }
@@ -128,16 +375,8 @@ private:
 		}
 
 		std::lock_guard<std::mutex> guarda(eu->travaDaFila);
-		if (!eu->recebendo) {
-			return;
-		}
-		deque_push_back(&eu->fila, dados->data[0], size_t(dados->frames) * kQuadro);
-
-		const size_t maximo = size_t(eu->taxa) * kFilaMaxMs / 1000 * kQuadro;
-		if (eu->fila.size > maximo) {
-			const size_t alvo = size_t(eu->taxa) * kFilaAlvoMs / 1000 * kQuadro;
-			deque_pop_front(&eu->fila, nullptr, eu->fila.size - alvo);
-			eu->ajustes.fetch_add(1);
+		if (eu->recebendo) {
+			eu->seguidor->Entrar(reinterpret_cast<const float *>(dados->data[0]), size_t(dados->frames));
 		}
 	}
 
@@ -145,7 +384,13 @@ private:
 	{
 		std::lock_guard<std::mutex> guarda(travaDaFila);
 		recebendo = sim;
-		deque_pop_front(&fila, nullptr, fila.size);
+		seguidor->Limpar();
+		contas = 0;
+		menorMs = 1000000;
+		maiorMs = -1;
+		menorRazao = 1.0;
+		maiorRazao = 1.0;
+		buracosDoAparelho = 0;
 	}
 
 	/* dorme até 'ms' ou até mandarem parar; devolve false se é para parar */
@@ -154,6 +399,25 @@ private:
 		std::unique_lock<std::mutex> guarda(travaDoSono);
 		acorda.wait_for(guarda, std::chrono::milliseconds(ms), [this]() { return parar.load(); });
 		return !parar.load();
+	}
+
+	/* chamada com a trava da fila na mão, depois de cada entrega: anota o atraso para a tela e para o registro */
+	void Anotar(int noAparelhoMs)
+	{
+		const int daFila = int(seguidor->MediaMs() + 0.5);
+		filaMs.store(daFila);
+		aparelhoMs.store(noAparelhoMs);
+		atrasoMs.store(daFila + noAparelhoMs);
+
+		/* os 5 primeiros segundos são o arranque e ficam fora do mínimo e do máximo */
+		if (++contas > 1000 && !seguidor->Enchendo()) {
+			const int total = daFila + noAparelhoMs;
+			menorMs = total < menorMs ? total : menorMs;
+			maiorMs = total > maiorMs ? total : maiorMs;
+			const double razao = seguidor->Razao();
+			menorRazao = razao < menorRazao ? razao : menorRazao;
+			maiorRazao = razao > maiorRazao ? razao : maiorRazao;
+		}
 	}
 
 	void Trabalhar()
@@ -187,7 +451,6 @@ private:
 				blog(LOG_WARNING,
 				     "[BW saidas] %s: o aparelho sumiu; o programa segue e a saida volta sozinha quando ele voltar",
 				     Nome());
-				Resumo();
 			} else if (!avisouQueNaoAchou) {
 				avisouQueNaoAchou = true;
 				blog(LOG_WARNING,
@@ -204,14 +467,27 @@ private:
 #endif
 	}
 
+	/* chamada ao parar de tocar (fim do programa, troca de aparelho ou aparelho que sumiu) */
 	void Resumo()
 	{
-		blog(LOG_INFO, "[BW saidas] %s: atraso da saida %d ms (fila %d ms + aparelho %d ms); a mistura chega %d ms depois do som entrar; %ld ajustes de fila",
-		     Nome(), atrasoMs.load(), filaMs.load(), aparelhoMs.load(), atrasoDaMisturaMs.load(), ajustes.load());
+		long ajustes, buracos;
+		bool seguindo;
+		{
+			std::lock_guard<std::mutex> guarda(travaDaFila);
+			ajustes = seguidor->ajustes;
+			buracos = seguidor->buracos + buracosDoAparelho;
+			seguindo = seguidor->Seguindo();
+		}
+		blog(LOG_INFO,
+		     "[BW saidas] %s: atraso da saida de %d a %d ms (alvo %u na fila + ate %d no aparelho); a mistura chega %d ms depois do som entrar; %ld ajustes de uma vez; %ld buracos; relogio do aparelho %s (reamostragem de %+.4f%% a %+.4f%%)",
+		     Nome(), maiorMs < 0 ? 0 : menorMs, maiorMs < 0 ? 0 : maiorMs, kFilaAlvoMs, aparelhoMs.load(),
+		     atrasoDaMisturaMs.load(), ajustes, buracos, seguindo ? "seguido" : "igual ao do programa, som entregue sem mexer",
+		     (menorRazao - 1.0) * 100.0, (maiorRazao - 1.0) * 100.0);
 	}
 
 	/* Aparelho de bancada: grava num arquivo o que iria para o aparelho (float de 32 bits, 2 canais).
-	 * Só existe para a máquina de prova, que não tem placa de som. */
+	 * Só existe para a máquina de prova, que não tem placa de som. Puxa o som no ritmo de um relógio próprio,
+	 * que a bancada pode pôr um pouco fora de 48.000 Hz para imitar um aparelho de verdade. */
 	bool TocarEmArquivo()
 	{
 		FILE *saida = os_fopen(id.c_str() + strlen(kPrefixoArquivo), "wb");
@@ -219,33 +495,39 @@ private:
 			return false;
 		}
 
-		blog(LOG_INFO, "[BW saidas] %s: saindo para um arquivo de bancada, a %u Hz", Nome(), taxa);
+		const double relogio = relogioDeBancada > 1000.0 ? relogioDeBancada : double(taxa);
+		blog(LOG_INFO, "[BW saidas] %s: saindo para um arquivo de bancada; o programa a %u Hz, o aparelho de bancada a %.0f Hz",
+		     Nome(), taxa, relogio);
 		Receber(true);
 		estado.store(BWSaidas::Tocando);
 
-		std::vector<uint8_t> pedaco;
+		std::vector<float> pedaco;
+		const uint64_t inicio = os_gettime_ns();
+		uint64_t entregues = 0;
 		bool bem = true;
 		while (bem && Dormir(5)) {
+			const double segundos = double(os_gettime_ns() - inicio) / 1000000000.0;
+			const uint64_t devidos = uint64_t(segundos * relogio);
+			size_t vai = devidos > entregues ? size_t(devidos - entregues) : 0;
+			if (vai == 0) {
+				continue;
+			}
+			/* se a máquina travou por um instante, não tenta recuperar tudo de uma vez */
+			vai = vai > size_t(taxa) ? size_t(taxa) : vai;
+
+			pedaco.resize(vai * 2);
 			{
 				std::lock_guard<std::mutex> guarda(travaDaFila);
-				pedaco.resize(fila.size);
-				if (!pedaco.empty()) {
-					deque_pop_front(&fila, pedaco.data(), pedaco.size());
-				}
+				seguidor->Sair(pedaco.data(), vai);
+				Anotar(0);
 			}
-			filaMs.store(int(pedaco.size() / kQuadro * 1000 / taxa));
-			aparelhoMs.store(0);
-			atrasoMs.store(filaMs.load());
-			if (!pedaco.empty()) {
-				bem = fwrite(pedaco.data(), 1, pedaco.size(), saida) == pedaco.size();
-			}
+			entregues = devidos;
+			bem = fwrite(pedaco.data(), sizeof(float), pedaco.size(), saida) == pedaco.size();
 		}
 
+		Resumo();
 		Receber(false);
 		fclose(saida);
-		if (parar.load()) {
-			Resumo();
-		}
 		return true;
 	}
 
@@ -329,10 +611,10 @@ private:
 		Receber(true);
 		estado.store(BWSaidas::Tocando);
 
-		const size_t almofada = size_t(taxa) * kAlmofadaMs / 1000;
-		bool enchendo = true;
-		uint64_t somaAtraso = 0;
-		uint32_t contas = 0;
+		/* o aparelho fica com uns 40 ms guardados (o relógio do Windows acorda a cada 15 ms); o resto do atraso
+		 * mora na nossa fila, onde o seguidor mede e corrige */
+		const UINT32 guardar = UINT32(uint64_t(taxa) * kNoAparelhoMs / 1000);
+		bool alimentou = false;
 
 		while (Dormir(5)) {
 			UINT32 cheio = 0;
@@ -341,54 +623,36 @@ private:
 			}
 
 			const UINT32 livre = quadrosDoAparelho > cheio ? quadrosDoAparelho - cheio : 0;
-			size_t naFila = 0;
-			bool falhou = false;
-			{
-				std::lock_guard<std::mutex> guarda(travaDaFila);
-				naFila = fila.size / kQuadro;
+			UINT32 vai = cheio < guardar ? guardar - cheio : 0;
+			vai = vai < livre ? vai : livre;
+			const int noAparelho = int(uint64_t(cheio) * 1000 / taxa) + int(declarado / 10000);
 
-				if (cheio == 0 && naFila < almofada) {
-					enchendo = true;
-				} else if (naFila >= almofada) {
-					enchendo = false;
-				}
-
-				const UINT32 vai = enchendo ? 0 : UINT32(naFila < size_t(livre) ? naFila : size_t(livre));
-				if (vai > 0) {
-					BYTE *destino = nullptr;
-					if (FAILED(entrega->GetBuffer(vai, &destino)) || !destino) {
-						falhou = true;
-					} else {
-						deque_pop_front(&fila, destino, size_t(vai) * kQuadro);
-						naFila -= vai;
-						cheio += vai;
-						if (FAILED(entrega->ReleaseBuffer(vai, 0))) {
-							falhou = true;
-						}
-					}
-				}
+			if (vai == 0) {
+				continue;
 			}
-			if (falhou) {
+
+			BYTE *destino = nullptr;
+			if (FAILED(entrega->GetBuffer(vai, &destino)) || !destino) {
 				break;
 			}
-
-			const int daFila = int(naFila * 1000 / taxa);
-			const int doAparelho = int(uint64_t(cheio) * 1000 / taxa) + int(declarado / 10000);
-			filaMs.store(daFila);
-			aparelhoMs.store(doAparelho);
-			somaAtraso += uint64_t(daFila + doAparelho);
-			if (++contas >= 200) { /* media de 1 s */
-				atrasoMs.store(int(somaAtraso / contas));
-				somaAtraso = 0;
-				contas = 0;
+			{
+				std::lock_guard<std::mutex> guarda(travaDaFila);
+				seguidor->Sair(reinterpret_cast<float *>(destino), size_t(vai));
+				/* o aparelho esvaziou entre duas entregas: tocou silêncio por um instante */
+				if (alimentou && cheio == 0 && !seguidor->Enchendo()) {
+					buracosDoAparelho++;
+				}
+				alimentou = !seguidor->Enchendo();
+				Anotar(noAparelho);
+			}
+			if (FAILED(entrega->ReleaseBuffer(vai, 0))) {
+				break;
 			}
 		}
 
+		Resumo();
 		Receber(false);
 		cliente->Stop();
-		if (parar.load()) {
-			Resumo();
-		}
 		return true;
 	}
 #endif
@@ -396,13 +660,21 @@ private:
 	const int mistura;
 	const std::string id;
 	const std::string nomeDoAparelho;
+	const double relogioDeBancada;
 	audio_t *audio = nullptr;
 	uint32_t taxa = 48000;
 	bool ligadaNaMistura = false;
 
+	/* a trava da fila guarda o seguidor e as anotações abaixo */
 	std::mutex travaDaFila;
-	struct deque fila;
+	std::unique_ptr<BWSeguidor> seguidor;
 	bool recebendo = false;
+	long contas = 0;
+	int menorMs = 1000000;
+	int maiorMs = -1;
+	double menorRazao = 1.0;
+	double maiorRazao = 1.0;
+	long buracosDoAparelho = 0;
 
 	std::thread fio;
 	std::mutex travaDoSono;
@@ -414,8 +686,87 @@ private:
 	std::atomic<int> filaMs{0};
 	std::atomic<int> aparelhoMs{0};
 	std::atomic<int> atrasoDaMisturaMs{0};
-	std::atomic<long> ajustes{0};
 };
+
+/* ------------------------------------------------------------------------- */
+/* Ensaio do seguidor em tempo simulado (só na bancada): a mesma classe que toca de verdade recebe um tom de 1 kHz
+ * em blocos de 1024, como o programa entrega, e é puxada de 5 em 5 ms por um "aparelho" com o relógio pedido.
+ * Roda o equivalente a horas em segundos e diz no registro o que aconteceu. */
+static void EnsaiarRelogio(double hz, int segundos)
+{
+	const uint32_t taxa = 48000;
+	const double amplitude = 0.25;
+	const double doisPi = 6.283185307179586;
+	BWSeguidor seguidor(taxa);
+
+	std::vector<float> bloco(1024 * 2);
+	std::vector<float> saida;
+	double fase = 0.0;
+	const double passoDaFase = doisPi * 1000.0 / double(taxa);
+	double deveProduzir = 0.0, deveConsumir = 0.0;
+	double anterior = 0.0;
+	double maiorSalto = 0.0;
+	double menorMedia = 1e9, maiorMedia = -1e9, menorFila = 1e9;
+	double menorRazao = 1.0, maiorRazao = 1.0;
+	uint64_t tocados = 0;
+	const uint64_t inicio = os_gettime_ns();
+	const long voltas = long(segundos) * 200;
+
+	for (long volta = 0; volta < voltas; volta++) {
+		deveProduzir += double(taxa) * 0.005;
+		while (deveProduzir >= 1024.0) {
+			for (int i = 0; i < 1024; i++) {
+				const float valor = float(amplitude * sin(fase));
+				bloco[size_t(i) * 2] = valor;
+				bloco[size_t(i) * 2 + 1] = valor;
+				fase += passoDaFase;
+				if (fase > doisPi) {
+					fase -= doisPi;
+				}
+			}
+			seguidor.Entrar(bloco.data(), 1024);
+			deveProduzir -= 1024.0;
+		}
+
+		deveConsumir += hz * 0.005;
+		const size_t vai = size_t(deveConsumir);
+		deveConsumir -= double(vai);
+		if (vai == 0) {
+			continue;
+		}
+		saida.resize(vai * 2);
+		seguidor.Sair(saida.data(), vai);
+
+		/* o arranque (encher a fila e a rampa de entrada) fica fora das medidas: vale depois de 10 s */
+		const bool valendo = volta > 2000;
+		for (size_t i = 0; i < vai; i++) {
+			const double agora = double(saida[i * 2]);
+			if (valendo) {
+				const double salto = agora > anterior ? agora - anterior : anterior - agora;
+				maiorSalto = salto > maiorSalto ? salto : maiorSalto;
+				tocados++;
+			}
+			anterior = agora;
+		}
+		if (valendo) {
+			const double media = seguidor.MediaMs();
+			const double fila = seguidor.NaFilaMs();
+			menorMedia = media < menorMedia ? media : menorMedia;
+			maiorMedia = media > maiorMedia ? media : maiorMedia;
+			menorFila = fila < menorFila ? fila : menorFila;
+			const double razao = seguidor.Razao();
+			menorRazao = razao < menorRazao ? razao : menorRazao;
+			maiorRazao = razao > maiorRazao ? razao : maiorRazao;
+		}
+	}
+
+	const double saltoNormal = amplitude * doisPi * 1000.0 / double(taxa);
+	blog(LOG_INFO,
+	     "[BW saidas] ensaio de relogio: aparelho a %.0f Hz, %d s simulados em %.1f s: %ld ajustes de uma vez, %ld buracos, atraso medio de %.1f a %.1f ms (alvo %u), fila nunca abaixo de %.1f ms, maior salto %.3fx a onda de 1 kHz em %llu amostras, reamostragem de %+.4f%% a %+.4f%%, relogio %s",
+	     hz, segundos, double(os_gettime_ns() - inicio) / 1000000000.0, seguidor.ajustes, seguidor.buracos, menorMedia,
+	     maiorMedia, kFilaAlvoMs, menorFila, maiorSalto / saltoNormal, (unsigned long long)tocados,
+	     (menorRazao - 1.0) * 100.0, (maiorRazao - 1.0) * 100.0, seguidor.Seguindo() ? "seguido" : "igual, som sem mexer");
+}
 
 /* ------------------------------------------------------------------------- */
 
@@ -474,7 +825,30 @@ void BWSaidas::Ligar()
 	config_t *config = obs_frontend_get_user_config();
 	/* a bancada (máquina sem placa de som) pode mandar a saída para um arquivo; no uso normal, não */
 	deBancada = config_get_bool(config, "BWEstudio", "SaidasDeBancada");
+	relogioDeBancada = deBancada ? config_get_double(config, "BWEstudio", "SaidasRelogioDeBancada") : 0.0;
 	ligado = true;
+
+	/* só na bancada: ensaio do seguidor de relógio em tempo simulado, numa linha de trabalho à parte */
+	const char *ensaio = deBancada ? config_get_string(config, "BWEstudio", "SaidasEnsaioDeRelogio") : nullptr;
+	if (ensaio && *ensaio) {
+		const int segundos = int(config_get_int(config, "BWEstudio", "SaidasEnsaioSegundos"));
+		const std::string lista = ensaio;
+		linhaDoEnsaio = std::thread([lista, segundos]() {
+			os_set_thread_name("bw-ensaio-de-relogio");
+			size_t inicio = 0;
+			while (inicio < lista.size()) {
+				size_t fim = lista.find(',', inicio);
+				if (fim == std::string::npos) {
+					fim = lista.size();
+				}
+				const double hz = atof(lista.substr(inicio, fim - inicio).c_str());
+				if (hz > 40000.0 && hz < 60000.0) {
+					EnsaiarRelogio(hz, segundos > 0 && segundos <= 36000 ? segundos : 7200);
+				}
+				inicio = fim + 1;
+			}
+		});
+	}
 
 	int escolhidas = 0;
 	for (int mistura = 0; mistura < kTotal; mistura++) {
@@ -497,6 +871,9 @@ void BWSaidas::Desligar()
 	ligado = false;
 	for (auto &saida : saidas) {
 		saida.reset();
+	}
+	if (linhaDoEnsaio.joinable()) {
+		linhaDoEnsaio.join();
 	}
 }
 
@@ -525,7 +902,7 @@ void BWSaidas::DefinirAparelho(int mistura, const std::string &id)
 				nome = aparelho.nome;
 			}
 		}
-		saidas[mistura] = std::make_unique<BWSaidaDeSom>(mistura, id, nome);
+		saidas[mistura] = std::make_unique<BWSaidaDeSom>(mistura, id, nome, arquivo ? relogioDeBancada : 0.0);
 	} else if (id.empty()) {
 		blog(LOG_INFO, "[BW saidas] %s: desligada", kNomesSemAcento[mistura]);
 	}

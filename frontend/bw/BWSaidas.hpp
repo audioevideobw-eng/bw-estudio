@@ -17,6 +17,7 @@
 
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 class BWSaidaDeSom;
@@ -63,4 +64,6 @@ private:
 	std::unique_ptr<BWSaidaDeSom> saidas[kTotal];
 	bool ligado = false;
 	bool deBancada = false;
+	double relogioDeBancada = 0.0;
+	std::thread linhaDoEnsaio;
 };
