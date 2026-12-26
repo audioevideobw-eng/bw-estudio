@@ -487,7 +487,9 @@ void BWSaidas::Ligar()
 			escolhidas++;
 		}
 	}
-	blog(LOG_INFO, "[BW saidas] motor ligado; %d de 3 saidas com aparelho escolhido (Sala, Fone, Telao)", escolhidas);
+	blog(LOG_INFO,
+	     "[BW saidas] motor ligado; %d de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra %d aparelhos de saida de som",
+	     escolhidas, int(Aparelhos().size()));
 }
 
 void BWSaidas::Desligar()
