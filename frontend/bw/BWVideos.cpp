@@ -7,6 +7,8 @@
 #include <obs-frontend-api.h>
 #include <qt-wrappers.hpp>
 
+#include <QApplication>
+#include <QPointer>
 #include <QDateTime>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -19,6 +21,7 @@
 #include <QVBoxLayout>
 
 #include <cstring>
+#include <thread>
 
 namespace {
 inline QString T(const char *utf8)
@@ -67,6 +70,15 @@ BWVideos *BWVideos::Motor()
 BWVideos::BWVideos(QObject *dono) : QObject(dono)
 {
 	obs_frontend_add_event_callback(BWVideos::Evento, this);
+	/* os arquivos são conferidos a cada 5 s, fora da linha da tela; a tela usa o último resultado */
+	QTimer *relogioDosArquivos = new QTimer(this);
+	relogioDosArquivos->setInterval(5000);
+	connect(relogioDosArquivos, &QTimer::timeout, this, [this]() {
+		if (!Lista().isEmpty()) {
+			Conferir(nullptr);
+		}
+	});
+	relogioDosArquivos->start();
 }
 
 BWVideos::~BWVideos()
@@ -87,6 +99,11 @@ void BWVideos::Evento(enum obs_frontend_event evento, void *dados)
 		/* o evento pode ter sido salvo com a fonte no ar: fora do ar ela volta ao jeito de fábrica */
 		eu->AoSairDoAr();
 		emit eu->Mudou();
+	} else if (evento == OBS_FRONTEND_EVENT_PREVIEW_SCENE_CHANGED || evento == OBS_FRONTEND_EVENT_SCENE_CHANGED) {
+		/* antes de entrar no ar: a fonte foi para a prévia (ou acabou de ir para o ar) */
+		if (!eu->Lista().isEmpty()) {
+			eu->Conferir(nullptr);
+		}
 	} else if (evento == OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP || evento == OBS_FRONTEND_EVENT_EXIT) {
 		OBSSource antiga = OBSGetStrongRef(eu->ligada);
 		if (antiga) {
@@ -246,17 +263,71 @@ void BWVideos::MarcarProximo(int indice)
 	}
 }
 
+/* Responde pelo ÚLTIMO resultado da conferência, sem ir ao disco: pasta de rede ou pendrive lento não podem
+ * travar a tela. Arquivo que ainda não foi conferido conta como existente até a conferência dizer o contrário. */
+bool BWVideos::ExisteArquivo(const QString &arquivo) const
+{
+	const auto achado = existe.constFind(arquivo);
+	return achado == existe.constEnd() ? true : achado.value();
+}
+
 bool BWVideos::Existe(int indice) const
 {
 	const QStringList lista = Lista();
-	return indice >= 0 && indice < lista.size() && QFileInfo::exists(lista.at(indice));
+	return indice >= 0 && indice < lista.size() && ExisteArquivo(lista.at(indice));
+}
+
+/* Confere no disco, NUMA LINHA DE TRABALHO, se cada arquivo da lista existe; quando acaba, guarda o resultado,
+ * avisa a tela e chama 'depois' (na linha da tela). Uma conferência por vez: pedido que chega no meio espera a
+ * próxima rodada, que começa logo em seguida. */
+void BWVideos::Conferir(std::function<void()> depois)
+{
+	if (depois) {
+		esperando.push_back(std::move(depois));
+	}
+	if (conferindo) {
+		refazer = true;
+		return;
+	}
+	conferindo = true;
+	refazer = false;
+	std::vector<std::function<void()>> desta = std::move(esperando);
+	esperando.clear();
+	const QStringList lista = Lista();
+	QPointer<BWVideos> eu(this);
+	std::thread([eu, lista, desta = std::move(desta)]() mutable {
+		QHash<QString, bool> resultado;
+		for (const QString &arquivo : lista) {
+			resultado.insert(arquivo, QFileInfo::exists(arquivo));
+		}
+		QMetaObject::invokeMethod(
+			qApp,
+			[eu, resultado, desta = std::move(desta)]() {
+				if (!eu) {
+					return;
+				}
+				const bool mudou = eu->existe != resultado;
+				eu->existe = resultado;
+				eu->conferindo = false;
+				for (const auto &f : desta) {
+					f();
+				}
+				if (mudou) {
+					emit eu->Mudou();
+				}
+				if (eu->refazer || !eu->esperando.empty()) {
+					eu->Conferir(nullptr);
+				}
+			},
+			Qt::QueuedConnection);
+	}).detach();
 }
 
 int BWVideos::Faltando() const
 {
 	int faltam = 0;
 	for (const QString &arquivo : Lista()) {
-		if (!QFileInfo::exists(arquivo)) {
+		if (!ExisteArquivo(arquivo)) {
 			faltam++;
 		}
 	}
@@ -276,7 +347,7 @@ int BWVideos::SeguinteQueExiste(int depoisDe) const
 			}
 			candidato -= total;
 		}
-		if (QFileInfo::exists(lista.at(candidato))) {
+		if (ExisteArquivo(lista.at(candidato))) {
 			return candidato;
 		}
 	}
@@ -286,20 +357,24 @@ int BWVideos::SeguinteQueExiste(int depoisDe) const
 /* ao abrir o evento: arquivo que sumiu (pendrive, pasta mudada) é avisado antes de qualquer corte */
 void BWVideos::ConferirArquivos()
 {
-	const QStringList lista = Lista();
-	int faltam = 0;
-	for (int i = 0; i < lista.size(); i++) {
-		if (!QFileInfo::exists(lista.at(i))) {
-			faltam++;
-			blog(LOG_WARNING, "[BW videos] video %d de %d nao encontrado: '%s'", i + 1, int(lista.size()),
-			     QT_TO_UTF8(QFileInfo(lista.at(i)).fileName()));
+	Conferir([this]() {
+		const QStringList lista = Lista();
+		int faltam = 0;
+		for (int i = 0; i < lista.size(); i++) {
+			if (!ExisteArquivo(lista.at(i))) {
+				faltam++;
+				blog(LOG_WARNING, "[BW videos] video %d de %d nao encontrado: '%s'", i + 1, int(lista.size()),
+				     QT_TO_UTF8(QFileInfo(lista.at(i)).fileName()));
+			}
 		}
-	}
-	if (faltam > 0) {
-		emit Aviso(faltam == 1 ? T("Vídeos: 1 arquivo da lista não foi encontrado. Abra Vídeos para ver qual.")
-				       : T("Vídeos: %1 arquivos da lista não foram encontrados. Abra Vídeos para ver quais.").arg(faltam));
-	}
+		if (faltam > 0) {
+			emit Aviso(faltam == 1
+					   ? T("Vídeos: 1 arquivo da lista não foi encontrado. Abra Vídeos para ver qual.")
+					   : T("Vídeos: %1 arquivos da lista não foram encontrados. Abra Vídeos para ver quais.").arg(faltam));
+		}
+	});
 }
+
 
 void BWVideos::AoAcabar()
 {
@@ -314,9 +389,20 @@ void BWVideos::AoAcabar()
 		return;
 	}
 
+	blog(LOG_INFO, "[BW videos] acabou o video %d de %d", Atual() + 1, int(Lista().size()));
+	/* Antes de escolher o próximo, confere os arquivos (fora da linha da tela). Enquanto isso o último quadro
+	 * fica na tela; com disco normal são poucos milésimos. */
+	Conferir([this]() { DepoisDoFim(); });
+}
+
+void BWVideos::DepoisDoFim()
+{
+	/* entre o fim e a conferência o operador pode ter tocado outro vídeo ou cortado para outra fonte */
+	if (Estado() != OBS_MEDIA_STATE_ENDED || !NoAr()) {
+		return;
+	}
 	const QStringList lista = Lista();
 	const int atual = Atual();
-	blog(LOG_INFO, "[BW videos] acabou o video %d de %d", atual + 1, int(lista.size()));
 
 	/* o vídeo marcado pelo operador ("Deixar pronto" com a fonte no ar) entra agora */
 	const int marcado = Proximo_();
@@ -477,6 +563,7 @@ void BWVideos::Adicionar(const QStringList &arquivos)
 	lista << arquivos;
 	Guardar(lista, estavaVazia ? 0 : Atual());
 	blog(LOG_INFO, "[BW videos] %d video(s) na lista (+%d)", int(lista.size()), int(arquivos.size()));
+	Conferir(nullptr);
 	if (estavaVazia) {
 		if (NoAr()) {
 			/* a fonte (vazia) está no ar: pôr o arquivo agora faria o vídeo começar para o público */
@@ -554,7 +641,7 @@ void BWVideos::Escolher(int indice, bool tocar)
 	if (indice < 0 || indice >= lista.size()) {
 		return;
 	}
-	if (!QFileInfo::exists(lista.at(indice))) {
+	if (!ExisteArquivo(lista.at(indice))) {
 		blog(LOG_WARNING, "[BW videos] video %d de %d nao encontrado: nao foi escolhido", indice + 1, int(lista.size()));
 		emit Aviso(T("Arquivo não encontrado: %1").arg(QFileInfo(lista.at(indice)).fileName()));
 		emit Mudou();
@@ -582,6 +669,28 @@ void BWVideos::Escolher(int indice, bool tocar)
 		if (entrada) {
 			obs_source_media_restart(entrada);
 		}
+	}
+	if (tocar) {
+		/* a memória dos arquivos pode ter até 5 s: se este sumiu nesse meio tempo, a fonte não consegue abrir.
+		 * Em vez de ficar calada, a lista confere de novo e avisa. */
+		const QString arquivo = lista.at(indice);
+		QTimer::singleShot(1500, this, [this, arquivo]() {
+			const QStringList agora = Lista();
+			const int atual = Atual();
+			if (atual < 0 || atual >= agora.size() || agora.at(atual) != arquivo) {
+				return;
+			}
+			const enum obs_media_state situacao = Estado();
+			if (situacao == OBS_MEDIA_STATE_PLAYING || situacao == OBS_MEDIA_STATE_PAUSED || situacao == OBS_MEDIA_STATE_ENDED) {
+				return;
+			}
+			Conferir([this, arquivo]() {
+				blog(LOG_WARNING, "[BW videos] o video nao comecou a tocar: '%s'%s", QT_TO_UTF8(QFileInfo(arquivo).fileName()),
+				     ExisteArquivo(arquivo) ? "" : " (arquivo nao encontrado)");
+				emit Aviso(ExisteArquivo(arquivo) ? T("O vídeo não começou a tocar: %1").arg(QFileInfo(arquivo).fileName())
+								  : T("Arquivo não encontrado: %1").arg(QFileInfo(arquivo).fileName()));
+			});
+		});
 	}
 	emit Mudou();
 }
@@ -636,7 +745,7 @@ void BWVideos::Proximo()
 		proximo = -1;
 		for (int passo = 1; passo <= total && proximo < 0; passo++) {
 			const int candidato = (Atual() + passo) % total;
-			if (QFileInfo::exists(lista.at(candidato))) {
+			if (ExisteArquivo(lista.at(candidato))) {
 				proximo = candidato;
 			}
 		}

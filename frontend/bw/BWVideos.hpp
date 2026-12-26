@@ -12,8 +12,12 @@
 #include <obs.hpp>
 
 #include <QDialog>
+#include <QHash>
 #include <QObject>
 #include <QStringList>
+
+#include <functional>
+#include <vector>
 
 class BWBotao;
 class QLabel;
@@ -83,6 +87,14 @@ private:
 	void MarcarProximo(int indice);
 	int SeguinteQueExiste(int depoisDe) const;
 	void ConferirArquivos();
+	bool ExisteArquivo(const QString &arquivo) const;
+	void Conferir(std::function<void()> depois);
+	void DepoisDoFim();
+
+	QHash<QString, bool> existe; /* último resultado da conferência no disco */
+	std::vector<std::function<void()>> esperando;
+	bool conferindo = false;
+	bool refazer = false;
 	void Religar();
 	void AoAcabar();
 	void Guardar(const QStringList &lista, int atual);
