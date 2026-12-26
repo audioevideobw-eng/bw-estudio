@@ -14,6 +14,7 @@
 #include <obs.hpp>
 
 #include <QObject>
+#include <QTimer>
 
 #include <vector>
 
@@ -33,6 +34,13 @@ public:
 	/* texto para a tela não fingir que envia; vazio quando não há o que avisar */
 	static const char *Aviso(int mistura);
 
+	/* Trava: a fonte NÃO pode entrar nessa mistura. Devolve o motivo, para a tela dizer; nullptr se pode.
+	 * Interface (microfone, mesa) na Sala dá microfonia; reunião na Reunião faz a pessoa ouvir a própria voz.
+	 * Vale para qualquer caminho: painel, janela de som do programa e controle remoto. */
+	static const char *Trava(obs_source_t *fonte, int mistura);
+	/* a fonte é o som de uma reunião (Zoom, Teams) capturado por aplicativo? */
+	static bool EhReuniao(obs_source_t *fonte);
+
 	/* fontes de som do evento, na ordem do programa */
 	std::vector<OBSSource> Fontes() const;
 	bool Ligada(obs_source_t *fonte, int mistura) const;
@@ -50,10 +58,13 @@ private:
 
 	static void Evento(enum obs_frontend_event evento, void *dados);
 	static void FonteCriada(void *dados, calldata_t *chamada);
+	static void TrilhasMudando(void *dados, calldata_t *chamada);
+	void ConferirTravas();
 	void PrepararTodas();
 	void Preparar(obs_source_t *fonte);
 	void PrepararFonte(OBSWeakSource fraca);
 
+	QTimer vigia;
 	int rampaMs = 15;
 	bool ligado = false;
 };

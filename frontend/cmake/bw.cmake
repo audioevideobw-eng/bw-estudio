@@ -8,6 +8,8 @@ target_sources(
     bw/BWMesa.hpp
     bw/BWRotas.cpp
     bw/BWRotas.hpp
+    bw/BWRotasPainel.cpp
+    bw/BWRotasPainel.hpp
     bw/BWSaidas.cpp
     bw/BWSaidas.hpp
     bw/BWSom.cpp
