@@ -5,6 +5,7 @@
 ******************************************************************************/
 #include "BWMesa.hpp"
 #include "BWFontes.hpp"
+#include "BWRotasPainel.hpp"
 #include "BWSom.hpp"
 
 #include <bw/bw-marca.hpp>
@@ -651,6 +652,19 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	connect(botaoSom, &QPushButton::clicked, this, [this](bool marcado) { LigarPainelSom(marcado); });
 	linhaFormatos->addSpacing(16);
 	linhaFormatos->addWidget(botaoSom);
+	/* Rotas de som: abre uma janela própria (a tabela não cabe ao lado das imagens) */
+	botaoRotas = new QPushButton(T("Rotas"), this);
+	botaoRotas->setObjectName("bwPainelBotao");
+	botaoRotas->setToolTip(T("Abre as rotas de som: que som vai para cada saída"));
+	connect(botaoRotas, &QPushButton::clicked, this, [this]() {
+		if (!rotas) {
+			rotas = new BWRotasPainel(window());
+		}
+		rotas->show();
+		rotas->raise();
+		rotas->activateWindow();
+	});
+	linhaFormatos->addWidget(botaoRotas);
 	linhaFormatos->addStretch(1);
 
 	barraConfirma = new QWidget(this);

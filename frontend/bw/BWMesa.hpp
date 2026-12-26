@@ -25,6 +25,7 @@
 
 class BWAdicionarFonte;
 class BWSom;
+class BWRotasPainel;
 class OBSQTDisplay;
 class QAction;
 class QBoxLayout;
@@ -174,6 +175,8 @@ private:
 	bool adicionando = false;
 	BWSom *som = nullptr;
 	QPushButton *botaoSom = nullptr;
+	QPushButton *botaoRotas = nullptr;
+	BWRotasPainel *rotas = nullptr;
 	bool painelSom = true;
 
 	QWidget *area = nullptr;
