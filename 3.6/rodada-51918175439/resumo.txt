@@ -1,0 +1,94 @@
+﻿=== PROVA 3.6 (videos e playlist) em 2026-12-26 07:54:29Z ===
+maquina do GitHub, sem placa de video: videos de cor lisa feitos na hora; o que foi para o ar e lido na gravacao
+[PASSOU] videos de prova criados (3 de cor lisa e 2 de sincronia) 
+--- A. a lista, do zero
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] o evento de exemplo ainda nao tem a fonte Videos 
+[PASSOU] a mesa tem o botao Videos 
+[PASSOU] o botao abre a janela Videos 
+[PASSOU] lista vazia avisa o que fazer 
+[PASSOU] tres videos escolhidos na janela de arquivos do Windows (campo: True; botao Abrir: True)
+[PASSOU] a lista mostra os tres, na ordem, com o primeiro pronto (1  video-1-vermelho.mp4   ← pronto | 2  video-2-azul.mp4 | 3  video-3-branco.mp4)
+[PASSOU] a fonte Videos nasceu na mesa (uma so, para a lista inteira) 
+[PASSOU] antes do corte: pronto e fora do ar 
+[PASSOU] o som dos videos entra como fonte nova: so Gravacao e Transmissao (1,2)
+--- B. no ar: Deixar pronto so marca, troca sem preto, fim segurando o ultimo quadro ou em preto
+    na janela: ListItem|2  video-2-azul.mp4   ← pronto
+    na janela: Button|Deixar pronto
+    na janela: Text|Faltam 00:02 (menos de 10 segundos)
+    na janela: Text|Tocando: video-2-azul.mp4 (2 de 3) · NO AR
+[FALHOU] no ar: a janela diz Tocando, NO AR e quanto falta 
+  marcou o branco 11.3 s depois do corte (o vermelho tem 6 s)
+[FALHOU] Deixar pronto com a fonte NO AR so marca: a lista mostra o branco como proximo e o vermelho segue pronto (1  video-1-vermelho.mp4 | 2  video-2-azul.mp4 | 3  video-3-branco.mp4   ← pronto)
+[FALHOU] depois de marcar, a janela continua dizendo que o vermelho esta tocando no ar 
+[PASSOU] quando o vermelho acaba, entra o video marcado (o branco), e nao o seguinte da lista 
+[FALHOU] com mais de 10 s para acabar, o Faltam esta normal (Text|Duração 00:12)
+[FALHOU] faltando menos de 10 s do video no ar, o Faltam avisa (Text|Duração 00:12)
+[FALHOU] o Faltam fica ambar na tela nos ultimos 10 s (pontos na cor ambar na foto: 3456 antes, 3440 com o aviso)
+[PASSOU] depois do branco, sem repetir, a lista para nele 
+[PASSOU] com o video acabado mas a fonte no ar, Deixar pronto tambem so marca (1  video-1-vermelho.mp4   ← próximo | 2  video-2-azul.mp4 | 3  video-3-branco.mp4   ← pronto)
+[PASSOU] Tocar do comeco toca o video marcado (o vermelho) 
+[PASSOU] em sequencia, depois do vermelho entra o azul 
+  (nao achei o botao 'Tela preta no fim')
+[FALHOU] depois do azul entra o branco 
+  (nao achei o botao 'Tela preta no fim')
+--- C. comandos da janela
+[PASSOU] Tocar do comeco toca o video que esta pronto (o terceiro) 
+[PASSOU] Parar para, e parar NAO faz a lista andar sozinha 
+[FALHOU] o video da fonte que esta no ar, mesmo parado, nao sai da lista 
+[FALHOU] parado no ar, Deixar pronto marca, e marcar NAO faz a lista andar sozinha 
+[FALHOU] Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado (166 ms e 166 ms)
+[FALHOU] o video pausado no ar nao sai da lista 
+[FALHOU] Continuar segue de onde parou (166 ms -> 1966 ms)
+[FALHOU] Proximo, com um video tocando, passa para o seguinte e continua tocando 
+[FALHOU] o video que esta tocando no ar nao sai da lista 
+  (nao achei o botao 'Repetir a lista')
+[FALHOU] tocando o azul, marcar o branco e Tocar do comeco: toca o branco 
+[FALHOU] com Repetir, depois do ultimo video volta ao primeiro sozinho 
+[FALHOU] cortar para outra fonte nao faz a lista andar: o vermelho segue pronto, fora do ar 
+[FALHOU] Subir troca a ordem: o branco passa a ser o segundo (1  video-3-branco.mp4   ← pronto)
+[FALHOU] Tirar da lista tira so aquele ()
+[PASSOU] o arquivo tirado da lista continua no computador 
+[FALHOU] todos os botoes e linhas foram achados (7 nao achados; 0 pedidos recusados)
+[PASSOU] fechou sozinho 
+    [BW videos] fonte 'Vídeos' criada na mesa
+    [BW videos] 3 video(s) na lista (+3)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] video 1 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] acabou o video 2 de 3
+    [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 2 de 3
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] video 1 de 3 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] video 1 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 1 de 3
+    [BW videos] video 2 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 2 de 3
+    [BW videos] video 3 de 3 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] tocar do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 3 de 3
+    [BW videos] parado
+    [BW videos] video 1 de 2 marcado como proximo (a fonte esta no ar: nada muda agora)
+    [BW videos] video 1 de 2 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] acabou o video 1 de 2
+    [BW videos] video 2 de 2 escolhido, tocando do comeco (a fonte esta no ar)
+    [BW videos] pausado
+    [BW videos] continuando
+    [BW videos] acabou o video 1 de 1
+    [BW videos] o video que esta no ar nao sai da lista
+  gravacao a 60 quadros por segundo; 8241 quadros lidos; um quadro dura 16.7 ms
+  o que foi para o ar, trecho a trecho: vermelho 5.97 s (358 q) -> azul 6.08 s (365 q) -> vermelho 6.03 s (362 q) -> azul 6.03 s (362 q) -> branco 64.43 s (3866 q) -> vermelho 6.05 s (363 q) -> azul 6.07 s (364 q) -> branco 36.10 s (2166 q)
+  do corte ate a primeira imagem do video: 95 ms
+[FALHOU] ordem no ar: vermelho, branco (o marcado), parado no branco, vermelho, azul, branco e so entao preto (['vermelho', 'azul', 'vermelho', 'azul', 'branco', 'vermelho', 'azul', 'branco'])
+  trechos que nao sao de video, no meio: nenhum
+--- D. abre de novo: a lista ficou salva com o evento; um arquivo e apagado com a lista no ar
+[PASSOU] controle remoto ligou (segunda abertura) 
+[FALHOU] ao abrir de novo, a lista esta como ficou (2 videos) ()
+[PASSOU] o arquivo do segundo video foi apagado do computador com o primeiro tocando no ar 
+[FALHOU] a lista mostra na hora que o arquivo nao foi encontrado ()
+[FALHOU] a janela avisa, antes do corte: ATENCAO, 1 nao encontrado 
