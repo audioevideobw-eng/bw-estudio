@@ -2000,6 +2000,7 @@ void BWMesa::RefazerFontes()
 
 	Arrumar();
 	MarcarFontes();
+	RolarAteASelecionada();
 }
 
 /* Vermelho com a palavra NO AR, verde com a palavra PRÉVIA: nunca só a cor */
@@ -2180,6 +2181,26 @@ void BWMesa::Selecionar(obs_source_t *cena)
 	blog(LOG_INFO, "[BW mesa] selecionada: '%s'", cena ? obs_source_get_name(cena) : "");
 	AcertarCapas();
 	setFocus();
+	RolarAteASelecionada();
+}
+
+/* 3.12c: com a grade rolando, a fonte selecionada (a que acabou de ser solta na mesa, por exemplo) pode nascer fora da
+ * vista. Rola até ela, depois que a grade se arrumar. */
+void BWMesa::RolarAteASelecionada()
+{
+	QTimer::singleShot(80, this, [this]() {
+		OBSSource marcada = OBSGetStrongRef(selecionada);
+		if (!marcada || !rolagemFontes) {
+			return;
+		}
+		for (BWVideo *video : fontes) {
+			OBSSource origem = video->Fonte();
+			if (origem.Get() == marcada.Get()) {
+				rolagemFontes->ensureWidgetVisible(video, 0, 10);
+				break;
+			}
+		}
+	});
 }
 
 int BWMesa::IndiceDaSelecionada()

@@ -232,6 +232,7 @@ private:
 	void TocarNumero(int indiceDaFonte, int numero);
 	void TocarBarraDoOverlay(int numero);
 	void AcertarOverlay();
+	void RolarAteASelecionada();
 	void VoltarUmQuadro();
 	void MedirTroca(int de, int para);
 
