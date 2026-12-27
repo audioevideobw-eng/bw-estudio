@@ -26,6 +26,7 @@ class QPushButton;
 class QSlider;
 class QStackedWidget;
 class QGridLayout;
+class QHBoxLayout;
 
 /* os ajustes de uma fonte, do jeito que a tela mostra (tudo em números inteiros) */
 struct BWAjuste {
@@ -35,6 +36,7 @@ struct BWAjuste {
 	int forca = 40;     /* semelhança da cor, 0 a 100 */
 	int borda = 8;      /* suavidade da borda, 0 a 100 */
 	int reflexo = 10;   /* tirar reflexo da cor, 0 a 100 */
+	int encolher = 0;   /* encolher a borda do recorte, 0 a 100 (100 = 2% da altura da imagem) */
 	int opacidade = 100; /* opacidade da pessoa, 0 a 100 */
 	int zoom = 100;     /* 100 a 400 (%) */
 	int ladoALado = 0;  /* posição do zoom, -100 (esquerda) a 100 (direita) */
@@ -75,6 +77,8 @@ public:
 	static BWAjuste Guardado(obs_source_t *cena);
 	/* o filtro que mostra a máscara em preto e branco (só na prévia desta tela) */
 	static void Registrar();
+	/* "Meus ajustes": recortes guardados com o evento (modules/bw_meus_ajustes). De pé antes de o evento abrir. */
+	static void InstalarMeusAjustes();
 
 private:
 	void EncherFontes(obs_source_t *preferida);
@@ -89,6 +93,9 @@ private:
 	void AcertarAmostra();
 	void PorNivel(int nivel);
 	void PegarCor();
+	void RefazerMeusAjustes();
+	void UsarMeuAjuste(int qual);
+	void SalvarMeuAjuste();
 	QSlider *Deslizante(QGridLayout *grade, int &linha, const char *titulo, int minimo, int maximo, const char *unidade);
 
 	QComboBox *fontes = nullptr;
@@ -109,7 +116,9 @@ private:
 	QPushButton *verAntes = nullptr;
 	QPushButton *original = nullptr;
 	BWBotao *aplicar = nullptr;
-	QSlider *forca = nullptr, *borda = nullptr, *reflexo = nullptr, *opacidade = nullptr;
+	QSlider *forca = nullptr, *borda = nullptr, *reflexo = nullptr, *opacidade = nullptr, *encolher = nullptr;
+	QWidget *caixaDosMeus = nullptr;
+	QHBoxLayout *linhaDosMeus = nullptr;
 	QSlider *zoom = nullptr, *ladoALado = nullptr, *altoEBaixo = nullptr;
 	QSlider *cortes[4] = {};
 	QSlider *brilho = nullptr, *contraste = nullptr, *saturacao = nullptr;

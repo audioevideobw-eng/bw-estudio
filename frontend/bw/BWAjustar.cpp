@@ -9,6 +9,7 @@
 #include <media-io/video-io.h>
 
 #include <graphics/graphics.h>
+#include <graphics/vec2.h>
 #include <graphics/vec4.h>
 
 #include <QComboBox>
@@ -16,6 +17,10 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QInputDialog>
+#include <QLineEdit>
+#include <QList>
+#include <QMenu>
 #include <QStackedWidget>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -38,6 +43,7 @@ inline QString T(const char *utf8)
 
 const char *const kFiltroFundo = "BW recorte de fundo";
 const char *const kFiltroCor = "BW cor";
+const char *const kFiltroEncolher = "BW encolher a borda";
 const char *const kGuardado = "bw_ajuste";
 
 const char *const kFiltroMascara = "BW ver mascara";
@@ -216,6 +222,122 @@ void MascaraDesenhar(void *dados, gs_effect_t *)
 	obs_source_process_filter_end(m->fonte, m->efeito, 0, 0);
 }
 
+/* ---- "Encolher a borda": come a beirada do recorte. Cada ponto fica com a MENOR transparência da vizinhança (16 pontos
+ * em dois círculos e o do meio), então a borda do que ficou recua pelo raio pedido. Filtro só nosso (o recorte do OBS
+ * não tem isso). Com raio 0 o filtro é pulado. */
+struct Encolher {
+	obs_source_t *fonte = nullptr;
+	gs_effect_t *efeito = nullptr;
+	gs_eparam_t *parRaio = nullptr;
+	float raio = 0.0f; /* em pontos da imagem */
+};
+
+const char *const kEfeitoDeEncolher = R"(
+uniform float4x4 ViewProj;
+uniform texture2d image;
+uniform float2 raio;
+
+sampler_state def_sampler {
+	Filter   = Linear;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
+
+struct VertInOut {
+	float4 pos : POSITION;
+	float2 uv  : TEXCOORD0;
+};
+
+VertInOut VSDefault(VertInOut vert_in)
+{
+	VertInOut vert_out;
+	vert_out.pos = mul(float4(vert_in.pos.xyz, 1.0), ViewProj);
+	vert_out.uv  = vert_in.uv;
+	return vert_out;
+}
+
+float4 PSEncolher(VertInOut vert_in) : TARGET
+{
+	float4 cor = image.Sample(def_sampler, vert_in.uv);
+	float menor = cor.a;
+	for (int i = 0; i < 8; i++) {
+		float angulo = 0.78539816 * float(i);
+		float2 passo = float2(cos(angulo), sin(angulo)) * raio;
+		menor = min(menor, image.Sample(def_sampler, vert_in.uv + passo).a);
+		menor = min(menor, image.Sample(def_sampler, vert_in.uv + passo * 0.5).a);
+	}
+	/* a imagem vem com a cor já multiplicada pela transparência: baixar a transparência é baixar tudo junto */
+	return cor * (menor / max(cor.a, 0.0001));
+}
+
+technique Draw
+{
+	pass
+	{
+		vertex_shader = VSDefault(vert_in);
+		pixel_shader  = PSEncolher(vert_in);
+	}
+}
+)";
+
+const char *EncolherNome(void *)
+{
+	return "BW encolher a borda";
+}
+
+void EncolherAcertar(void *dados, obs_data_t *ajustes)
+{
+	static_cast<Encolher *>(dados)->raio = float(std::clamp(obs_data_get_double(ajustes, "raio"), 0.0, 64.0));
+}
+
+void *EncolherCriar(obs_data_t *ajustes, obs_source_t *fonte)
+{
+	Encolher *e = new Encolher();
+	e->fonte = fonte;
+	obs_enter_graphics();
+	char *erro = nullptr;
+	e->efeito = gs_effect_create(kEfeitoDeEncolher, "bw-encolher.effect", &erro);
+	if (e->efeito) {
+		e->parRaio = gs_effect_get_param_by_name(e->efeito, "raio");
+	} else {
+		blog(LOG_WARNING, "[BW ajustar] o desenho de encolher a borda nao pode ser montado: %s", erro ? erro : "sem motivo");
+	}
+	bfree(erro);
+	obs_leave_graphics();
+	EncolherAcertar(e, ajustes);
+	return e;
+}
+
+void EncolherDestruir(void *dados)
+{
+	Encolher *e = static_cast<Encolher *>(dados);
+	if (e->efeito) {
+		obs_enter_graphics();
+		gs_effect_destroy(e->efeito);
+		obs_leave_graphics();
+	}
+	delete e;
+}
+
+void EncolherDesenhar(void *dados, gs_effect_t *)
+{
+	Encolher *e = static_cast<Encolher *>(dados);
+	obs_source_t *alvo = obs_filter_get_target(e->fonte);
+	const float largura = alvo ? float(obs_source_get_base_width(alvo)) : 0.0f;
+	const float altura = alvo ? float(obs_source_get_base_height(alvo)) : 0.0f;
+	if (!e->efeito || e->raio < 0.05f || largura < 1.0f || altura < 1.0f) {
+		obs_source_skip_video_filter(e->fonte);
+		return;
+	}
+	if (!obs_source_process_filter_begin(e->fonte, GS_RGBA, OBS_NO_DIRECT_RENDERING)) {
+		return;
+	}
+	struct vec2 raio;
+	vec2_set(&raio, e->raio / largura, e->raio / altura);
+	gs_effect_set_vec2(e->parRaio, &raio);
+	obs_source_process_filter_end(e->fonte, e->efeito, 0, 0);
+}
+
 /* xadrez do tamanho da tela do programa, feito uma vez e guardado na pasta temporária */
 QString ArquivoDoXadrez()
 {
@@ -325,6 +447,18 @@ void BWAjustar::Registrar()
 	info.destroy = MascaraDestruir;
 	info.video_render = MascaraDesenhar;
 	obs_register_source(&info);
+
+	/* este é guardado com o evento (fica na cena da fonte): tem de existir antes de o evento abrir */
+	static struct obs_source_info encolher = {};
+	encolher.id = "bw_encolher_borda";
+	encolher.type = OBS_SOURCE_TYPE_FILTER;
+	encolher.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_CAP_DISABLED;
+	encolher.get_name = EncolherNome;
+	encolher.create = EncolherCriar;
+	encolher.destroy = EncolherDestruir;
+	encolher.update = EncolherAcertar;
+	encolher.video_render = EncolherDesenhar;
+	obs_register_source(&encolher);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -339,6 +473,7 @@ bool BWAjuste::operator==(const BWAjuste &o) const
 	/* as medidas do recorte só contam com o recorte ligado; a cor pega, só com o conta-gotas */
 	const bool recorte = fundo == o.fundo &&
 			     (fundo == 0 || (forca == o.forca && borda == o.borda && reflexo == o.reflexo && opacidade == o.opacidade &&
+					     encolher == o.encolher &&
 					     (fundo != 4 || corPega == o.corPega)));
 	return recorte && zoom == o.zoom && ladoALado == o.ladoALado && altoEBaixo == o.altoEBaixo &&
 	       corte[0] == o.corte[0] && corte[1] == o.corte[1] && corte[2] == o.corte[2] && corte[3] == o.corte[3] &&
@@ -379,6 +514,7 @@ BWAjuste BWAjustar::Guardado(obs_source_t *cena)
 	ajuste.borda = ler("borda", 8, 0, 100);
 	ajuste.reflexo = ler("reflexo", 10, 0, 100);
 	ajuste.opacidade = ler("opacidade", 100, 0, 100);
+	ajuste.encolher = ler("encolher", 0, 0, 100);
 	ajuste.zoom = ler("zoom", 100, 100, 400);
 	ajuste.ladoALado = ler("lado_a_lado", 0, -100, 100);
 	ajuste.altoEBaixo = ler("alto_e_baixo", 0, -100, 100);
@@ -406,6 +542,7 @@ static void Guardar(obs_source_t *cena, const BWAjuste &ajuste)
 	obs_data_set_int(dados, "borda", ajuste.borda);
 	obs_data_set_int(dados, "reflexo", ajuste.reflexo);
 	obs_data_set_int(dados, "opacidade", ajuste.opacidade);
+	obs_data_set_int(dados, "encolher", ajuste.encolher);
 	obs_data_set_int(dados, "cor_pega", ajuste.corPega);
 	obs_data_set_int(dados, "nivel", ajuste.nivel);
 	obs_data_set_int(dados, "zoom", ajuste.zoom);
@@ -458,6 +595,7 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 	const bool temCor = ajuste.brilho != 0 || ajuste.contraste != 0 || ajuste.saturacao != 0;
 	if (ajuste.fundo == 0 && !temCor) {
 		TirarFiltro(fonteDaCena, kFiltroCor);
+		TirarFiltro(fonteDaCena, kFiltroEncolher);
 		TirarFiltro(fonteDaCena, kFiltroFundo);
 		return;
 	}
@@ -481,6 +619,16 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 		PorFiltro(fonteDaCena, kFiltroFundo, "chroma_key_filter", dados);
 	} else {
 		TirarFiltro(fonteDaCena, kFiltroFundo);
+	}
+
+	/* encolher a borda: só com o recorte ligado, e sempre DEPOIS dele (filtro novo entra por último na fila de agir,
+	 * e o recorte, que nunca é apagado, já está lá). 100% = 2% da altura da imagem. */
+	if (ajuste.fundo != 0 && ajuste.encolher > 0) {
+		OBSDataAutoRelease dados = obs_data_create();
+		obs_data_set_double(dados, "raio", std::clamp(ajuste.encolher, 0, 100) / 100.0 * 0.02 * std::max(altura, 16.0));
+		PorFiltro(fonteDaCena, kFiltroEncolher, "bw_encolher_borda", dados);
+	} else {
+		TirarFiltro(fonteDaCena, kFiltroEncolher);
 	}
 
 	if (temCor) {
@@ -734,6 +882,7 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		forca = Deslizante(grade, linha, "Semelhança da cor", 0, 100, "%");
 		borda = Deslizante(grade, linha, "Suavidade da borda", 0, 100, "%");
 		reflexo = Deslizante(grade, linha, "Tirar reflexo da cor", 0, 100, "%");
+		encolher = Deslizante(grade, linha, "Encolher a borda", 0, 100, "%");
 		opacidade = Deslizante(grade, linha, "Opacidade da pessoa", 0, 100, "%");
 		/* mexer numa medida à mão passa o nível para Manual */
 		for (QSlider *barra : {forca, borda, reflexo}) {
@@ -747,6 +896,17 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 				}
 			});
 		}
+		/* "Meus ajustes": recortes guardados com o evento. Tocar num usa; "Salvar este ajuste" guarda o da tela. */
+		QLabel *tituloDosMeus = new QLabel(T("Meus ajustes"), miolo);
+		tituloDosMeus->setObjectName("bwAjustarParte");
+		tituloDosMeus->setStyleSheet("font-size: 15px; font-weight: 700; padding-top: 6px;");
+		grade->addWidget(tituloDosMeus, linha++, 0, 1, 2);
+		caixaDosMeus = new QWidget(miolo);
+		linhaDosMeus = new QHBoxLayout(caixaDosMeus);
+		linhaDosMeus->setContentsMargins(0, 0, 0, 0);
+		linhaDosMeus->setSpacing(6);
+		grade->addWidget(caixaDosMeus, linha++, 0, 1, 2);
+		RefazerMeusAjustes();
 		grade->setRowStretch(linha, 1);
 	}
 
@@ -832,6 +992,7 @@ void BWAjustar::Soltar()
 
 void BWAjustar::Abrir(obs_source_t *cenaDaFonte)
 {
+	RefazerMeusAjustes(); /* o evento pode ter mudado desde a última vez */
 	aberta = true;
 	if (contaGotas) {
 		contaGotas->setChecked(false);
@@ -1007,6 +1168,167 @@ void BWAjustar::AcertarAmostra()
 	}
 }
 
+/* ---- "Meus ajustes": só as medidas do recorte (cor do fundo, semelhança, suavidade, reflexo, encolher, opacidade).
+ * Guardados com o evento em modules/bw_meus_ajustes, que a exportação do Projeto leva junto. No máximo 8. */
+namespace {
+struct MeuAjuste {
+	QString nome;
+	BWAjuste ajuste;
+};
+QList<MeuAjuste> gMeusAjustes;
+
+void GuardarOuCarregarMeus(obs_data_t *modulos, bool guardando, void *)
+{
+	if (guardando) {
+		OBSDataArrayAutoRelease lista = obs_data_array_create();
+		for (const MeuAjuste &m : gMeusAjustes) {
+			OBSDataAutoRelease um = obs_data_create();
+			obs_data_set_string(um, "nome", m.nome.toUtf8().constData());
+			obs_data_set_int(um, "fundo", m.ajuste.fundo);
+			obs_data_set_int(um, "cor_pega", m.ajuste.corPega);
+			obs_data_set_int(um, "forca", m.ajuste.forca);
+			obs_data_set_int(um, "borda", m.ajuste.borda);
+			obs_data_set_int(um, "reflexo", m.ajuste.reflexo);
+			obs_data_set_int(um, "encolher", m.ajuste.encolher);
+			obs_data_set_int(um, "opacidade", m.ajuste.opacidade);
+			obs_data_array_push_back(lista, um);
+		}
+		OBSDataAutoRelease dados = obs_data_create();
+		obs_data_set_array(dados, "lista", lista);
+		obs_data_set_obj(modulos, "bw_meus_ajustes", dados);
+		return;
+	}
+	gMeusAjustes.clear();
+	OBSDataAutoRelease dados = obs_data_get_obj(modulos, "bw_meus_ajustes");
+	OBSDataArrayAutoRelease lista = dados ? obs_data_get_array(dados, "lista") : nullptr;
+	const size_t quantos = lista ? obs_data_array_count(lista) : 0;
+	for (size_t i = 0; i < quantos && gMeusAjustes.size() < 8; i++) {
+		OBSDataAutoRelease um = obs_data_array_item(lista, i);
+		MeuAjuste m;
+		m.nome = QString::fromUtf8(obs_data_get_string(um, "nome")).trimmed().left(24);
+		if (m.nome.isEmpty()) {
+			continue;
+		}
+		m.ajuste.fundo = std::clamp(int(obs_data_get_int(um, "fundo")), 1, 4);
+		m.ajuste.corPega = std::clamp(int(obs_data_get_int(um, "cor_pega")), 0, 0xFFFFFF);
+		m.ajuste.forca = std::clamp(int(obs_data_get_int(um, "forca")), 0, 100);
+		m.ajuste.borda = std::clamp(int(obs_data_get_int(um, "borda")), 0, 100);
+		m.ajuste.reflexo = std::clamp(int(obs_data_get_int(um, "reflexo")), 0, 100);
+		m.ajuste.encolher = std::clamp(int(obs_data_get_int(um, "encolher")), 0, 100);
+		m.ajuste.opacidade = std::clamp(int(obs_data_get_int(um, "opacidade")), 0, 100);
+		gMeusAjustes.append(m);
+	}
+	blog(LOG_INFO, "[BW ajustar] meus ajustes do evento: %d", int(gMeusAjustes.size()));
+}
+} // namespace
+
+void BWAjustar::InstalarMeusAjustes()
+{
+	static bool feito = false;
+	if (feito) {
+		return;
+	}
+	feito = true;
+	Registrar();
+	obs_frontend_add_save_callback(GuardarOuCarregarMeus, nullptr);
+}
+
+void BWAjustar::RefazerMeusAjustes()
+{
+	if (!linhaDosMeus) {
+		return;
+	}
+	while (linhaDosMeus->count() > 0) {
+		QLayoutItem *item = linhaDosMeus->takeAt(0);
+		if (item->widget()) {
+			item->widget()->deleteLater();
+		}
+		delete item;
+	}
+	for (int i = 0; i < gMeusAjustes.size(); i++) {
+		QPushButton *botao = new QPushButton(gMeusAjustes.at(i).nome, caixaDosMeus);
+		botao->setFocusPolicy(Qt::NoFocus);
+		botao->setAccessibleName(T("Meu ajuste: %1").arg(gMeusAjustes.at(i).nome));
+		botao->setToolTip(T("Tocar: usa este ajuste. Botão direito: apagar da lista."));
+		botao->setContextMenuPolicy(Qt::CustomContextMenu);
+		connect(botao, &QPushButton::clicked, this, [this, i]() { UsarMeuAjuste(i); });
+		connect(botao, &QPushButton::customContextMenuRequested, this, [this, i, botao](const QPoint &onde) {
+			QMenu menu(this);
+			QAction *apagar = menu.addAction(T("Apagar \\"%1\\" dos meus ajustes").arg(gMeusAjustes.value(i).nome));
+			if (menu.exec(botao->mapToGlobal(onde)) == apagar && i < gMeusAjustes.size()) {
+				blog(LOG_INFO, "[BW ajustar] meu ajuste apagado (sobram %d)", int(gMeusAjustes.size()) - 1);
+				gMeusAjustes.removeAt(i);
+				RefazerMeusAjustes();
+			}
+		});
+		linhaDosMeus->addWidget(botao);
+	}
+	QPushButton *salvar = new QPushButton(T("Salvar este ajuste"), caixaDosMeus);
+	salvar->setFocusPolicy(Qt::NoFocus);
+	connect(salvar, &QPushButton::clicked, this, [this]() { SalvarMeuAjuste(); });
+	linhaDosMeus->addWidget(salvar);
+	linhaDosMeus->addStretch(1);
+}
+
+void BWAjustar::UsarMeuAjuste(int qual)
+{
+	if (qual < 0 || qual >= gMeusAjustes.size() || !copia) {
+		return;
+	}
+	const BWAjuste &meu = gMeusAjustes.at(qual).ajuste;
+	/* só o recorte muda; corte, zoom e cor da fonte ficam como estão */
+	BWAjuste novo = atual;
+	novo.fundo = meu.fundo;
+	novo.corPega = meu.corPega;
+	novo.nivel = 3;
+	novo.forca = meu.forca;
+	novo.borda = meu.borda;
+	novo.reflexo = meu.reflexo;
+	novo.encolher = meu.encolher;
+	novo.opacidade = meu.opacidade;
+	atual.fundo = novo.fundo;
+	atual.corPega = novo.corPega;
+	atual.nivel = 3;
+	corPegaAgora = novo.corPega;
+	ParaATela(novo);
+	Mudou();
+	blog(LOG_INFO, "[BW ajustar] meu ajuste %d usado (nada foi para o ar)", qual + 1);
+}
+
+void BWAjustar::SalvarMeuAjuste()
+{
+	DaTela();
+	if (atual.fundo == 0) {
+		aviso->setText(T("Escolha a cor do fundo antes de salvar um ajuste."));
+		return;
+	}
+	if (gMeusAjustes.size() >= 8) {
+		aviso->setText(T("Já são 8 ajustes guardados. Apague um (botão direito nele) para salvar outro."));
+		return;
+	}
+	bool ok = false;
+	const QString nome = QInputDialog::getText(window(), T("Salvar este ajuste"), T("Nome do ajuste (por exemplo: Meu estúdio, verde)"),
+						   QLineEdit::Normal, QString(), &ok)
+				     .trimmed()
+				     .left(24);
+	if (!ok || nome.isEmpty()) {
+		return;
+	}
+	MeuAjuste m;
+	m.nome = nome;
+	m.ajuste = atual;
+	for (int i = 0; i < gMeusAjustes.size(); i++) {
+		if (gMeusAjustes.at(i).nome.compare(nome, Qt::CaseInsensitive) == 0) {
+			gMeusAjustes.removeAt(i); /* mesmo nome: fica o novo */
+			break;
+		}
+	}
+	gMeusAjustes.append(m);
+	RefazerMeusAjustes();
+	aviso->setText(T("Ajuste guardado com o evento. Nada foi para o ar."));
+	blog(LOG_INFO, "[BW ajustar] meu ajuste guardado (%d na lista)", int(gMeusAjustes.size()));
+}
+
 void BWAjustar::PorNivel(int nivel)
 {
 	nivel = std::clamp(nivel, 0, 3);
@@ -1124,6 +1446,7 @@ void BWAjustar::ParaATela(const BWAjuste &a)
 	borda->setValue(a.borda);
 	reflexo->setValue(a.reflexo);
 	opacidade->setValue(a.opacidade);
+	encolher->setValue(a.encolher);
 	zoom->setValue(a.zoom);
 	ladoALado->setValue(a.ladoALado);
 	altoEBaixo->setValue(a.altoEBaixo);
@@ -1148,6 +1471,7 @@ void BWAjustar::DaTela()
 	atual.borda = borda->value();
 	atual.reflexo = reflexo->value();
 	atual.opacidade = opacidade->value();
+	atual.encolher = encolher->value();
 	atual.zoom = zoom->value();
 	atual.ladoALado = ladoALado->value();
 	atual.altoEBaixo = altoEBaixo->value();

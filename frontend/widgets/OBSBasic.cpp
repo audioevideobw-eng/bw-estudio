@@ -27,6 +27,7 @@
 #include <bw/BWMesa.hpp>
 #include <bw/BWRotas.hpp>
 #include <bw/BWSaidas.hpp>
+#include <bw/BWAjustar.hpp>
 #include <bw/BWMedidor.hpp>
 #include <bw/BWRecSom.hpp>
 #include <bw/BWAbertura.hpp>
@@ -1187,6 +1188,8 @@ void OBSBasic::OBSInit()
 	 * guardam com o evento, porque logo abaixo o evento é aberto (mais adiante já seria tarde: rodada 52067817253). */
 	BWMaster::Instalar();
 	BWRecSom::Instalar();
+	/* o filtro "encolher a borda" e os "Meus ajustes" são guardados com o evento */
+	BWAjustar::InstalarMeusAjustes();
 	/* as saídas de vídeo guardadas com o evento também precisam estar de pé antes de ele abrir */
 	BWTelas::Instalar(this);
 
