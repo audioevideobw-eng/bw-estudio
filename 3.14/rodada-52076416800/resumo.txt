@@ -1,0 +1,257 @@
+﻿=== PROVA 3.14 fase 1 (saidas direto da fonte: som contra imagem) em 2026-12-27 07:41:41Z ===
+[PASSOU] videos de prova gerados (um clarao e um bip no mesmo instante, a cada segundo) 
+--- novo: 10 minutos sem repetir
+  reserva da mistura do programa, forcada: 597 ms
+  RESULTADO pares=605 minutos=10.07 menor=-36.2 maior=5.3 media=2.1 mediana=2.3 tendencia_ms_por_minuto=-0.017
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-34.4 maior=38.1; acima de 5 ms: 18 de 604
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=-0.4 maior=0.1; acima de 5 ms: 0 de 604
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 18
+    aos 99.0 s: diferenca +1.9 -> -36.2 ms; o clarao veio +38.1 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 100.0 s: diferenca -36.2 -> -1.7 ms; o clarao veio -34.4 ms fora do passo, o bip +0.1 ms -> quem saltou: IMAGEM
+    aos 149.0 s: diferenca +1.9 -> -3.5 ms; o clarao veio +5.4 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 151.0 s: diferenca -2.5 -> -15.0 ms; o clarao veio +12.5 ms fora do passo, o bip -0.0 ms -> quem saltou: IMAGEM
+    aos 152.0 s: diferenca -15.0 -> +1.4 ms; o clarao veio -16.5 ms fora do passo, o bip -0.1 ms -> quem saltou: IMAGEM
+    aos 161.0 s: diferenca -1.0 -> -11.5 ms; o clarao veio +10.5 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 162.0 s: diferenca -11.5 -> -0.6 ms; o clarao veio -11.0 ms fora do passo, o bip -0.0 ms -> quem saltou: IMAGEM
+    aos 171.0 s: diferenca -6.1 -> +1.8 ms; o clarao veio -7.9 ms fora do passo, o bip -0.0 ms -> quem saltou: IMAGEM
+    aos 176.0 s: diferenca -2.9 -> +3.0 ms; o clarao veio -6.0 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 177.0 s: diferenca +3.0 -> -4.2 ms; o clarao veio +7.2 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+  QUEM saltos_da_imagem=18 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -36:1 -16:1 -12:2 -6:4 -4:4 -2:32 -0:20 +2:435 +4:101 +6:5
+  POR MINUTO (menor..maior): 1:+2..+5 2:-36..+5 3:-15..+3 4:-2..+3 5:+2..+3 6:-2..+3 7:-13..+3 8:-3..+3 9:-0..+3 10:+1..+3 11:+2..+3
+  TRANCO nenhum (maior degrau para cima: 34.5 ms)
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 599 claroes, 599 bips): RESULTADO pares=599 minutos=9.97 menor=-35.6 maior=-35.6 media=-35.6 mediana=-35.6 tendencia_ms_por_minuto=-0.000
+    POR MINUTO (menor..maior): 1:-36..-36 2:-36..-36 3:-36..-36 4:-36..-36 5:-36..-36 6:-36..-36 7:-36..-36 8:-36..-36 9:-36..-36 10:-36..-36
+    TRANCO nenhum (maior degrau para cima: 0.0 ms)
+  quadros da imagem no periodo: 18153 desenhados, 8 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 58 a 82 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0171% a +0.0434%)
+[PASSOU] controle remoto da prova ligou 
+[PASSOU] a saida da Sala esta no caminho novo (som direto de cada fonte) 
+[PASSOU] a reserva da mistura do programa cresceu a 550 ms ou mais (o defeito do PC do dono, de proposito) (597 ms)
+[PASSOU] 10 minutos: pelo menos 580 pares de clarao e bip (605)
+[PASSOU] CRITERIO DO LIDER (10 minutos sem repetir): todos os pares dentro de 40 ms (de -36.2 a 5.3 ms)
+[PASSOU] CRITERIO DO LIDER (10 minutos sem repetir): tendencia menor que 1 ms por minuto (-0.017 ms por minuto)
+[PASSOU] fora do ar a fonte nao soa na Sala: nenhum bip antes de ir para o ar (0)
+[PASSOU] cortou para outra fonte: nenhum bip na Sala depois do corte (0)
+[PASSOU] nenhum buraco nem ajuste de uma vez na Sala em 10 minutos (0)
+[PASSOU] fechou sozinho 
+--- novo: 10 minutos, video de 12 s repetindo
+  reserva da mistura do programa, forcada: 597 ms
+  CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 11:-12 23:-12 35:-13 47:-12 59:-13 71:-13 83:-13 95:-13 107:-13 119:-12 131:-12 143:-12 155:-13 167:-13 179:-12 191:-13 203:-12 215:-13 227:-13 239:-13 251:-13 263:-13 275:-13 287:-12 299:-15 311:-16 323:-15 335:-16 347:-15 359:-15 371:-16 383:-16 395:-15 407:-16 419:-15 431:-16 443:-16 455:-16 467:-16 479:-15 491:-15 503:-16 515:-16 527:-16 539:-15 551:-16 563:-16 575:-16 587:-16 599:-16
+  VIRADAS casadas: 50; som menos imagem nelas: menor=-16.4 maior=-11.9 ms
+  RESULTADO pares=555 minutos=10.07 menor=-20.4 maior=-11.6 media=-14.1 mediana=-14.8 tendencia_ms_por_minuto=-0.467
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-7.5 maior=8.1; acima de 5 ms: 2 de 554
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=-0.5 maior=0.1; acima de 5 ms: 0 de 554
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 2
+    aos 1.0 s: diferenca -11.8 -> -19.9 ms; o clarao veio +8.1 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 2.0 s: diferenca -19.9 -> -12.4 ms; o clarao veio -7.5 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+  QUEM saltos_da_imagem=2 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -20:2 -18:2 -16:257 -14:40 -12:254
+  POR MINUTO (menor..maior): 1:-20..-12 2:-13..-12 3:-13..-12 4:-13..-12 5:-15..-12 6:-16..-15 7:-17..-15 8:-16..-15 9:-16..-15 10:-20..-15 11:-17..-16
+  TRANCO nenhum (maior degrau para cima: 7.5 ms)
+  VIRADAS casadas: 50; som menos imagem nelas: menor=-16.4 maior=-11.9 ms
+  QUEM saltos_da_imagem=2 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -20:2 -18:2 -16:257 -14:40 -12:254
+  POR MINUTO (menor..maior): 1:-20..-12 2:-13..-12 3:-13..-12 4:-13..-12 5:-15..-12 6:-16..-15 7:-17..-15 8:-16..-15 9:-16..-15 10:-20..-15 11:-17..-16
+  TRANCO nenhum (maior degrau para cima: 7.5 ms)
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 549 claroes, 549 bips): RESULTADO pares=549 minutos=9.97 menor=-52.9 maior=-33.0 media=-52.8 mediana=-52.9 tendencia_ms_por_minuto=-0.022
+    VIRADAS casadas: 50; som menos imagem nelas: menor=-52.9 maior=-52.9 ms
+    POR MINUTO (menor..maior): 1:-53..-33 2:-53..-53 3:-53..-53 4:-53..-53 5:-53..-53 6:-53..-53 7:-53..-53 8:-53..-53 9:-53..-53 10:-53..-53
+    TRANCO nenhum (maior degrau para cima: 0.0 ms)
+  quadros da imagem no periodo: 18151 desenhados, 6 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 59 a 80 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0124% a +0.0523%)
+[PASSOU] 10 minutos repetindo: pelo menos 450 pares (555)
+[PASSOU] CRITERIO DO LIDER (repetindo, todas as fases): todos os pares dentro de 40 ms (de -20.4 a -11.6 ms)
+[PASSOU] CRITERIO DO LIDER (repetindo): tendencia menor que 1 ms por minuto (-0.467 ms por minuto)
+[PASSOU] repetindo: nenhum buraco nem ajuste (0)
+--- novo: com os 35 ms de atraso da lista de Videos
+  reserva da mistura do programa, forcada: 597 ms
+  CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 11:-6 23:-6 35:-7 47:-7 59:-7 71:-6 83:-7 95:-7 107:-7 119:-6
+  VIRADAS casadas: 10; som menos imagem nelas: menor=-7.2 maior=-6.1 ms
+  RESULTADO pares=115 minutos=2.07 menor=-17.8 maior=-6.0 media=-6.9 mediana=-6.8 tendencia_ms_por_minuto=-0.148
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-4.1 maior=10.7; acima de 5 ms: 1 de 114
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=0.0 maior=0.0; acima de 5 ms: 0 de 114
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 1
+    aos 124.0 s: diferenca -7.1 -> -17.8 ms; o clarao veio +10.7 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+  QUEM saltos_da_imagem=1 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -18:1 -10:1 -8:26 -6:87
+  POR MINUTO (menor..maior): 1:-11..-6 2:-7..-6 3:-18..-7
+  TRANCO nenhum (maior degrau para cima: 4.1 ms)
+  VIRADAS casadas: 10; som menos imagem nelas: menor=-7.2 maior=-6.1 ms
+  QUEM saltos_da_imagem=1 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -18:1 -10:1 -8:26 -6:87
+  POR MINUTO (menor..maior): 1:-11..-6 2:-7..-6 3:-18..-7
+  TRANCO nenhum (maior degrau para cima: 4.1 ms)
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 109 claroes, 109 bips): RESULTADO pares=109 minutos=1.97 menor=-10.6 maior=0.0 media=-10.5 mediana=-10.6 tendencia_ms_por_minuto=-0.290
+    VIRADAS casadas: 10; som menos imagem nelas: menor=-10.6 maior=-10.6 ms
+    POR MINUTO (menor..maior): 1:-11..+0 2:-11..-11
+    TRANCO nenhum (maior degrau para cima: 0.0 ms)
+  quadros da imagem no periodo: 3751 desenhados, 0 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 60 a 62 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+[PASSOU] fonte com os 35 ms da lista de Videos (marcados so para a mistura): todos os pares dentro de 40 ms (de -17.8 a -6 ms; 115 pares)
+  media com os 35 ms marcados: -6.9 ms; sem atraso nenhum: -14.1 ms (as saidas fisicas nao aplicam os 35 ms; a gravacao continua aplicando)
+--- novo: MOV com som PCM 24
+  reserva da mistura do programa, forcada: 597 ms
+  CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 11:-5 23:-4 35:-5 47:-5 59:-5 71:-4 83:-4 95:-5 107:-5 119:-5
+  VIRADAS casadas: 10; som menos imagem nelas: menor=-5.1 maior=-4.1 ms
+  RESULTADO pares=115 minutos=2.07 menor=-6.9 maior=-3.8 media=-4.7 mediana=-4.8 tendencia_ms_por_minuto=-0.005
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-2.2 maior=2.3; acima de 5 ms: 0 de 114
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=0.0 maior=0.0; acima de 5 ms: 0 de 114
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 0
+  QUEM saltos_da_imagem=0 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -6:14 -4:101
+  POR MINUTO (menor..maior): 1:-7..-4 2:-5..-4 3:-5..-4
+  TRANCO nenhum (maior degrau para cima: 2.2 ms)
+  VIRADAS casadas: 10; som menos imagem nelas: menor=-5.1 maior=-4.1 ms
+  QUEM saltos_da_imagem=0 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -6:14 -4:101
+  POR MINUTO (menor..maior): 1:-7..-4 2:-5..-4 3:-5..-4
+  TRANCO nenhum (maior degrau para cima: 2.2 ms)
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 109 claroes, 108 bips): RESULTADO pares=108 minutos=1.95 menor=-44.3 maior=-44.3 media=-44.3 mediana=-44.3 tendencia_ms_por_minuto=0.000
+    VIRADAS casadas: 10; som menos imagem nelas: menor=-44.3 maior=-44.3 ms
+    POR MINUTO (menor..maior): 1:-44..-44 2:-44..-44
+    TRANCO nenhum (maior degrau para cima: 0.0 ms)
+  quadros da imagem no periodo: 3753 desenhados, 0 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 60 a 62 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+--- novo: MP4 com som AAC
+  reserva da mistura do programa, forcada: 597 ms
+  CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 11:+16 23:+26 35:+3 47:+14 59:+25 71:+1 83:+13 95:+23 107:+1 119:+12
+  VIRADAS casadas: 10; som menos imagem nelas: menor=0.5 maior=25.9 ms
+  RESULTADO pares=115 minutos=2.07 menor=0.4 maior=26.6 media=12.7 mediana=13.3 tendencia_ms_por_minuto=-1.866
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-1.4 maior=34.4; acima de 5 ms: 4 de 114
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=0.0 maior=10.7; acima de 5 ms: 10 de 114
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 11
+    aos 10.0 s: diferenca +5.0 -> +15.6 ms; o clarao veio +0.1 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+    aos 22.0 s: diferenca +15.5 -> +25.9 ms; o clarao veio +0.2 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+    aos 34.0 s: diferenca +26.5 -> +3.3 ms; o clarao veio +33.9 ms fora do passo, o bip +10.7 ms -> quem saltou: IMAGEM
+    aos 46.0 s: diferenca +3.1 -> +13.8 ms; o clarao veio -0.0 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+    aos 58.1 s: diferenca +13.6 -> +24.8 ms; o clarao veio -0.5 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+    aos 70.1 s: diferenca +24.6 -> +0.9 ms; o clarao veio +34.4 ms fora do passo, o bip +10.7 ms -> quem saltou: IMAGEM
+    aos 82.1 s: diferenca +2.4 -> +13.3 ms; o clarao veio -0.2 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+    aos 94.1 s: diferenca +12.6 -> +23.3 ms; o clarao veio -0.1 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  VIRADAS casadas: 10; som menos imagem nelas: menor=0.5 maior=25.9 ms
+  QUEM saltos_da_imagem=4 saltos_do_som=7
+  PATAMARES (ms: quantos pares): +0:11 +2:12 +4:19 +6:1 +10:2 +12:11 +14:16 +16:10 +24:19 +26:14
+  POR MINUTO (menor..maior): 1:+3..+27 2:+0..+25 3:+1..+12
+  TRANCO nenhum (maior degrau para cima: 11.4 ms)
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 109 claroes, 108 bips): RESULTADO pares=108 minutos=1.95 menor=-38.9 maior=-13.6 media=-26.7 mediana=-25.3 tendencia_ms_por_minuto=-2.464
+    VIRADAS casadas: 10; som menos imagem nelas: menor=-38.9 maior=-13.6 ms
+    POR MINUTO (menor..maior): 1:-36..-14 2:-39..-15
+    TRANCO nenhum (maior degrau para cima: 10.7 ms)
+  quadros da imagem no periodo: 3751 desenhados, 0 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 60 a 62 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+[PASSOU] MOV com PCM 24: todos os pares dentro de 40 ms (de -6.9 a -3.8 ms; media -4.7; 115 pares)
+[PASSOU] MP4 com AAC: todos os pares dentro de 40 ms (de 0.4 a 26.6 ms; media 12.7; 115 pares)
+  CONHECIDO (lider, 26/12 16h35: nao e criterio): o som AAC sai 17.4 ms depois do PCM do MOV; vem do leitor de midia, antes das saidas
+--- novo: MKV com PCM 24 em blocos de 85 ms
+  reserva da mistura do programa, forcada: 597 ms
+  CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 11:-1 23:-2 35:-2 47:-2 59:-2 71:-1 83:-2 95:-2 107:-1 119:-2
+  VIRADAS casadas: 10; som menos imagem nelas: menor=-2.2 maior=-0.8 ms
+  RESULTADO pares=115 minutos=2.07 menor=-12.7 maior=-0.7 media=-1.7 mediana=-1.7 tendencia_ms_por_minuto=-0.178
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-4.7 maior=11.7; acima de 5 ms: 1 de 114
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=0.0 maior=0.0; acima de 5 ms: 0 de 114
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 1
+    aos 124.0 s: diferenca -1.0 -> -12.7 ms; o clarao veio +11.7 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+  QUEM saltos_da_imagem=1 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -12:1 -6:1 -4:1 -2:97 -0:15
+  POR MINUTO (menor..maior): 1:-6..-1 2:-2..-1 3:-13..-1
+  TRANCO nenhum (maior degrau para cima: 4.7 ms)
+  VIRADAS casadas: 10; som menos imagem nelas: menor=-2.2 maior=-0.8 ms
+  QUEM saltos_da_imagem=1 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -12:1 -6:1 -4:1 -2:97 -0:15
+  POR MINUTO (menor..maior): 1:-6..-1 2:-2..-1 3:-13..-1
+  TRANCO nenhum (maior degrau para cima: 4.7 ms)
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 109 claroes, 108 bips): RESULTADO pares=108 minutos=1.95 menor=-42.4 maior=-42.4 media=-42.4 mediana=-42.4 tendencia_ms_por_minuto=0.000
+    VIRADAS casadas: 10; som menos imagem nelas: menor=-42.4 maior=-42.4 ms
+    POR MINUTO (menor..maior): 1:-42..-42 2:-42..-42
+    TRANCO nenhum (maior degrau para cima: 0.0 ms)
+  quadros da imagem no periodo: 3751 desenhados, 7 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 60 a 65 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+  [BW saidas] Sala: a fonte 'Sincronia' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+[PASSOU] o video de bloco grande chegou mesmo em blocos de 80 ms ou mais ([BW saidas] Sala: a fonte 'Sincronia' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele)
+[PASSOU] video com som em blocos de 85 ms: todos os pares dentro de 40 ms (de -12.7 a -0.7 ms; media -1.7; 115 pares)
+[PASSOU] CRITERIO DO LIDER: bloco de 85 ms (MKV) contra bloco de 21 ms (MOV), o mesmo PCM 24: menos de 15 ms entre as medias (3 ms)
+[PASSOU] video com som em blocos de 85 ms: nenhum buraco nem ajuste (0)
+[PASSOU] MOV PCM 24 e MP4 AAC: nenhum buraco nem ajuste (0 e 0)
+--- novo: tranco de 130 ms no aparelho
+  reserva da mistura do programa, forcada: 597 ms
+  RESULTADO pares=75 minutos=1.23 menor=-23.2 maior=118.5 media=-7.9 mediana=-11.2 tendencia_ms_por_minuto=0.295
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-4.3 maior=11.8; acima de 5 ms: 1 de 74
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=-129.8 maior=130.0; acima de 5 ms: 2 de 74
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 3
+    aos 41.1 s: diferenca -11.3 -> +118.5 ms; o clarao veio +0.2 ms fora do passo, o bip +130.0 ms -> quem saltou: SOM
+    aos 43.0 s: diferenca +118.3 -> -11.2 ms; o clarao veio -0.3 ms fora do passo, o bip -129.8 ms -> quem saltou: SOM
+    aos 74.0 s: diferenca -11.4 -> -23.2 ms; o clarao veio +11.8 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+  QUEM saltos_da_imagem=1 saltos_do_som=2
+  PATAMARES (ms: quantos pares): -24:1 -14:1 -12:43 -10:28 +118:2
+  POR MINUTO (menor..maior): 1:-15..+118 2:-23..-11
+  TRANCO degrau=129.8 antes=-11.3 logo_depois=118.5 voltou_em_s=1.9 pares_fora=2 depois_da_volta_menor=-23.2 depois_da_volta_maior=-10.5 pares_depois=32
+  QUEM saltos_da_imagem=1 saltos_do_som=2
+  PATAMARES (ms: quantos pares): -24:1 -14:1 -12:43 -10:28 +118:2
+  POR MINUTO (menor..maior): 1:-15..+118 2:-23..-11
+  TRANCO degrau=129.8 antes=-11.3 logo_depois=118.5 voltou_em_s=1.9 pares_fora=2 depois_da_volta_menor=-23.2 depois_da_volta_maior=-10.5 pares_depois=32
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 69 claroes, 69 bips): RESULTADO pares=69 minutos=1.13 menor=-49.2 maior=-33.0 media=-49.0 mediana=-49.2 tendencia_ms_por_minuto=-1.206
+    POR MINUTO (menor..maior): 1:-49..-33 2:-49..-49
+    TRANCO nenhum (maior degrau para cima: 0.0 ms)
+  quadros da imagem no periodo: 2251 desenhados, 0 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 59 a 174 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 1 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0070% a +0.0383%)
+[PASSOU] o tranco de bancada aconteceu (registro) e a medida o enxergou (degrau de 100 ms ou mais) (TRANCO degrau=129.8 antes=-11.3 logo_depois=118.5 voltou_em_s=1.9 pares_fora=2 depois_da_volta_menor=-23.2 depois_da_volta_maior=-10.5 pares_depois=32)
+[PASSOU] depois do tranco, o som volta para dentro de 40 ms da imagem em ate 3 s e fica (voltou em 1.9 s; depois: de -23.2 a -10.5 ms em 32 pares)
+[PASSOU] a volta foi UM ajuste de uma vez, sem buraco (1 ajuste(s), 0 buraco(s))
+--- novo: desenho travado 2 s
+  reserva da mistura do programa, forcada: 597 ms
+  CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 11:-5 23:-4 35:-5 47:-5 59:-4 71:-5 83:-4 95:-5 107:-4
+  VIRADAS casadas: 9; som menos imagem nelas: menor=-5.2 maior=-4.1 ms
+  RESULTADO pares=99 minutos=1.82 menor=-15.8 maior=-4.0 media=-5.0 mediana=-4.7 tendencia_ms_por_minuto=0.287
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-8.6 maior=11.2; acima de 5 ms: 5 de 98
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=0.0 maior=0.0; acima de 5 ms: 0 de 98
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 5
+    aos 1.0 s: diferenca -4.4 -> -13.1 ms; o clarao veio +8.7 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 2.0 s: diferenca -13.1 -> -4.5 ms; o clarao veio -8.6 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 7.0 s: diferenca -4.7 -> -12.8 ms; o clarao veio +8.1 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 8.0 s: diferenca -12.8 -> -7.7 ms; o clarao veio -5.1 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+    aos 109.0 s: diferenca -4.6 -> -15.8 ms; o clarao veio +11.2 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+  QUEM saltos_da_imagem=5 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -16:1 -14:1 -12:1 -8:1 -6:27 -4:68
+  POR MINUTO (menor..maior): 1:-13..-4 2:-16..-4
+  VIRADAS casadas: 9; som menos imagem nelas: menor=-5.2 maior=-4.1 ms
+  QUEM saltos_da_imagem=5 saltos_do_som=0
+  PATAMARES (ms: quantos pares): -16:1 -14:1 -12:1 -8:1 -6:27 -4:68
+  POR MINUTO (menor..maior): 1:-13..-4 2:-16..-4
+  TRANCO nenhum (maior degrau para cima: 8.6 ms)
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 94 claroes, 95 bips): RESULTADO pares=93 minutos=1.70 menor=-44.6 maior=-33.3 media=-37.1 mediana=-33.3 tendencia_ms_por_minuto=8.792
+    VIRADAS casadas: 8; som menos imagem nelas: menor=-44.6 maior=-33.3 ms
+    POR MINUTO (menor..maior): 1:-45..-33 2:-33..-33
+    TRANCO nenhum (maior degrau para cima: 11.3 ms)
+  quadros da imagem no periodo: 3301 desenhados, 59 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 60 a 63 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+[PASSOU] o travamento do desenho aconteceu, uma vez (registro) (1)
+  NA SALA: VIRADAS casadas: 9; som menos imagem nelas: menor=-5.2 maior=-4.1 ms
+  (a lista de cada virada, antes e depois do travamento, esta em analise-novodesenhotravado2s.txt e analise-da-gravacao-novodesenhotravado2s.txt)
+--- antigo: pela mistura do programa
+  reserva da mistura do programa, forcada: 597 ms
+  CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 10:+603 22:+604 34:+605 46:+605 58:+605
+  VIRADAS casadas: 5; som menos imagem nelas: menor=603.5 maior=605.3 ms
+  RESULTADO pares=59 minutos=1.05 menor=593.4 maior=605.6 media=604.0 mediana=604.5 tendencia_ms_por_minuto=1.303
+  IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-1.2 maior=10.8; acima de 5 ms: 1 de 58
+  SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=-0.1 maior=0.3; acima de 5 ms: 0 de 58
+  SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 1
+    aos 63.0 s: diferenca +604.4 -> +593.4 ms; o clarao veio +10.8 ms fora do passo, o bip -0.1 ms -> quem saltou: IMAGEM
+  QUEM saltos_da_imagem=1 saltos_do_som=0
+  PATAMARES (ms: quantos pares): +594:1 +600:1 +602:5 +604:43 +606:9
+  POR MINUTO (menor..maior): 1:+601..+606 2:+593..+605
+  TRANCO nenhum (maior degrau para cima: 1.2 ms)
+  VIRADAS casadas: 5; som menos imagem nelas: menor=603.5 maior=605.3 ms
+  QUEM saltos_da_imagem=1 saltos_do_som=0
+  PATAMARES (ms: quantos pares): +594:1 +600:1 +602:5 +604:43 +606:9
+  POR MINUTO (menor..maior): 1:+601..+606 2:+593..+605
+  TRANCO nenhum (maior degrau para cima: 1.2 ms)
+  NA GRAVACAO do programa, no mesmo periodo (gravacao: 53 claroes, 52 bips): RESULTADO pares=52 minutos=0.93 menor=-48.1 maior=-48.1 media=-48.1 mediana=-48.1 tendencia_ms_por_minuto=-0.000
+    VIRADAS casadas: 5; som menos imagem nelas: menor=-48.1 maior=-48.1 ms
+    POR MINUTO (menor..maior): 1:-48..-48
+    TRANCO nenhum (maior degrau para cima: 0.0 ms)
+  quadros da imagem no periodo: 1920 desenhados, 0 atrasados (a maquina de prova nao tem placa de video)
+  [BW saidas] Sala: atraso da saida de 51 a 63 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 620 ms depois do som entrar; 0 ajustes de uma vez; 1 buracos; relogio do aparelho seguido (reamostragem de -0.0764% a +0.0303%)
+[PASSOU] o caminho antigo esta mesmo ligado nesta rodada 
+[PASSOU] A MEDIDA ENXERGA O DEFEITO: pelo caminho antigo o som fica a mais de 300 ms da imagem (media 604 ms; o clarao mais perto de um bip 600 ms atrasado e o SEGUINTE, por isso o sinal)
+=== FIM: 0 falha(s) ===
