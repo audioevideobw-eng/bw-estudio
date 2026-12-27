@@ -1124,17 +1124,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	connect(botaoSom, &QPushButton::clicked, this, [this](bool marcado) { LigarPainelSom(marcado); });
 	linhaFormatos->addSpacing(16);
 	linhaFormatos->addWidget(botaoSom);
-	/* Rotas de som: abre uma janela própria (a tabela não cabe ao lado das imagens) */
+	/* Som e rotas: uma tela dentro da janela da mesa (a tabela não cabe ao lado das imagens) */
 	botaoRotas = new QPushButton(T("Rotas"), this);
 	botaoRotas->setObjectName("bwPainelBotao");
 	botaoRotas->setToolTip(T("Abre as rotas de som: que som vai para cada saída"));
 	connect(botaoRotas, &QPushButton::clicked, this, [this]() {
-		if (!rotas) {
-			rotas = new BWRotasPainel(window());
-		}
-		rotas->show();
-		rotas->raise();
-		rotas->activateWindow();
+		MostrarRotas(true);
 	});
 	linhaFormatos->addWidget(botaoRotas);
 	/* Ajustar imagem: corte, zoom, cor e recorte de fundo da fonte que está na prévia */
@@ -1818,6 +1813,8 @@ void BWMesa::MostrarMesa(bool mostrar)
 		relogio->start();
 		setFocus();
 	} else {
+		MostrarGC(false);
+		MostrarRotas(false);
 		MostrarAdicionarFonte(false);
 		mesaVisivel = false;
 		relogio->stop();
@@ -1869,7 +1866,7 @@ void BWMesa::MostrarMesa(bool mostrar)
 /* Com a tela Adicionar fonte na frente, os quadros da mesa param de ser desenhados; o que está no ar segue igual */
 void BWMesa::MostrarAdicionarFonte(bool mostrar)
 {
-	if (ajustando || noGC || mostrar == adicionando || (mostrar && !mesaVisivel)) {
+	if (ajustando || noGC || nasRotas || mostrar == adicionando || (mostrar && !mesaVisivel)) {
 		return;
 	}
 
@@ -1959,7 +1956,7 @@ void BWMesa::MostrarMontarCena(obs_source_t *cena)
  * Enquanto está aberta, as teclas e os botões da mesa não agem (mesma trava do Adicionar fonte). */
 void BWMesa::MostrarAjustar(bool mostrar, obs_source_t *cena)
 {
-	if (noGC || mostrar == ajustando || (mostrar && (!mesaVisivel || adicionando))) {
+	if (noGC || nasRotas || mostrar == ajustando || (mostrar && (!mesaVisivel || adicionando))) {
 		return;
 	}
 	if (mostrar && !ajustar) {
@@ -1995,6 +1992,45 @@ void BWMesa::MostrarAjustar(bool mostrar, obs_source_t *cena)
 		setFocus();
 	}
 	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Ajustar imagem" : "de volta para a mesa (do Ajustar)");
+}
+
+/* 3.14: a tela Som e rotas, no lugar das telas da mesa (antes era uma janela solta). */
+void BWMesa::MostrarRotas(bool mostrar)
+{
+	if (mostrar == nasRotas || (mostrar && (!mesaVisivel || adicionando))) {
+		return;
+	}
+	if (mostrar && !rotas) {
+		rotas = new BWRotasPainel(this);
+		rotas->aoVoltar = [this]() { MostrarRotas(false); };
+		pilha->addWidget(rotas);
+	}
+	nasRotas = mostrar;
+	adicionando = mostrar; /* a mesma trava do Adicionar fonte: nada da mesa age por baixo */
+	FecharConfirmacao();
+	tempoDeVolta->stop();
+	filaDeVolta.clear();
+	noAr->Pausar(false);
+	previa->Pausar(false);
+	for (BWVideo *video : fontes) {
+		video->Pausar(false);
+	}
+	previa->LigarImagem(!mostrar);
+	noAr->LigarImagem(!mostrar);
+	for (BWVideo *video : fontes) {
+		video->LigarImagem(!mostrar);
+	}
+	if (mostrar) {
+		pilha->setCurrentWidget(rotas);
+		rotas->Abrir();
+	} else {
+		if (rotas) {
+			rotas->Fechar();
+		}
+		pilha->setCurrentWidget(conteudo);
+		setFocus();
+	}
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Som e rotas" : "de volta para a mesa (de Som e rotas)");
 }
 
 /* 3.16: a tela do GC, no lugar das telas da mesa. Os números aqui são os mesmos da barra OVERLAY. */

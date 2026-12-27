@@ -859,6 +859,8 @@ private:
 		float noArVisto = 0.0f;
 		bool atrasoSoNaMistura = false;
 		bool marcaLida = false;
+		/* 3.14: volume desta fonte em cada saída de aparelho (1 = igual ao volume da fonte); lido das marcas da fonte */
+		float volumeNaSaida[6] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 	};
 
 	/* linha de som da fonte: vira 2 canais e entrega a cada saída ligada. Não espera por ninguém. */
@@ -1124,6 +1126,13 @@ private:
 					if (volta % 50 == 1 || !tomada->marcaLida) {
 						OBSDataAutoRelease marcas = obs_source_get_private_settings(fonte);
 						tomada->atrasoSoNaMistura = obs_data_get_bool(marcas, "bw_atraso_so_na_mistura");
+						OBSDataAutoRelease volumes = obs_data_get_obj(marcas, "bw_volume_nas_saidas");
+						for (int m = 0; m < 6; m++) {
+							const char chave[2] = {char('0' + m), 0};
+							tomada->volumeNaSaida[m] = (volumes && obs_data_has_user_value(volumes, chave))
+											   ? float(std::clamp(obs_data_get_double(volumes, chave), 0.0, 1.0))
+											   : 1.0f;
+						}
 						tomada->marcaLida = true;
 					}
 					const int64_t pedido = tomada->atrasoSoNaMistura ? 0 : obs_source_get_sync_offset(fonte);
@@ -1150,7 +1159,7 @@ private:
 					if (!entrada) {
 						continue;
 					}
-					entrada->alvoDoGanho.store(ligada && !muda ? noArAgora * volume : 0.0f);
+					entrada->alvoDoGanho.store(ligada && !muda ? noArAgora * volume * tomada->volumeNaSaida[m] : 0.0f);
 					if (ligada) {
 						tomada->semRotaDesde[m] = 0;
 					} else if (!tomada->semRotaDesde[m]) {
@@ -1798,6 +1807,32 @@ void BWSaidas::GanhoDaSaida(int mistura, float ganho)
 bool BWSaidas::TemSaida(int mistura)
 {
 	return mistura == BWRotas::Sala || mistura == BWRotas::Fone || mistura == BWRotas::Telao;
+}
+
+float BWSaidas::VolumeDaFonte(obs_source_t *fonte, int mistura)
+{
+	if (!fonte || !TemSaida(mistura)) {
+		return 1.0f;
+	}
+	OBSDataAutoRelease marcas = obs_source_get_private_settings(fonte);
+	OBSDataAutoRelease volumes = obs_data_get_obj(marcas, "bw_volume_nas_saidas");
+	const char chave[2] = {char('0' + mistura), 0};
+	return (volumes && obs_data_has_user_value(volumes, chave)) ? float(std::clamp(obs_data_get_double(volumes, chave), 0.0, 1.0)) : 1.0f;
+}
+
+void BWSaidas::DefinirVolumeDaFonte(obs_source_t *fonte, int mistura, float volume)
+{
+	if (!fonte || !TemSaida(mistura)) {
+		return;
+	}
+	OBSDataAutoRelease marcas = obs_source_get_private_settings(fonte);
+	OBSDataAutoRelease volumes = obs_data_get_obj(marcas, "bw_volume_nas_saidas");
+	if (!volumes) {
+		volumes = obs_data_create();
+	}
+	const char chave[2] = {char('0' + mistura), 0};
+	obs_data_set_double(volumes, chave, double(std::clamp(volume, 0.0f, 1.0f)));
+	obs_data_set_obj(marcas, "bw_volume_nas_saidas", volumes);
 }
 
 std::vector<BWSaidas::Aparelho> BWSaidas::Aparelhos()

@@ -35,6 +35,9 @@ void DefinirVolumeDb(float db);
 void DefinirMudo(bool mudo);
 bool Segue(int mistura);
 void DefinirSegue(int mistura, bool segue);
+/* 3.14: volume de cada saída, de 0 a 1 (100%); multiplica por cima do Master. Em 1 nada é tocado. Guardado com o evento. */
+float VolumeDaSaida(int mistura);
+void DefinirVolumeDaSaida(int mistura, float volume);
 } // namespace BWMaster
 
 class BWMedidorDeMistura : public QFrame {

@@ -41,6 +41,10 @@ public:
 	static bool TemSaida(int mistura);
 	/* D7: volume do MASTER numa saída de aparelho (1 = não mexe); muda em rampa de 10 ms, sem trava */
 	static void GanhoDaSaida(int mistura, float ganho);
+	/* 3.14: volume de UMA fonte numa saída de aparelho (Sala, Fone, Telão), de 0 a 1; 1 = o volume da fonte, sem mexer.
+	 * Guardado com a fonte (private_settings/bw_volume_nas_saidas); o motor relê a cada 250 ms. */
+	static float VolumeDaFonte(obs_source_t *fonte, int mistura);
+	static void DefinirVolumeDaFonte(obs_source_t *fonte, int mistura, float volume);
 	/* aparelhos de saída de som que o Windows mostra agora */
 	static std::vector<Aparelho> Aparelhos();
 

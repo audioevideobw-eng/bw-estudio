@@ -251,6 +251,9 @@ private:
 	void MostrarAjustar(bool mostrar, obs_source_t *cena);
 	/* 3.16: o GC é uma tela dentro da janela da mesa */
 	void MostrarGC(bool mostrar);
+	/* 3.14: Som e rotas é uma tela dentro da janela da mesa */
+	void MostrarRotas(bool mostrar);
+	bool nasRotas = false;
 	BWGC *gc = nullptr;
 	bool noGC = false;
 	bool ajustando = false;
