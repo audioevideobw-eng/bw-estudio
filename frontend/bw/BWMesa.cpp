@@ -55,6 +55,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollArea>
 #include <functional>
 #include <QSlider>
@@ -1286,6 +1287,19 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		faixa->hide();
 		return faixa;
 	};
+	resumoDosAvisos = new QPushButton(this);
+	resumoDosAvisos->setObjectName("bwResumoDosAvisos");
+	resumoDosAvisos->setFocusPolicy(Qt::NoFocus);
+	resumoDosAvisos->setCursor(Qt::PointingHandCursor);
+	resumoDosAvisos->setStyleSheet("#bwResumoDosAvisos { text-align: left; padding: 4px 12px; margin: 0; border: 1px solid #FFB547;"
+				       " border-radius: 8px; background: #14110A; color: #FFB547; font-weight: 700; }");
+	connect(resumoDosAvisos, &QPushButton::clicked, this, [this]() {
+		avisosAbertos = !avisosAbertos;
+		blog(LOG_INFO, "[BW mesa] avisos juntos: %s", avisosAbertos ? "abertos pelo operador" : "fechados pelo operador");
+		JuntarAvisos();
+	});
+	coluna->addWidget(resumoDosAvisos);
+	resumoDosAvisos->hide();
 	QPushButton *abrirRotas = nullptr, *entendiSaida = nullptr, *abrirSom = nullptr, *entendiMic = nullptr;
 	alertaSaida = fazAlerta("Aviso das saídas de som", T("Abrir as Rotas"), textoAlertaSaida, abrirRotas, entendiSaida);
 	textoAlertaSaida->setText(T("Nenhuma saída de som tem aparelho: você não vai ouvir nada por aqui."));
@@ -1330,7 +1344,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	connect(abrirPasta, &QPushButton::clicked, ajustes, &QPushButton::click);
 	connect(entendiDisco, &QPushButton::clicked, this, [this]() {
 		vistoDisco = true;
-		alertaDisco->hide();
+		alertaDisco->setProperty("quer", false);
+		JuntarAvisos();
 	});
 	QTimer::singleShot(0, this, [this]() {
 		if (BWSaidas *saidas = BWSaidas::Motor()) {
@@ -1378,8 +1393,21 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 			config_set_int(obs_frontend_get_user_config(), "BWEstudio", "MesaTamanhoDosQuadros", valor);
 			Arrumar();
 		});
-		lateral->addWidget(rotuloTamanho);
-		lateral->addWidget(tamanho);
+		/* líder, 01h50: o Tamanho dos quadros mora na linha da divisória e funciona com o Som fechado */
+		tamanho->setFixedWidth(150);
+		tamanho->setFocusPolicy(Qt::NoFocus);
+		rotuloTamanho->setStyleSheet("font-size: 12px; color: #B4B8C2;");
+		suporteDoTamanho = new QWidget(this);
+		suporteDoTamanho->setObjectName("bwSuporteDoTamanho");
+		suporteDoTamanho->setAttribute(Qt::WA_StyledBackground, true);
+		suporteDoTamanho->setStyleSheet("#bwSuporteDoTamanho { background: #06080D; }");
+		QHBoxLayout *linhaDoTamanho = new QHBoxLayout(suporteDoTamanho);
+		linhaDoTamanho->setContentsMargins(10, 0, 0, 0);
+		linhaDoTamanho->setSpacing(8);
+		linhaDoTamanho->addWidget(rotuloTamanho);
+		linhaDoTamanho->addWidget(tamanho);
+		suporteDoTamanho->setFixedHeight(22);
+		suporteDoTamanho->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 		rotuloDoTamanho = rotuloTamanho;
 	}
 	corpo->addLayout(lateral);
@@ -1629,11 +1657,6 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	config_set_default_bool(config, "BWEstudio", "PainelSom", true);
 	painelSom = config_get_bool(config, "BWEstudio", "PainelSom");
 	botaoSom->setChecked(painelSom);
-	if (tamanho && rotuloDoTamanho) {
-		tamanho->setVisible(painelSom);
-		rotuloDoTamanho->setVisible(painelSom);
-	}
-
 	Arrumar();
 	AtualizarEstado();
 
@@ -1889,12 +1912,6 @@ void BWMesa::LigarPainelSom(bool ligar)
 	botaoSom->setChecked(ligar);
 	som->setVisible(ligar && mesaVisivel);
 	som->Ligar(ligar && mesaVisivel);
-	/* o "Tamanho dos quadros" mora na coluna do Som (desenho): com o painel fechado a coluna inteira some e os quadros
-	 * ganham a largura dela */
-	if (tamanho && rotuloDoTamanho) {
-		tamanho->setVisible(ligar);
-		rotuloDoTamanho->setVisible(ligar);
-	}
 
 	config_t *config = obs_frontend_get_user_config();
 	config_set_bool(config, "BWEstudio", "PainelSom", ligar);
@@ -2036,6 +2053,9 @@ void BWMesa::Arrumar()
 	linhaDaFaixa->removeWidget(quadroBotoes);
 	linhaDaFaixa->removeWidget(barraDoOverlay);
 	suporteDaBarra->layout()->removeWidget(barraDoOverlay);
+	if (suporteDoTamanho) {
+		suporteDaBarra->layout()->removeWidget(suporteDoTamanho);
+	}
 	for (int i = 0; i < 8; i++) {
 		grade->setRowMinimumHeight(i, 0);
 		gradeFontes->setRowMinimumHeight(i, 0);
@@ -2049,6 +2069,9 @@ void BWMesa::Arrumar()
 	suporteDaBarra->setVisible(!noDesenho);
 	if (!noDesenho) {
 		suporteDaBarra->layout()->addWidget(barraDoOverlay);
+		if (suporteDoTamanho) {
+			suporteDaBarra->layout()->addWidget(suporteDoTamanho);
+		}
 	}
 
 	/* Regra dos quatro formatos (líder, 26/12 22h40): nenhum quadro de fonte com menos de 150 de largura, todos da mesma
@@ -2062,11 +2085,11 @@ void BWMesa::Arrumar()
 	int colunasQueCabem = std::clamp((larguraDaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
 	int larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
 	int umaFileira = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
-	/* Tela baixa (1366 x 768 com os dois avisos abertos): no Lado a lado, com as telas de cima no mínimo (130), uma
+	/* Tela baixa (1366 x 768): no Lado a lado, com as telas de cima no mínimo (160), uma
 	 * fileira de fontes tem de caber INTEIRA. Se não cabe no tamanho pedido, os quadros encolhem (nunca abaixo de 150). */
-	const int minimoDasTelas = 130;
+	const int minimoDasTelas = 160; /* líder, 01h50: imagem da PRÉVIA com menos que isso é pouco */
 	if (formato == LadoALado) {
-		const int sobra = area->height() - 60 - 14 - 3 * 12 - 4 - minimoDasTelas;
+		const int sobra = area->height() - 60 - 22 - 3 * 12 - 4 - minimoDasTelas;
 		while (umaFileira > sobra && (larguraDaGrade - colunasQueCabem * 12 - 8) / (colunasQueCabem + 1) >= 150 && colunasQueCabem < 12) {
 			colunasQueCabem++;
 			larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
@@ -2122,7 +2145,7 @@ void BWMesa::Arrumar()
 		/* primeiro as fontes: quantas colunas cabem e que altura tem uma fileira. As telas de cima ficam com a
 		 * altura da divisória, mas nunca tanto que não sobre uma fileira de fontes INTEIRA à vista. */
 		alturaDaAreaUsada = area->height();
-		const int tetoDasTelas = std::max(minimoDasTelas, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
+		const int tetoDasTelas = std::max(minimoDasTelas, area->height() - 60 - 22 - 3 * 12 - umaFileira - 4);
 		const int altura = std::clamp(alturaDasTelas, minimoDasTelas, tetoDasTelas);
 		previa->setFixedHeight(altura);
 		noAr->setFixedHeight(altura);
@@ -2135,6 +2158,11 @@ void BWMesa::Arrumar()
 		grade->addWidget(noAr, 0, 1);
 		grade->addWidget(faixaDoCorte, 1, 0, 1, 2);
 		grade->addWidget(divisoria, 2, 0, 1, 2);
+		if (suporteDoTamanho) {
+			/* na mesma linha da divisória, encostado à direita, por cima dela */
+			grade->addWidget(suporteDoTamanho, 2, 1, Qt::AlignRight | Qt::AlignVCenter);
+			suporteDoTamanho->raise();
+		}
 		grade->addWidget(rolagemFontes, 3, 0, 1, 2);
 		grade->setColumnStretch(0, 1);
 		grade->setColumnStretch(1, 1);
@@ -2142,7 +2170,7 @@ void BWMesa::Arrumar()
 		/* as alturas vão escritas na grade: ela não lê a altura fixa de um quadro que "ignora" o tamanho pedido */
 		grade->setRowMinimumHeight(0, altura);
 		grade->setRowMinimumHeight(1, 60);
-		grade->setRowMinimumHeight(2, 14);
+		grade->setRowMinimumHeight(2, 22);
 		break;
 	}
 	}
@@ -2181,8 +2209,8 @@ void BWMesa::MudarAlturaDasTelas(int quanto)
 	}
 	const int colunasAgora = std::clamp((larguraUsadaNaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
 	const int umaFileira = std::max(150, (larguraUsadaNaGrade - (colunasAgora - 1) * 12 - 8) / colunasAgora) * 9 / 16 + 30 + 31 + 6;
-	const int teto = std::max(130, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
-	const int nova = std::clamp(alturaDasTelas + quanto, 130, teto);
+	const int teto = std::max(160, area->height() - 60 - 22 - 3 * 12 - umaFileira - 4);
+	const int nova = std::clamp(alturaDasTelas + quanto, 160, teto);
 	if (nova == alturaDasTelas) {
 		return;
 	}
@@ -3021,6 +3049,47 @@ void BWMesa::AcertarMidia()
 	}
 }
 
+/* Avisos fixos em tela baixa (líder, 27/12 01h50): em 1366 x 768 os avisos abertos comiam a altura das telas e das
+ * fontes. Com 2 ou mais, viram uma linha só, que abre e fecha ao tocar. Em tela alta nada muda. */
+void BWMesa::JuntarAvisos()
+{
+	if (!resumoDosAvisos) {
+		return;
+	}
+	QWidget *todos[4] = {alertaSaida, alertaMic, alertaJanela, alertaDisco};
+	int quantos = 0;
+	for (QWidget *aviso : todos) {
+		if (aviso && aviso->property("quer").toBool()) {
+			quantos++;
+		}
+	}
+	const QScreen *tela = screen();
+	const bool baixa = tela && tela->availableGeometry().height() < 800;
+	const bool juntar = baixa && quantos >= 2;
+	if (!juntar) {
+		avisosAbertos = false;
+	}
+	for (QWidget *aviso : todos) {
+		if (!aviso) {
+			continue;
+		}
+		const bool mostrar = aviso->property("quer").toBool() && (!juntar || avisosAbertos);
+		if (aviso->isHidden() == mostrar) {
+			aviso->setVisible(mostrar);
+		}
+	}
+	const QString texto = avisosAbertos ? T("%1 avisos · tocar para fechar").arg(quantos) : T("%1 avisos · tocar para ver").arg(quantos);
+	if (resumoDosAvisos->text() != texto) {
+		resumoDosAvisos->setText(texto);
+		resumoDosAvisos->setAccessibleName(T("Avisos: %1").arg(quantos));
+	}
+	if (resumoDosAvisos->isHidden() == juntar) {
+		resumoDosAvisos->setVisible(juntar);
+		blog(LOG_INFO, "[BW mesa] avisos %s (%d avisos, tela %s)", juntar ? "juntos numa linha" : "cada um na sua linha", quantos,
+		     baixa ? "baixa" : "alta");
+	}
+}
+
 void BWMesa::FecharPerguntaNoAr()
 {
 	if (quadroPerguntando) {
@@ -3335,8 +3404,9 @@ void BWMesa::AcertarAlertas()
 		}
 	}
 	const bool mostraSaida = !algumaSaida && !vistoSemSaida;
-	if (alertaSaida->isVisible() != mostraSaida) {
-		alertaSaida->setVisible(mostraSaida);
+	if (alertaSaida->property("quer").toBool() != mostraSaida) {
+		alertaSaida->setProperty("quer", mostraSaida);
+		JuntarAvisos();
 		blog(LOG_INFO, "[BW mesa] aviso de saida de som sem aparelho: %s", mostraSaida ? "na tela" : "fora da tela");
 	}
 
@@ -3365,8 +3435,9 @@ void BWMesa::AcertarAlertas()
 			textoAlertaMic->setText(frase);
 		}
 	}
-	if (alertaMic->isVisible() != mostraMic) {
-		alertaMic->setVisible(mostraMic);
+	if (alertaMic->property("quer").toBool() != mostraMic) {
+		alertaMic->setProperty("quer", mostraMic);
+		JuntarAvisos();
 		blog(LOG_INFO, "[BW mesa] aviso de microfone aberto: %s", mostraMic ? "na tela" : "fora da tela");
 	}
 
@@ -3402,8 +3473,9 @@ void BWMesa::AcertarAlertas()
 			textoAlertaJanela->setText(frase);
 		}
 	}
-	if (alertaJanela->isVisible() != mostraJanela) {
-		alertaJanela->setVisible(mostraJanela);
+	if (alertaJanela->property("quer").toBool() != mostraJanela) {
+		alertaJanela->setProperty("quer", mostraJanela);
+		JuntarAvisos();
 		blog(LOG_INFO, "[BW mesa] aviso de janela sem som: %s", mostraJanela ? "na tela" : "fora da tela");
 	}
 }
@@ -3652,8 +3724,9 @@ void BWMesa::AtualizarEstado()
 					textoAlertaDisco->setText(frase);
 				}
 			}
-			if (alertaDisco->isVisible() != mostra) {
-				alertaDisco->setVisible(mostra);
+			if (alertaDisco->property("quer").toBool() != mostra) {
+				alertaDisco->setProperty("quer", mostra);
+				JuntarAvisos();
 				blog(LOG_INFO, "[BW mesa] aviso de disco (menos de 1 hora de gravacao): %s", mostra ? "na tela" : "fora da tela");
 			}
 		}

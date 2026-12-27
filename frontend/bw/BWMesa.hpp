@@ -278,6 +278,11 @@ private:
 	QPointer<QMainWindow> janela;
 	QPointer<QAction> acaoMesa;
 	QPointer<QToolBar> barraVoltar;
+	/* tela baixa (1366 x 768): com 2 avisos ou mais, eles viram uma linha só ("2 avisos"), que abre ao tocar */
+	QPushButton *resumoDosAvisos = nullptr;
+	bool avisosAbertos = false;
+	void JuntarAvisos();
+	QWidget *suporteDoTamanho = nullptr;
 	QWidget *alertaSaida = nullptr;
 	QWidget *alertaMic = nullptr;
 	QWidget *alertaDisco = nullptr;
