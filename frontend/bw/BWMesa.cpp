@@ -1002,10 +1002,17 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	QPushButton *mais = new QPushButton(T("Mais"), this);
 	mais->setToolTip(T("Outras telas do programa"));
 	QMenu *menuMais = new QMenu(mais);
-	QAction *montar = menuMais->addAction(T("Montar cenas"));
-	montar->setToolTip(T("Abre a tela de montagem. Lá, o botão Voltar para a mesa (ou F9) traz de volta."));
-	connect(montar, &QAction::triggered, this, [this]() { MostrarMesa(false); });
+	/* D3 (líder, 27/12 01h20): a tela de montagem do OBS sai do alcance do dono. "Mais > Montar cenas" e o F9 só
+	 * existem na bancada de provas (ControleDeBancada=true); quem monta cena usa a tela nossa (3.13b). */
+	const bool deBancada = config_get_bool(obs_frontend_get_user_config(), "BWEstudio", "ControleDeBancada");
+	if (deBancada) {
+		QAction *montar = menuMais->addAction(T("Montar cenas"));
+		montar->setToolTip(T("Abre a tela de montagem. Lá, o botão Voltar para a mesa (ou F9) traz de volta."));
+		connect(montar, &QAction::triggered, this, [this]() { MostrarMesa(false); });
+	}
 	mais->setMenu(menuMais);
+	mais->setVisible(!menuMais->isEmpty());
+	blog(LOG_INFO, "[BW mesa] tela de montagem do OBS: %s", deBancada ? "ao alcance (bancada de provas)" : "fora do alcance");
 
 	QPushButton *maisFonte = new QPushButton(T("Adicionar fonte"), this);
 	maisFonte->setToolTip(T("Câmeras e placas, tela e janelas, vídeos e imagens"));
@@ -1569,7 +1576,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	if (QMenu *visualizar = janela->findChild<QMenu *>("viewMenu")) {
 		acaoMesa = visualizar->addAction(T("Mesa BW (formatos)"));
 		acaoMesa->setCheckable(true);
-		acaoMesa->setShortcut(QKeySequence(Qt::Key_F9));
+		if (config_get_bool(obs_frontend_get_user_config(), "BWEstudio", "ControleDeBancada")) {
+			acaoMesa->setShortcut(QKeySequence(Qt::Key_F9)); /* fora da bancada o F9 não leva à montagem do OBS */
+		}
 		/* o menu some na mesa; presa também na janela, a tecla F9 continua valendo */
 		janela->addAction(acaoMesa);
 		connect(acaoMesa, &QAction::triggered, this, [this](bool marcado) { MostrarMesa(marcado); });
