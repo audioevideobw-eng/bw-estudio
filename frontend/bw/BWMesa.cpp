@@ -1027,11 +1027,15 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	linhaConfirma->setSpacing(8);
 	textoConfirma = new QLabel(barraConfirma);
 	textoConfirma->setObjectName("bwPergunta");
+	/* o aviso usa o espaço que sobrar e nunca alarga a janela (um aviso comprido empurrava a janela para fora da
+	 * tela: foto da prova 52030868690). O texto inteiro fica na dica. */
+	textoConfirma->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+	textoConfirma->setMinimumWidth(0);
 	botaoSim = new QPushButton(barraConfirma);
 	botaoSim->setObjectName("bwSim");
 	botaoNao = new QPushButton(T("Agora não"), barraConfirma);
 	botaoNao->setObjectName("bwNao");
-	linhaConfirma->addWidget(textoConfirma);
+	linhaConfirma->addWidget(textoConfirma, 1);
 	linhaConfirma->addWidget(botaoSim);
 	linhaConfirma->addWidget(botaoNao);
 	linhaFormatos->addWidget(barraConfirma);
@@ -1195,7 +1199,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 			botoesDoOverlay[n - 1] = botao;
 		}
 	}
-	barraDoOverlay->setFixedHeight(54);
+	barraDoOverlay->setFixedHeight(58);
 	coluna->insertWidget(coluna->count() - 1, barraDoOverlay);
 
 	adicionar = new BWAdicionarFonte(this);
@@ -2674,6 +2678,7 @@ void BWMesa::Avisar(const QString &texto)
 {
 	acaoConfirma = nullptr;
 	textoConfirma->setText(texto);
+	textoConfirma->setToolTip(texto);
 	botaoSim->hide();
 	botaoNao->hide();
 	barraConfirma->show();
