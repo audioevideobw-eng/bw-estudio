@@ -6,6 +6,27 @@ import numpy as np
 
 grav = sys.argv[1]
 marcas = [(p.split('=')[0], float(p.split('=')[1])) for p in sys.argv[2].split(',') if '=' in p]
+# modo MOVER: python analisar-3.12c.py <gravacao> mover=<segundos>  -> acompanha a caixa verde, quadro a quadro, por 2,5 s
+if len(marcas) == 1 and marcas[0][0] == 'mover':
+    t0 = marcas[0][1]; xs = []
+    c = av.open(grav)
+    for f in c.decode(video=0):
+        if f.pts is None: continue
+        t = float(f.pts * f.time_base)
+        if t < t0 - 0.5: continue
+        if t > t0 + 2.5: break
+        q = f.to_ndarray(format='rgb24').astype(np.int32)
+        verde = (q[:, :, 1] > 180) & (q[:, :, 0] < 90) & (q[:, :, 2] < 90)
+        col = np.nonzero(verde.any(axis=0))[0]
+        if len(col): xs.append(float(col.mean()) / q.shape[1])
+    c.close()
+    if len(xs) < 5:
+        print('MOVER sem_caixa (quadros com a caixa: %d)' % len(xs)); sys.exit(0)
+    ini, fim = xs[0], xs[-1]
+    meio = sum(1 for x in xs if min(ini, fim) + 0.05 < x < max(ini, fim) - 0.05)
+    voltou = sum(1 for a, b in zip(xs, xs[1:]) if (b - a) * (fim - ini) < -0.002)
+    print('MOVER inicio=%.3f fim=%.3f no_meio=%d voltou=%d quadros=%d' % (ini, fim, meio, voltou, len(xs)))
+    sys.exit(0)
 quadros = {}
 c = av.open(grav)
 alvo = sorted(marcas, key=lambda m: m[1]); i = 0

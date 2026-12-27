@@ -272,6 +272,25 @@ Ponto 'voltou'
 Clica (BotaoDaBarra $id 5) 600 | Out-Null
 Ponto 'fora-do-ar'
 $saiu = (Frase $id 'Overlay 5: Placa; fora do ar')
+# ---------- MOVER: a mesma fonte nas duas cenas, uma vez a esquerda e outra a direita; o botao MOVER tem de fazer deslizar
+Pede 'CreateScene' @{ sceneName = 'Mover A' } | Out-Null; Pede 'CreateScene' @{ sceneName = 'Mover B' } | Out-Null
+$itA = Pede 'CreateInput' @{ sceneName = 'Mover A'; inputName = 'Caixa'; inputKind = 'color_source_v3'; inputSettings = @{ color = 4278255360; width = 200; height = 200 } }
+$itB = Pede 'CreateSceneItem' @{ sceneName = 'Mover B'; sourceName = 'Caixa' }
+$video = (Pede 'GetVideoSettings' $null).responseData
+$larg = [int]$video.baseWidth; $alt = [int]$video.baseHeight
+Pede 'SetSceneItemTransform' @{ sceneName = 'Mover A'; sceneItemId = [int]$itA.responseData.sceneItemId; sceneItemTransform = @{ positionX = 40; positionY = ($alt - 260) } } | Out-Null
+Pede 'SetSceneItemTransform' @{ sceneName = 'Mover B'; sceneItemId = [int]$itB.responseData.sceneItemId; sceneItemTransform = @{ positionX = ($larg - 240); positionY = ($alt - 260) } } | Out-Null
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Mover A' } | Out-Null; Start-Sleep 2
+Pede 'SetCurrentPreviewScene' @{ sceneName = 'Mover B' } | Out-Null; Start-Sleep 2
+$temMover = [bool](Acha $id 'MOVER')
+Ponto 'mover-antes'
+Clica (Acha $id 'MOVER') 200 | Out-Null
+$tMover = Seg
+Start-Sleep 3
+Ponto 'mover-depois'
+Foto 'mesa-depois-do-mover'
+$cenaDepois = "$((Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName)"
+$transDepois = @((Pede 'GetSceneTransitionList' $null).responseData.transitions | ForEach-Object { "$($_.transitionName) [$($_.transitionKind)]" }) -join ', '
 $grav = ParaDeGravar
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
@@ -299,6 +318,16 @@ Confere 'NA GRAVACAO: com a TELA PRETA a imagem inteira fica preta, inclusive a 
 Confere 'NA GRAVACAO: com a TELA PRETA o som continua (tom de 1 kHz no mesmo nivel de antes, ate 1 dB)' ($mP.som -gt -30 -and [Math]::Abs($mP.som - $mC.som) -le 1.0) "(antes $($mC.som) dB; com a tela preta $($mP.som) dB)"
 Confere 'NA GRAVACAO: desligando a TELA PRETA volta como estava, com a placa' ($mV.placa -and -not $mV.preto)
 Confere 'NA GRAVACAO: fora do ar, a placa some' (-not $mF.placa)
+
+Confere 'a mesa tem o botao MOVER' $temMover
+Confere 'a transicao Mover existe de fabrica na colecao' ($transDepois -match 'move_transition') "($transDepois)"
+Confere 'o MOVER pos a previa no ar (Mover B)' ($cenaDepois -eq 'Mover B') "($cenaDepois)"
+Confere 'o registro anota o corte pelo MOVER' ([bool](@($reg | Where-Object { $_ -match '\[BW mesa\] corte pedido \(move_transition\)' }).Count))
+$mv = "$(@(& python -W ignore (Join-Path $PSScriptRoot 'analisar-3.12c.py') $grav "mover=$tMover" 2>&1 | Where-Object { $_ -match '^MOVER' })[0])"
+Diz "  $mv"
+$ini = if ($mv -match 'inicio=([\d.]+)') { [double]$Matches[1] } else { -1 }; $fim = if ($mv -match 'fim=([\d.]+)') { [double]$Matches[1] } else { -1 }; $meio = if ($mv -match 'no_meio=(\d+)') { [int]$Matches[1] } else { 0 }; $volta = if ($mv -match 'voltou=(\d+)') { [int]$Matches[1] } else { 99 }
+Confere 'NA GRAVACAO: a caixa comeca a esquerda e termina a direita' ($ini -ge 0 -and $ini -lt 0.25 -and $fim -gt 0.75) "(centro da caixa: de $ini a $fim da largura)"
+Confere 'NA GRAVACAO: a caixa DESLIZA (pelo menos 4 quadros com ela no meio do caminho, sem andar para tras)' ($meio -ge 4 -and $volta -eq 0) "($meio quadros no meio; $volta vezes para tras)"
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
