@@ -222,7 +222,8 @@ Pede 'SetCurrentSceneTransition' @{ transitionName = "$(@($trans | Where-Object 
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 3
 
 Diz "--- A. os dois medidores no alto do painel Som"
-$cm = Acha $id 'MASTER'; $cr = Acha $id 'REC'
+function Maior([int]$idp, [string]$nomeM) { $m = $null; foreach ($e in (Elementos $idp)) { try { if ($e.Current.Name -eq $nomeM) { $q = $e.Current.BoundingRectangle; if (-not $q.IsEmpty -and (-not $m -or ($q.Width * $q.Height) -gt ($m.Current.BoundingRectangle.Width * $m.Current.BoundingRectangle.Height))) { $m = $e } } } catch {} }; return $m }
+$cm = Maior $id 'MASTER'; $cr = Maior $id 'REC'
 $rm = if ($cm) { $cm.Current.BoundingRectangle } else { $null }; $rr = if ($cr) { $cr.Current.BoundingRectangle } else { $null }
 Confere 'o painel Som tem o MASTER e, logo abaixo, o REC' ($rm -and $rr -and $rr.Top -ge $rm.Bottom - 2 -and ($rr.Top - $rm.Bottom) -le 24) "(MASTER $(if ($rm) { "$([int]$rm.Width)x$([int]$rm.Height) em $([int]$rm.Left),$([int]$rm.Top)" }); REC $(if ($rr) { "$([int]$rr.Width)x$([int]$rr.Height) em $([int]$rr.Left),$([int]$rr.Top)" }))"
 Confere 'sem som no programa, os dois dizem sem som' ((Dito $id 'MASTER') -match 'sem som' -and (Dito $id 'REC') -match 'sem som') "($(Dito $id 'MASTER') ; $(Dito $id 'REC'))"
