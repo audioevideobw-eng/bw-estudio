@@ -91,8 +91,13 @@ void OBSAbout::ShowAbout()
 					.arg(LIBOBS_API_MAJOR_VER)
 					.arg(LIBOBS_API_MINOR_VER)
 					.arg(LIBOBS_API_PATCH_VER);
+	/* BW 27/12/2026: crédito dos módulos de código aberto trazidos para dentro (nome, versão, autor e licença) */
+	const QString bwModulos = QString::fromUtf8(
+		"<p><b>M\xc3\xb3dulos de c\xc3\xb3digo aberto dentro deste programa</b><br>"
+		"Move Transition 3.2.2, de Exeldro. Licen\xc3\xa7""a GPL v2. Usado no bot\xc3\xa3o MOVER, com mudan\xc3\xa7""as nossas "
+		"(s\xc3\xb3 a transi\xc3\xa7\xc3\xa3o de mover foi mantida). C\xc3\xb3digo em plugins/move-transition.</p>");
 	ui->textBrowser->setHtml(
-		QTStr("BW.Sobre.Texto").arg(bwBase, QT_UTF8(BW_URL_CODIGO), QT_UTF8(obs_get_version_string())));
+		QTStr("BW.Sobre.Texto").arg(bwBase, QT_UTF8(BW_URL_CODIGO), QT_UTF8(obs_get_version_string())) + bwModulos);
 
 	if (main->patronJson.empty()) {
 		return;
