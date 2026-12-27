@@ -1017,7 +1017,8 @@ void BWMesa::Instalar(QMainWindow *janela)
  * e só escreve no registro: é a régua para a mesa caber em 1280 x 680 livres. Não muda nada na tela. */
 static void BWMedirMinimos(QWidget *raiz, const char *quando)
 {
-	if (!raiz || !config_get_bool(obs_frontend_get_user_config(), "BWEstudio", "ControleDeBancada")) {
+	config_t *ajustes = obs_frontend_get_user_config(); /* vem vazio depois que o programa corta a ligação: conferir sempre */
+	if (!raiz || !ajustes || !config_get_bool(ajustes, "BWEstudio", "ControleDeBancada")) {
 		return;
 	}
 	QWidget *janela = raiz->window();
