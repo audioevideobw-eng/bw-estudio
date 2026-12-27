@@ -1,6 +1,8 @@
 #include "BWTocador.hpp"
 #include "BWMidia.hpp"
 
+#include <callback/calldata.h>
+#include <callback/proc.h>
 #include <util/platform.h>
 
 #include <QAbstractButton>
@@ -11,6 +13,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
+#include <QThread>
 #include <QTimer>
 
 #include <algorithm>
@@ -157,6 +160,105 @@ void Depois(int ms, obs_source_t *cena, obs_source_t *entrada, std::function<voi
 	});
 }
 
+bool Aberta(obs_media_state estado);
+
+/* Item 4 (27/12): o controle remoto (só neste PC, com senha) mexe na mídia PELO MESMO caminho da barra da mesa:
+ * pausar com a rampa de som, voltar ao começo, ir a um ponto, Repetir, e a marca "entra a partir de" na prévia.
+ * O servidor do controle remoto chama este comando com o nome que veio no pedido: o da fonte da mesa, ou o da entrada
+ * de mídia que está dentro dela.
+ *   resultado: 0 = não é mídia da mesa (o pedido segue como no OBS); 1 = feito; 2 = é fonte da mesa, mas não é mídia
+ *   acao: ler, tocar, pausar, inicio, ir (ms), andar (ms a mais ou a menos), repetir_ligar, repetir_desligar */
+void ControleDaMidia(void *, calldata_t *cd)
+{
+	const char *nomeCru = nullptr, *acaoCrua = nullptr;
+	calldata_get_string(cd, "nome", &nomeCru);
+	calldata_get_string(cd, "acao", &acaoCrua);
+	const QByteArray nome(nomeCru ? nomeCru : ""), acao(acaoCrua ? acaoCrua : "");
+	const long long ms = calldata_int(cd, "ms");
+
+	struct Resposta {
+		int resultado = 0;
+		QByteArray entrada;
+		bool repete = false;
+		long long entraMs = 0;
+	} r;
+	auto fazer = [&r, nome, acao, ms]() {
+		OBSSourceAutoRelease achada = obs_get_source_by_name(nome.constData());
+		if (!achada) {
+			return;
+		}
+		OBSSource cena;
+		const bool eCena = obs_scene_from_source(achada) != nullptr;
+		if (eCena) {
+			cena = achada.Get();
+		} else {
+			struct Busca {
+				obs_source_t *entrada;
+				OBSSource cena;
+			} busca = {achada.Get(), nullptr};
+			obs_enum_scenes(
+				[](void *dados, obs_source_t *umaCena) {
+					Busca *b = static_cast<Busca *>(dados);
+					const BWMidia::DaCena lida = BWMidia::Ler(umaCena);
+					if (lida.entrada.Get() == b->entrada) {
+						b->cena = umaCena;
+						return false;
+					}
+					return true;
+				},
+				&busca);
+			cena = busca.cena;
+		}
+		if (!cena) {
+			return;
+		}
+		const BWTocador::Estado e = BWTocador::Ler(cena);
+		if (!e.midia) {
+			r.resultado = eCena ? 2 : 0;
+			return;
+		}
+		if (acao == "tocar") {
+			if (!e.tocando) {
+				BWTocador::TocarPausar(cena);
+			}
+		} else if (acao == "pausar") {
+			if (e.tocando) {
+				BWTocador::TocarPausar(cena);
+			}
+		} else if (acao == "inicio") {
+			BWTocador::Inicio(cena);
+		} else if (acao == "ir") {
+			BWTocador::IrPara(cena, ms);
+		} else if (acao == "andar") {
+			BWTocador::IrPara(cena, e.posMs + ms);
+		} else if (acao == "repetir_ligar" || acao == "repetir_desligar") {
+			BWTocador::Repetir(cena, acao == "repetir_ligar");
+		} else if (acao != "ler") {
+			return;
+		}
+		if (acao != "ler") {
+			blog(LOG_INFO, "[BW tocador] controle remoto: %s em '%s' (%s)", acao.constData(), obs_source_get_name(cena),
+			     e.noAr ? "NO AR" : "fora do ar");
+		}
+		const BWMidia::DaCena lida = BWMidia::Ler(cena);
+		const BWTocador::Estado depois = BWTocador::Ler(cena);
+		r.resultado = 1;
+		r.entrada = lida.entrada ? QByteArray(obs_source_get_name(lida.entrada)) : QByteArray();
+		r.repete = depois.repete;
+		r.entraMs = depois.entraMs;
+	};
+	/* o pedido chega na linha do servidor; a mídia da mesa (relógios, marca, rampa) é mexida na linha da tela */
+	if (QThread::currentThread() == qApp->thread()) {
+		fazer();
+	} else {
+		QMetaObject::invokeMethod(qApp, fazer, Qt::BlockingQueuedConnection);
+	}
+	calldata_set_int(cd, "resultado", r.resultado);
+	calldata_set_string(cd, "entrada", r.entrada.constData());
+	calldata_set_bool(cd, "repete", r.repete);
+	calldata_set_int(cd, "entra_ms", r.entraMs);
+}
+
 bool Aberta(obs_media_state estado)
 {
 	return estado == OBS_MEDIA_STATE_PLAYING || estado == OBS_MEDIA_STATE_PAUSED;
@@ -183,6 +285,10 @@ void Registrar()
 	info.destroy = RampaDestruir;
 	info.filter_audio = RampaSom;
 	obs_register_source(&info);
+
+	proc_handler_add(obs_get_proc_handler(),
+			 "void bw_midia(in string nome, in string acao, in int ms, out int resultado, out string entrada, out bool repete, out int entra_ms)",
+			 ControleDaMidia, nullptr);
 }
 
 QString Relogio(qint64 ms)
