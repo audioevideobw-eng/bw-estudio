@@ -58,6 +58,10 @@ QWidget#bwAjustar { background: #06080D; }
 #bwAjustar QPushButton:checked { color: #0B0D12; background: #F3EEE6; border-color: #F3EEE6; }
 #bwAjustar QPushButton#bwNivel:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
 #bwAjustar QPushButton:disabled { color: #5A6070; }
+#bwAjustar QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: #3A404D; }
+#bwAjustar QSlider::sub-page:horizontal { height: 6px; border-radius: 3px; background: #FFB547; }
+#bwAjustar QSlider::handle:horizontal { width: 16px; height: 16px; margin: -5px 0; border-radius: 8px; background: #FFB547; }
+#bwAjustar QSlider::handle:horizontal:disabled { background: #5A6070; }
 )";
 
 
@@ -612,7 +616,7 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	linhaVer->addStretch(1);
 	estadoDaImagem = new QLabel(this);
 	estadoDaImagem->setObjectName("bwAjustarNota");
-	estadoDaImagem->setAccessibleName(T("Estado da imagem"));
+	/* sem nome próprio: o leitor de tela (e a prova) lê o próprio texto */
 	linhaVer->addWidget(estadoDaImagem);
 	esquerda->addLayout(linhaVer);
 
