@@ -297,7 +297,10 @@ int CorDoPonto(obs_source_t *entrada, double parteX, double parteY)
 }
 
 /* os três níveis prontos do recorte (semelhança, suavidade, reflexo) */
-const int kNiveis[3][3] = {{32, 20, 30}, {48, 30, 55}, {66, 44, 80}};
+/* Semelhança mais suavidade ficam abaixo de 52: acima disso o recorte do OBS começa a comer o BRANCO e o cinza (roupa,
+ * cabelo grisalho), medido na rodada 52064995660 com 48 e 30 (o branco ficou cinza no ar). O "Médio" é o ajuste que
+ * já estava provado na 3.11a. */
+const int kNiveis[3][3] = {{30, 6, 10}, {40, 8, 10}, {44, 8, 40}};
 const char *const kDicas[4] = {
 	"Tira só o que é bem da cor do fundo. Bom para fundo bem iluminado e pessoa de roupa parecida.",
 	"Equilíbrio entre fundo limpo e contorno natural. Comece por aqui.",

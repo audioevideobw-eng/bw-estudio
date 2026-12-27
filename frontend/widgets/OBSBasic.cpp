@@ -27,6 +27,8 @@
 #include <bw/BWMesa.hpp>
 #include <bw/BWRotas.hpp>
 #include <bw/BWSaidas.hpp>
+#include <bw/BWMedidor.hpp>
+#include <bw/BWRecSom.hpp>
 #include <bw/BWAbertura.hpp>
 #include <bw/BWCamadas.hpp>
 #include <bw/BWControle.hpp>
@@ -1441,6 +1443,9 @@ void OBSBasic::OBSInit()
 	BWMesa::Instalar(this);
 	BWRotas::Instalar(this);
 	BWSaidas::Instalar(this);
+	/* D7: o volume do MASTER e a escolha do REC são guardados com o evento; têm de estar de pé ANTES de o evento abrir */
+	BWMaster::Instalar();
+	BWRecSom::Instalar();
 	BWVideos::Instalar(this);
 
 	if (safe_mode) {

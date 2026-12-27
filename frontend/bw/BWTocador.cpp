@@ -26,6 +26,9 @@ namespace {
 
 struct Rampa {
 	std::atomic<uint64_t> caladaAte{0};
+	/* a mídia vai voltar a tocar: o som recomeça do zero e sobe em 10 ms, mesmo que a descida não tenha chegado a
+	 * acontecer (a mídia pode ter parado antes de entregar o bloco seguinte: rodada 52065149861, estalo na volta) */
+	std::atomic<bool> doZero{false};
 	float ganho = 1.0f;
 };
 
@@ -49,6 +52,9 @@ struct obs_audio_data *RampaSom(void *dados, struct obs_audio_data *som)
 	Rampa *rampa = static_cast<Rampa *>(dados);
 	if (!rampa || !som || !som->frames) {
 		return som;
+	}
+	if (rampa->doZero.exchange(false)) {
+		rampa->ganho = 0.0f;
 	}
 	const float alvo = os_gettime_ns() < rampa->caladaAte.load() ? 0.0f : 1.0f;
 	if (alvo == 1.0f && rampa->ganho >= 1.0f) {
@@ -90,12 +96,12 @@ void Calar(obs_source_t *entrada)
 	}
 	Rampa *rampa = static_cast<Rampa *>(obs_obj_get_data(filtro));
 	if (rampa) {
-		rampa->caladaAte.store(os_gettime_ns() + 150000000ULL);
+		rampa->caladaAte.store(os_gettime_ns() + 200000000ULL);
 	}
 }
 
-/* soltar o som antes do prazo (voltou a tocar logo depois de pausar) */
-void Soltar(obs_source_t *entrada)
+/* a mídia vai voltar a tocar (ou recomeçar): solta o som, que sobe do zero em 10 ms */
+void Soltar(obs_source_t *entrada, bool doZero = false)
 {
 	if (!entrada) {
 		return;
@@ -105,6 +111,9 @@ void Soltar(obs_source_t *entrada)
 		Rampa *rampa = static_cast<Rampa *>(obs_obj_get_data(filtro));
 		if (rampa) {
 			rampa->caladaAte.store(0);
+			if (doZero) {
+				rampa->doZero.store(true);
+			}
 		}
 	}
 }
@@ -238,10 +247,10 @@ void TocarPausar(obs_source_t *cena)
 		if (estado == OBS_MEDIA_STATE_PLAYING) {
 			/* o som desce primeiro (10 ms), a mídia para logo depois: o quadro fica parado no ar, sem estalo */
 			Calar(entrada);
-			Depois(45, cena, entrada, [](obs_source_t *, obs_source_t *e) { obs_source_media_play_pause(e, true); });
+			Depois(80, cena, entrada, [](obs_source_t *, obs_source_t *e) { obs_source_media_play_pause(e, true); });
 			blog(LOG_INFO, "[BW tocador] NO AR: '%s' pausada (quadro parado, som calado com rampa)", nome);
 		} else if (estado == OBS_MEDIA_STATE_PAUSED) {
-			Soltar(entrada);
+			Soltar(entrada, true);
 			obs_source_media_play_pause(entrada, false);
 			blog(LOG_INFO, "[BW tocador] NO AR: '%s' voltou a tocar", nome);
 		} else {
