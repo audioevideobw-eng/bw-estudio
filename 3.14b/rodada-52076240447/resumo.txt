@@ -1,0 +1,42 @@
+﻿=== PROVA 3.14b (saidas direto da fonte: corte com a mesma fonte, 50 entradas e saidas, 12 fontes x 3 saidas) em 2026-12-27 07:41:09Z ===
+--- A. a mesma fonte de som em duas cenas: 20 cortes e 10 fusoes entre elas
+[PASSOU] controle remoto da prova ligou 
+[PASSOU] fechou sozinho (A) 
+  RESULTADO segundos=31.7 mediana=0.1768 menor=0.1709 maior=0.1825 janelas_abaixo_de_90_por_cento=0 pior_em_s=19.00 | SALTO maior=0.01440 da_onda=0.01440 vezes=1.000 aos_s=19.003
+[PASSOU] o tom tocou o tempo todo (mais de 25 s seguidos na Sala) (31.7 s)
+[PASSOU] em 20 cortes e 10 fusoes entre duas cenas com a MESMA fonte, o som nao piscou (nenhuma janela de 5 ms abaixo de 90%) (0 janelas)
+[PASSOU] nenhum buraco nem ajuste na Sala (A) (0)
+--- B. a fonte de som e removida e adicionada 50 vezes seguidas, com o mesmo nome: as 50 tem de soar na Sala
+[PASSOU] fechou sozinho (B) 
+  RESULTADO rajadas=50 menor_duracao=1.53 maior_duracao=1.70 | DURACOES 1.64 1.63 1.63 1.64 1.57 1.66 1.55 1.63 1.65 1.67 1.64 1.7 1.56 1.68 1.64 1.68 1.6 1.54 1.67 1.57 1.67 1.6 1.57 1.63 1.54 1.68 1.66 1.67 1.64 1.56 1.66 1.55 1.7 1.64 1.57 1.68 1.57 1.66 1.53 1.63 1.64 1.66 1.57 1.64 1.64 1.68 1.64 1.55 1.64 1.64
+[PASSOU] as 50 fontes soaram na Sala (50 trechos de som) (50)
+[PASSOU] nenhuma ficou muda no comeco: o trecho mais curto tem 1,1 s ou mais (de 1,4 s no ar) (1.53 s)
+[PASSOU] nenhum pedido recusado (0)
+--- C. 12 fontes de som no ar, cada uma ligada em Sala, Fone e Telao, por 10 minutos
+  transicao em uso ao entrar: Esmaecer (300 ms)
+  processador do programa (100 = um nucleo inteiro; a maquina tem 4): parado, sem as fontes: 40.1; com as 12 fontes em 3 saidas (e o programa decodificando as 12): 31.2
+[PASSOU] fechou sozinho (C) 
+    [BW saidas] Sala: atraso da saida de 59 a 77 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0040% a +0.1000%)
+    [BW saidas] Fone: atraso da saida de 59 a 76 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0038% a +0.1000%)
+    [BW saidas] Telao: atraso da saida de 59 a 76 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0035% a +0.1000%)
+  Sala: RESULTADO segundos=609.7 mediana=0.1765 menor=0.1708 maior=0.1824 janelas_abaixo_de_90_por_cento=0 pior_em_s=90.16 | SALTO maior=0.01440 da_onda=0.01440 vezes=1.000 aos_s=90.152
+[PASSOU] Sala: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%) (609.7 s; 0 janelas)
+[PASSOU] Sala: nenhum buraco nem ajuste de uma vez no registro (0)
+  Fone: RESULTADO segundos=609.7 mediana=0.1766 menor=0.1708 maior=0.1824 janelas_abaixo_de_90_por_cento=0 pior_em_s=90.17 | SALTO maior=0.01440 da_onda=0.01440 vezes=1.000 aos_s=90.147
+[PASSOU] Fone: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%) (609.7 s; 0 janelas)
+[PASSOU] Fone: nenhum buraco nem ajuste de uma vez no registro (0)
+  Telao: RESULTADO segundos=609.7 mediana=0.1783 menor=0.1716 maior=0.1827 janelas_abaixo_de_90_por_cento=0 pior_em_s=90.14 | SALTO maior=0.01440 da_onda=0.01440 vezes=1.000 aos_s=90.136
+[PASSOU] Telao: 10 minutos de som sem nenhuma queda, com 12 fontes passando pela saida (janelas de 5 ms abaixo de 90%) (609.7 s; 0 janelas)
+[PASSOU] Telao: nenhum buraco nem ajuste de uma vez no registro (0)
+[PASSOU] o peso das 12 fontes em 3 saidas foi medido (40.1 -> 31.2)
+--- D. tranco de 130 ms no aparelho de bancada, com um tom no ar: a emenda da volta nao pode estalar
+[PASSOU] fechou sozinho (D) 
+    [BW saidas] Sala: TRANCO DE BANCADA de 130 ms (o aparelho parou e nao recupera)
+    [BW saidas] Sala: AJUSTE de uma vez (fila alta demais); fonte 'Tom do tranco'; fila logo antes: 188.9 ms; a fonte estava ha 7.0 ms sem entregar (entre as duas ultimas entregas: 85.5 ms); entre as duas ultimas retiradas da saida: 6.0 ms
+    [BW saidas] Sala: atraso da saida de 59 a 172 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 1 ajustes de uma vez; 0 buracos; relogio do aparelho seguido (reamostragem de -0.0060% a +0.0377%)
+  RESULTADO segundos=69.5 mediana=0.1751 menor=0.1134 maior=0.1827 janelas_abaixo_de_90_por_cento=1 pior_em_s=62.00 | SALTO maior=0.01441 da_onda=0.01440 vezes=1.001 aos_s=61.955
+[PASSOU] o tranco de bancada aconteceu, uma vez (1)
+[PASSOU] a volta foi UM ajuste de uma vez, sem buraco, ate 3 s depois do tranco (1 ajuste(s), 0 buraco(s); 2.13 s depois)
+[PASSOU] SEM ESTALO: nenhum salto de uma amostra para a outra maior que 1,10x o da propria onda (1.001 x)
+  janelas de 5 ms abaixo de 90% no periodo (a emenda de 10 ms entre dois pontos do tom pode baixar o volume por um instante; nao e criterio): 1
+=== FIM: 0 falha(s) ===
