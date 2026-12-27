@@ -641,6 +641,8 @@ void BWAdicionarFonte::CriarLinha(Bloco bloco, const Item &item)
 		caixa->addWidget(linha.capa);
 	} else {
 		linha.video = new BWVideo(BWVideo::Tipo::Miniatura, linha.quadro);
+		/* o BWVideo nasce sem medida própria: sem isto a coluna dele fica com largura zero e cobre o nome */
+		linha.video->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 		linha.video->setFixedSize(100, 56);
 		caixa->addWidget(linha.video);
 	}
