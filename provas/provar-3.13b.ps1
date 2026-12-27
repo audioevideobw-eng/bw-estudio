@@ -280,7 +280,7 @@ $nomes = Nomes $id
 Confere 'as 7 camadas do modelo do dono estao na lista' (@($nomes | Where-Object { $_ -match '\|Camada ' }).Count -eq 7) "($(@($nomes | Where-Object { $_ -match '\|Camada ' }).Count))"
 Toca 'Intérprete' 900 | Out-Null
 Confere 'tocar numa entrada poe ela na janela vazia (Libras)' (Frase $id 'Intérprete faz o papel de Libras')
-Toca 'Camada Câmera principal' | Out-Null; Toca 'Redonda' | Out-Null; Toca 'Borda azul' | Out-Null
+Toca 'Camada Câmera principal' | Out-Null; Toca 'Redonda' | Out-Null; if (Tem $id 'Editar: Borda') { Toca 'Editar: Borda' | Out-Null }; Toca 'Borda azul' | Out-Null
 Toca 'Camada Fundo' | Out-Null; Toca 'Fundo Liso' | Out-Null; Toca 'Cor Verde' | Out-Null
 Foto '3-fundo'
 Toca 'Camada Libras' | Out-Null
