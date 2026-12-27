@@ -31,6 +31,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStackedWidget>
@@ -1168,6 +1169,7 @@ void BWCenaPainel::MontarLado(QVBoxLayout *coluna)
 	rolagem->setWidgetResizable(true);
 	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	rolagem->setMinimumHeight(110);
+	rolagemCamadas = rolagem;
 	mioloCamadas = new QWidget(rolagem);
 	mioloCamadas->setObjectName("cenaMiolo");
 	linhasDasCamadas = new QVBoxLayout(mioloCamadas);
@@ -1352,6 +1354,9 @@ void BWCenaPainel::Abrir(obs_source_t *cena)
 	obs_source_inc_showing(fonte);
 	tela->DefinirCena(fonte);
 	AcertarCamadas();
+	if (escolhida < 0) {
+		rolagemCamadas->verticalScrollBar()->setValue(0);
+	}
 	setFocus();
 	blog(LOG_INFO, "[BW cena] tela Montar cena aberta (%s)", cena ? "editar" : "nova");
 }
@@ -1588,6 +1593,7 @@ void BWCenaPainel::AcertarCamadas()
 		}
 		delete item;
 	}
+	QPointer<QWidget> linhaDela;
 	for (int i = int(doc.camadas.size()) - 1; i >= 0; i--) {
 		const BWCamada &c = doc.camadas[size_t(i)];
 		const bool esta = i == escolhida;
@@ -1662,8 +1668,18 @@ void BWCenaPainel::AcertarCamadas()
 		caixa->addWidget(tirar);
 		linhasDasCamadas->addWidget(linha);
 		linha->show();
+		if (esta) {
+			linhaDela = linha;
+		}
 	}
 	linhasDasCamadas->addStretch(1);
+	/* a camada escolhida fica sempre à vista na lista, inclusive depois de Topo e Base */
+	QTimer::singleShot(0, this, [this, linhaDela]() {
+		linhasDasCamadas->activate();
+		if (linhaDela) {
+			rolagemCamadas->ensureWidgetVisible(linhaDela, 0, 8);
+		}
+	});
 }
 
 /* arrastar pela pega: a linha de destino acende; solta, muda de lugar */
@@ -2187,6 +2203,12 @@ void BWCenaPainel::PorNaMesa()
 	}
 	const QString recado = T("%1 está na mesa. Nada foi para o ar.").arg(QT_UTF8(obs_source_get_name(cena))) +
 			       (vazias ? T(" Há janela sem fonte: ela não aparece até você escolher uma.") : QString());
+	int escondidas = 0;
+	for (const BWCamada &c : doc.camadas) {
+		escondidas += c.oculta ? 1 : 0;
+	}
+	blog(LOG_INFO, "[BW cena] na mesa: '%s', %d camadas, %d escondida(s), som %s", obs_source_get_name(cena), int(doc.camadas.size()),
+	     escondidas, doc.som == BWCenaDoc::SomDaCena ? "da cena" : "principal");
 	obs_frontend_save();
 	alterada = false;
 	editando = nullptr;
