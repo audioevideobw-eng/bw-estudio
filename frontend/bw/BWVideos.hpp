@@ -117,6 +117,7 @@ private:
 	QHash<QString, bool> existe; /* último resultado da conferência no disco */
 	std::vector<std::function<void()>> esperando;
 	bool conferindo = false;
+	bool fechando = false; /* o programa está fechando: recado atrasado não mexe em mais nada */
 	bool refazer = false;
 	quint64 fimEmCurso = 0; /* conta os fins de vídeo: resposta atrasada de um fim antigo é ignorada */
 	bool fimResolvido = true;

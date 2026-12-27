@@ -98,6 +98,9 @@ void BWVideos::Evento(enum obs_frontend_event evento, void *dados)
 		}
 		eu->ligada = nullptr;
 		eu->antesDosVideos = nullptr;
+		if (evento == OBS_FRONTEND_EVENT_EXIT) {
+			eu->fechando = true;
+		}
 	}
 }
 
@@ -210,6 +213,9 @@ void BWVideos::EntrouNoAr(void *dados, calldata_t *)
  * parada no ponto certo (Preparar), e entra parada ou continua. */
 void BWVideos::AoEntrarNoAr()
 {
+	if (fechando) {
+		return;
+	}
 	OBSSource entrada = Entrada();
 	const int entrar = Regra(Atual(), AoEntrar);
 	if (!entrada || !NoAr() || entrar == TocarDoComeco || BWAbertura::Abrindo()) {
@@ -322,6 +328,9 @@ void BWVideos::Segurar(bool segurarNoFim)
  * quadro (a troca fica sem preto). Se a lista para nele, vale a escolha do operador: segurar ou tela preta. */
 void BWVideos::AoComecar()
 {
+	if (fechando) {
+		return;
+	}
 	if (!NoAr()) {
 		return;
 	}
@@ -370,6 +379,9 @@ void BWVideos::AoComecar()
  * volta a mostrar o primeiro quadro na hora quando entrar no ar de novo. */
 void BWVideos::AoSairDoAr()
 {
+	if (fechando) {
+		return;
+	}
 	if (NoAr()) {
 		return;
 	}
@@ -446,6 +458,9 @@ bool BWVideos::Existe(int indice) const
  * próxima rodada, que começa logo em seguida. */
 void BWVideos::Conferir(std::function<void()> depois)
 {
+	if (fechando) {
+		return;
+	}
 	if (depois) {
 		esperando.push_back(std::move(depois));
 	}
@@ -464,10 +479,13 @@ void BWVideos::Conferir(std::function<void()> depois)
 		for (const QString &arquivo : lista) {
 			resultado.insert(arquivo, QFileInfo::exists(arquivo));
 		}
+		if (!QCoreApplication::instance()) {
+			return;
+		}
 		QMetaObject::invokeMethod(
 			qApp,
 			[eu, resultado, desta = std::move(desta)]() {
-				if (!eu) {
+				if (!eu || eu->fechando) {
 					return;
 				}
 				const bool mudou = eu->existe != resultado;
@@ -543,6 +561,9 @@ void BWVideos::ConferirArquivos()
 
 void BWVideos::AoAcabar()
 {
+	if (fechando) {
+		return;
+	}
 	/* O programa dá o mesmo aviso quando o vídeo é parado ou trocado por outro. Só conta o fim de verdade:
 	 * o vídeo tocou até o último quadro e ficou parado ali. */
 	if (Estado() != OBS_MEDIA_STATE_ENDED) {

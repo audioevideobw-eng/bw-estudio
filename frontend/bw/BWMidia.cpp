@@ -4,6 +4,7 @@
 #include <obs-frontend-api.h>
 #include <qt-wrappers.hpp>
 
+#include <QApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -665,12 +666,13 @@ void BWCapas::Trabalhar(const QString &caminho, BWMidia::Tipo tipo, qint64 taman
 			}
 		}
 		capa.pronta = true;
-		if (!eu) {
+		/* pelo aplicativo, e não pelo objeto: ele pode sumir entre a conferência e a entrega */
+		if (!QCoreApplication::instance()) {
 			return;
 		}
 
 		QMetaObject::invokeMethod(
-			eu.data(),
+			qApp,
 			[eu, caminho, capa, tamanho, mudadoEm, igual, abriu]() {
 				if (!eu) {
 					return;

@@ -1744,6 +1744,42 @@ BWMesa::~BWMesa()
 	LimparFontes();
 }
 
+/* O programa vai fechar. As telas que ficam no lugar da mesa seguram imagem e som ao vivo (miniaturas de janelas,
+ * câmeras e telas, rascunhos, medidores) e nenhuma delas ouve o aviso de fechamento: a tela aberta ficava com tudo
+ * na mão até ser destruída, quando a ligação com o programa já tinha sido cortada. Aqui cada uma solta o que tem,
+ * ANTES de o programa apagar as fontes, e nenhum relógio delas volta a andar. */
+void BWMesa::SoltarTelas()
+{
+	for (QTimer *t : findChildren<QTimer *>()) {
+		t->stop();
+	}
+	if (adicionar) {
+		adicionar->Fechar();
+	}
+	if (montarCena) {
+		montarCena->Fechar();
+	}
+	if (ajustar) {
+		ajustar->Fechar();
+	}
+	if (gc) {
+		gc->Fechar();
+	}
+	if (rotas) {
+		rotas->Fechar();
+	}
+	if (videos) {
+		videos->Fechar();
+	}
+	if (telas) {
+		telas->Fechar();
+	}
+	if (rec) {
+		rec->Fechar();
+	}
+	blog(LOG_INFO, "[BW mesa] fechando: telas soltas");
+}
+
 void BWMesa::Evento(enum obs_frontend_event evento, void *dados)
 {
 	static_cast<BWMesa *>(dados)->AoEvento(evento);
@@ -1773,6 +1809,10 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP:
 	case OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN:
 	case OBS_FRONTEND_EVENT_EXIT:
+		if (evento != OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP && !fechando) {
+			fechando = true;
+			SoltarTelas();
+		}
 		/* soltar todas as fontes antes de o programa trocar de coleção ou fechar */
 		LimparFontes();
 		previa->DefinirFonte(nullptr);
@@ -2702,6 +2742,9 @@ void BWMesa::LimparFontes()
 void BWMesa::RefazerFontes()
 {
 	LimparFontes();
+	if (fechando) {
+		return;
+	}
 
 	obs_frontend_source_list lista = {};
 	obs_frontend_get_scenes(&lista);
@@ -2784,6 +2827,9 @@ void BWMesa::RefazerFontes()
 /* Vermelho com a palavra NO AR, verde com a palavra PRÉVIA: nunca só a cor */
 void BWMesa::MarcarFontes()
 {
+	if (fechando) {
+		return;
+	}
 	const bool comPrevia = obs_frontend_preview_program_mode_active() && formato != CorteDireto;
 
 	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
@@ -3864,6 +3910,9 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 /* Uma vez por segundo: quadros perdidos, disco, rede e os relógios dos botões */
 void BWMesa::AtualizarEstado()
 {
+	if (fechando) {
+		return;
+	}
 	som->Atualizar();
 	AcertarCapas();
 	AcertarAlertas();
