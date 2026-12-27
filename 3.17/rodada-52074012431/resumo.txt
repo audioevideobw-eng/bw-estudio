@@ -1,0 +1,56 @@
+﻿=== PROVA 3.17 (Saidas de video) em 2026-12-27 07:18:03Z ===
+  A maquina de prova tem uma tela so: um canto dela faz as vezes do telao. Cabo que solta e tela de verdade NAO sao provados aqui.
+[PASSOU] controle remoto da prova ligou 
+--- 1. Abrir e ligar
+[PASSOU] abre dentro da mesa, com a saida e a protecao 
+[PASSOU] ligada mostra o Master (antes outra(140,180,209), agora verde)
+[PASSOU] o Master acompanha o corte (vermelho)
+--- 2. O que aparece
+[PASSOU] Previa (vermelho)
+[PASSOU] Tela preta (preto)
+[PASSOU] uma fonte fixa (vermelho)
+[PASSOU] o corte nao muda a fonte fixa (vermelho)
+[PASSOU] Tudo no Master (verde)
+[PASSOU] Master sem GC mostra o que esta no ar (verde)
+--- 3. Fechar a tela, reabrir o programa
+[PASSOU] de volta na mesa, a saida continua (verde)
+  (nao fechou sozinho em 25 s; janela da frente: 'BW Estúdio: Tela 2'; encerrado a forca)
+[FALHOU] fechou sozinho 
+[PASSOU] fechou: a janela da saida foi junto (outra(140,180,209))
+[FALHOU] controle ligou de novo 
+[FALHOU] reabriu: a saida voltou ligada (outra(140,180,209))
+  (nao achei o botao 'Saídas de vídeo')
+  (nao achei na tela: Desligar Tela 2)
+[PASSOU] desligar tira a imagem (outra(140,180,209))
+--- 4. Peso: ligar e desligar 10 vezes
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+  (nao achei na tela: Ligar Tela 2)
+  (nao achei na tela: Desligar Tela 2)
+[PASSOU] dez vezes, e o programa segue de pe 
+  (nao achei o botao 'Voltar para a mesa')
+  (nao fechou sozinho em 25 s; janela da frente: 'BW Estúdio 0.2.0 teste - Perfil: Rotas - Cenas: Convenção anual'; encerrado a forca)
+[FALHOU] fechou sozinho de novo 
+  
+=== FIM: 4 falha(s) ===
+  (controles que a prova nao achou: 23)
+  - fechou sozinho
+  - controle ligou de novo
+  - reabriu: a saida voltou ligada
+  - fechou sozinho de novo
