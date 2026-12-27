@@ -113,8 +113,9 @@ public:
 		std::fill(anel.begin(), anel.end(), 0.0f);
 	}
 
-	/* som chegando da mistura (2 canais intercalados) */
-	void Entrar(const float *quadros, size_t n)
+	/* som chegando da mistura (2 canais intercalados).
+	 * horaEscrita: a hora que a FONTE escreveu no primeiro quadro deste bloco (0 = não usar). */
+	void Entrar(const float *quadros, size_t n, uint64_t horaEscrita = 0)
 	{
 		{
 			const uint64_t agora = os_gettime_ns();
@@ -135,7 +136,21 @@ public:
 				if (!baseValida) {
 					quadrosDaFonte = 0;
 				}
-				const int64_t desvio = int64_t(agora) - int64_t(double(quadrosDaFonte) * 1e9 / double(taxa));
+				/* ENSAIO (27/12, ramo à parte): a hora do bloco é a que a fonte ESCREVEU nele, quando ela está no
+				 * relógio do computador (a até 2 s de agora) e não ficou para trás da chegada. A mistura do programa
+				 * alinha por essa mesma hora; pela chegada, duas fontes na mesma saída ficavam até 11 ms uma da outra
+				 * (3.9b-2, rodada 52081820899), porque cada leitor entrega adiantado por um tanto próprio.
+				 * Bloco que chega DEPOIS da hora escrita (microfone, placa) continua valendo pela chegada, como antes. */
+				int64_t horaDoBloco = int64_t(agora);
+				if (horaEscrita != 0) {
+					const int64_t diferenca = int64_t(horaEscrita) - int64_t(agora);
+					if (diferenca > 0 && diferenca < 2000000000LL) {
+						horaDoBloco = int64_t(horaEscrita);
+						blocosPelaHoraEscrita++;
+					}
+				}
+				blocosContados++;
+				const int64_t desvio = horaDoBloco - int64_t(double(quadrosDaFonte) * 1e9 / double(taxa));
 				if (!baseValida) {
 					menorAnterior = desvio;
 					menorAtual = desvio;
@@ -455,6 +470,12 @@ public:
 	bool jaSubiu = false;
 	int64_t menorAnterior = 0, menorAtual = 0;
 
+public:
+	/* ENSAIO: quantos blocos valeram pela hora escrita na fonte, de quantos */
+	long blocosPelaHoraEscrita = 0, blocosContados = 0;
+
+private:
+
 private:
 	static const int kToques = 32;
 	static const int kMeio = kToques / 2;
@@ -664,6 +685,7 @@ public:
 		int tocando = 0;
 		double maiorMedia = 0.0, maiorAlvo = 0.0, razaoMaisLonge = 1.0;
 		bool algumaSeguindo = false;
+		long somaPelaHora = 0, somaContados = 0;
 		long somaAjustes = ajustesDasQueSairam, somaBuracos = buracosDasQueSairam, somaSubidas = 0;
 
 		for (auto &entrada : copia) {
@@ -686,6 +708,8 @@ public:
 				somaAjustes += entrada->seguidor.ajustes;
 				somaBuracos += entrada->seguidor.buracos;
 				somaSubidas += entrada->seguidor.subidasDoAlvo;
+				somaPelaHora += entrada->seguidor.blocosPelaHoraEscrita;
+				somaContados += entrada->seguidor.blocosContados;
 				if (!enchendo) {
 					tocando++;
 					maiorMedia = std::max(maiorMedia, entrada->seguidor.MediaMs());
@@ -746,6 +770,11 @@ public:
 		ajustes = somaAjustes;
 		buracos = somaBuracos;
 		subidasDoAlvo = somaSubidas;
+		if (somaContados > blocosContados) {
+			/* só cresce: fonte que sai da saída leva a conta dela embora, e o resumo quer o maior retrato */
+			blocosPelaHoraEscrita = somaPelaHora;
+			blocosContados = somaContados;
+		}
 		fontes = int(tocando);
 	}
 
@@ -759,6 +788,7 @@ public:
 	long ajustes = 0;
 	long buracos = 0;
 	long subidasDoAlvo = 0;
+	long blocosPelaHoraEscrita = 0, blocosContados = 0;
 	int fontes = 0;
 	std::vector<Anotada> anotadas;
 	struct Bloco {
@@ -995,10 +1025,12 @@ private:
 			tomada->espera.erase(tomada->espera.begin(), tomada->espera.begin() + ptrdiff_t(quantos * 2));
 			vai = tomada->intercalado.data();
 		}
+		/* com atraso de sincronia pedido na fonte, o que sai agora é som mais velho que este bloco: vale a chegada */
+		const uint64_t horaEscrita = (atraso > 0 || vai != junto) ? 0 : dados->timestamp;
 		for (auto &destino : tomada->destinos) {
 			if (destino && destino->aberta->load()) {
 				std::lock_guard<std::mutex> dela(destino->trava);
-				destino->seguidor.Entrar(vai, quantos);
+				destino->seguidor.Entrar(vai, quantos, horaEscrita);
 			}
 		}
 	}
@@ -1560,6 +1592,16 @@ private:
 		     Nome(), maiorMs < 0 ? 0 : menorMs, maiorMs < 0 ? 0 : maiorMs, alvoAgora, subidas, aparelhoMs.load(),
 		     atrasoDaMisturaMs.load(), ajustes, buracos, seguindo ? "seguido" : "igual ao do programa, som entregue sem mexer",
 		     (menorRazao - 1.0) * 100.0, (maiorRazao - 1.0) * 100.0);
+		if (misturador) {
+			long pelaHora, contados;
+			{
+				std::lock_guard<std::mutex> guarda(travaDaFila);
+				pelaHora = misturador->blocosPelaHoraEscrita;
+				contados = misturador->blocosContados;
+			}
+			blog(LOG_INFO, "[BW saidas] %s: ENSAIO da hora escrita: %ld de %ld blocos valeram pela hora que a fonte escreveu", Nome(),
+			     pelaHora, contados);
+		}
 	}
 
 	/* Aparelho de bancada: grava num arquivo o que iria para o aparelho (float de 32 bits, 2 canais).
