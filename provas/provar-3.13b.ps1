@@ -301,6 +301,14 @@ Pede 'SetCurrentProgramScene' @{ sceneName = $cenaNova } | Out-Null
 Ponto 'no-ar'; Ponto 'som-da-cena'
 
 # ---------- esconder e mostrar com a cena no ar
+# a pergunta "Esta no ar" some sozinha em segundos; em maquina lenta a foto demora mais que isso: toca ate a tela fechar
+function Confirma {
+    for ($k = 0; $k -lt 6; $k++) {
+        $b = Acha $id 'Está no ar. Trocar agora?'; if (-not $b) { $b = Acha $id 'Atualizar na mesa' }
+        if (-not $b) { return }
+        Clica $b 700 | Out-Null
+    }
+}
 $e1 = Editar $cenaNova
 Confere 'botao direito tem Editar cena, e abre com Atualizar na mesa' $e1
 Toca 'Esconder Libras' 700 | Out-Null
@@ -308,16 +316,15 @@ $bt = Acha $id 'Atualizar na mesa'; Clica $bt 500 | Out-Null
 $pediu = ($bt -and $bt.Current.Name -eq 'Está no ar. Trocar agora?')
 $rNo = Retrato $cenaNova 'cena-pediu'
 Confere 'no ar, o primeiro toque so pergunta' $pediu
-if ($bt.Current.Name -eq 'Atualizar na mesa') { Clica $bt 500 | Out-Null }
 $tSome = Seg
-Clica $bt 2000 | Out-Null
+Confirma
 Start-Sleep 2; $tSome2 = Seg
 $r2 = Retrato $cenaNova 'cena-sem-libras'
 
 # ---------- som principal: a cena vira so imagem
 $e2 = Editar $cenaNova
 Toca 'Mostrar Libras' 700 | Out-Null; Toca 'Som principal' 700 | Out-Null
-$bt = Acha $id 'Atualizar na mesa'; Clica $bt 500 | Out-Null; Clica $bt 2000 | Out-Null
+Confirma; Start-Sleep 2
 Ponto 'som-principal'
 $r3 = Retrato $cenaNova 'cena-de-novo'
 

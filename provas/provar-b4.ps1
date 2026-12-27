@@ -206,7 +206,7 @@ $analisa4 = Join-Path $PSScriptRoot 'analisar-b4.py'
 function Ultimo([string]$onde) { return (Get-ChildItem $onde -File | Where-Object { $_.Extension -match 'mp4|mov|mkv' } | Sort-Object LastWriteTime | Select-Object -Last 1) }
 function Ve([string]$onde) { $u = Ultimo $onde; if (-not $u) { return 'sem arquivo' }; $t = @(& python -W ignore $analisa4 "$($u.FullName)" 2>&1) -join ' '; Diz "  $($u.Name): $t"; return $t }
 # escolher pasta: a janela do Windows aceita o caminho escrito
-function PastaNaJanela([string]$caminho) { Start-Sleep 3; [System.Windows.Forms.Clipboard]::SetText($caminho); Tecla '^a'; Tecla '^v'; Tecla '{ENTER}'; Start-Sleep 2 }
+function PastaNaJanela([string]$caminho) { Start-Sleep 3; [System.Windows.Forms.Clipboard]::SetText($caminho); Tecla '^a'; Tecla '^v'; Tecla '{ENTER}'; Start-Sleep 1; Tecla '{ENTER}'; Start-Sleep 2 }
 function GravaDaTela([int]$seg) { Toca 'GRAVAR' 1000 | Out-Null; Start-Sleep $seg; $script:foiGravando = "$((Pede 'GetRecordStatus' $null).responseData.outputActive)" -eq 'True' }
 function Para { Pede 'StopRecord' $null | Out-Null; Start-Sleep 5 }
 
