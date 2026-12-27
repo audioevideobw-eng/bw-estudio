@@ -24,7 +24,7 @@ def perto(q, cor, t=24):
 
 def gerar(pasta):
     y, x = np.mgrid[0:A, 0:L]
-    palco = np.zeros((A, L, 3), np.uint8); palco[:] = (200, 40, 40)
+    palco = np.zeros((A, L, 3), np.uint8); palco[:] = (240, 130, 20)
     palco[(x - 960) ** 2 + (y - 540) ** 2 <= 300 ** 2] = (255, 255, 255)   # um circulo: se esticar, vira oval
     slides = np.zeros((A, L, 3), np.uint8); slides[:] = (240, 220, 60)
     libras = np.zeros((A, L, 3), np.uint8); libras[:] = (200, 60, 200)
@@ -117,8 +117,8 @@ def mover(grav, t0):
     ls = []
     for t, q in quadros(grav, t0 - 1, t0 + 5):
         h, w, _ = q.shape
-        # a imagem da camera: vermelho e bola branca; mede a largura do vermelho na altura do meio dela
-        v = perto(q, (200, 40, 40), 45); ys, xs = np.nonzero(v)
+        # a imagem da camera: laranja e bola branca; mede a largura do laranja na altura do meio dela
+        v = perto(q, (240, 130, 20), 40); ys, xs = np.nonzero(v)
         if len(xs) > 500: ls.append((xs.max() - xs.min()) / w)
     if len(ls) < 5: print('MOVER no_meio=0 sem_camera'); return
     meio = sum(1 for x in ls if ls[-1] + .05 < x < ls[0] - .05)

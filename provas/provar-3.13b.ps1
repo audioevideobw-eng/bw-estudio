@@ -241,8 +241,8 @@ function Retrato([string]$cena, [string]$nome) {
     return $arq
 }
 function Editar([string]$cena) {
-    BotaoDireito (RolaAte $id $cena)
-    $abriu = Toca 'Editar cena' 2500
+    $abriu = $false
+    for ($vez = 0; $vez -lt 4 -and -not $abriu; $vez++) { Start-Sleep 2; BotaoDireito (RolaAte $id $cena); $m = Acha $id 'Editar cena'; if ($m) { $abriu = Clica $m 2500 } }
     return ($abriu -and [bool](Acha $id 'Atualizar na mesa'))
 }
 function NoArAgora { return "$((Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName)" }
