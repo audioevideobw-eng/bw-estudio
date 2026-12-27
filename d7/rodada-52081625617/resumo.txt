@@ -1,0 +1,73 @@
+﻿=== PROVA D7, parte da mesa (medidores do MASTER e do REC) em 2026-12-27 08:30:41Z ===
+[PASSOU] controle remoto da prova ligou 
+--- A. os dois medidores no alto do painel Som
+[PASSOU] o painel Som tem o MASTER e, logo abaixo, o REC (MASTER 256x122 em 1082,313; REC 256x138 em 1082,443)
+[PASSOU] sem som no programa, os dois dizem sem som (Text|MASTER: sem som ; Text|REC: sem som)
+[PASSOU] parado, o REC nao mostra o ponto de gravando 
+--- B. um tom de 1 kHz a -12 dB no programa: os dois medem o que sai
+  trilhas do tom ao nascer: 1,2
+[PASSOU] o tom esta mesmo tocando e no ar (antes de olhar o medidor) (OBS_MEDIA_STATE_PLAYING, cursor 4096 ms, volume 0.0 dB, mudo False)
+[PASSOU] MASTER mede o tom: -12,0 dB com ate 0,5 de diferenca (Text|MASTER: -12,0 dB)
+[PASSOU] REC mede o tom: -12,0 dB com ate 0,5 de diferenca (Text|REC: -12,0 dB)
+--- C. o medidor le a MISTURA, nao a fonte: tirar o tom de uma mistura so apaga o medidor dela
+[PASSOU] tom fora da Gravacao: o REC fica sem som e o MASTER continua em -12 (Text|MASTER: -12,0 dB ; Text|REC: sem som)
+[PASSOU] tom fora da Transmissao: o MASTER fica sem som e o REC continua em -12 (Text|MASTER: sem som ; Text|REC: -12,0 dB)
+--- D. gravando: ponto vermelho no REC, e o medidor contra o arquivo
+[PASSOU] gravando, o REC mostra o ponto 
+[PASSOU] parou de gravar: o ponto some 
+[PASSOU] o que o REC mostrou gravando bate com o pico do arquivo, com ate 0,5 dB (medidor -12 dB; arquivo -12.04 dB)
+--- E. volume geral e Mudo do MASTER: a Transmissao segue, a Gravacao nao
+[PASSOU] o MASTER tem o volume geral e o botao Mudo; o REC nao tem volume 
+[PASSOU] volume em -6 dB: o MASTER mede -18 e o REC continua em -12 (ate 0,5) (Text|MASTER: -18,0 dB ; Text|REC: -12,0 dB)
+[PASSOU] Mudo: o botao mostra LIGADO, o MASTER fica sem som e o REC continua (Text|MASTER: sem som ; Text|REC: -12,0 dB)
+  trilhas de som no arquivo: 2 (pcm_s24le, pcm_s24le)
+  [PASSOU] NO ARQUIVO: com o MASTER em 0 dB a Transmissao sai IGUAL a Gravacao, amostra por amostra (0 amostras diferentes em 481630; nivel -15.05 dB)
+  [PASSOU] NO ARQUIVO: MASTER em -6 dB: a Transmissao fica 6 dB abaixo (ate 0,1) e a Gravacao nao muda (Transmissao -21.05 dB; Gravacao -15.05 dB; diferenca -6.00)
+  [PASSOU] NO ARQUIVO: de volta a 0 dB, a Transmissao volta a sair IGUAL, amostra por amostra (0 amostras diferentes em 854208)
+  [PASSOU] NO ARQUIVO: Mudo do MASTER: a Transmissao cala (abaixo de -90 dB) e a Gravacao continua (Transmissao -186.6 dB; Gravacao -15.1 dB)
+  [PASSOU] NO ARQUIVO: ligar e desligar o Mudo nao da estalo (maior salto ate 1,5 vez o do tom) (descida 1.00 vez; subida 1.00 vez)
+  [PASSOU] NO ARQUIVO: mexer no volume nao da estalo (1.00 vez)
+  [PASSOU] NO ARQUIVO: o Mudo desce em rampa perto de 10 ms (nem corte seco, nem demora) (10 ms de 90% a 1%)
+  [PASSOU] NO ARQUIVO: sem Mudo e em 0 dB, a Transmissao sai IGUAL de novo (0 amostras diferentes em 438240)
+  FIM DA LEITURA
+[PASSOU] o analisador do volume rodou ate o fim 
+--- F. guardado com o evento: fecha em -6 dB e abre em -6 dB
+[PASSOU] fechou sozinho, com os medidores ligados 
+[PASSOU] reaberto: o volume do MASTER voltou em -6 dB (guardado com o evento) (barra em -12 meios de dB)
+[PASSOU] fechou sozinho (segunda abertura) 
+--- G. o que o REC grava: Master, Switcher, Interface, Mistura propria (a maquina de prova nao tem placa nem interface: dois tons fazem o papel)
+[PASSOU] a bancada marcou os dois tons como switcher e interface (arquivo de ajustes) 
+[PASSOU] controle remoto ligou (terceira abertura) 
+[PASSOU] o REC mostra a escolha: de fabrica, Mistura propria (Grava: Mistura própria)
+[PASSOU] a lista tem Master, Switcher e Interface com o NOME da fonte, e Mistura propria (Master  ·  O mesmo som que sai para o evento | Switcher: Tom do switcher  ·  O som que vem junto com o vídeo, pela placa | Interface: Mesa de som  ·  Só a entrada da interface, direto da mesa de som | Interface: Tom da interface  ·  Só a entrada da interface, direto da mesa de som | Mistura própria  ·  Você escolhe fonte por fonte, em Som e rotas | System)
+[PASSOU] parado, escolher Master troca na hora (Grava: Master)
+[PASSOU] gravando, escolher outra coisa NAO troca com um toque: pede confirmacao (Confirmar: gravar Switcher)
+[PASSOU] sem o segundo toque em 5 s, continua gravando Master (Grava: Master)
+[PASSOU] com o segundo toque, passa a gravar o Switcher, sem parar a gravacao (Grava: Switcher)
+[PASSOU] trocar o som do REC nao mexe no Master (continua em -12 dB) (Text|MASTER: -12,0 dB)
+  gravacao: 88.2 s de som
+  [PASSOU] NO ARQUIVO: gravando "master", so entra o que a escolha manda (os outros tons abaixo de -60 dB) (1000 Hz (Master) -12.0 dB; 400 Hz (Switcher) -140.0 dB; 2500 Hz (Interface) -140.0 dB)
+  [PASSOU] NO ARQUIVO: gravando "master2", so entra o que a escolha manda (os outros tons abaixo de -60 dB) (1000 Hz (Master) -12.0 dB; 400 Hz (Switcher) -140.0 dB; 2500 Hz (Interface) -140.0 dB)
+  [PASSOU] NO ARQUIVO: gravando "switcher", so entra o que a escolha manda (os outros tons abaixo de -60 dB) (1000 Hz (Master) -140.0 dB; 400 Hz (Switcher) -12.0 dB; 2500 Hz (Interface) -140.0 dB)
+  [PASSOU] NO ARQUIVO: gravando "interface", so entra o que a escolha manda (os outros tons abaixo de -60 dB) (1000 Hz (Master) -140.0 dB; 400 Hz (Switcher) -140.0 dB; 2500 Hz (Interface) -12.0 dB)
+  [PASSOU] NO ARQUIVO: gravando "propria", so entra o que a escolha manda (os outros tons abaixo de -60 dB) (1000 Hz (Master) -12.0 dB; 400 Hz (Switcher) -12.0 dB; 2500 Hz (Interface) -140.0 dB)
+  [PASSOU] NO ARQUIVO: a troca para "master2" nao deixa buraco nem estalo (menor nivel em 50 ms: -15.1 dB; maior salto entre amostras: 0.033)
+  [PASSOU] NO ARQUIVO: a troca para "switcher" nao deixa buraco nem estalo (menor nivel em 50 ms: -17.5 dB; maior salto entre amostras: 0.194)
+  [PASSOU] NO ARQUIVO: a troca para "interface" nao deixa buraco nem estalo (menor nivel em 50 ms: -15.4 dB; maior salto entre amostras: 0.081)
+  [PASSOU] NO ARQUIVO: a troca para "propria" nao deixa buraco nem estalo (menor nivel em 50 ms: -15.1 dB; maior salto entre amostras: 0.081)
+  FIM DA LEITURA
+[PASSOU] o analisador do REC rodou ate o fim 
+[PASSOU] a Transmissao nao mudou com as trocas do REC (as chaves de Transmissao sao as mesmas) (prova: 1,2; switcher: 1; interface: )
+[PASSOU] de volta a Mistura propria, as chaves de Gravacao sao as que o operador tinha deixado (1 kHz e 400 Hz) 
+--- H. alarmes: a gravacao esta sem som; a gravacao esta estourando
+[PASSOU] gravando com som, nenhum alarme 
+[PASSOU] sem som ha 6 s: ainda nao avisa (o prazo e 10 s) 
+[PASSOU] sem som ha mais de 10 s: a mesa avisa A gravacao esta sem som 
+[PASSOU] o som voltou: o aviso some 
+[PASSOU] acima de -1 dB por 1 s: avisa que esta estourando 
+[PASSOU] o som baixou: o aviso de estouro some 
+--- I. a escolha do REC fica guardada com o evento
+[PASSOU] fechou sozinho (terceira abertura) 
+[PASSOU] reaberto: o REC continua gravando o Switcher (Grava: Switcher)
+[PASSOU] fechou sozinho (quarta abertura) 
+=== FIM: 0 falha(s) ===
