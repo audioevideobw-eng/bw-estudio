@@ -22,6 +22,7 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -58,6 +59,9 @@ QWidget#bwRotas { background: #06080D; }
 #bwRotas QScrollArea, #bwRotas QWidget#bwRotasMiolo { background: transparent; border: none; }
 #bwRotas QPushButton { margin: 0; height: 36px; min-height: 36px; max-height: 36px; padding: 0 12px; border: 1px solid #3A404D;
 	border-radius: 6px; background: #0B0E15; color: #F5F1EA; font-weight: 600; }
+#bwRotas QPushButton#bwRotasNome { height: 22px; min-height: 22px; max-height: 22px; padding: 0; border: none; background: transparent;
+	text-align: left; font-size: 14px; font-weight: 700; color: #F5F1EA; }
+#bwRotas QPushButton#bwRotasNome[escolhida="true"] { color: #FFB547; }
 #bwRotas QPushButton#bwRotasSegue { height: 22px; min-height: 22px; max-height: 22px; padding: 0 6px; font-size: 11px; font-weight: 500;
 	color: #B4B8C2; border-color: #2A2F3A; }
 #bwRotas QPushButton#bwRotasSegue:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
@@ -203,7 +207,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 				aviso->setObjectName("bwRotasEstado");
 				aviso->setAccessibleName(T("%1: %2").arg(nome, T(BWRotas::Aviso(mistura))));
 				aviso->setToolTip(T(BWRotas::Aviso(mistura)));
-				aviso->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+				aviso->setWordWrap(true);
 				dentro->addWidget(aviso);
 			} else {
 				QLabel *papel = new QLabel(T(kLinhaDeBaixo[mistura]), caixa);
@@ -529,8 +533,10 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 		nomes->setContentsMargins(0, 0, 0, 0);
 		nomes->setSpacing(1);
 		/* o nome é um botão: tocar escolhe a fonte para os volumes lá de baixo */
-		linha->nome = new BWBotao(QString(), false, quadro);
-		linha->nome->setFixedHeight(22);
+		linha->nome = new QPushButton(quadro);
+		linha->nome->setObjectName("bwRotasNome");
+		linha->nome->setFlat(true);
+		linha->nome->setFocusPolicy(Qt::NoFocus);
 		linha->nome->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
 		linha->nome->setCursor(Qt::PointingHandCursor);
 		connect(linha->nome, &QAbstractButton::clicked, this, [this, fraca]() {
@@ -543,7 +549,7 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 		linha->tipo->setObjectName("bwRotasTipo");
 		linha->tipo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 		nomes->addWidget(linha->tipo);
-		deitado->addLayout(nomes, 10);
+		deitado->addLayout(nomes, 13);
 
 		/* só aparece na fonte que teve a trava da Sala liberada: um toque trava de novo */
 		linha->travar = new BWBotao(T("Travar a Sala"), false, quadro);
@@ -667,9 +673,10 @@ void BWRotasPainel::AcertarChaves()
 			linha->nome->setText(nome);
 			linha->nome->setToolTip(T("Tocar para ajustar o volume de %1 em cada saída, lá embaixo").arg(nome));
 			linha->nome->setAccessibleName(nomeDoBotao);
-			/* a escolhida fica em âmbar, como no desenho; sem moldura, alinhada à esquerda pela própria letra */
-			linha->nome->DefinirCores(QColor(0x0E, 0x11, 0x18), QColor(0x0E, 0x11, 0x18),
-						  eEscolhida ? QColor(0xFF, 0xB5, 0x47) : QColor(0xF5, 0xF1, 0xEA), 14);
+			/* a escolhida fica em âmbar, como no desenho; sem moldura, encostada à esquerda */
+			linha->nome->setProperty("escolhida", eEscolhida);
+			linha->nome->style()->unpolish(linha->nome);
+			linha->nome->style()->polish(linha->nome);
 		}
 
 		const bool liberada = BWRotas::Liberada(fonte);

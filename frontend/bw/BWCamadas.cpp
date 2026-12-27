@@ -326,8 +326,11 @@ void BWCamadas::Arrumar()
 	 * Na entrada e na saída por Deslizar, tudo desce junto ("fora" de 0 a 1 leva a barra para baixo da tela). */
 	const bool inteira = modelo == 1;
 	const float ba = A * (inteira ? 0.14f : 0.15f);
-	const float desce = (entrada == 0) ? fora * (A * 0.22f + ba) : 0.0f;
-	const float bx = inteira ? 0.0f : L * 0.05f, by = A * (inteira ? 0.80f : 0.78f) + desce, bl = inteira ? L : L * 0.46f;
+	/* todo fora = o alto da barra na beira de baixo da tela: a barra aparece no primeiro quadro da entrada e o
+	 * caminho inteiro é visto (antes ela começava mais embaixo e quase metade do tempo se passava fora da tela) */
+	const float lugar = A * (inteira ? 0.80f : 0.78f);
+	const float desce = (entrada == 0) ? fora * (A - lugar) : 0.0f;
+	const float bx = inteira ? 0.0f : L * 0.05f, by = lugar + desce, bl = inteira ? L : L * 0.46f;
 	Lugar(itemBarra, bx, by, bl, ba, true);
 	Lugar(itemFaixa, bx, by, L * (inteira ? 0.012f : 0.008f), ba, true);
 	const bool temCargo = atual >= 0 && atual < pessoas.size() && !pessoas.at(atual).cargo.trimmed().isEmpty();
@@ -595,9 +598,12 @@ void BWCamadas::Animar(bool entrando)
 void BWCamadas::PassoDaAnimacao()
 {
 	const double parte = std::clamp(double(QDateTime::currentMSecsSinceEpoch() - animacaoComecou) / 300.0, 0.0, 1.0);
-	/* desacelera no fim (entrada) e acelera no começo (saída): o olho lê melhor */
-	const double curva = 1.0 - (1.0 - parte) * (1.0 - parte);
-	fora = float(saindo ? curva : 1.0 - curva);
+	/* Deslizar: chega desacelerando e sai acelerando. Fusão: reta (a transparência muda igual do começo ao fim). */
+	double andado = parte;
+	if (entrada == 0) {
+		andado = saindo ? parte * parte : 1.0 - (1.0 - parte) * (1.0 - parte);
+	}
+	fora = float(saindo ? andado : 1.0 - andado);
 	if (entrada == 1) {
 		PorOpacidade(1.0f - fora);
 	} else {

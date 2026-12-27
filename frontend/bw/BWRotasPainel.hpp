@@ -46,7 +46,7 @@ private:
 	struct Linha {
 		OBSWeakSource fonte;
 		QWidget *quadro = nullptr;
-		BWBotao *nome = nullptr;
+		QPushButton *nome = nullptr;
 		QLabel *tipo = nullptr;
 		BWNivel *barra = nullptr;
 		QSlider *volume = nullptr;
