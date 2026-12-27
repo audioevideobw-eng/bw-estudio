@@ -177,8 +177,13 @@ function Analisa([string]$grav, [string]$modo, $marcas) {
     $marcas['modo'] = $modo
     [System.IO.File]::WriteAllText($mj, ($marcas | ConvertTo-Json), $utf8)
     if ($grav -and (Test-Path $grav)) {
-        $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-pip.py') $grav $mj (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') 2>&1
-        foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+        # o erro do analisador tem de aparecer no resumo e contar como falha, sem derrubar o resto da prova
+        $antesEAP = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        $saidaPy = & python -W ignore (Join-Path $PSScriptRoot 'analisar-pip.py') $grav $mj (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') 2>&1
+        $ErrorActionPreference = $antesEAP
+        $quebrou = $false
+        foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) }; if ($l -match 'Traceback|Error') { $quebrou = $true } }
+        if ($quebrou) { Confere "o analisador da gravacao ($modo) rodou ate o fim" $false }
         Remove-Item $grav -Force -ErrorAction SilentlyContinue
     } else { Confere "gravacao ($modo) existe" $false }
 }
@@ -471,6 +476,13 @@ Confere 'o arquivo voltou com a janela aberta: em ate 9 s ela diz pronta e relig
 try { $script:ws.Dispose() } catch {}
 $script:raizCurta = $null
 $ok = Fecha $pb; Confere 'fechou sozinho (quarta abertura)' $ok
+
+# lider, 26/12 22h40: a vinheta nao pode criar reserva nova de som (ela nao volta a descer ate fechar o programa)
+$regFim = Registro
+$reservas = @($regFim | Where-Object { $_ -match 'adding \d+ milliseconds of audio buffering' })
+$daVinheta = @($reservas | Where-Object { $_ -match 'Vinheta BW' })
+foreach ($l in $reservas) { Diz "  reserva de som: $(("$l" -replace '^.*adding', 'adding'))" }
+Confere 'a vinheta nao cria reserva nova de som (nenhuma linha adding ... audio buffering com a fonte dela)' ($daVinheta.Count -eq 0) "($($daVinheta.Count) da vinheta; $($reservas.Count) no total)"
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
