@@ -1,0 +1,35 @@
+﻿=== PROVA B4 (REC) em 2026-12-27 07:10:51Z ===
+[PASSOU] controle remoto da prova ligou 
+--- 1. Abrir e escolher
+[PASSOU] abre dentro da mesa 
+  codificadores: CheckBox|Vídeo: H.264, processador ; CheckBox|Vídeo: AV1, processador (pesado)
+[PASSOU] Media fica valendo 
+[PASSOU] pasta trocada 
+--- 2. Gravar pela tela
+[PASSOU] GRAVAR da tela grava 
+[PASSOU] gravando, a tela trava as escolhas e mostra o tempo 
+  2026-12-27 07-11-42.mp4: h264 1280x720 fps=30.00 quadros=329 segundos=10.93 erros=0 trilhas=1 aac 48000 10.9s
+[PASSOU] Media: MP4, H.264 no tamanho do programa, AAC 
+[PASSOU] o arquivo abre inteiro 
+--- 3. Do meu jeito: H.264 no processador, MOV, PCM 24, 29,97, duas trilhas, copia
+[PASSOU] a tela avisa que a copia esta no mesmo disco 
+[PASSOU] 10 bits com H.264 diz por que nao 
+[PASSOU] a copia grava junto 
+  2026-12-27 07-12-22.mov: h264 1280x720 fps=29.97 quadros=346 segundos=11.51 erros=0 trilhas=2 pcm_s24le 48000 11.5s pcm_s24le 48000 11.5s
+  2026-12-27 07-12-22.mov: h264 1280x720 fps=29.97 quadros=346 segundos=11.51 erros=0 trilhas=2 pcm_s24le 48000 11.5s pcm_s24le 48000 11.5s
+[PASSOU] MOV, H.264, 29,97, PCM 24 em duas trilhas 
+[PASSOU] a copia tem o mesmo formato e abre inteira 
+[PASSOU] as duas tem a mesma duracao (ate 2 s, um quadro-chave) (11.51 e 11.51)
+--- 4. Leve, e a transmissao nao mudou
+  2026-12-27 07-12-44.mp4: h264 1280x720 fps=29.97 quadros=269 segundos=8.94 erros=0 trilhas=1 aac 48000 8.9s
+[PASSOU] Leve grava MP4 com AAC e abre inteiro 
+  transmissao: {"rate_control":"CBR","bitrate":4500,"keyint_sec":2,"preset":"veryfast"}
+[PASSOU] a transmissao ficou com taxa constante 
+--- 5. Guardado
+[PASSOU] fechou sozinho 
+[PASSOU] controle ligou de novo 
+[PASSOU] a escolha continua depois de reabrir 
+[PASSOU] fechou sozinho de novo 
+  07:13:36.340: Number of memory leaks: 0
+=== FIM: 0 falha(s) ===
+  (controles que a prova nao achou: 0)
