@@ -121,8 +121,15 @@ def por_fonte(nome, x, partes):
         pico = 20.0 * np.log10(max(float(np.max(np.abs(resto))), 1e-10))
         rms = 20.0 * np.log10(max(float(np.sqrt(np.mean(resto ** 2))), 1e-10))
         rel[qual] = (max(desl) - min(desl))
-        confere(f'saida {nome} ({qual}): cada fonte identica a da trilha, sem amostra faltando nem sobrando', pico <= -80.0,
-                f'(sobra: media {rms:.1f} dB, pico {pico:.1f} dB; ' + ', '.join(f'{r} {d:+d} amostras' for (r, _), d in zip(partes, desl)) + ')')
+        detalhe = f'(sobra: media {rms:.1f} dB, pico {pico:.1f} dB; ' + ', '.join(f'{r} {d:+d} amostras' for (r, _), d in zip(partes, desl)) + ')'
+        if len(partes) > 1:
+            # Lider, 27/12 05h07: com DUAS fontes na mesma saida, "identica a trilha" deixa de ser criterio. Cada fonte tem a
+            # fila dela e pode ficar 1 amostra (0,021 ms) fora da outra; ninguem ouve, e alinhar na amostra e mexer no miolo
+            # das saidas. O criterio dessa saida e a linha de baixo: ate 1 ms entre as fontes, igual no comeco e no fim.
+            # "Identica a trilha" continua valendo para a saida com UMA fonte (o Fone).
+            diz(f'  MEDIDO, NAO E CRITERIO (lider, 27/12 05h07; saida com duas fontes): saida {nome} ({qual}) contra a trilha {detalhe}')
+        else:
+            confere(f'saida {nome} ({qual}): cada fonte identica a da trilha, sem amostra faltando nem sobrando', pico <= -80.0, detalhe)
     if len(partes) > 1:
         confere(f'saida {nome}: diferenca entre as duas fontes de ate 1 ms, e igual no comeco e no fim de {dur / SR / 60:.1f} minutos',
                 max(rel.values()) <= 48 and abs(rel['fim'] - rel['comeco']) <= 1,

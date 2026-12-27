@@ -208,9 +208,17 @@ if ($campo -and $abrir -and $campo.TryGetCurrentPattern([System.Windows.Automati
     $vp.SetValue($pisca); Start-Sleep 1
     if ($abrir.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) { $ip.Invoke(); $pos = $true }
 }
+if (-not $pos) {
+    # desde a B2 a lista de Videos e uma TELA dentro da mesa e abre a janela de arquivos do proprio programa, sem os campos
+    # do Windows: o caminho vai colado, como na prova B2
+    Start-Sleep 2; [System.Windows.Forms.Clipboard]::SetText($pisca)
+    foreach ($t in '^a', '^v', '{ENTER}') { [System.Windows.Forms.SendKeys]::SendWait($t); Start-Sleep -Milliseconds 1200 }
+    $pos = $true
+}
 Start-Sleep 4
 $cenas = @((Pede 'GetSceneList' $null).responseData.scenes | ForEach-Object { $_.sceneName })
 Confere 'a lista de videos tem um video e a fonte Videos nasceu' ($pos -and ($cenas -contains 'Vídeos'))
+if (-not $janelaL) { Clica (Acha $id 'Voltar para a mesa') | Out-Null; Start-Sleep 1 }
 Poe 'Plateia' 'Slides'
 $o = Onde
 Confere 'antes de fechar: Plateia no ar e Slides na previa' ($o[0] -eq 'Plateia' -and $o[1] -eq 'Slides') "(no ar: $($o[0]); previa: $($o[1]))"
@@ -271,7 +279,9 @@ Confere 'o registro diz que a lista ficou pronta sem tocar' ([bool](@($reg | Whe
 # o operador toca: tem de tocar
 Clica (Acha $id 'Vídeos' 'Button') | Out-Null; Start-Sleep 2
 $script:raizCurta = Acha $id 'Vídeos' 'Window'
-Aperta $id 'Tocar do começo'; Start-Sleep 2
+# na janela antiga o botao era "Tocar do começo"; na tela (B2) o video que esta no ar toca por "Tocar o vídeo no ar"
+if ($script:raizCurta) { Aperta $id 'Tocar do começo' } else { Aperta $id 'Tocar o vídeo no ar' }
+Start-Sleep 2
 $s3 = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData
 Confere 'quando o operador toca em Tocar do comeco, o video toca' ($s3.mediaState -eq 'OBS_MEDIA_STATE_PLAYING' -and $s3.mediaCursor -gt 500) "($($s3.mediaState), $($s3.mediaCursor) ms)"
 Confere 'todos os botoes foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
