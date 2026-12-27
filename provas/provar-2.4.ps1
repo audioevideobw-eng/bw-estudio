@@ -303,6 +303,9 @@ Tecla '{ESC}'; Start-Sleep 2
 Clica (BotaoMontar $pb.Id) | Out-Null; Start-Sleep 3
 $t5 = TextosDaTela $pb.Id
 Confere 'Montar cenas: o menu volta' ([bool]($t5 -match '^MenuItem\|Arquivo'))
+# D3 (teste do dono, 27/12): nada que cria ou troca colecao de cenas fica ao alcance, nem na tela de montagem
+$colecao = @($t5 | Where-Object { $_ -match '^MenuItem\|' -and ($_ -replace '&', '') -match 'Cole..o de cena' })
+Confere 'D3: na tela de montagem NAO existe o menu Colecao de cenas' ($colecao.Count -eq 0 -and [bool](@(Registro | Where-Object { $_ -match 'menu de colecao de cenas escondido' }).Count)) "($($colecao -join ' ; '))"
 $fer = AchaPorNome $pb.Id '^Ferramentas( \(.\))?$' 'MenuItem'
 if (-not $fer) {
     # do pacote com o controle remoto dentro (3.8) em diante o menu Ferramentas ficou sem itens e some da barra
