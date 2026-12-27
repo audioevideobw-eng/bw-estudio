@@ -1038,7 +1038,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	linhaConfirma->addWidget(textoConfirma, 1);
 	linhaConfirma->addWidget(botaoSim);
 	linhaConfirma->addWidget(botaoNao);
-	linhaFormatos->addWidget(barraConfirma);
+	/* fica com o que sobra da linha (4 partes de 5), sem pedir largura própria */
+	barraConfirma->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+	textoConfirma->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+	linhaFormatos->addWidget(barraConfirma, 4);
 	barraConfirma->hide();
 
 	tempoDeVolta = new QTimer(this);
