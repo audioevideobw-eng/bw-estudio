@@ -1776,8 +1776,20 @@ void BWMesa::Arrumar()
 	}
 	quadroBotoes->setMinimumSize(0, 0);
 	quadroBotoes->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+	/* a barra OVERLAY e os botões saem dos dois lugares onde podem estar; cada formato os põe no lugar dele.
+	 * (Sem tirar a barra do suporte de cima, dois arrumadores mandavam nela e ela caía por cima dos botões:
+	 * foto da prova 52040260331.) */
 	linhaDaFaixa->removeWidget(quadroBotoes);
 	linhaDaFaixa->removeWidget(barraDoOverlay);
+	suporteDaBarra->layout()->removeWidget(barraDoOverlay);
+	for (int i = 0; i < 8; i++) {
+		grade->setRowMinimumHeight(i, 0);
+		gradeFontes->setRowMinimumHeight(i, 0);
+	}
+	for (int i = 8; i < 64; i++) {
+		gradeFontes->setRowMinimumHeight(i, 0);
+		gradeFontes->setRowStretch(i, 0);
+	}
 	faixaDoCorte->setVisible(noDesenho);
 	divisoria->setVisible(noDesenho);
 	suporteDaBarra->setVisible(!noDesenho);
@@ -1844,6 +1856,10 @@ void BWMesa::Arrumar()
 		grade->setColumnStretch(0, 1);
 		grade->setColumnStretch(1, 1);
 		grade->setRowStretch(3, 1);
+		/* as alturas vão escritas na grade: ela não lê a altura fixa de um quadro que "ignora" o tamanho pedido */
+		grade->setRowMinimumHeight(0, altura);
+		grade->setRowMinimumHeight(1, 60);
+		grade->setRowMinimumHeight(2, 14);
 		int larguraDaGrade = rolagemFontes->viewport()->width();
 		if (larguraDaGrade < 200) {
 			larguraDaGrade = std::max(200, area->width());
@@ -1875,8 +1891,13 @@ void BWMesa::Arrumar()
 		for (BWVideo *video : fontes) {
 			video->setFixedHeight(alturaDoQuadro);
 		}
+		for (int l = 0; l < linhas; l++) {
+			gradeFontes->setRowMinimumHeight(l, alturaDoQuadro);
+		}
 		gradeFontes->setRowStretch(linhas, 1);
+		quadroFontes->setMinimumHeight(linhas * alturaDoQuadro + (linhas - 1) * 12);
 	} else {
+		quadroFontes->setMinimumHeight(0);
 		for (BWVideo *video : fontes) {
 			video->setMinimumHeight(156);
 			video->setMaximumHeight(QWIDGETSIZE_MAX);
@@ -1901,6 +1922,7 @@ void BWMesa::MudarAlturaDasTelas(int quanto)
 	alturaDasTelas = nova;
 	previa->setFixedHeight(nova);
 	noAr->setFixedHeight(nova);
+	grade->setRowMinimumHeight(0, nova);
 	config_set_int(obs_frontend_get_user_config(), "BWEstudio", "MesaAlturaDasTelas", nova);
 }
 
