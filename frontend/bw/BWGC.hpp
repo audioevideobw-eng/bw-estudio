@@ -11,6 +11,8 @@
 
 #include <obs.hpp>
 
+#include <QList>
+#include <QString>
 #include <QWidget>
 
 #include <functional>
@@ -54,6 +56,7 @@ private:
 	QTimer *relogio = nullptr;
 	OBSScene moldura;
 	QString retratoDasPessoas;
+	QList<QPushButton *> botoesDasPessoas;
 	int escolhido = 1;
 	bool aberta = false;
 };
