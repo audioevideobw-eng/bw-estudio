@@ -751,6 +751,7 @@ static inline bool mp_media_thread(mp_media_t *m)
 	for (;;) {
 		bool reset, kill, is_active, seek, pause, reset_time, preload_frame;
 		int64_t seek_pos;
+		int64_t start_pos = 0;
 		bool timeout = false;
 
 		pthread_mutex_lock(&m->mutex);
@@ -782,6 +783,10 @@ static inline bool mp_media_thread(mp_media_t *m)
 		m->preload_frame = false;
 		m->seek = false;
 		m->reset_ts = false;
+		if (reset && m->active) {
+			start_pos = m->bw_start_pos;
+			m->bw_start_pos = 0;
+		}
 
 		pthread_mutex_unlock(&m->mutex);
 
@@ -790,6 +795,10 @@ static inline bool mp_media_thread(mp_media_t *m)
 		}
 		if (reset) {
 			mp_media_reset(m);
+			if (start_pos > 0) {
+				m->seek_next_ts = true;
+				seek_to(m, start_pos);
+			}
 			continue;
 		}
 
@@ -951,7 +960,7 @@ void mp_media_play(mp_media_t *m, bool loop, bool reconnecting)
 {
 	pthread_mutex_lock(&m->mutex);
 
-	if (m->active)
+	if (m->active || m->bw_start_pos > 0)
 		m->reset = true;
 
 	m->looping = loop;
@@ -1037,6 +1046,13 @@ int64_t mp_media_get_frames(mp_media_t *m)
 int64_t mp_media_get_duration(mp_media_t *m)
 {
 	return m->fmt ? m->fmt->duration : 0;
+}
+
+void mp_media_bw_start_at(mp_media_t *m, int64_t pos)
+{
+	pthread_mutex_lock(&m->mutex);
+	m->bw_start_pos = pos > 0 ? pos * 1000 : 0;
+	pthread_mutex_unlock(&m->mutex);
 }
 
 void mp_media_seek(mp_media_t *m, int64_t pos)

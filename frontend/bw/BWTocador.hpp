@@ -5,6 +5,7 @@
  * Motor (BWTocador) e a barra de 44 que fica embaixo da imagem da PRÉVIA e do NO AR (BWBarraMidia).
  *
  * Regras:
+ *  - Desde 27/12 14h52 (dono) os controles ficam só na PRÉVIA; a barra do NO AR só mostra o tempo.
  *  - NO AR: tocar e pausar, voltar ao início, ir a um ponto, Repetir. Pausar segura o quadro e cala o som sem estalo
  *    (o som desce em 10 ms antes de a mídia parar: filtro "bw_rampa", só nosso).
  *  - PRÉVIA: as mesmas ações, sem ir ao ar nem para a gravação (fonte que não está no ar não entra na mistura).
@@ -49,7 +50,14 @@ void Repetir(obs_source_t *cena, bool repetir);
 
 /* Chamar logo antes de pôr a cena no ar (CORTAR, FUSÃO, MOVER, Corte direto, overlay). Faz o D1 (mídia que já está
  * no ar recomeça) e a marca da prévia (entra do ponto marcado). */
-void AntesDeEntrar(obs_source_t *cena);
+void AntesDeEntrar(obs_source_t *cena, qint64 marcaDoEnsaio = 0);
+
+/* Pedido do dono (27/12, 14h52): com o vídeo NO AR, a PRÉVIA tem de tocar, pausar e marcar o começo do mesmo vídeo sem
+ * mexer no ar. O ensaio é uma cópia particular da cena, com a sua própria mídia, muda e fora de toda saída. As funções
+ * daqui de cima valem nela como em qualquer cena. Serve também para o Ajustar imagem. */
+OBSScene CriarEnsaio(obs_source_t *cena, bool repetir = false);
+/* tudo o que, mudando, obriga a refazer a cópia (arquivo, corte, recorte de fundo, cor) */
+QString AssinaturaDoEnsaio(obs_source_t *cena);
 
 void Registrar(); /* o filtro da rampa de som; chamar uma vez, com o programa já de pé */
 

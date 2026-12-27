@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <vector>
 #include <cmath>
 
 /* ------------------------------------------------------------------------- */
@@ -448,7 +449,90 @@ void Repetir(obs_source_t *cena, bool repetir)
 	BWMidia::DefinirRepetir(cena, repetir);
 }
 
-void AntesDeEntrar(obs_source_t *cena)
+OBSScene CriarEnsaio(obs_source_t *cena, bool repetir)
+{
+	obs_scene_t *deVerdade = cena ? obs_scene_from_source(cena) : nullptr;
+	if (!deVerdade) {
+		return OBSScene();
+	}
+	OBSSceneAutoRelease nova = obs_scene_duplicate(deVerdade, obs_source_get_name(cena), OBS_SCENE_DUP_PRIVATE_REFS);
+	if (!nova) {
+		return OBSScene();
+	}
+	obs_source_t *fonte = obs_scene_get_source(nova);
+	OBSDataAutoRelease privado = obs_source_get_private_settings(fonte);
+	obs_data_set_int(privado, "bw_entra_ms", 0);
+	const BWMidia::DaCena lida = BWMidia::Ler(fonte);
+	if (!lida.entrada) {
+		return OBSScene(nova.Get());
+	}
+
+	/* o programa nunca duplica mídia ao copiar uma cena: usa a mesma. A do ensaio é aberta aqui, com o mesmo arquivo. */
+	OBSDataAutoRelease ajustes = obs_data_create();
+	OBSDataAutoRelease dela = obs_source_get_settings(lida.entrada);
+	obs_data_apply(ajustes, dela);
+	obs_data_set_bool(ajustes, "looping", repetir);
+	obs_data_set_bool(ajustes, "restart_on_activate", true);
+	obs_data_set_bool(ajustes, "close_when_inactive", false);
+	obs_data_set_bool(ajustes, "clear_on_media_end", false); /* acabou: fica o último quadro */
+	OBSSourceAutoRelease outra =
+		obs_source_create_private(obs_source_get_id(lida.entrada), obs_source_get_name(lida.entrada), ajustes);
+	if (!outra) {
+		return OBSScene();
+	}
+	obs_source_set_muted(outra, true);
+	obs_source_copy_filters(outra, lida.entrada);
+	OBSDataAutoRelease particularDela = obs_source_get_private_settings(lida.entrada);
+	OBSDataAutoRelease particular = obs_source_get_private_settings(outra);
+	obs_data_apply(particular, particularDela);
+
+	struct Busca {
+		obs_source_t *velha;
+		std::vector<OBSSceneItem> itens;
+	} busca = {lida.entrada, {}};
+	obs_scene_enum_items(
+		nova,
+		[](obs_scene_t *, obs_sceneitem_t *item, void *dados) {
+			Busca *b = static_cast<Busca *>(dados);
+			if (obs_sceneitem_get_source(item) == b->velha) {
+				b->itens.push_back(item);
+			}
+			return true;
+		},
+		&busca);
+	for (OBSSceneItem &velho : busca.itens) {
+		obs_sceneitem_t *novo = obs_scene_add(nova, outra);
+		if (!novo) {
+			continue;
+		}
+		struct obs_transform_info lugar = {};
+		struct obs_sceneitem_crop corte = {};
+		obs_sceneitem_get_info2(velho, &lugar);
+		obs_sceneitem_get_crop(velho, &corte);
+		const int ordem = obs_sceneitem_get_order_position(velho);
+		obs_sceneitem_defer_update_begin(novo);
+		obs_sceneitem_set_info2(novo, &lugar);
+		obs_sceneitem_set_crop(novo, &corte);
+		obs_sceneitem_set_scale_filter(novo, obs_sceneitem_get_scale_filter(velho));
+		obs_sceneitem_defer_update_end(novo);
+		obs_sceneitem_set_visible(novo, obs_sceneitem_visible(velho));
+		obs_sceneitem_remove(velho);
+		obs_sceneitem_set_order_position(novo, ordem);
+	}
+	return OBSScene(nova.Get());
+}
+
+QString AssinaturaDoEnsaio(obs_source_t *cena)
+{
+	if (!cena) {
+		return QString();
+	}
+	OBSDataAutoRelease privado = obs_source_get_private_settings(cena);
+	OBSDataAutoRelease ajuste = obs_data_get_obj(privado, "bw_ajuste");
+	return BWMidia::Ler(cena).caminho + '|' + QString::fromUtf8(ajuste ? obs_data_get_json(ajuste) : "");
+}
+
+void AntesDeEntrar(obs_source_t *cena, qint64 marcaDoEnsaio)
 {
 	if (!cena) {
 		return;
@@ -460,7 +544,17 @@ void AntesDeEntrar(obs_source_t *cena)
 	obs_source_t *entrada = lida.entrada;
 	if (obs_source_active(entrada)) {
 		/* D1: já está no ar (tocando ou acabada): recomeça */
-		Soltar(entrada);
+		Soltar(entrada, true);
+		/* o tocador já parte do ponto: o começo do vídeo não aparece no ar. Do zero também passa por aqui (1 ms cai no
+		 * primeiro quadro), porque assim a imagem que está no ar fica até chegar a nova, sem piscar preto. */
+		calldata_t cd = {};
+		calldata_set_int(&cd, "ms", std::max<qint64>(1, marcaDoEnsaio));
+		proc_handler_call(obs_source_get_proc_handler(entrada), "bw_comecar_em", &cd);
+		calldata_free(&cd);
+		if (marcaDoEnsaio > 0) {
+			blog(LOG_INFO, "[BW tocador] '%s' ja estava no ar: corta de novo a partir de %lld ms", obs_source_get_name(cena),
+			     (long long)marcaDoEnsaio);
+		}
 		BWMidia::TocarDoComeco(cena);
 		return;
 	}
@@ -679,6 +773,11 @@ BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent) : QWidget(parent), doAr(
 	linha->addWidget(tempo);
 	linha->addWidget(repetir);
 	linha->addWidget(recado, 1);
+	if (doAr) {
+		/* quem comanda é a PRÉVIA: aqui só se vê o tempo */
+		trilho->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+		trilho->setCursor(Qt::ArrowCursor);
+	}
 
 	QObject::connect(inicio, &QAbstractButton::clicked, this, [this]() {
 		if (aoInicio) {
@@ -706,11 +805,11 @@ void BWBarraMidia::Mostrar(const BWTocador::Estado &e, bool jaNoAr)
 {
 	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PRÉVIA");
 	const bool controles = !jaNoAr;
-	inicio->setVisible(controles);
-	tocar->setVisible(controles);
+	inicio->setVisible(controles && !doAr);
+	tocar->setVisible(controles && !doAr);
 	trilho->setVisible(controles);
 	tempo->setVisible(controles);
-	repetir->setVisible(controles);
+	repetir->setVisible(controles && !doAr);
 	recado->setVisible(!controles);
 	if (!controles) {
 		return;
@@ -732,6 +831,9 @@ void BWBarraMidia::Mostrar(const BWTocador::Estado &e, bool jaNoAr)
 		/* âmbar; vermelho nos últimos 10 s */
 		texto += QString::fromUtf8(" · <span style='color:%1'>faltam %2</span>")
 				 .arg(QString(faltam <= 10000 ? "#FF5A5A" : "#FFB547"), BWTocador::Relogio(faltam));
+	}
+	if (doAr && e.repete) {
+		texto = QString::fromUtf8("\xE2\x86\xBB ") + texto;
 	}
 	if (texto != ultimoTexto) {
 		ultimoTexto = texto;

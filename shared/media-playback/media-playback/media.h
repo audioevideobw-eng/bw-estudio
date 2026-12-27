@@ -103,6 +103,8 @@ struct mp_media {
 	bool seek;
 	bool seek_next_ts;
 	int64_t seek_pos;
+	/* BW Estudio: ponto (us) em que a proxima partida comeca; vale uma vez */
+	int64_t bw_start_pos;
 };
 
 typedef struct mp_media mp_media_t;
@@ -118,6 +120,8 @@ extern int64_t mp_media_get_current_time(mp_media_t *m);
 extern int64_t mp_media_get_frames(mp_media_t *m);
 extern int64_t mp_media_get_duration(mp_media_t *m);
 extern void mp_media_seek(mp_media_t *m, int64_t pos);
+/* BW Estudio: a proxima mp_media_play comeca neste ponto (ms), sem mostrar o comeco antes */
+extern void mp_media_bw_start_at(mp_media_t *m, int64_t pos);
 
 /* #define DETAILED_DEBUG_INFO */
 

@@ -286,6 +286,17 @@ private:
 	/* D2: controle da mídia na mesa */
 	void AcertarMidia();
 	OBSSource CenaDaPrevia();
+	/* a cópia da PRÉVIA quando o vídeo dela já está no ar (BWTocador::CriarEnsaio) */
+	void AcertarEnsaio();
+	void SoltarEnsaio();
+	/* em quem os botões e as teclas da PRÉVIA mexem: o ensaio, ou a própria cena */
+	OBSSource CenaDoControle();
+	OBSScene ensaio;
+	OBSWeakSource ensaioDe;
+	QString assinaturaDoEnsaio;
+	/* o começo marcado na última entrada no ar: cortar de novo repete o mesmo começo */
+	OBSWeakSource marcadaAntes;
+	qint64 marcaDeAntes = 0;
 	BWBarraMidia *barraPrevia = nullptr;
 	BWBarraMidia *barraNoAr = nullptr;
 	QTimer *tempoDaMidia = nullptr;

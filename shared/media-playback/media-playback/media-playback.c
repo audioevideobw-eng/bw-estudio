@@ -123,6 +123,12 @@ int64_t media_playback_get_current_time(media_playback_t *mp)
 		return mp_media_get_current_time(&mp->media);
 }
 
+void media_playback_bw_start_at(media_playback_t *mp, int64_t pos)
+{
+	if (mp && !mp->is_cached)
+		mp_media_bw_start_at(&mp->media, pos);
+}
+
 void media_playback_seek(media_playback_t *mp, int64_t pos)
 {
 	if (mp->is_cached)

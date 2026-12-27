@@ -49,6 +49,12 @@ struct ffmpeg_source {
 	bool is_clear_on_media_end;
 	/* BW Estudio: ao (re)comecar, nao mexe na imagem que esta na tela; o quadro atual fica ate chegar o primeiro do video novo */
 	bool bw_segurar_quadro;
+	/* BW Estudio: a proxima partida comeca neste ponto (ms) e segura o quadro da tela ate la; vale uma vez */
+	volatile long bw_comecar_em;
+	/* a imagem foi apagada (o video acabou) mas o ultimo quadro segue guardado na textura: o primeiro quadro novo
+	 * troca a textura antes de ligar a imagem, senao o quadro velho pisca no ar */
+	volatile bool bw_apagada;
+	volatile bool bw_trocar_antes;
 	bool restart_on_activate;
 	bool close_when_inactive;
 	bool seekable;
@@ -242,6 +248,8 @@ static void dump_source_info(struct ffmpeg_source *s, const char *input, const c
 static void get_frame(void *opaque, struct obs_source_frame *f)
 {
 	struct ffmpeg_source *s = opaque;
+	if (os_atomic_set_bool(&s->bw_trocar_antes, false))
+		obs_source_set_video_frame(s->source, f);
 	obs_source_output_video(s->source, f);
 }
 
@@ -278,6 +286,7 @@ static void media_stopped(void *opaque)
 	struct ffmpeg_source *s = opaque;
 	if (s->is_clear_on_media_end && !s->is_track_matte) {
 		obs_source_output_video(s->source, NULL);
+		os_atomic_set_bool(&s->bw_apagada, true);
 	}
 
 	if ((s->close_when_inactive || !s->is_local_file) && s->media)
@@ -325,8 +334,14 @@ static void ffmpeg_source_start(struct ffmpeg_source *s)
 	if (!s->media)
 		return;
 
+	const long comecar_em = s->is_local_file ? os_atomic_set_long(&s->bw_comecar_em, 0) : 0;
+	const bool apagada = os_atomic_set_bool(&s->bw_apagada, false);
+	if (comecar_em > 0) {
+		os_atomic_set_bool(&s->bw_trocar_antes, apagada);
+		media_playback_bw_start_at(s->media, comecar_em);
+	}
 	media_playback_play(s->media, s->is_looping, s->reconnecting);
-	if (s->bw_segurar_quadro && s->is_local_file) {
+	if ((s->bw_segurar_quadro || comecar_em > 0) && s->is_local_file) {
 		/* BW Estudio: troca de video no ar sem preto e sem quadro antigo pre-carregado */
 	} else if (s->is_local_file && media_playback_has_video(s->media) && (s->is_clear_on_media_end || s->is_looping))
 		obs_source_show_preloaded_video(s->source);
@@ -523,6 +538,12 @@ static void restart_proc(void *data, calldata_t *cd)
 	UNUSED_PARAMETER(cd);
 }
 
+static void bw_comecar_em_proc(void *data, calldata_t *cd)
+{
+	struct ffmpeg_source *s = data;
+	os_atomic_set_long(&s->bw_comecar_em, (long)calldata_int(cd, "ms"));
+}
+
 static void preload_first_frame_proc(void *data, calldata_t *cd)
 {
 	struct ffmpeg_source *s = data;
@@ -629,6 +650,7 @@ static void *ffmpeg_source_create(obs_data_t *settings, obs_source_t *source)
 
 	proc_handler_t *ph = obs_source_get_proc_handler(source);
 	proc_handler_add(ph, "void restart()", restart_proc, s);
+	proc_handler_add(ph, "void bw_comecar_em(in int ms)", bw_comecar_em_proc, s);
 	proc_handler_add(ph, "void preload_first_frame()", preload_first_frame_proc, s);
 	proc_handler_add(ph, "void get_duration(out int duration)", get_duration, s);
 	proc_handler_add(ph, "void get_nb_frames(out int num_frames)", get_nb_frames, s);

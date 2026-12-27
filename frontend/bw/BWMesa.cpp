@@ -1590,11 +1590,26 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	noAr->PorEmbaixo(barraNoAr);
 	barraPrevia->hide();
 	barraNoAr->hide();
-	barraPrevia->aoTocar = [this]() { BWTocador::TocarPausar(CenaDaPrevia()); AcertarMidia(); };
-	barraPrevia->aoInicio = [this]() { BWTocador::Inicio(CenaDaPrevia()); AcertarMidia(); };
+	barraPrevia->aoTocar = [this]() { BWTocador::TocarPausar(CenaDoControle()); AcertarMidia(); };
+	barraPrevia->aoInicio = [this]() {
+		if (ensaio) {
+			BWTocador::IrPara(CenaDoControle(), 0); /* fica no primeiro quadro, à vista */
+		} else {
+			BWTocador::Inicio(CenaDaPrevia());
+		}
+		AcertarMidia();
+	};
+	/* tocar na imagem da PRÉVIA também toca e pausa (o dono tentou no triângulo da capa, 27/12) */
+	connect(previa, &BWVideo::Tocado, this, [this]() {
+		OBSSource cena = CenaDoControle();
+		if (mesaVisivel && BWTocador::Ler(cena).midia) {
+			BWTocador::TocarPausar(cena);
+			AcertarMidia();
+		}
+	});
 	barraPrevia->aoRepetir = [this](bool sim) { BWTocador::Repetir(CenaDaPrevia(), sim); AcertarMidia(); };
 	barraPrevia->aoIr = [this](double parte) {
-		OBSSource cena = CenaDaPrevia();
+		OBSSource cena = CenaDoControle();
 		const BWTocador::Estado e = BWTocador::Ler(cena);
 		if (e.midia && e.durMs > 0) {
 			BWTocador::IrPara(cena, qint64(parte * double(e.durMs)));
@@ -1879,6 +1894,7 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 		}
 		/* soltar todas as fontes antes de o programa trocar de coleção ou fechar */
 		LimparFontes();
+		SoltarEnsaio();
 		previa->DefinirFonte(nullptr);
 		break;
 	case OBS_FRONTEND_EVENT_SCENE_CHANGED:
@@ -1955,6 +1971,7 @@ void BWMesa::MostrarMesa(bool mostrar)
 		som->Ligar(false);
 		hide();
 		LimparFontes();
+		SoltarEnsaio();
 		previa->DefinirFonte(nullptr);
 
 		for (auto &par : escondidos) {
@@ -2873,11 +2890,14 @@ void BWMesa::MarcarFontes()
 		OBSSource origem = video->Fonte();
 		video->Selecionar(EstaMarcada(origem));
 	}
-	midiaDaPrevia = (mesaVisivel && ponteiroPrevia) ? BWMidia::Ler(ponteiroPrevia) : BWMidia::DaCena();
+	AcertarEnsaio();
+	midiaDaPrevia = (mesaVisivel && ponteiroPrevia) ? BWMidia::Ler(ensaio ? obs_scene_get_source(ensaio) : ponteiroPrevia) : BWMidia::DaCena();
 	AcertarCapas();
 
 	noAr->DefinirTextos(T("NO AR"), nomeNoAr);
-	previa->DefinirFonte(mesaVisivel ? ponteiroPrevia : nullptr);
+	if (!ensaio) {
+		previa->DefinirFonte(mesaVisivel ? ponteiroPrevia : nullptr);
+	}
 	previa->DefinirTextos(T("PRÉVIA"), ponteiroPrevia ? QT_UTF8(obs_source_get_name(ponteiroPrevia)) : QString());
 	AcertarOverlay();
 }
@@ -2928,7 +2948,10 @@ void BWMesa::Cortar(const char *transicao)
 	/* D1: o vídeo da prévia que já está no ar (acabado ou tocando) recomeça do início com o corte */
 	{
 		OBSSourceAutoRelease daPrevia = obs_frontend_get_current_preview_scene();
-		BWTocador::AntesDeEntrar(daPrevia);
+		const qint64 marca = BWTocador::Ler(CenaDoControle()).entraMs;
+		marcadaAntes = OBSGetWeakRef(daPrevia);
+		marcaDeAntes = marca;
+		BWTocador::AntesDeEntrar(daPrevia, ensaio ? marca : 0);
 	}
 	obs_frontend_preview_program_trigger_transition();
 	blog(LOG_INFO, "[BW mesa] corte pedido (%s)", transicao);
@@ -3545,16 +3568,79 @@ OBSSource BWMesa::CenaDaPrevia()
 	return OBSSource(cena.Get());
 }
 
+OBSSource BWMesa::CenaDoControle()
+{
+	return ensaio ? OBSSource(obs_scene_get_source(ensaio)) : CenaDaPrevia();
+}
+
+void BWMesa::SoltarEnsaio()
+{
+	if (ensaio) {
+		previa->DefinirFonteDona(nullptr);
+		ensaio = nullptr;
+		ensaioDe = OBSWeakSource();
+		assinaturaDoEnsaio.clear();
+	}
+}
+
+/* O vídeo da PRÉVIA está no ar: ela passa a mostrar uma cópia, parada no começo (ou no ponto marcado), com play próprio.
+ * CORTAR recomeça o do ar a partir dali. Saiu do ar, a cópia some e a marca passa para o vídeo de verdade. */
+void BWMesa::AcertarEnsaio()
+{
+	OBSSource cena = (mesaVisivel && !fechando && formato != CorteDireto) ? CenaDaPrevia() : OBSSource();
+	const BWTocador::Estado e = BWTocador::Ler(cena);
+	const bool quer = e.midia && e.noAr;
+	if (!quer && !ensaio) {
+		return;
+	}
+	OBSSource antiga = OBSGetStrongRef(ensaioDe);
+	const bool aMesma = cena && antiga.Get() == cena.Get();
+	const QString assinatura = quer ? BWTocador::AssinaturaDoEnsaio(cena) : QString();
+	if (quer && ensaio && aMesma && assinatura == assinaturaDoEnsaio) {
+		return;
+	}
+	qint64 marca = ensaio && aMesma ? BWTocador::Ler(obs_scene_get_source(ensaio)).entraMs : 0;
+	if (!ensaio && quer && OBSGetStrongRef(marcadaAntes).Get() == cena.Get()) {
+		marca = marcaDeAntes;
+	}
+	SoltarEnsaio();
+	if (quer) {
+		ensaio = BWTocador::CriarEnsaio(cena);
+		if (!ensaio) {
+			return;
+		}
+		ensaioDe = OBSGetWeakRef(cena);
+		assinaturaDoEnsaio = assinatura;
+		obs_source_t *copia = obs_scene_get_source(ensaio);
+		previa->DefinirFonteDona(copia);
+		BWTocador::IrPara(copia, marca);
+		midiaDaPrevia = BWMidia::Ler(copia);
+		blog(LOG_INFO, "[BW mesa] '%s' esta no ar: a PREVIA mostra uma copia, com play proprio", obs_source_get_name(cena));
+	} else {
+		previa->DefinirFonte(cena);
+		midiaDaPrevia = cena ? BWMidia::Ler(cena) : BWMidia::DaCena();
+		if (aMesma && marca > 0) {
+			BWTocador::IrPara(cena, marca);
+		}
+		blog(LOG_INFO, "[BW mesa] a PREVIA voltou a mostrar a propria fonte");
+	}
+	AcertarCapas();
+}
+
 /* D2: a cada 250 ms, as duas barras, o recado da PRÉVIA e a linha de cada quadro de fonte */
 void BWMesa::AcertarMidia()
 {
 	if (!mesaVisivel || !barraPrevia || !barraNoAr) {
 		return;
 	}
+	AcertarEnsaio();
 	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
-	OBSSource cenaPrevia = formato == CorteDireto ? OBSSource() : CenaDaPrevia();
+	OBSSource cenaPrevia = formato == CorteDireto ? OBSSource() : CenaDoControle();
 	const BWTocador::Estado doAr = BWTocador::Ler(cenaNoAr);
-	const BWTocador::Estado daPrevia = BWTocador::Ler(cenaPrevia);
+	BWTocador::Estado daPrevia = BWTocador::Ler(cenaPrevia);
+	if (ensaio) {
+		daPrevia.repete = BWTocador::Ler(CenaDaPrevia()).repete; /* o Repetir é do vídeo de verdade */
+	}
 
 	if (barraNoAr->isVisible() != doAr.midia) {
 		barraNoAr->setVisible(doAr.midia);
@@ -3859,18 +3945,18 @@ void BWMesa::keyPressEvent(QKeyEvent *evento)
 	/* D2: Espaço toca e pausa a PRÉVIA (nunca corta); Home volta a prévia ao início; R liga e desliga o Repetir da
 	 * fonte selecionada */
 	case Qt::Key_Space: {
-		OBSSource cena = CenaDaPrevia();
+		OBSSource cena = CenaDoControle();
 		const BWTocador::Estado e = BWTocador::Ler(cena);
 		if (e.midia && !e.noAr) {
 			BWTocador::TocarPausar(cena);
 		} else if (e.midia) {
-			Avisar(T("Esta mídia já está no ar: use a barra do NO AR."));
+			Avisar(T("Espere um instante: a prévia deste vídeo está abrindo."));
 		}
 		AcertarMidia();
 		break;
 	}
 	case Qt::Key_Home: {
-		OBSSource cena = CenaDaPrevia();
+		OBSSource cena = CenaDoControle();
 		const BWTocador::Estado e = BWTocador::Ler(cena);
 		if (e.midia && !e.noAr) {
 			BWTocador::Inicio(cena);

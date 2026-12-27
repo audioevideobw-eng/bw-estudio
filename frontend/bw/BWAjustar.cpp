@@ -3,12 +3,14 @@
 ******************************************************************************/
 #include "BWAjustar.hpp"
 #include "BWMesa.hpp"
+#include "BWTocador.hpp"
 
 #include <obs-frontend-api.h>
 #include <qt-wrappers.hpp>
 #include <media-io/video-io.h>
 
 #include <graphics/graphics.h>
+#include <graphics/matrix4.h>
 #include <graphics/vec2.h>
 #include <graphics/vec4.h>
 
@@ -32,6 +34,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace {
@@ -363,6 +366,13 @@ QString ArquivoDoXadrez()
 	return caminho;
 }
 
+/* quanto a cor se afasta do cinza, na mesma conta do recorte do OBS (Cb e Cr) */
+double ForcaDaCor(int rgb)
+{
+	const double r = ((rgb >> 16) & 0xFF) / 255.0, g = ((rgb >> 8) & 0xFF) / 255.0, b = (rgb & 0xFF) / 255.0;
+	return std::hypot(-0.100644 * r - 0.338572 * g + 0.439216 * b, 0.439216 * r - 0.398942 * g - 0.040274 * b);
+}
+
 /* A cor de um ponto da imagem ORIGINAL da fonte (antes de recorte e de cor): desenha a fonte numa imagem de trabalho e
  * lê a média de um quadradinho de 5 x 5. Devolve -1 se não deu para ler. */
 int CorDoPonto(obs_source_t *entrada, double parteX, double parteY)
@@ -611,10 +621,15 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 		} else {
 			obs_data_set_string(dados, "key_color_type", ajuste.fundo == 2 ? "blue" : "green");
 		}
+		/* As medidas foram acertadas para o verde de fábrica. A cor pega numa parede de verdade é mais apagada: fica mais
+		 * perto do cinza, da pele e do preto, e a mesma medida engolia a pessoa inteira (vídeo do dono, 27/12 14h50).
+		 * A medida encolhe na mesma proporção da cor. */
+		const double k = ajuste.fundo == 4 ? std::clamp(ForcaDaCor(ajuste.corPega) / ForcaDaCor(0x00FF00), 0.05, 1.0) : 1.0;
+		const auto medida = [k](int valor) { return std::clamp(int(std::lround(valor * 10 * k)), 1, 1000); };
 		obs_data_set_double(dados, "opacity", std::clamp(ajuste.opacidade, 0, 100) / 100.0);
-		obs_data_set_int(dados, "similarity", std::clamp(ajuste.forca * 10, 1, 1000));
-		obs_data_set_int(dados, "smoothness", std::clamp(ajuste.borda * 10, 1, 1000));
-		obs_data_set_int(dados, "spill", std::clamp(ajuste.reflexo * 10, 1, 1000));
+		obs_data_set_int(dados, "similarity", medida(ajuste.forca));
+		obs_data_set_int(dados, "smoothness", medida(ajuste.borda));
+		obs_data_set_int(dados, "spill", medida(ajuste.reflexo));
 		PorFiltro(fonteDaCena, kFiltroFundo, "chroma_key_filter", dados);
 	} else {
 		TirarFiltro(fonteDaCena, kFiltroFundo);
@@ -780,6 +795,24 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	previa->setAccessibleName(T("Prévia do ajuste"));
 	connect(previa, &BWVideo::Tocado, this, [this]() { PegarCor(); });
 	esquerda->addWidget(previa, 1);
+	/* vídeo: tocar, pausar e escolher o quadro em que se ajusta. É a cópia daqui; o ar não muda. */
+	barraDoVideo = new BWBarraMidia(false, this);
+	barraDoVideo->setAccessibleName(T("Barra de mídia: Ajustar imagem"));
+	barraDoVideo->hide();
+	const auto daCopia = [this]() { return copia ? obs_scene_get_source(copia) : nullptr; };
+	barraDoVideo->aoTocar = [this, daCopia]() { BWTocador::TocarPausar(daCopia()); AcertarVideo(); };
+	barraDoVideo->aoInicio = [this, daCopia]() { BWTocador::IrPara(daCopia(), 0); AcertarVideo(); };
+	barraDoVideo->aoRepetir = [this, daCopia](bool sim) { BWTocador::Repetir(daCopia(), sim); AcertarVideo(); };
+	barraDoVideo->aoIr = [this, daCopia](double parte) {
+		const BWTocador::Estado e = BWTocador::Ler(daCopia());
+		if (e.durMs > 0) {
+			BWTocador::IrPara(daCopia(), qint64(parte * double(e.durMs)));
+		}
+	};
+	esquerda->addWidget(barraDoVideo);
+	relogioDoVideo = new QTimer(this);
+	relogioDoVideo->setInterval(250);
+	connect(relogioDoVideo, &QTimer::timeout, this, &BWAjustar::AcertarVideo);
 	meio->addLayout(esquerda, 1);
 
 	QWidget *painel = new QWidget(this);
@@ -982,6 +1015,8 @@ void BWAjustar::Fechar()
 
 void BWAjustar::Soltar()
 {
+	relogioDoVideo->stop();
+	barraDoVideo->hide();
 	vezDaConferencia++;
 	if (previa) {
 		previa->DefinirFonteDona(nullptr);
@@ -1102,6 +1137,19 @@ void BWAjustar::Escolher(obs_source_t *nova)
 	/* a cópia particular usa a MESMA câmera (não abre o aparelho duas vezes) e não aparece em lugar nenhum */
 	OBSSceneAutoRelease nasceu = obs_scene_duplicate(deVerdade, obs_source_get_name(nova), OBS_SCENE_DUP_PRIVATE_REFS);
 	copia = nasceu.Get();
+	const BWTocador::Estado midia = BWTocador::Ler(nova);
+	if (midia.midia) {
+		/* vídeo: a cópia tem a sua própria mídia, com play aqui embaixo. Ajustar não depende de o vídeo estar tocando,
+		 * e mexer aqui não mexe no ar. */
+		if (OBSScene doVideo = BWTocador::CriarEnsaio(nova, true)) {
+			copia = doVideo;
+		}
+	}
+	barraDoVideo->setVisible(midia.midia);
+	larguraVista = 0;
+	if (midia.midia) {
+		relogioDoVideo->start();
+	}
 
 	/* A moldura é o que a prévia mostra: embaixo o fundo (xadrez ou branco), em cima a cópia. Os fundos ficam FORA da
 	 * cópia, porque o recorte age na cópia inteira: um fundo lá dentro seria recortado junto. */
@@ -1134,10 +1182,33 @@ void BWAjustar::Escolher(obs_source_t *nova)
 	enchendo = false;
 
 	Por(copia, atual);
+	if (midia.midia) {
+		BWTocador::IrPara(obs_scene_get_source(copia), midia.tocando || midia.pausada ? midia.posMs : 0);
+	}
 	AcertarVista();
 	blog(LOG_INFO, "[BW ajustar] aberta para '%s'", obs_source_get_name(nova));
 	AcertarAviso();
 	ConferirPrevia(0);
+}
+
+void BWAjustar::AcertarVideo()
+{
+	if (!copia) {
+		return;
+	}
+	obs_source_t *fonte = obs_scene_get_source(copia);
+	BWTocador::Estado e = BWTocador::Ler(fonte);
+	e.entraMs = 0; /* aqui não se marca começo: o ponto é só para ver */
+	barraDoVideo->Mostrar(e, false);
+	/* a cópia só sabe o tamanho do vídeo quando chega o primeiro quadro: aí o corte e o zoom são postos de novo */
+	obs_sceneitem_t *peca = PecaDa(copia);
+	const uint32_t largura = peca ? obs_source_get_width(obs_sceneitem_get_source(peca)) : 0;
+	if (largura != larguraVista) {
+		larguraVista = largura;
+		if (largura >= 16) {
+			Por(copia, verAntes->isChecked() ? BWAjuste() : atual);
+		}
+	}
 }
 
 /* Ver imagem ou máscara, e o fundo da prévia. Só mexe na cópia e na moldura: nada disto vai para o ar. */
@@ -1432,8 +1503,23 @@ void BWAjustar::PegarCor()
 	if (largura < 16.0 || altura < 16.0) {
 		return;
 	}
-	const double px = (corte.left + x * (largura - corte.left - corte.right)) / largura;
-	const double py = (corte.top + y * (altura - corte.top - corte.bottom)) / altura;
+	/* a imagem pode não encher a tela (vídeo em pé, com faixas dos lados): o ponto passa pelo lugar da peça na cena */
+	struct matrix4 lugar, volta;
+	struct vec3 ponto;
+	obs_sceneitem_get_draw_transform(peca, &lugar);
+	vec3_set(&ponto, float(x * double(obs_source_get_width(obs_scene_get_source(copia)))),
+		 float(y * double(obs_source_get_height(obs_scene_get_source(copia)))), 0.0f);
+	if (!matrix4_inv(&volta, &lugar)) {
+		return;
+	}
+	vec3_transform(&ponto, &ponto, &volta);
+	const double px = (corte.left + double(ponto.x)) / largura;
+	const double py = (corte.top + double(ponto.y)) / altura;
+	if (px < 0.0 || px > 1.0 || py < 0.0 || py > 1.0) {
+		estadoDaImagem->setStyleSheet("color: #FFB547; font-weight: 600;");
+		estadoDaImagem->setText(T("Toque dentro da imagem, no fundo colorido."));
+		return;
+	}
 	const int cor = CorDoPonto(entrada, px, py);
 	if (cor < 0) {
 		blog(LOG_WARNING, "[BW ajustar] conta-gotas: nao consegui ler a cor do ponto");
@@ -1441,6 +1527,12 @@ void BWAjustar::PegarCor()
 		return;
 	}
 	blog(LOG_INFO, "[BW ajustar] conta-gotas: cor #%06X pega no ponto %.3f x %.3f da imagem", cor, px, py);
+	if (ForcaDaCor(cor) < 0.06) {
+		/* cinza, preto ou branco não separa a pessoa do fundo: levaria a imagem inteira */
+		estadoDaImagem->setStyleSheet("color: #FFB547; font-weight: 600;");
+		estadoDaImagem->setText(T("Esse ponto quase não tem cor. Toque no fundo colorido."));
+		return;
+	}
 	atual.corPega = cor;
 	corPegaAgora = cor;
 	atual.fundo = 4;

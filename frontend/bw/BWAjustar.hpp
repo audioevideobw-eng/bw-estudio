@@ -20,6 +20,8 @@
 
 class BWBotao;
 class BWVideo;
+class BWBarraMidia;
+class QTimer;
 class QComboBox;
 class QLabel;
 class QPushButton;
@@ -105,6 +107,10 @@ private:
 
 	QComboBox *fontes = nullptr;
 	BWVideo *previa = nullptr;
+	BWBarraMidia *barraDoVideo = nullptr;
+	QTimer *relogioDoVideo = nullptr;
+	uint32_t larguraVista = 0;
+	void AcertarVideo();
 	QLabel *aviso = nullptr;
 	QLabel *vazio = nullptr;
 	QLabel *estadoDaImagem = nullptr;
