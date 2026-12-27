@@ -39,6 +39,8 @@ public:
 
 	/* a mistura pode sair num aparelho? Só Sala, Fone e Telão */
 	static bool TemSaida(int mistura);
+	/* D7: volume do MASTER numa saída de aparelho (1 = não mexe); muda em rampa de 10 ms, sem trava */
+	static void GanhoDaSaida(int mistura, float ganho);
 	/* aparelhos de saída de som que o Windows mostra agora */
 	static std::vector<Aparelho> Aparelhos();
 

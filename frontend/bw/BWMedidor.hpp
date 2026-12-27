@@ -17,8 +17,24 @@
 #include <atomic>
 
 class QLabel;
+class QPushButton;
+class QSlider;
 class QTimer;
 class BWBarrasDoMedidor;
+
+/* D7: o MASTER. Volume geral e Mudo comandam as saídas que SEGUEM o Master: de fábrica Transmissão, Sala e Telão.
+ * Reunião e Fone não seguem; a Gravação só segue quando o REC grava "Master" (parte do REC, ainda por fazer).
+ * Transmissão: ganho da mistura no núcleo (obs_bw_set_mix_gain). Sala e Telão: ganho na soma da saída de aparelho.
+ * Em 0 dB e sem Mudo nada é tocado. Guardado com o evento, em modules/bw_master. */
+namespace BWMaster {
+void Instalar(); /* uma vez, com o programa de pé: liga o guardar e o carregar do evento */
+float VolumeDb();
+bool Mudo();
+void DefinirVolumeDb(float db);
+void DefinirMudo(bool mudo);
+bool Segue(int mistura);
+void DefinirSegue(int mistura, bool segue);
+} // namespace BWMaster
 
 class BWMedidorDeMistura : public QFrame {
 public:
@@ -45,6 +61,10 @@ private:
 	QLabel *ponto = nullptr;
 	QLabel *valor = nullptr;
 	BWBarrasDoMedidor *barras = nullptr;
+	/* só no MASTER */
+	QPushButton *mudo = nullptr;
+	QSlider *volume = nullptr;
+	void AcertarControles();
 	QTimer *relogio = nullptr;
 	int voltas = 0;
 };
