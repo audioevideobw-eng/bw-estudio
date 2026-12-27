@@ -1087,7 +1087,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	linhaConfirma->addWidget(botaoNao);
 	/* fica com o que sobra da linha (4 partes de 5), sem pedir largura própria */
 	barraConfirma->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-	textoConfirma->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+	textoConfirma->setAlignment(Qt::AlignLeft | Qt::AlignVCenter); /* se não couber, corta o fim, não o começo */
 	linhaFormatos->addWidget(barraConfirma, 4);
 	barraConfirma->hide();
 
