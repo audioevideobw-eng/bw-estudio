@@ -1181,6 +1181,10 @@ void OBSBasic::OBSInit()
 	BWVinheta::Instalar(this);
 	BWCamadas::Instalar(this);
 	BWControle::Instalar(this);
+	/* D7: o volume do MASTER e a escolha do REC são guardados com o evento. Ficam de pé aqui, junto com os outros que
+	 * guardam com o evento, porque logo abaixo o evento é aberto (mais adiante já seria tarde: rodada 52067817253). */
+	BWMaster::Instalar();
+	BWRecSom::Instalar();
 
 	{
 		ProfileScope("OBSBasic::Load");
@@ -1445,9 +1449,6 @@ void OBSBasic::OBSInit()
 	BWMesa::Instalar(this);
 	BWRotas::Instalar(this);
 	BWSaidas::Instalar(this);
-	/* D7: o volume do MASTER e a escolha do REC são guardados com o evento; têm de estar de pé ANTES de o evento abrir */
-	BWMaster::Instalar();
-	BWRecSom::Instalar();
 	BWVideos::Instalar(this);
 
 	if (safe_mode) {
