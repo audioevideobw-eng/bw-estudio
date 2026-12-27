@@ -14,6 +14,9 @@
 #include <QColor>
 #include <QImage>
 #include <QJsonObject>
+#include <QPainterPath>
+#include <QPointF>
+#include <QRectF>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -21,8 +24,26 @@
 #include <vector>
 
 struct BWCamada {
-	enum Tipo { Fonte = 0, Fundo, Logo, Placa, GC, Imagem };
-	enum Mascara { Inteira = 0, Redonda = 1, Curva = 2 };
+	enum Tipo { Fonte = 0, Fundo, Logo, Placa, GC, Imagem, Forma };
+	enum Mascara { Inteira = 0, Redonda = 1, Curva = 2, PorDesenho = 3 };
+	/* os desenhos: servem de máscara numa janela e de camada própria (tipo Forma) */
+	enum Desenho {
+		Retangulo = 0,
+		Elipse,
+		Triangulo,
+		Losango,
+		Pentagono,
+		Hexagono,
+		Octogono,
+		Estrela,
+		Faixa,
+		Porta,
+		Seta,
+		Coracao,
+		TotalDeDesenhos
+	};
+	/* como a camada Forma é pintada. Vazada: a caixa inteira pintada, com o desenho furado no meio. */
+	enum Estilo { Cheia = 0, Contorno = 1, Vazada = 2 };
 	/* o que preenche o fundo: 0 a 15 são os desenhos nossos */
 	enum { FundoImagem = 100, FundoVideo = 101 };
 
@@ -33,9 +54,17 @@ struct BWCamada {
 	QString fonteUuid; /* a mesma fonte, para seguir quando trocam o nome */
 	double x = 0, y = 0, l = 100, a = 100;
 	Mascara mascara = Inteira;
-	int borda = 0; /* 0 sem, 1 fina, 2 grossa */
+	double espessura = 0; /* da borda, em pontos de uma tela de 1920 */
+	double cantos = -1;   /* 0 a 100: 100 é o mais redondo que cabe; -1: a curva de sempre */
+	int desenho = Elipse;
+	int estilo = Contorno;
+	double furo = 80;       /* tamanho do furo da Vazada, em % da caixa */
+	double opacidade = 100; /* 0 a 100 */
+	double suave = 0;       /* 0 a 100: a beirada some aos poucos */
+	bool espelhar = false;
 	QString corDaBorda = "#FFFFFF";
 	bool sombra = false;
+	double forcaDaSombra = 65; /* 0 a 100 */
 	bool oculta = false;
 	bool travada = false;
 	bool som = true; /* o som desta janela entra quando a cena usa "Som desta cena" */
@@ -46,6 +75,8 @@ struct BWCamada {
 	QString texto1, texto2;
 
 	bool TemImagemViva() const { return tipo == Fonte || (tipo == Fundo && fundo == FundoVideo); }
+	/* quem tem máscara, borda e sombra feitas na placa de vídeo */
+	bool TemContorno() const { return tipo == Fonte || (tipo == Forma && estilo == Cheia); }
 	QString Nome() const;
 };
 
@@ -82,6 +113,14 @@ namespace BWCenaPintura {
 const std::vector<BWModeloDeCena> &Modelos();
 const std::vector<BWCorDeFundo> &Cores();
 QStringList Fundos();
+QStringList Desenhos();
+
+/* o contorno de um desenho dentro da caixa, já com os cantos arredondados (0 a 100) */
+QPainterPath Caminho(int desenho, const QRectF &caixa, double cantos);
+/* o contorno que a janela ou a forma tem de verdade, do tamanho dado (vazio = a caixa inteira) */
+QPainterPath CaminhoDa(const BWCamada &camada, const QSizeF &tamanho);
+/* o ponto (0 a 1, dentro da caixa) cai numa parte pintada? Pelo furo de uma forma se pega o que está atrás. */
+bool Cobre(const BWCamada &camada, const QPointF &ponto, const QSizeF &tamanho);
 
 /* pinta um fundo pela fórmula, no tamanho pedido */
 QImage Fundo(int qual, const QColor &a, const QColor &b, const QSize &tamanho);

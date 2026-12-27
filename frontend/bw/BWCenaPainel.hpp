@@ -154,6 +154,11 @@ private:
 	void TocarEntrada(const QString &uuid);
 	void TocarArte(BWCamada::Tipo tipo);
 	void Mascarar(int qual);
+	void MontarEdicao();
+	void PorDesenho(int qual);
+	void PorEstilo(int qual);
+	void EscolherCor(bool daBorda);
+	void AcertarEdicao(const BWCamada &c);
 	void MudarLugar(int de, int para);
 	void TirarCamada(int indice);
 	void Duplicar();
@@ -198,9 +203,23 @@ private:
 	QStackedWidget *propriedades = nullptr;
 	QPushButton *mascaras[5] = {};
 	QPushButton *bordas[3] = {};
-	QPushButton *coresDaBorda[3] = {};
 	QPushButton *sombra = nullptr;
-	QSlider *enquadrar[3] = {};
+	/* a edição da janela e da forma: uma aba por assunto, no mesmo espaço */
+	enum Aba { AbaForma = 0, AbaBorda, AbaCor, AbaEnquadrar, AbaEfeitos, TotalDeAbas };
+	enum Regua { Cantos = 0, Espessura, Furo, Aproximar, Lado, Altura, Suave, ForcaDaSombra, Opacidade, TotalDeReguas };
+	static double *ValorDe(BWCamada &c, int qual);
+	static double Escala(int qual) { return qual == Aproximar || qual == Lado || qual == Altura ? 100.0 : 1.0; }
+	QWidget *NovaRegua(int qual, const char *rotulo, const char *lido, int de, int ate, QWidget *pai);
+	QPushButton *abas[TotalDeAbas] = {};
+	QStackedWidget *folhas = nullptr;
+	QWidget *caixaDasReguas[TotalDeReguas] = {};
+	QSlider *reguas[TotalDeReguas] = {};
+	QLabel *valoresDasReguas[TotalDeReguas] = {};
+	QPushButton *estilos[3] = {};
+	QPushButton *desenhos[BWCamada::TotalDeDesenhos] = {};
+	QPushButton *tintasDaBorda[12] = {};
+	QPushButton *tintasDaForma[12] = {};
+	QPushButton *espelhar = nullptr;
 	QPushButton *fundos[16] = {};
 	QPushButton *coresDoFundo[13] = {};
 	QPushButton *deCliente = nullptr;

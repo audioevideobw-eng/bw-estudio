@@ -81,6 +81,7 @@ const char *const kEstiloDaCena = R"(
 #bwMontar QPushButton#cenaAmostra { padding: 0; height: 34px; min-height: 34px; max-height: 34px; min-width: 40px; border: 1px solid #4A5060; }
 #bwMontar QPushButton#cenaAmostra:checked { border: 3px solid #FFB547; background: transparent; }
 #bwMontar QPushButton#cenaCor { padding: 0; height: 26px; min-height: 26px; max-height: 26px; min-width: 26px; max-width: 26px; border: 1px solid #4A5060; }
+#bwMontar QPushButton#cenaDesenho { padding: 0; min-width: 34px; max-width: 34px; }
 #bwMontar QPushButton#cenaCor:checked { border: 3px solid #FFB547; }
 #bwMontar #cenaCamada { border: 1px solid #4A5060; border-radius: 6px; background: transparent; }
 #bwMontar #cenaCamada[escolhida="true"] { background: #F5F0E8; border-color: #F5F0E8; }
@@ -333,7 +334,10 @@ int BWCenaTela::JanelaEm(const QPointF &onde) const
 {
 	/* a escolhida ganha se o toque foi dentro dela e nada a cobre; senão, a de cima */
 	for (int i = int(doc.camadas.size()) - 1; i >= 0; i--) {
-		if (!doc.camadas[size_t(i)].oculta && Caixa(doc.camadas[size_t(i)]).contains(onde)) {
+		const BWCamada &c = doc.camadas[size_t(i)];
+		if (!c.oculta && Caixa(c).contains(onde) &&
+		    BWCenaPintura::Cobre(c, QPointF((onde.x() - c.x) / c.l, (onde.y() - c.y) / c.a),
+					 QSizeF(c.l * 19.2, c.a * 10.8))) {
 			return i;
 		}
 	}
@@ -890,8 +894,9 @@ void BWCenaPainel::MontarArtes()
 		     {"Logo", BWCamada::Logo},
 		     {"Placa AO VIVO", BWCamada::Placa},
 		     {"GC: nome e cargo", BWCamada::GC},
-		     {"Imagem", BWCamada::Imagem}};
-	for (int i = 0; i < 5; i++) {
+		     {"Imagem", BWCamada::Imagem},
+		     {"Forma", BWCamada::Forma}};
+	for (int i = 0; i < 6; i++) {
 		QPushButton *botao = Botao(T(quais[i].nome), nullptr, mioloArtes);
 		botao->setCheckable(true);
 		const BWCamada::Tipo tipo = quais[i].tipo;
@@ -936,80 +941,8 @@ void BWCenaPainel::MontarPropriedades()
 		pagina({dica});
 	}
 
-	/* 1: janela com imagem de fonte */
-	{
-		QWidget *linhaMascara = fila();
-		const char *const nomes[5] = {"Inteira", "Em pé", "Quadrada", "Redonda", "Cantos curvos"};
-		for (int i = 0; i < 5; i++) {
-			mascaras[i] = Botao(T(nomes[i]), nullptr, linhaMascara);
-			mascaras[i]->setCheckable(true);
-			connect(mascaras[i], &QPushButton::clicked, this, [this, i]() { Mascarar(i); });
-			junta(linhaMascara, mascaras[i]);
-		}
-		static_cast<QHBoxLayout *>(linhaMascara->layout())->addStretch(1);
-
-		QWidget *linhaBorda = fila();
-		const char *const tipos[3] = {"Sem", "Fina", "Grossa"};
-		for (int i = 0; i < 3; i++) {
-			bordas[i] = Botao(T(tipos[i]), nullptr, linhaBorda);
-			bordas[i]->setAccessibleName(T("Borda ") + T(tipos[i]).toLower());
-			bordas[i]->setCheckable(true);
-			connect(bordas[i], &QPushButton::clicked, this, [this, i]() {
-				Mudar([this, i](BWCenaDoc &d) { d.camadas[size_t(escolhida)].borda = i; });
-			});
-			junta(linhaBorda, bordas[i]);
-		}
-		static const struct {
-			const char *nome;
-			const char *cor;
-		} cores[3] = {{"Branca", "#FFFFFF"}, {"Âmbar", "#FFB547"}, {"Azul", "#2F6BFF"}};
-		for (int i = 0; i < 3; i++) {
-			coresDaBorda[i] = Botao(T(cores[i].nome), nullptr, linhaBorda);
-			coresDaBorda[i]->setAccessibleName(T("Borda ") + T(cores[i].nome).toLower());
-			coresDaBorda[i]->setCheckable(true);
-			coresDaBorda[i]->setProperty("cor", QString(cores[i].cor));
-			const QString cor = cores[i].cor;
-			connect(coresDaBorda[i], &QPushButton::clicked, this, [this, cor]() {
-				Mudar([this, cor](BWCenaDoc &d) {
-					BWCamada &c = d.camadas[size_t(escolhida)];
-					c.corDaBorda = cor;
-					c.borda = std::max(1, c.borda);
-				});
-			});
-			junta(linhaBorda, coresDaBorda[i]);
-		}
-		sombra = Botao(T("Sombra"), nullptr, linhaBorda);
-		sombra->setCheckable(true);
-		connect(sombra, &QPushButton::clicked, this, [this]() {
-			Mudar([this](BWCenaDoc &d) { d.camadas[size_t(escolhida)].sombra = !d.camadas[size_t(escolhida)].sombra; });
-		});
-		junta(linhaBorda, sombra);
-		static_cast<QHBoxLayout *>(linhaBorda->layout())->addStretch(1);
-
-		QWidget *linhaEnquadrar = fila();
-		const char *const partes[3] = {"Aproximar", "Lado", "Altura"};
-		for (int i = 0; i < 3; i++) {
-			QLabel *rotulo = new QLabel(T(partes[i]), linhaEnquadrar);
-			enquadrar[i] = new QSlider(Qt::Horizontal, linhaEnquadrar);
-			enquadrar[i]->setRange(i == 0 ? 100 : 0, i == 0 ? 400 : 100);
-			enquadrar[i]->setAccessibleName(T(i == 0 ? "Aproximar a imagem" : (i == 1 ? "Parte que aparece, de lado" : "Parte que aparece, de altura")));
-			connect(enquadrar[i], &QSlider::sliderPressed, this, [this]() { Guardar(); });
-			connect(enquadrar[i], &QSlider::valueChanged, this, [this, i](int v) {
-				BWCamada *c = Escolhida();
-				if (acertando || !c) {
-					return;
-				}
-				if (!enquadrar[i]->isSliderDown()) {
-					Guardar();
-				}
-				(i == 0 ? c->zoom : (i == 1 ? c->focoX : c->focoY)) = v / 100.0;
-				Mostrar();
-			});
-			junta(linhaEnquadrar, rotulo);
-			junta(linhaEnquadrar, enquadrar[i], 1);
-		}
-		pagina({Linha(T("Máscara"), linhaMascara), Linha(T("Borda"), linhaBorda), Linha(T("Enquadrar"), linhaEnquadrar)});
-	}
+	/* 1: janela com imagem de fonte, e forma */
+	MontarEdicao();
 
 	/* 2: fundo */
 	{
@@ -1155,6 +1088,401 @@ void BWCenaPainel::MontarPropriedades()
 	}
 }
 
+/* as doze cores de uso; qualquer outra sai de "Outra cor" */
+static const struct {
+	const char *nome;
+	const char *cor;
+} kTintas[12] = {{"branca", "#FFFFFF"}, {"preta", "#06080D"},   {"cinza", "#8A90A0"},   {"âmbar", "#FFB547"},
+		 {"amarela", "#FFD60A"}, {"laranja", "#F0703A"}, {"vermelha", "#E5383B"}, {"rosa", "#E0559B"},
+		 {"roxa", "#8B5CF6"},   {"azul", "#2F6BFF"},    {"ciano", "#3FD0E0"},   {"verde", "#2FAE83"}};
+
+double *BWCenaPainel::ValorDe(BWCamada &c, int qual)
+{
+	double *const todos[TotalDeReguas] = {&c.cantos, &c.espessura, &c.furo,          &c.zoom,     &c.focoX,
+					      &c.focoY,  &c.suave,     &c.forcaDaSombra, &c.opacidade};
+	return todos[qual];
+}
+
+QWidget *BWCenaPainel::NovaRegua(int qual, const char *rotulo, const char *lido, int de, int ate, QWidget *pai)
+{
+	QWidget *caixa = new QWidget(pai);
+	QHBoxLayout *linha = new QHBoxLayout(caixa);
+	linha->setContentsMargins(0, 0, 0, 0);
+	linha->setSpacing(8);
+	linha->addWidget(new QLabel(T(rotulo), caixa));
+	QSlider *regua = new QSlider(Qt::Horizontal, caixa);
+	regua->setRange(de, ate);
+	regua->setMinimumWidth(80);
+	regua->setAccessibleName(T(lido));
+	linha->addWidget(regua, 1);
+	QLabel *valor = new QLabel(caixa);
+	valor->setFixedWidth(32);
+	valor->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+	linha->addWidget(valor);
+	connect(regua, &QSlider::sliderPressed, this, [this]() { Guardar(); });
+	connect(regua, &QSlider::valueChanged, this, [this, qual, regua](int v) {
+		BWCamada *c = Escolhida();
+		if (acertando || !c) {
+			return;
+		}
+		if (!regua->isSliderDown()) {
+			Guardar();
+		}
+		*ValorDe(*c, qual) = v / Escala(qual);
+		if (qual == Cantos && c->tipo == BWCamada::Fonte && c->mascara != BWCamada::PorDesenho) {
+			c->mascara = v > 0 ? BWCamada::Curva : BWCamada::Inteira;
+		}
+		if (qual == ForcaDaSombra) {
+			c->sombra = v > 0;
+		}
+		Mostrar();
+	});
+	caixaDasReguas[qual] = caixa;
+	reguas[qual] = regua;
+	valoresDasReguas[qual] = valor;
+	return caixa;
+}
+
+void BWCenaPainel::MontarEdicao()
+{
+	QWidget *folha = new QWidget(propriedades);
+	QVBoxLayout *coluna = new QVBoxLayout(folha);
+	coluna->setContentsMargins(0, 0, 0, 0);
+	coluna->setSpacing(7);
+
+	const auto fila = [](QWidget *pai) {
+		QWidget *w = new QWidget(pai);
+		QHBoxLayout *caixa = new QHBoxLayout(w);
+		caixa->setContentsMargins(0, 0, 0, 0);
+		caixa->setSpacing(6);
+		return w;
+	};
+	const auto junta = [](QWidget *w, QWidget *peca, int estica = 0) {
+		static_cast<QHBoxLayout *>(w->layout())->addWidget(peca, estica);
+	};
+	const auto fecha = [](QWidget *w) { static_cast<QHBoxLayout *>(w->layout())->addStretch(1); };
+
+	QWidget *linhaDasAbas = fila(folha);
+	folhas = new QStackedWidget(folha);
+	const char *const nomesDasAbas[TotalDeAbas] = {"Forma", "Borda", "Cor", "Enquadrar", "Efeitos"};
+	QButtonGroup *grupo = new QButtonGroup(this);
+	for (int i = 0; i < TotalDeAbas; i++) {
+		abas[i] = Botao(T(nomesDasAbas[i]), nullptr, linhaDasAbas);
+		abas[i]->setAccessibleName(T("Editar: ") + T(nomesDasAbas[i]));
+		abas[i]->setCheckable(true);
+		grupo->addButton(abas[i]);
+		connect(abas[i], &QPushButton::clicked, this, [this, i]() { folhas->setCurrentIndex(i); });
+		junta(linhaDasAbas, abas[i]);
+	}
+	abas[AbaForma]->setChecked(true);
+	fecha(linhaDasAbas);
+	coluna->addWidget(Linha(T("Editar"), linhaDasAbas));
+	coluna->addWidget(folhas);
+	coluna->addStretch(1);
+	propriedades->addWidget(folha);
+
+	const auto pagina = [this](std::initializer_list<QWidget *> linhas) {
+		QWidget *uma = new QWidget(folhas);
+		QVBoxLayout *c = new QVBoxLayout(uma);
+		c->setContentsMargins(0, 0, 0, 0);
+		c->setSpacing(7);
+		for (QWidget *linha : linhas) {
+			linha->setParent(uma);
+			c->addWidget(linha);
+		}
+		c->addStretch(1);
+		folhas->addWidget(uma);
+	};
+	const auto tintas = [&](QWidget *linha, QPushButton **onde, const char *comeco, bool daBorda) {
+		for (int i = 0; i < 12; i++) {
+			const QString cor = kTintas[i].cor;
+			onde[i] = Botao(QString(), "cenaCor", linha);
+			onde[i]->setAccessibleName(T(comeco) + T(kTintas[i].nome));
+			onde[i]->setToolTip(T(kTintas[i].nome));
+			onde[i]->setCheckable(true);
+			onde[i]->setStyleSheet(QString("QPushButton { background: %1; }").arg(cor));
+			connect(onde[i], &QPushButton::clicked, this, [this, cor, daBorda]() {
+				Mudar([this, cor, daBorda](BWCenaDoc &d) {
+					BWCamada &c = d.camadas[size_t(escolhida)];
+					(daBorda ? c.corDaBorda : c.cor1) = cor;
+					if (daBorda && c.espessura <= 0) {
+						c.espessura = 8;
+					}
+				});
+			});
+			junta(linha, onde[i]);
+		}
+		QPushButton *outra = Botao(T("Outra cor"), nullptr, linha);
+		outra->setAccessibleName(T(comeco) + T("de outra cor"));
+		connect(outra, &QPushButton::clicked, this, [this, daBorda]() { EscolherCor(daBorda); });
+		junta(linha, outra);
+		fecha(linha);
+	};
+
+	/* forma */
+	{
+		QWidget *linha = fila(this);
+		const char *const nomes[5] = {"Inteira", "Em pé", "Quadrada", "Redonda", "Cantos curvos"};
+		for (int i = 0; i < 5; i++) {
+			mascaras[i] = Botao(T(nomes[i]), nullptr, linha);
+			mascaras[i]->setCheckable(true);
+			connect(mascaras[i], &QPushButton::clicked, this, [this, i]() { Mascarar(i); });
+			junta(linha, mascaras[i]);
+		}
+		const char *const jeitos[3] = {"Cheia", "Só contorno", "Moldura com furo"};
+		for (int i = 0; i < 3; i++) {
+			estilos[i] = Botao(T(jeitos[i]), nullptr, linha);
+			estilos[i]->setCheckable(true);
+			connect(estilos[i], &QPushButton::clicked, this, [this, i]() { PorEstilo(i); });
+			junta(linha, estilos[i]);
+		}
+		junta(linha, NovaRegua(Cantos, "Cantos", "Arredondar os cantos", 0, 100, linha), 1);
+		junta(linha, NovaRegua(Furo, "Furo", "Tamanho do furo", 5, 100, linha), 1);
+
+		QWidget *linhaDesenhos = fila(this);
+		const QStringList nomesDosDesenhos = BWCenaPintura::Desenhos();
+		for (int i = 0; i < BWCamada::TotalDeDesenhos; i++) {
+			desenhos[i] = Botao(QString(), "cenaDesenho", linhaDesenhos);
+			desenhos[i]->setAccessibleName(T("Forma ") + nomesDosDesenhos[i].toLower());
+			desenhos[i]->setToolTip(nomesDosDesenhos[i]);
+			desenhos[i]->setCheckable(true);
+			QIcon icone;
+			for (const bool ligado : {false, true}) {
+				QPixmap img(44, 44);
+				img.fill(Qt::transparent);
+				QPainter p(&img);
+				p.setRenderHint(QPainter::Antialiasing);
+				const bool largo = i == BWCamada::Retangulo || i == BWCamada::Faixa || i == BWCamada::Seta;
+				p.strokePath(BWCenaPintura::Caminho(i, largo ? QRectF(4, 10, 36, 24) : QRectF(5, 5, 34, 34), 0),
+					     QPen(QColor(ligado ? "#06080D" : "#F5F1EA"), 3.4, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));
+				icone.addPixmap(img, QIcon::Normal, ligado ? QIcon::On : QIcon::Off);
+			}
+			desenhos[i]->setIcon(icone);
+			desenhos[i]->setIconSize(QSize(22, 22));
+			connect(desenhos[i], &QPushButton::clicked, this, [this, i]() { PorDesenho(i); });
+			junta(linhaDesenhos, desenhos[i]);
+		}
+		fecha(linhaDesenhos);
+		pagina({Linha(T("Formato"), linha), Linha(T("Desenho"), linhaDesenhos)});
+	}
+	/* borda */
+	{
+		QWidget *linha = fila(this);
+		const char *const tipos[3] = {"Sem", "Fina", "Grossa"};
+		const double grossas[3] = {0, 8, 18};
+		for (int i = 0; i < 3; i++) {
+			const double grossa = grossas[i];
+			bordas[i] = Botao(T(tipos[i]), nullptr, linha);
+			bordas[i]->setAccessibleName(T("Borda ") + T(tipos[i]).toLower());
+			bordas[i]->setCheckable(true);
+			connect(bordas[i], &QPushButton::clicked, this, [this, grossa]() {
+				Mudar([this, grossa](BWCenaDoc &d) { d.camadas[size_t(escolhida)].espessura = grossa; });
+			});
+			junta(linha, bordas[i]);
+		}
+		junta(linha, NovaRegua(Espessura, "Espessura", "Espessura da borda", 0, 120, linha), 1);
+		QWidget *linhaCores = fila(this);
+		tintas(linhaCores, tintasDaBorda, "Borda ", true);
+		pagina({Linha(T("Borda"), linha), Linha(T("Cor da borda"), linhaCores)});
+	}
+	/* cor da forma */
+	{
+		QWidget *linha = fila(this);
+		tintas(linha, tintasDaForma, "Forma ", false);
+		pagina({Linha(T("Cor da forma"), linha)});
+	}
+	/* enquadrar */
+	{
+		QWidget *linha = fila(this);
+		junta(linha, NovaRegua(Aproximar, "Aproximar", "Aproximar a imagem", 100, 400, linha), 1);
+		junta(linha, NovaRegua(Lado, "Lado", "Parte que aparece, de lado", 0, 100, linha), 1);
+		junta(linha, NovaRegua(Altura, "Altura", "Parte que aparece, de altura", 0, 100, linha), 1);
+		QWidget *linhaBotoes = fila(this);
+		espelhar = Botao(T("Espelhar"), nullptr, linhaBotoes);
+		espelhar->setCheckable(true);
+		connect(espelhar, &QPushButton::clicked, this, [this]() {
+			Mudar([this](BWCenaDoc &d) { d.camadas[size_t(escolhida)].espelhar = !d.camadas[size_t(escolhida)].espelhar; });
+		});
+		QPushButton *voltar = Botao(T("Voltar ao começo"), nullptr, linhaBotoes);
+		voltar->setAccessibleName(T("Enquadramento do começo"));
+		connect(voltar, &QPushButton::clicked, this, [this]() {
+			Mudar([this](BWCenaDoc &d) {
+				BWCamada &c = d.camadas[size_t(escolhida)];
+				c.zoom = 1;
+				c.focoX = c.focoY = 0.5;
+				c.espelhar = false;
+			});
+		});
+		junta(linhaBotoes, espelhar);
+		junta(linhaBotoes, voltar);
+		fecha(linhaBotoes);
+		pagina({Linha(T("Enquadrar"), linha), Linha(QString(), linhaBotoes)});
+	}
+	/* efeitos */
+	{
+		QWidget *linha = fila(this);
+		junta(linha, NovaRegua(Suave, "Beirada suave", "Beirada suave", 0, 100, linha), 1);
+		QWidget *linhaSombra = fila(this);
+		sombra = Botao(T("Sombra"), nullptr, linhaSombra);
+		sombra->setCheckable(true);
+		connect(sombra, &QPushButton::clicked, this, [this]() {
+			Mudar([this](BWCenaDoc &d) {
+				BWCamada &c = d.camadas[size_t(escolhida)];
+				c.sombra = !c.sombra;
+				if (c.sombra && c.forcaDaSombra < 5) {
+					c.forcaDaSombra = 65;
+				}
+			});
+		});
+		junta(linhaSombra, sombra);
+		junta(linhaSombra, NovaRegua(ForcaDaSombra, "Força", "Força da sombra", 0, 100, linhaSombra), 1);
+		pagina({Linha(T("Suavizar"), linha), Linha(T("Sombra"), linhaSombra)});
+	}
+}
+
+/* troca a máscara da janela, ou o desenho da forma, sem mexer no lugar nem no tamanho */
+void BWCenaPainel::PorDesenho(int qual)
+{
+	const BWCamada *c = Escolhida();
+	if (!c) {
+		return;
+	}
+	const QString nomeDele_ = BWCenaPintura::Desenhos()[qual].toLower();
+	Mudar(
+		[this, qual](BWCenaDoc &d) {
+			BWCamada &m = d.camadas[size_t(escolhida)];
+			m.desenho = qual;
+			if (m.tipo == BWCamada::Fonte) {
+				m.mascara = BWCamada::PorDesenho;
+				m.cantos = std::max(0.0, m.cantos);
+			}
+		},
+		c->tipo == BWCamada::Fonte ? T("Máscara em %1. Arraste as pontas para mudar o tamanho.").arg(nomeDele_)
+					   : T("Forma: %1.").arg(nomeDele_));
+}
+
+void BWCenaPainel::PorEstilo(int qual)
+{
+	if (!Escolhida()) {
+		return;
+	}
+	Mudar(
+		[this, qual](BWCenaDoc &d) {
+			BWCamada &c = d.camadas[size_t(escolhida)];
+			const bool era = c.estilo == BWCamada::Vazada;
+			c.estilo = qual;
+			if (qual == BWCamada::Contorno && c.espessura <= 0) {
+				c.espessura = 12;
+			}
+			if (qual == BWCamada::Vazada && !era && !c.travada) {
+				/* moldura é para a tela inteira; depois é só puxar as pontas */
+				c.x = c.y = 0;
+				c.l = c.a = 100;
+			}
+		},
+		qual == BWCamada::Vazada ? T("Moldura por cima da tela: pelo furo aparece o que está atrás.")
+					 : (qual == BWCamada::Contorno ? T("Só o contorno: o meio é vazado.") : T("Forma cheia.")));
+}
+
+void BWCenaPainel::EscolherCor(bool daBorda)
+{
+	const BWCamada *c = Escolhida();
+	if (!c) {
+		return;
+	}
+	const QString id = c->id;
+	QColorDialog *janela = new QColorDialog(QColor(daBorda ? c->corDaBorda : c->cor1), window());
+	janela->setAttribute(Qt::WA_DeleteOnClose);
+	janela->setOption(QColorDialog::DontUseNativeDialog);
+	janela->setWindowTitle(daBorda ? T("Cor da borda") : T("Cor da forma"));
+	connect(janela, &QColorDialog::colorSelected, this, [this, id, daBorda](const QColor &cor) {
+		const int i = doc.Achar(id);
+		if (i < 0 || !cor.isValid()) {
+			return;
+		}
+		Mudar(
+			[i, cor, daBorda](BWCenaDoc &d) {
+				BWCamada &m = d.camadas[size_t(i)];
+				(daBorda ? m.corDaBorda : m.cor1) = cor.name().toUpper();
+				if (daBorda && m.espessura <= 0) {
+					m.espessura = 8;
+				}
+			},
+			T("Cor: %1.").arg(cor.name().toUpper()));
+	});
+	janela->open();
+}
+
+void BWCenaPainel::AcertarEdicao(const BWCamada &c)
+{
+	const bool fonte = c.tipo == BWCamada::Fonte;
+	const bool cheia = !fonte && c.estilo == BWCamada::Cheia;
+	const QSize base = BWCena::TelaBase();
+	const double prop = c.l * base.width() / (c.a * base.height());
+	const bool reta = c.mascara == BWCamada::Inteira;
+	const bool marcas[5] = {reta && prop > 1.2, reta && prop < 0.9, reta && prop >= 0.9 && prop <= 1.2,
+				c.mascara == BWCamada::Redonda, c.mascara == BWCamada::Curva};
+	for (int i = 0; i < 5; i++) {
+		mascaras[i]->setVisible(fonte);
+		mascaras[i]->setChecked(marcas[i]);
+	}
+	for (int i = 0; i < 3; i++) {
+		estilos[i]->setVisible(!fonte);
+		estilos[i]->setChecked(c.estilo == i);
+	}
+	for (int i = 0; i < BWCamada::TotalDeDesenhos; i++) {
+		desenhos[i]->setChecked((!fonte || c.mascara == BWCamada::PorDesenho) && c.desenho == i);
+	}
+	const double grossas[3] = {0, 8, 18};
+	for (int i = 0; i < 3; i++) {
+		bordas[i]->setChecked(c.espessura == grossas[i]);
+	}
+	for (int i = 0; i < 12; i++) {
+		tintasDaBorda[i]->setChecked(c.espessura > 0 && c.corDaBorda == QLatin1String(kTintas[i].cor));
+		tintasDaForma[i]->setChecked(c.cor1 == QLatin1String(kTintas[i].cor));
+	}
+	sombra->setChecked(c.sombra);
+	espelhar->setChecked(c.espelhar);
+
+	abas[AbaCor]->setVisible(!fonte && c.estilo != BWCamada::Contorno);
+	abas[AbaEnquadrar]->setVisible(fonte);
+	/* beirada suave e sombra são de quem é recortado; o contorno e a moldura são pintura */
+	abas[AbaEfeitos]->setVisible(fonte || cheia);
+	int aba = folhas->currentIndex();
+	if (abas[aba]->isHidden()) {
+		aba = AbaForma;
+		folhas->setCurrentIndex(aba);
+	}
+	abas[aba]->setChecked(true);
+
+	/* círculo, elipse e coração não têm canto */
+	const bool semCanto = (fonte && c.mascara == BWCamada::Redonda) ||
+			      ((!fonte || c.mascara == BWCamada::PorDesenho) &&
+			       (c.desenho == BWCamada::Elipse || c.desenho == BWCamada::Coracao));
+	reguas[Cantos]->setEnabled(!semCanto);
+	caixaDasReguas[Furo]->setVisible(!fonte && c.estilo == BWCamada::Vazada);
+	reguas[ForcaDaSombra]->setEnabled(c.sombra);
+
+	BWCamada copia = c;
+	if (copia.cantos < 0) {
+		/* a curva de sempre, dita na medida da régua */
+		const double menor = std::min(c.l * base.width(), c.a * base.height()) / 100.0;
+		copia.cantos = c.mascara == BWCamada::Curva && menor > 0
+				       ? std::min(48.0 * base.width() / 1920.0, menor * 0.4) / (menor / 2) * 100.0
+				       : 0;
+	}
+	if (fonte && c.mascara == BWCamada::Inteira) {
+		copia.cantos = 0;
+	}
+	for (int i = 0; i < Opacidade; i++) {
+		const int v = int(std::lround(*ValorDe(copia, i) * Escala(i)));
+		if (!reguas[i]->isSliderDown()) {
+			reguas[i]->setValue(v);
+		}
+		valoresDasReguas[i]->setText(QString::number(v));
+	}
+}
+
 void BWCenaPainel::MontarLado(QVBoxLayout *coluna)
 {
 	QWidget *pai = coluna->parentWidget();
@@ -1246,6 +1574,7 @@ void BWCenaPainel::MontarLado(QVBoxLayout *coluna)
 		});
 		coluna->addWidget(medidas[i]);
 	}
+	coluna->addWidget(NovaRegua(Opacidade, "Opacidade", "Opacidade da camada", 0, 100, pai));
 	fila({{"Tela cheia",
 	       [this]() {
 		       Mudar([this](BWCenaDoc &d) {
@@ -1475,8 +1804,8 @@ void BWCenaPainel::AcertarControles()
 			return o.tipo == BWCamada::Fonte && o.fonteUuid == uuid;
 		}));
 	}
-	const BWCamada::Tipo tipos[5] = {BWCamada::Fundo, BWCamada::Logo, BWCamada::Placa, BWCamada::GC, BWCamada::Imagem};
-	for (int i = 0; i < 5; i++) {
+	const BWCamada::Tipo tipos[6] = {BWCamada::Fundo, BWCamada::Logo, BWCamada::Placa, BWCamada::GC, BWCamada::Imagem, BWCamada::Forma};
+	for (int i = 0; i < 6; i++) {
 		artes[i]->setChecked(
 			std::any_of(doc.camadas.begin(), doc.camadas.end(), [&](const BWCamada &o) { return o.tipo == tipos[i]; }));
 	}
@@ -1485,6 +1814,7 @@ void BWCenaPainel::AcertarControles()
 	if (c) {
 		switch (c->tipo) {
 		case BWCamada::Fonte:
+		case BWCamada::Forma:
 			pagina = 1;
 			break;
 		case BWCamada::Fundo:
@@ -1504,23 +1834,8 @@ void BWCenaPainel::AcertarControles()
 	}
 	propriedades->setCurrentIndex(pagina);
 
-	const QSize base = BWCena::TelaBase();
 	if (c && pagina == 1) {
-		const double prop = c->l * base.width() / (c->a * base.height());
-		const bool reta = c->mascara == BWCamada::Inteira;
-		mascaras[0]->setChecked(reta && prop > 1.2);
-		mascaras[1]->setChecked(reta && prop < 0.9);
-		mascaras[2]->setChecked(reta && prop >= 0.9 && prop <= 1.2);
-		mascaras[3]->setChecked(c->mascara == BWCamada::Redonda);
-		mascaras[4]->setChecked(c->mascara == BWCamada::Curva);
-		for (int i = 0; i < 3; i++) {
-			bordas[i]->setChecked(c->borda == i);
-			coresDaBorda[i]->setChecked(c->borda > 0 && c->corDaBorda == coresDaBorda[i]->property("cor").toString());
-		}
-		sombra->setChecked(c->sombra);
-		enquadrar[0]->setValue(int(std::lround(c->zoom * 100)));
-		enquadrar[1]->setValue(int(std::lround(c->focoX * 100)));
-		enquadrar[2]->setValue(int(std::lround(c->focoY * 100)));
+		AcertarEdicao(*c);
 	}
 	if (c && pagina == 2) {
 		const std::vector<BWCorDeFundo> &cores = BWCenaPintura::Cores();
@@ -1572,6 +1887,11 @@ void BWCenaPainel::AcertarControles()
 		valores[i]->setText(c ? QString::number(v[i], 'f', std::fabs(v[i] - std::round(v[i])) < 0.05 ? 0 : 1).replace('.', ',') + "%"
 				      : QString());
 	}
+	reguas[Opacidade]->setEnabled(c);
+	if (!reguas[Opacidade]->isSliderDown()) {
+		reguas[Opacidade]->setValue(c ? int(std::lround(c->opacidade)) : 100);
+	}
+	valoresDasReguas[Opacidade]->setText(c ? QString::number(int(std::lround(c->opacidade))) : QString());
 	acoes[0]->setEnabled(c && !c->travada);
 	acoes[1]->setEnabled(c);
 	acoes[2]->setEnabled(!doc.camadas.empty());
@@ -1843,7 +2163,7 @@ void BWCenaPainel::TocarEntrada(const QString &uuid)
 
 void BWCenaPainel::TocarArte(BWCamada::Tipo tipo)
 {
-	if (tipo != BWCamada::Imagem) {
+	if (tipo != BWCamada::Imagem && tipo != BWCamada::Forma) {
 		for (int i = int(doc.camadas.size()) - 1; i >= 0; i--) {
 			if (doc.camadas[size_t(i)].tipo == tipo) {
 				Escolher(i);
@@ -1883,6 +2203,19 @@ void BWCenaPainel::TocarArte(BWCamada::Tipo tipo)
 		nova.l = 46;
 		nova.a = 13;
 		break;
+	case BWCamada::Forma: {
+		const QSize base = BWCena::TelaBase();
+		nova.papel = T("Forma");
+		nova.a = 50;
+		nova.l = 50.0 * base.height() / base.width();
+		nova.x = (100 - nova.l) / 2;
+		nova.y = 25;
+		nova.espessura = 12;
+		nova.corDaBorda = "#FFB547";
+		nova.cor1 = "#2F6BFF";
+		nova.cantos = 0;
+		break;
+	}
 	default:
 		nova.papel = T("Imagem");
 		nova.x = 35;
@@ -1924,6 +2257,7 @@ void BWCenaPainel::Mascarar(int qual)
 			BWCamada &c = d.camadas[size_t(escolhida)];
 			if (qual == 4) {
 				c.mascara = c.mascara == BWCamada::Curva ? BWCamada::Inteira : BWCamada::Curva;
+				c.cantos = -1;
 				return;
 			}
 			const QSize base = BWCena::TelaBase();

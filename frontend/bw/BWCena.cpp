@@ -9,6 +9,9 @@
 
 #include <QDateTime>
 #include <QFileInfo>
+#include <QPainterPath>
+#include <QPolygonF>
+#include <qfloat16.h>
 
 #include <algorithm>
 #include <cmath>
@@ -30,6 +33,7 @@ QString T(const char *texto)
 const char *const kEfeito = R"(
 uniform float4x4 ViewProj;
 uniform texture2d image;
+uniform texture2d distancias;
 uniform float2 total;
 uniform float2 caixa;
 uniform float margem;
@@ -41,6 +45,8 @@ uniform float sombra_tam;
 uniform float sombra_desce;
 uniform float2 uv_ini;
 uniform float2 uv_tam;
+uniform float opacidade;
+uniform float suave;
 
 sampler_state ponto {
 	Filter   = Linear;
@@ -67,27 +73,44 @@ float Distancia(float2 p, float r)
 	return length(max(q, float2(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
 
-float4 Compor(float4 img, float2 p)
+/* d: distância até a beirada (negativa por dentro); ds: a mesma, para a sombra, que fica mais embaixo */
+float4 Acabar(float4 img, float d, float ds)
 {
-	float d = Distancia(p, raio);
 	float dentro = clamp(0.5 - d, 0.0, 1.0);
+	if (suave > 0.5) {
+		dentro = smoothstep(0.0, 1.0, clamp(-d / suave, 0.0, 1.0));
+	}
 	float4 cor = img;
 	if (borda > 0.0) {
-		float d2 = Distancia(p, raio) + borda;
-		cor = lerp(cor_borda, img, clamp(0.5 - d2, 0.0, 1.0));
+		cor = lerp(cor_borda, img, clamp(0.5 - (d + borda), 0.0, 1.0));
 	}
 	cor = cor * dentro;
 	if (sombra > 0.0) {
-		float ds = Distancia(p - float2(0.0, sombra_desce), raio);
 		float s = sombra * (1.0 - smoothstep(-0.35 * sombra_tam, sombra_tam, ds));
 		cor.a = cor.a + s * (1.0 - cor.a);
 	}
-	return cor;
+	return cor * opacidade;
+}
+
+float4 Compor(float4 img, float2 p)
+{
+	return Acabar(img, Distancia(p, raio), Distancia(p - float2(0.0, sombra_desce), raio));
+}
+
+/* os desenhos (triângulo, estrela...): a distância vem pronta numa textura */
+float4 ComporForma(float4 img, float2 uv)
+{
+	return Acabar(img, distancias.Sample(ponto, uv).x, distancias.Sample(ponto, uv - float2(0.0, sombra_desce / total.y)).x);
 }
 
 float2 Lugar(float2 uv)
 {
 	return uv_ini + ((uv * total - float2(margem, margem)) / caixa) * uv_tam;
+}
+
+float4 PSForma(VertData v) : TARGET
+{
+	return ComporForma(image.Sample(ponto, Lugar(v.uv)), v.uv);
 }
 
 float4 PSUm(VertData v) : TARGET
@@ -121,17 +144,32 @@ float4 PSQuatro(VertData v) : TARGET
 }
 
 /* imagem muito maior que a janela: média de 16 pontos, senão letra pequena e listra ficam piscando */
-float4 PSMuitos(VertData v) : TARGET
+float4 Dezesseis(float2 uv)
 {
 	float2 passo = uv_tam / caixa * 0.25;
-	float2 base = Lugar(v.uv) - passo * 1.5;
+	float2 base = Lugar(uv) - passo * 1.5;
 	float4 soma = float4(0.0, 0.0, 0.0, 0.0);
 	for (int y = 0; y < 4; y++) {
 		for (int x = 0; x < 4; x++) {
 			soma += image.Sample(ponto, base + passo * float2(x, y));
 		}
 	}
-	return Compor(soma * 0.0625, v.uv * total - total * 0.5);
+	return soma * 0.0625;
+}
+
+float4 PSMuitos(VertData v) : TARGET
+{
+	return Compor(Dezesseis(v.uv), v.uv * total - total * 0.5);
+}
+
+float4 PSFormaQuatro(VertData v) : TARGET
+{
+	return ComporForma(Quatro(v.uv), v.uv);
+}
+
+float4 PSFormaMuitos(VertData v) : TARGET
+{
+	return ComporForma(Dezesseis(v.uv), v.uv);
 }
 
 technique Um
@@ -170,6 +208,33 @@ technique Quatro
 	}
 }
 
+technique Forma
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSForma(v);
+	}
+}
+
+technique FormaQuatro
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSFormaQuatro(v);
+	}
+}
+
+technique FormaMuitos
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSFormaMuitos(v);
+	}
+}
+
 technique Muitos
 {
 	pass
@@ -187,7 +252,12 @@ struct Desenho {
 	float borda = 0;
 	struct vec4 corDaBorda = {};
 	bool sombra = false;
-	float sombraTam = 0, sombraDesce = 0;
+	float sombraTam = 0, sombraDesce = 0, sombraForca = 0;
+	float opacidade = 1, suave = 0;
+	bool espelhar = false;
+	/* desenho livre: a distância até a beirada, em meia precisão, numa grade menor que a janela */
+	QByteArray distancias;
+	QSize grade;
 	float focoX = 0.5f, focoY = 0.5f, zoom = 1.0f;
 	bool eArte = false;
 	QImage arte;
@@ -198,6 +268,7 @@ struct Janela {
 	std::mutex trava;
 	Desenho d;
 	bool texturasVelhas = true;
+	bool distanciasVelhas = false;
 	obs_weak_source_t *alvo = nullptr;
 	OBSSource propria; /* vídeo do fundo: só existe para esta janela */
 
@@ -207,12 +278,14 @@ struct Janela {
 
 	gs_texture_t *texArte = nullptr;
 	gs_texture_t *texEtiqueta = nullptr;
+	gs_texture_t *texDistancias = nullptr;
 	gs_texrender_t *captura = nullptr;
 	bool capturada = false;
 
 	/* só a linha da tela mexe nestes */
 	QString dona;
 	QString assinatura;
+	QString assinaturaDaForma;
 	QString arquivoDoVideo;
 };
 
@@ -312,6 +385,7 @@ void JanelaDestruir(void *dados)
 	obs_enter_graphics();
 	gs_texture_destroy(j->texArte);
 	gs_texture_destroy(j->texEtiqueta);
+	gs_texture_destroy(j->texDistancias);
 	gs_texrender_destroy(j->captura);
 	if (--quantasUsam == 0) {
 		gs_effect_destroy(efeito);
@@ -441,12 +515,21 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 		return;
 	}
 	Desenho d;
-	bool velhas = false;
+	bool velhas = false, distanciasVelhas = false;
 	{
 		std::lock_guard<std::mutex> guarda(j->trava);
 		d = j->d;
 		velhas = j->texturasVelhas;
 		j->texturasVelhas = false;
+		distanciasVelhas = j->distanciasVelhas;
+		j->distanciasVelhas = false;
+	}
+	if (distanciasVelhas) {
+		gs_texture_destroy(j->texDistancias);
+		const uint8_t *linhas = reinterpret_cast<const uint8_t *>(d.distancias.constData());
+		j->texDistancias = d.distancias.isEmpty() ? nullptr
+							  : gs_texture_create(uint32_t(d.grade.width()), uint32_t(d.grade.height()),
+									      GS_R16F, 1, &linhas, 0);
 	}
 	if (velhas) {
 		gs_texture_destroy(j->texArte);
@@ -479,13 +562,19 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 		return;
 	}
 
+	if (d.espelhar) {
+		uvX += uvL;
+		uvL = -uvL;
+	}
+
 	const bool antes = gs_framebuffer_srgb_enabled();
 	gs_enable_framebuffer_srgb(false);
 	gs_blend_state_push();
 	gs_blend_function(GS_BLEND_ONE, GS_BLEND_INVSRCALPHA);
 
 	const float fio = std::round(d.borda);
-	const bool simples = d.raio < 0.5f && !d.sombra;
+	const bool porForma = j->texDistancias != nullptr;
+	const bool simples = d.raio < 0.5f && !d.sombra && !porForma && d.opacidade > 0.999f && d.suave <= 0.5f;
 	if (simples) {
 		/* o caso mais comum (janela reta, com ou sem borda): a borda são quatro faixas lisas e a imagem vai só por
 		 * dentro. Pesa uma fração do desenho com máscara, e isso conta em notebook com vídeo integrado. */
@@ -516,6 +605,8 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 			PorNumero("raio", 0.0f);
 			PorNumero("borda", 0.0f);
 			PorNumero("sombra", 0.0f);
+			PorNumero("suave", 0.0f);
+			PorNumero("opacidade", 1.0f);
 		}
 		gs_matrix_push();
 		gs_matrix_translate3f(fio, fio, 0.0f);
@@ -532,12 +623,19 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 		PorNumero("raio", d.raio);
 		PorNumero("borda", d.borda);
 		gs_effect_set_vec4(gs_effect_get_param_by_name(efeito, "cor_borda"), &d.corDaBorda);
-		PorNumero("sombra", d.sombra ? 0.65f : 0.0f);
+		PorNumero("sombra", d.sombra ? d.sombraForca : 0.0f);
 		PorNumero("sombra_tam", std::max(1.0f, d.sombraTam));
 		PorNumero("sombra_desce", d.sombraDesce);
+		PorNumero("opacidade", d.opacidade);
+		PorNumero("suave", d.suave);
+		if (porForma) {
+			gs_effect_set_texture(gs_effect_get_param_by_name(efeito, "distancias"), j->texDistancias);
+		}
 		PorPar("uv_ini", uvX, uvY);
 		PorPar("uv_tam", uvL, uvA);
-		while (gs_effect_loop(efeito, escala < 0.3f ? "Muitos" : (escala < 0.95f ? "Quatro" : "Um"))) {
+		const char *como = escala < 0.3f ? (porForma ? "FormaMuitos" : "Muitos")
+					       : (escala < 0.95f ? (porForma ? "FormaQuatro" : "Quatro") : (porForma ? "Forma" : "Um"));
+		while (gs_effect_loop(efeito, como)) {
 			gs_draw_sprite(nullptr, 0, uint32_t(totalL), uint32_t(totalA));
 		}
 	}
@@ -788,6 +886,51 @@ void Trocar(void *dados, obs_scene_t *cena)
 	}
 }
 
+/* A distância de cada ponto da grade até a beirada do desenho, em pontos da tela: negativa por dentro.
+ * Dela saem, na placa de vídeo, o recorte, a borda, a sombra e a beirada suave, todos lisos. */
+void Medir(Desenho &d, const QPainterPath &forma)
+{
+	struct Lado {
+		float x, y, dx, dy, um;
+	};
+	std::vector<Lado> lados;
+	for (const QPolygonF &volta : forma.toSubpathPolygons()) {
+		for (int i = 0; i + 1 < volta.size(); i++) {
+			const float dx = float(volta[i + 1].x() - volta[i].x()), dy = float(volta[i + 1].y() - volta[i].y());
+			const float quadrado = dx * dx + dy * dy;
+			if (quadrado > 1e-6f) {
+				lados.push_back({float(volta[i].x()), float(volta[i].y()), dx, dy, 1.0f / quadrado});
+			}
+		}
+	}
+	const float totalL = float(d.l + 2 * d.margem), totalA = float(d.a + 2 * d.margem);
+	/* curva tem muitos lados e é lisa: grade menor basta. Desenho de pontas retas ganha a grade maior. */
+	const float maior = lados.size() > 40 ? 320.0f : 512.0f;
+	const float passo = std::max(1.0f, std::max(totalL, totalA) / maior);
+	const int gl = std::max(2, int(std::ceil(totalL / passo))), ga = std::max(2, int(std::ceil(totalA / passo)));
+	d.grade = QSize(gl, ga);
+	d.distancias.resize(gl * ga * 2);
+	qfloat16 *saida = reinterpret_cast<qfloat16 *>(d.distancias.data());
+	for (int gy = 0; gy < ga; gy++) {
+		const float y = (float(gy) + 0.5f) * totalA / float(ga) - float(d.margem);
+		for (int gx = 0; gx < gl; gx++) {
+			const float x = (float(gx) + 0.5f) * totalL / float(gl) - float(d.margem);
+			float perto = 1e12f;
+			bool dentro = false;
+			for (const Lado &lado : lados) {
+				const float px = x - lado.x, py = y - lado.y;
+				const float t = std::clamp((px * lado.dx + py * lado.dy) * lado.um, 0.0f, 1.0f);
+				const float ex = px - lado.dx * t, ey = py - lado.dy * t;
+				perto = std::min(perto, ex * ex + ey * ey);
+				if ((py < 0.0f) != (py - lado.dy < 0.0f) && px < lado.dx * py / lado.dy) {
+					dentro = !dentro;
+				}
+			}
+			*saida++ = qfloat16(dentro ? -std::sqrt(perto) : std::sqrt(perto));
+		}
+	}
+}
+
 Desenho DesenhoDa(const BWCamada &c, const QSize &tela, const QSize &caixa)
 {
 	Desenho d;
@@ -795,14 +938,26 @@ Desenho DesenhoDa(const BWCamada &c, const QSize &tela, const QSize &caixa)
 	d.l = caixa.width();
 	d.a = caixa.height();
 	const float menor = float(std::min(d.l, d.a));
-	d.raio = c.mascara == BWCamada::Redonda ? menor / 2 : (c.mascara == BWCamada::Curva ? std::min(48.0f * um, menor * 0.4f) : 0.0f);
-	d.borda = c.borda == 2 ? 18.0f * um : (c.borda == 1 ? 8.0f * um : 0.0f);
+	const bool contorno = c.TemContorno();
+	if (contorno) {
+		const bool reto = c.tipo == BWCamada::Forma && c.desenho == BWCamada::Retangulo;
+		if (c.mascara == BWCamada::Redonda) {
+			d.raio = menor / 2;
+		} else if (c.mascara == BWCamada::Curva || reto) {
+			d.raio = c.cantos >= 0 ? menor / 2 * float(c.cantos) / 100.0f : (reto ? 0.0f : std::min(48.0f * um, menor * 0.4f));
+		}
+		d.borda = std::min(float(c.espessura) * um, menor * 0.49f);
+		d.suave = menor * 0.5f * float(c.suave) / 100.0f;
+	}
+	d.opacidade = float(c.opacidade) / 100.0f;
+	d.espelhar = c.espelhar;
 	const QColor cor(c.corDaBorda);
 	vec4_set(&d.corDaBorda, float(cor.redF()), float(cor.greenF()), float(cor.blueF()), 1.0f);
-	d.sombra = c.sombra;
+	d.sombra = c.sombra && contorno;
+	d.sombraForca = float(c.forcaDaSombra) / 100.0f;
 	d.sombraTam = 44.0f * um;
 	d.sombraDesce = 14.0f * um;
-	d.margem = c.sombra ? int(std::ceil(d.sombraTam + d.sombraDesce)) : 0;
+	d.margem = d.sombra ? int(std::ceil(d.sombraTam + d.sombraDesce)) : 0;
 	d.focoX = float(c.focoX);
 	d.focoY = float(c.focoY);
 	d.zoom = float(c.zoom);
@@ -1011,6 +1166,20 @@ bool BWCena::Aplicar(obs_source_t *fonteDaCena, BWCenaDoc doc, bool rascunho)
 				  std::max(8, int(std::lround(c.a * tela.height() / 100.0))));
 		Desenho d = DesenhoDa(c, tela, caixa);
 
+		/* desenho livre: a medida só é refeita quando muda a forma ou o tamanho; arrastar não custa nada */
+		QString assinaturaDaForma;
+		if ((c.tipo == BWCamada::Fonte && c.mascara == BWCamada::PorDesenho) ||
+		    (c.tipo == BWCamada::Forma && c.estilo == BWCamada::Cheia && c.desenho != BWCamada::Retangulo)) {
+			assinaturaDaForma = QString("%1|%2|%3|%4|%5").arg(c.desenho).arg(c.cantos).arg(d.l).arg(d.a).arg(d.margem);
+		}
+		const bool outraForma = assinaturaDaForma != j->assinaturaDaForma;
+		if (outraForma) {
+			if (!assinaturaDaForma.isEmpty()) {
+				Medir(d, BWCenaPintura::CaminhoDa(c, QSizeF(d.l, d.a)));
+			}
+			j->assinaturaDaForma = assinaturaDaForma;
+		}
+
 		/* vídeo do fundo: em volta, sem som, só desta janela */
 		const bool video = c.tipo == BWCamada::Fundo && c.fundo == BWCamada::FundoVideo;
 		if (video && (!j->propria || j->arquivoDoVideo != c.arquivo)) {
@@ -1044,7 +1213,8 @@ bool BWCena::Aplicar(obs_source_t *fonteDaCena, BWCenaDoc doc, bool rascunho)
 						  c.arquivo.isEmpty() ? QString() : arq.lastModified().toString(Qt::ISODate), c.texto1,
 						  c.texto2, QString::number(c.focoX), QString::number(c.focoY), QString::number(c.zoom),
 						  QString::number(caixa.width()), QString::number(caixa.height()),
-						  rascunho ? "r" : "m"})
+						  rascunho ? "r" : "m", QString::number(c.estilo), QString::number(c.desenho),
+						  QString::number(c.cantos), QString::number(c.furo), QString::number(c.espessura), c.corDaBorda})
 					     .join('|');
 		} else if (vazia && rascunho) {
 			assinatura = QString("vazia|%1|%2|%3").arg(c.Nome()).arg(caixa.width()).arg(caixa.height());
@@ -1054,7 +1224,9 @@ bool BWCena::Aplicar(obs_source_t *fonteDaCena, BWCenaDoc doc, bool rascunho)
 		const bool mudou = assinatura != j->assinatura;
 		if (mudou) {
 			if (d.eArte) {
-				d.arte = BWCenaPintura::Arte(c, caixa, rascunho);
+				BWCamada naTela = c;
+				naTela.espessura = c.espessura * tela.width() / 1920.0;
+				d.arte = BWCenaPintura::Arte(naTela, caixa, rascunho);
 			} else if (vazia && rascunho) {
 				d.arte = BWCenaPintura::Vazia(c, caixa);
 			} else if (rascunho) {
@@ -1068,8 +1240,13 @@ bool BWCena::Aplicar(obs_source_t *fonteDaCena, BWCenaDoc doc, bool rascunho)
 				d.arte = j->d.arte;
 				d.etiqueta = j->d.etiqueta;
 			}
+			if (!outraForma) {
+				d.distancias = j->d.distancias;
+				d.grade = j->d.grade;
+			}
 			j->d = d;
 			j->texturasVelhas = j->texturasVelhas || mudou;
+			j->distanciasVelhas = j->distanciasVelhas || outraForma;
 		}
 		Apontar(j, alvo);
 
