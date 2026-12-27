@@ -1,0 +1,11 @@
+﻿RESULTADO pares=75 minutos=1.23 menor=-22.7 maior=117.0 media=-10.0 mediana=-13.1 tendencia_ms_por_minuto=-0.268
+IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-3.9 maior=8.6; acima de 5 ms: 1 de 74
+SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=-130.3 maior=130.0; acima de 5 ms: 2 de 74
+SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 3
+  aos 41.1 s: diferenca -12.3 -> +117.0 ms; o clarao veio +0.6 ms fora do passo, o bip +130.0 ms -> quem saltou: SOM
+  aos 43.0 s: diferenca +116.9 -> -13.7 ms; o clarao veio +0.4 ms fora do passo, o bip -130.3 ms -> quem saltou: SOM
+  aos 74.0 s: diferenca -14.2 -> -22.7 ms; o clarao veio +8.6 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+QUEM saltos_da_imagem=1 saltos_do_som=2
+PATAMARES (ms: quantos pares): -22:1 -16:2 -14:38 -12:32 +116:2
+POR MINUTO (menor..maior): 1:-16..+117 2:-23..-14
+TRANCO degrau=129.3 antes=-12.3 logo_depois=117.0 voltou_em_s=1.9 pares_fora=2 depois_da_volta_menor=-22.7 depois_da_volta_maior=-13.1 pares_depois=32
