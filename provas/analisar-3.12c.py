@@ -18,7 +18,9 @@ if len(marcas) == 2 and marcas[0][0] == 'vermelho':
         q = f.to_ndarray(format='rgb24')[::8, ::8].astype(np.int32)
         h, w, _ = q.shape
         meio = q[h // 3:2 * h // 3, w // 3:2 * w // 3].reshape(-1, 3).mean(axis=0)
-        verm = meio[0] > 170 and meio[1] < 70 and meio[2] < 70
+        # o video de prova e menor que a tela e fica no canto de cima, a esquerda: olha tambem esse canto
+        canto = q[h // 16:h // 6, w // 16:w // 6].reshape(-1, 3).mean(axis=0)
+        verm = any(m[0] > 170 and m[1] < 70 and m[2] < 70 for m in (meio, canto))
         if verm and not antes: inicios.append(t); comeco = t
         if antes and not verm and comeco is not None: duracoes.append(t - comeco)
         antes = verm
