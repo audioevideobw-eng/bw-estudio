@@ -342,6 +342,9 @@ Toca 'Voltar para a mesa' 1500 | Out-Null
 # ---------- MOVER da camera em tela cheia para a cena
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Câmera principal' } | Out-Null; Start-Sleep 2
 Pede 'SetCurrentPreviewScene' @{ sceneName = $cenaNova } | Out-Null; Start-Sleep 2
+# nesta maquina (sem placa de video) um quadro da cena leva uns 55 ms e o primeiro leva mais: com 300 ms o movimento cabe
+# em poucos quadros e as vezes em nenhum. 1,5 s mostra se ele existe; a duracao de fabrica se confere no PC do dono.
+Pede 'SetCurrentSceneTransitionDuration' @{ transitionDuration = 1500 } | Out-Null
 $bm = Acha $id 'MOVER'; $tMover = Seg; Clica $bm 200 | Out-Null; Start-Sleep 5
 $grav = ParaDeGravar
 
