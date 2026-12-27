@@ -1,0 +1,73 @@
+﻿=== PROVA 3.2 (nome e cargo, logo e cronometro) em 2026-12-27 08:46:52Z ===
+maquina do GitHub, sem placa de video: fundo de cor lisa; o que foi para o ar e lido na gravacao, quadro a quadro
+[PASSOU] logo de prova criado (retangulo magenta de 400 por 200) 
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] a mesa tem o botao Nome e logo 
+[PASSOU] o botao abre a janela Nome, logo e cronometro 
+[PASSOU] de saida: nada no ar, e sem nome o botao de por o nome no ar esta desligado 
+--- A. nome e cargo
+[PASSOU] a lista tem as duas pessoas (a segunda sem cargo) (Ana Souza · Diretora de Marketing | João Pereira)
+[PASSOU] a janela diz NO AR: nome (Ana Souza) 
+[PASSOU] trocar de pessoa com o nome no ar: a janela diz NO AR: nome (João Pereira) 
+  gravacao a 60 quadros por segundo, 899 quadros
+[PASSOU] antes de ligar, nada por cima do programa (147 quadros olhados, 0 fora do esperado)
+[PASSOU] o nome chegou ao lugar depois do toque de por no ar
+[PASSOU] a entrada (deslizando) leva no maximo 0,5 s do primeiro sinal ate o lugar, e a saida tambem (entrada 0.20 s, saida 0.22 s; chegou 0.60 s depois da marca do toque, que inclui a procura do botao)
+[PASSOU] a barra so sai depois do toque de tirar do ar (saiu aos 11.53 s; toque de tirar aos 10.82 s)
+[PASSOU] nome no ar: barra escura com a faixa ambar no lugar certo (a 6 pontos da tela), e o programa em volta (209 quadros olhados, 0 fora do esperado)
+[PASSOU] trocar de pessoa com o nome no ar: a barra continua no lugar (219 quadros olhados, 0 fora do esperado)
+[FALHOU] pessoa 1 (com cargo): ha letras brancas na linha do nome e na linha do cargo, iguais em todos os quadros (pontos brancos: nome de 594 a 611; cargo de 334 a 343)
+[PASSOU] a troca de pessoa aparece na gravacao
+[PASSOU] pessoa 2 (sem cargo): as letras mudaram e ha um nome so, sem linha de cargo embaixo (1624 pontos diferentes entre as duas pessoas; pessoa 2: de 770 a 770 pontos brancos na barra, em 190 quadros a partir de 0,3 s depois da troca)
+[PASSOU] tirar do ar: nada por cima do programa (193 quadros olhados, 0 fora do esperado)
+--- B. logo
+[PASSOU] sem logo escolhido, o botao de por o logo no ar esta desligado 
+[PASSOU] logo escolhido na janela de arquivos do Windows; a janela mostra o nome do arquivo 
+[PASSOU] a janela diz NO AR: logo (em cima, à direita) 
+[PASSOU] trocar de canto com o logo no ar: embaixo, a esquerda Text|NO AR: logo (embaixo, à esquerda) ; Button|Pôr o nome no ar ; Button|Pôr o cronômetro no ar
+  gravacao a 60 quadros por segundo, 1003 quadros
+[PASSOU] antes de ligar, nada por cima do programa (147 quadros olhados, 0 fora do esperado)
+[PASSOU] logo no ar em cima a direita, medio (15%): no lugar e no tamanho certos, a 8 pontos da tela (175 quadros olhados, 0 fora do esperado)
+[PASSOU] trocar de canto com o logo no ar: embaixo a esquerda, e o canto antigo volta a ser o programa (188 quadros olhados, 0 fora do esperado)
+[PASSOU] tirar do ar: nenhum quadro com logo (160 quadros olhados, 0 fora do esperado)
+--- C. cronometro
+[PASSOU] cronometro em 1 minuto: a janela mostra 01:00 
+[PASSOU] depois de uns 7 s contando, parado entre 00:51 e 00:54 (Text|Cronômetro 00:54)
+  gravacao a 60 quadros por segundo, 1367 quadros
+[PASSOU] antes de ligar, nada por cima do programa (147 quadros olhados, 0 fora do esperado)
+[PASSOU] cronometro no ar: caixa escura no alto, no meio, no lugar certo (876 quadros olhados, 0 fora do esperado)
+[PASSOU] parado em 01:00, os numeros estao la e nao mudam (0 mudancas em 159 quadros; 315 pontos brancos)
+[PASSOU] contando, os numeros mudam uma vez por segundo (6 mudancas em 8.0 s; intervalo entre elas: [0.98, 0.98, 0.98, 0.98, 0.98])
+[PASSOU] parado, os numeros nao mudam mais (0 mudancas em 225 quadros)
+[PASSOU] tirar do ar: nenhum quadro com cronometro (160 quadros olhados, 0 fora do esperado)
+[PASSOU] Voltar ao comeco: 01:00 de novo 
+[PASSOU] antes de fechar, nome e logo no ar 
+[PASSOU] todos os controles foram achados (0 nao achados)
+[PASSOU] fechou sozinho 
+    [BW camadas] nome e cargo: 1 na lista
+    [BW camadas] nome e cargo: 2 na lista
+    [BW camadas] nome e cargo NO AR: pessoa 1 de 2
+    [BW camadas] nome: entrada terminou (deslizar)
+    [BW camadas] nome trocado com o nome no ar: pessoa 2 de 2 (os dois textos trocados juntos)
+    [BW camadas] nome e cargo fora do ar
+    [BW camadas] nome: saida terminou (deslizar)
+    [BW camadas] logo escolhido: 'logo-de-prova.png'
+    [BW camadas] logo NO AR
+    [BW camadas] logo fora do ar
+    [BW camadas] cronometro NO AR
+    [BW camadas] cronometro contando a partir de 01:00
+    [BW camadas] cronometro parado em 00:54
+    [BW camadas] cronometro fora do ar
+    [BW camadas] cronometro de volta a 01:00
+    [BW camadas] nome e cargo NO AR: pessoa 2 de 2
+    [BW camadas] nome: entrada terminou (deslizar)
+    [BW camadas] logo NO AR
+    [BW camadas] tudo fora do ar (evento fechando)
+--- D. abre de novo: tudo salvo com o evento e NADA no ar
+[PASSOU] controle remoto ligou (segunda abertura) 
+  gravacao a 60 quadros por segundo, 240 quadros
+[PASSOU] ao abrir o evento de novo, NADA volta no ar sozinho (fechou com nome e logo no ar) (222 quadros olhados, 0 fora do esperado)
+[PASSOU] ao abrir de novo: as duas pessoas, o logo e 1 minuto continuam la, e a janela diz Nada no ar (Ana Souza · Diretora de Marketing | João Pereira)
+[PASSOU] fechou sozinho (segunda abertura) 
+=== FIM: 1 falha(s) ===
+  falhou: pessoa 1 (com cargo): ha letras brancas na linha do nome e na linha do cargo, iguais em todos os quadros (pontos brancos: nome de 594 a 611; cargo de 334 a 343)
