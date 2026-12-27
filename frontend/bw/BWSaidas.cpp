@@ -586,9 +586,17 @@ struct BWEntrada {
 	float ganho = 0.0f;
 };
 
+/* D7: volume do MASTER nas saídas de aparelho que seguem o Master (de fábrica, Sala e Telão; Fone não segue).
+ * Um ganho por saída, escrito pela tela e lido pela linha do aparelho, sem trava. 1 = não mexe. */
+static std::atomic<float> gGanhoDaSaida[6] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+
 /* Um por saída. Roda na linha do aparelho: puxa de cada entrada, aplica o ganho em rampa e soma. */
 class BWMisturador {
 public:
+	/* D7: de qual ganho de saída esta soma depende (nullptr = nenhum) */
+	std::atomic<float> *ganhoDaSaida = nullptr;
+	float ganhoDaSaidaAgora = 1.0f;
+
 	BWMisturador(uint32_t taxa_, uint32_t alvoMs_, int rampaMs) : taxa(taxa_ ? taxa_ : 48000), alvoMs(alvoMs_)
 	{
 		const int ms = rampaMs < 1 ? 1 : rampaMs;
@@ -711,6 +719,25 @@ public:
 		}
 		copia.clear();
 
+		/* D7: o volume do Master, por cima da soma. Em 1 a soma não é tocada; a mudança anda em rampa de 10 ms. */
+		if (ganhoDaSaida) {
+			const float alvoDaSaida = ganhoDaSaida->load();
+			float agora = ganhoDaSaidaAgora;
+			if (!(alvoDaSaida == 1.0f && agora == 1.0f)) {
+				const float passo = 100.0f / float(taxa);
+				for (size_t i = 0; i < n; i++) {
+					if (agora < alvoDaSaida) {
+						agora = (agora + passo > alvoDaSaida) ? alvoDaSaida : agora + passo;
+					} else if (agora > alvoDaSaida) {
+						agora = (agora - passo < alvoDaSaida) ? alvoDaSaida : agora - passo;
+					}
+					destino[i * 2] *= agora;
+					destino[i * 2 + 1] *= agora;
+				}
+				ganhoDaSaidaAgora = agora;
+			}
+		}
+
 		nenhumaTocando = tocando == 0;
 		mediaMs = tocando ? maiorMedia : double(alvoMs);
 		alvoAgoraMs = tocando ? maiorAlvo : double(alvoMs);
@@ -767,6 +794,9 @@ public:
 	{
 		std::lock_guard<std::mutex> guarda(trava);
 		misturadores[mistura] = misturador;
+		if (misturador && mistura >= 0 && mistura < 6) {
+			misturador->ganhoDaSaida = &gGanhoDaSaida[mistura];
+		}
 		if (!rodando) {
 			rodando = true;
 			parar.store(false);
@@ -1775,6 +1805,14 @@ BWSaidas *BWSaidas::Instalar(QObject *dono)
 BWSaidas *BWSaidas::Motor()
 {
 	return motorDasSaidas;
+}
+
+void BWSaidas::GanhoDaSaida(int mistura, float ganho)
+{
+	if (mistura < 0 || mistura >= 6) {
+		return;
+	}
+	gGanhoDaSaida[mistura].store(ganho < 0.0f ? 0.0f : (ganho > 4.0f ? 4.0f : ganho));
 }
 
 bool BWSaidas::TemSaida(int mistura)

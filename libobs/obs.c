@@ -1821,6 +1821,25 @@ audio_t *obs_get_audio(void)
 	return obs->audio.audio;
 }
 
+/* BW Estúdio (27/12/2026, versão modificada): ver obs.h */
+void obs_bw_set_mix_gain(size_t mix_idx, float gain)
+{
+	if (!obs || mix_idx >= MAX_AUDIO_MIXES)
+		return;
+	if (!(gain >= 0.0f))
+		gain = 0.0f;
+	if (gain > 4.0f)
+		gain = 4.0f;
+	os_atomic_set_long(&obs->audio.bw_ganho_alvo_menos_um_u[mix_idx], (long)((double)(gain - 1.0f) * 1000000.0));
+}
+
+float obs_bw_get_mix_gain(size_t mix_idx)
+{
+	if (!obs || mix_idx >= MAX_AUDIO_MIXES)
+		return 1.0f;
+	return 1.0f + (float)os_atomic_load_long(&obs->audio.bw_ganho_alvo_menos_um_u[mix_idx]) / 1000000.0f;
+}
+
 video_t *obs_get_video(void)
 {
 	return obs->data.main_canvas->mix->video;

@@ -20,6 +20,8 @@ target_sources(
     bw/BWFontes.hpp
     bw/BWMedidor.cpp
     bw/BWMedidor.hpp
+    bw/BWRecSom.cpp
+    bw/BWRecSom.hpp
     bw/BWMesa.cpp
     bw/BWMidia.cpp
     bw/BWMidia.hpp

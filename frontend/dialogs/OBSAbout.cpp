@@ -95,7 +95,10 @@ void OBSAbout::ShowAbout()
 	const QString bwModulos = QString::fromUtf8(
 		"<p><b>Módulos de código aberto dentro deste programa</b><br>"
 		"Move Transition 3.2.2, de Exeldro. Licença GPL v2. Usado no botão MOVER, com mudanças nossas "
-		"(só a transição de mover foi mantida). Código em plugins/move-transition.</p>");
+		"(só a transição de mover foi mantida). Código em plugins/move-transition.</p>"
+		"<p><b>Mudanças nossas no núcleo do OBS (libobs)</b><br>"
+		"Ganho por mistura de som, para o volume e o Mudo do MASTER (libobs/obs-audio.c, obs.c, obs.h). "
+		"Com o volume em 0 dB a mistura sai igual à do OBS original.</p>");
 	ui->textBrowser->setHtml(
 		QTStr("BW.Sobre.Texto").arg(bwBase, QT_UTF8(BW_URL_CODIGO), QT_UTF8(obs_get_version_string())) + bwModulos);
 

@@ -110,6 +110,9 @@ BWSom::BWSom(QWidget *parent) : QFrame(parent)
 	medidorRec = new BWMedidorDeMistura(T("REC"), BWRotas::Gravacao, true, this);
 	fora->addWidget(medidorMaster);
 	fora->addWidget(medidorRec);
+	/* ligados desde já e até o programa fechar: o alarme do REC tem de valer com o painel Som fechado */
+	medidorMaster->Ligar(true);
+	medidorRec->Ligar(true);
 
 	QScrollArea *rolagem = new QScrollArea(this);
 	rolagem->setWidgetResizable(true);
@@ -145,10 +148,6 @@ void BWSom::Ligar(bool ligar)
 {
 	ligado = ligar;
 
-	if (medidorMaster && medidorRec) {
-		medidorMaster->Ligar(ligar);
-		medidorRec->Ligar(ligar);
-	}
 	if (ligar) {
 		Atualizar();
 		relogio->start();

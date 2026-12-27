@@ -708,6 +708,11 @@ EXPORT void obs_leave_graphics(void);
 /** Gets the main audio output handler for this OBS context */
 EXPORT audio_t *obs_get_audio(void);
 
+/* BW Estúdio (27/12/2026, versão modificada): ganho de uma mistura (trilha de som), de 0 (mudo) a 4 (+12 dB).
+ * Com ganho 1 a mistura não é tocada: sai igual, amostra por amostra. A mudança entra com rampa de 10 ms. */
+EXPORT void obs_bw_set_mix_gain(size_t mix_idx, float gain);
+EXPORT float obs_bw_get_mix_gain(size_t mix_idx);
+
 /** Gets the main video output handler for this OBS context */
 EXPORT video_t *obs_get_video(void);
 

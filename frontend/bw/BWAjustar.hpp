@@ -32,9 +32,9 @@ struct BWAjuste {
 	int fundo = 0;      /* 0 não recorta, 1 verde, 2 azul, 3 vermelho, 4 a cor pega com o conta-gotas */
 	int corPega = 0x00B140; /* 0xRRGGBB; só vale com fundo 4 */
 	int nivel = 1;      /* 0 leve, 1 médio, 2 agressivo, 3 manual (só para a tela lembrar) */
-	int forca = 48;     /* semelhança da cor, 0 a 100 */
-	int borda = 30;     /* suavidade da borda, 0 a 100 */
-	int reflexo = 55;   /* tirar reflexo da cor, 0 a 100 */
+	int forca = 40;     /* semelhança da cor, 0 a 100 */
+	int borda = 8;      /* suavidade da borda, 0 a 100 */
+	int reflexo = 10;   /* tirar reflexo da cor, 0 a 100 */
 	int opacidade = 100; /* opacidade da pessoa, 0 a 100 */
 	int zoom = 100;     /* 100 a 400 (%) */
 	int ladoALado = 0;  /* posição do zoom, -100 (esquerda) a 100 (direita) */

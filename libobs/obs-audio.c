@@ -694,6 +694,41 @@ bool audio_callback(void *param, uint64_t start_ts_in, uint64_t end_ts_in, uint6
 	}
 
 	/* ------------------------------------------------ */
+	/* BW Estúdio (27/12/2026, versão modificada): ganho por mistura (volume e Mudo do MASTER).
+	 * Com alvo 1 e ganho 1 a mistura NÃO é tocada: sai igual à de antes, amostra por amostra.
+	 * A mudança anda no máximo 1/(10 ms) por amostra: do cheio ao mudo em 10 ms, sem degrau.
+	 * Sem trava e sem reserva de memória: um inteiro atômico lido e uma conta por amostra. */
+	if (!audio->buffering_wait_ticks) {
+		const float bw_passo = 1.0f / (0.010f * (float)sample_rate);
+		for (size_t mix = 0; mix < MAX_AUDIO_MIXES; mix++) {
+			const float alvo = 1.0f + (float)os_atomic_load_long(&audio->bw_ganho_alvo_menos_um_u[mix]) / 1000000.0f;
+			float agora = 1.0f + audio->bw_ganho_agora_menos_um[mix];
+			if (alvo == 1.0f && agora == 1.0f)
+				continue;
+			if (!mixes[mix].data[0]) {
+				audio->bw_ganho_agora_menos_um[mix] = alvo - 1.0f;
+				continue;
+			}
+			for (size_t i = 0; i < AUDIO_OUTPUT_FRAMES; i++) {
+				if (agora < alvo) {
+					agora += bw_passo;
+					if (agora > alvo)
+						agora = alvo;
+				} else if (agora > alvo) {
+					agora -= bw_passo;
+					if (agora < alvo)
+						agora = alvo;
+				}
+				for (size_t ch = 0; ch < channels; ch++) {
+					if (mixes[mix].data[ch])
+						mixes[mix].data[ch][i] *= agora;
+				}
+			}
+			audio->bw_ganho_agora_menos_um[mix] = agora - 1.0f;
+		}
+	}
+
+	/* ------------------------------------------------ */
 	/* discard audio */
 	pthread_mutex_lock(&data->audio_sources_mutex);
 

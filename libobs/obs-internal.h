@@ -461,6 +461,12 @@ struct obs_core_audio {
 	struct deque tasks;
 
 	struct obs_source *monitoring_duplicating_source;
+
+	/* BW Estúdio (27/12/2026, versão modificada): ganho por mistura, para o volume e o Mudo do MASTER.
+	 * Guardado como (ganho - 1) em milionésimos, para que a memória zerada do começo já seja ganho 1 (0 dB).
+	 * O alvo é escrito pela tela (inteiro atômico, sem trava); o "agora" só é mexido pela linha do som. */
+	volatile long bw_ganho_alvo_menos_um_u[MAX_AUDIO_MIXES];
+	float bw_ganho_agora_menos_um[MAX_AUDIO_MIXES];
 };
 
 /* user sources, output channels, and displays */
