@@ -229,11 +229,11 @@ $ar0 = (Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneNam
 
 Diz "--- 1. A tela"
 Aperta $id 'Adicionar fonte'; Start-Sleep 6; Foto 'blocos'
-foreach ($n in 'Câmeras e placas', 'Telas e programas', 'Áudio', 'Mídia', 'Escolher arquivos do computador', 'Voltar para a mesa') { Confere "aparece: $n" (Tem $id $n) }
-$n = @(Nomes $id); $n | Set-Content "$Saida\tela-blocos.txt" -Encoding UTF8
-Confere 'nenhum botao do que ainda nao existe (NDI, reuniao, celular, navegador)' (-not ($n -match '^Button\|.*(NDI|Reuni|Celular|Navegador)'))
-Diz "  itens: $(@($n | Where-Object { $_ -match '^Button\|(Adicionar|Tirar) ' }) -join ' ; ')"
-if (-not ($n -match 'Nenhuma câmera ou placa encontrada')) { Diz '  (esta maquina tem camera ou placa)' } else { Confere 'sem camera, a tela diz o que fazer' $true }
+foreach ($item in 'Câmeras e placas', 'Telas e programas', 'Áudio', 'Mídia', 'Escolher arquivos do computador', 'Voltar para a mesa') { Confere "aparece: $item" (Tem $id $item) }
+$nomesDaTela = @(Nomes $id); $nomesDaTela | Set-Content "$Saida\tela-blocos.txt" -Encoding UTF8
+Confere 'nenhum botao do que ainda nao existe (NDI, reuniao, celular, navegador)' (-not ($nomesDaTela -match '^Button\|.*(NDI|Reuni|Celular|Navegador)'))
+Diz "  itens: $(@($nomesDaTela | Where-Object { $_ -match '^Button\|(Adicionar|Tirar) ' }) -join ' ; ')"
+if (-not ($nomesDaTela -match 'Nenhuma câmera ou placa encontrada')) { Diz '  (esta maquina tem camera ou placa)' } else { Confere 'sem camera, a tela diz o que fazer' $true }
 
 Diz "--- 2. Tela e janelas, com o som do programa"
 if (Toca 'Adicionar Tela 1 (principal)' 4000) { Confere 'a tela entrou na mesa e o botao virou Na mesa' (NaMesa 'Tela 1 (principal)') } else { Confere 'a tela 1 aparece na lista' $false }
