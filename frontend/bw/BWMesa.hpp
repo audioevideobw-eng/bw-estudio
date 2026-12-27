@@ -312,6 +312,7 @@ private:
 	int alturaDasTelas = 300;
 	int tamanhoDosQuadros = 210;
 	int larguraUsadaNaGrade = 0;
+	int alturaDaAreaUsada = 0;
 	bool arrumando = false;
 	QPushButton *botoesDoOverlay[8] = {};
 	QLabel *avisoDireto = nullptr;

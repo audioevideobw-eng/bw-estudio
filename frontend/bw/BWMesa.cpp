@@ -1372,6 +1372,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	quadroFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
 	rolagemFontes->setWidget(quadroFontes);
 	rolagemFontes->viewport()->installEventFilter(this);
+	area->installEventFilter(this);
 
 	/* desenho MesaNova: faixa de 60 de altura embaixo das telas, com CORTAR, FUSÃO, MOVER, TELA PRETA e a barra OVERLAY */
 	faixaDoCorte = new QWidget(area);
@@ -1851,6 +1852,7 @@ void BWMesa::Arrumar()
 		larguraUsadaNaGrade = larguraDaGrade;
 		colunas = std::clamp((larguraDaGrade + 12) / (tamanhoDosQuadros + 12), 2, 12);
 		const int umaFileira = std::max(120, (larguraDaGrade - (colunas - 1) * 12 - 8) / colunas) * 9 / 16 + 30 + 31 + 6;
+		alturaDaAreaUsada = area->height();
 		const int tetoDasTelas = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
 		const int altura = std::clamp(alturaDasTelas, 160, tetoDasTelas);
 		previa->setFixedHeight(altura);
@@ -1938,6 +1940,15 @@ bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
 {
 	if (alvo == quadroBotoes && evento->type() == QEvent::Resize) {
 		AcertarBotoes();
+	}
+	/* a altura da área mudou (janela, avisos que abrem e fecham): a altura das telas de cima depende dela */
+	if (alvo == area && evento->type() == QEvent::Resize && formato == LadoALado && !arrumando &&
+	    std::abs(area->height() - alturaDaAreaUsada) >= 6) {
+		QTimer::singleShot(0, this, [this]() {
+			if (!arrumando && formato == LadoALado && std::abs(area->height() - alturaDaAreaUsada) >= 6) {
+				Arrumar();
+			}
+		});
 	}
 	/* a largura da grade mudou (janela, painel Som): refaz as colunas e a altura dos quadros */
 	if (rolagemFontes && alvo == rolagemFontes->viewport() && evento->type() == QEvent::Resize && formato == LadoALado && !arrumando) {
