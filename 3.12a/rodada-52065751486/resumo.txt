@@ -1,0 +1,52 @@
+﻿=== PROVA 3.12a (voltar para a mesa, abrir na mesa, avisos) em 2026-12-27 05:58:23Z ===
+--- A. ajuste antigo Mesa=false guardado: o programa abre na mesa
+[PASSOU] controle remoto da prova ligou 
+[PASSOU] abriu na mesa (CORTAR na tela, sem o botao de voltar) 
+[PASSOU] Montar cenas NAO esta mais na linha principal 
+[PASSOU] a mesa tem o botao Mais 
+  no ar: Palco aberto; na previa: Palco aberto
+--- B. nenhuma saida de som tem aparelho: aviso fixo na mesa, com o botao das Rotas
+[PASSOU] aviso na mesa: nenhuma saida de som tem aparelho 
+[PASSOU] o botao do aviso abre a janela das Rotas (Window|Rotas de som)
+[PASSOU] fechar as Rotas nao fechou o programa nem saiu da mesa 
+[PASSOU] o aviso continua na tela depois de abrir e fechar as Rotas 
+[PASSOU] Entendi tira o aviso da tela 
+--- C. microfone do programa aberto: aviso fixo, que some ao silenciar e volta ao abrir
+[PASSOU] aviso na mesa: microfone aberto, com o nome dele 
+[PASSOU] microfone silenciado: o aviso sai sozinho 
+[PASSOU] microfone aberto de novo: o aviso volta 
+[PASSOU] Entendi tira o aviso do microfone 
+[PASSOU] o aviso nao mexeu no microfone (continua aberto) 
+[PASSOU] fechado e aberto de novo depois do Entendi: avisa outra vez 
+--- D. Mais > Montar cenas > Voltar para a mesa, 3 vezes; o que esta no ar nao muda
+[PASSOU] na montagem o menu de cima volta (Arquivo) 
+[PASSOU] o botao Voltar para a mesa e grande (44 de altura ou mais, 180 de largura ou mais) (212 x 48)
+[PASSOU] e fica no alto da janela (nos primeiros 140 pontos) (altura na tela: 69)
+[PASSOU] 3 idas para a montagem (3)
+[PASSOU] 3 voltas para a mesa pelo botao (3)
+[PASSOU] o que estava no ar nao mudou em nenhuma das 6 passagens (6 de 6; no ar: Palco aberto)
+[PASSOU] F9 tambem volta para a mesa 
+--- E. fechar na tela de montagem e abrir de novo (2 vezes): abre na mesa
+[PASSOU] esta na montagem antes de fechar 
+[PASSOU] fechou sozinho na montagem 
+[PASSOU] ao abrir de novo, os dois avisos estao la outra vez (Entendi vale so ate fechar) 
+[PASSOU] e o que estava no ar e na previa voltou igual (no ar: Palco aberto; previa: Palco aberto)
+[PASSOU] fechou sozinho (abertura 1) 
+[PASSOU] fechou sozinho (abertura 2) 
+[PASSOU] abriu na mesa nas 2 vezes (2)
+--- F. disco quase cheio (fingido: 0,02 GB livres) com a gravacao rodando: aviso de quanto cabe
+[PASSOU] sem gravar, nao ha aviso de disco 
+[PASSOU] gravando: aviso fixo diz quantos minutos cabem (entre 0 e 59) (0 min)
+[PASSOU] o estado do disco, no alto, mostra tambem quanto cabe 
+[PASSOU] Entendi tira o aviso do disco e ele nao volta sozinho na mesma gravacao 
+[PASSOU] a gravacao nao foi interrompida pelo aviso (parou so quando pedido) 
+[PASSOU] fechou sozinho (disco) 
+[PASSOU] nenhum pedido recusado (0)
+[PASSOU] nenhum botao procurado ficou sem achar (0)
+--- F. sem a chave da bancada: nem Mais > Montar cenas, nem F9 levam a montagem do OBS
+[PASSOU] abriu na mesa 
+[PASSOU] o botao Mais (que so tinha Montar cenas) nao aparece 
+[PASSOU] F9 nao leva a tela de montagem: continua na mesa 
+[PASSOU] o registro diz que a montagem esta fora do alcance 
+[PASSOU] fechou sozinho (sem a chave da bancada) 
+=== FIM: 0 falha(s) ===
