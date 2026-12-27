@@ -1066,10 +1066,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		connect(motorDoRec, &BWRec::Aviso, this, &BWMesa::Avisar);
 	}
 	QPushButton *botaoRec = new QPushButton(T("REC"), this);
+	botaoRec->setObjectName("bwPainelBotao");
 	botaoRec->setToolTip(T("Qualidade, formato, nome e pasta da gravação"));
 	botaoRec->setAccessibleName(T("Ajustes da gravação"));
 	connect(botaoRec, &QPushButton::clicked, this, &BWMesa::MostrarRec);
 	QPushButton *botaoTelas = new QPushButton(T("Saídas"), this);
+	botaoTelas->setObjectName("bwPainelBotao");
 	botaoTelas->setToolTip(T("O que aparece no telão, no palco e em cada tela ligada no computador"));
 	botaoTelas->setAccessibleName(T("Saídas de vídeo"));
 	connect(botaoTelas, &QPushButton::clicked, this, &BWMesa::MostrarTelas);
@@ -1113,8 +1115,6 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	topo->addWidget(maisFonte);
 	topo->addWidget(botaoCena);
 	topo->addWidget(botaoProjeto);
-	topo->addWidget(botaoRec);
-	topo->addWidget(botaoTelas);
 	topo->addWidget(ajustes);
 	topo->addWidget(mais);
 	topo->addStretch(1);
@@ -1175,6 +1175,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	botaoVideos->setToolTip(T("Abre a lista de vídeos"));
 	connect(botaoVideos, &QPushButton::clicked, this, &BWMesa::MostrarVideos);
 	linhaFormatos->addWidget(botaoVideos);
+	linhaFormatos->addWidget(botaoTelas);
+	linhaFormatos->addWidget(botaoRec);
 	/* PIP: uma fonte pequena por cima do que está no ar */
 	botaoPip = new QPushButton(T("PIP"), this);
 	botaoPip->setObjectName("bwPainelBotao");
@@ -1221,7 +1223,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	});
 	linhaFormatos->addWidget(botaoVinheta);
 	/* Controle remoto: Stream Deck e outros programas deste computador, com senha */
-	botaoControle = new QPushButton(T("Controle remoto"), this);
+	/* a fila tem de caber em 1366 de largura; o nome inteiro fica para o leitor de tela e a dica */
+	botaoControle = new QPushButton(T("Controle"), this);
+	botaoControle->setAccessibleName(T("Controle remoto"));
 	botaoControle->setObjectName("bwPainelBotao");
 	botaoControle->setToolTip(T("Stream Deck e atalhos: desligado ou só neste PC, com senha"));
 	connect(botaoControle, &QPushButton::clicked, this, [this]() {

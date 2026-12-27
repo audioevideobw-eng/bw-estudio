@@ -790,9 +790,7 @@ void BWVideosTela::Atualizar()
 		if (m->Esperando()) {
 			segue = T("Parado no primeiro quadro, esperando o seu toque");
 		} else if (acabar == BWVideos::IrParaOProximo && seguinte >= 0) {
-			segue = T("Depois: %1, %2")
-					.arg(nomeDe(seguinte),
-					     T(kEntrar[m->Regra(seguinte, BWVideos::AoEntrar)]).toLower());
+			segue = T("Depois: %1").arg(nomeDe(seguinte)); /* a regra dele já está na linha da lista */
 		} else if (acabar == BWVideos::IrParaOProximo) {
 			segue = m->FimPreto() ? T("É o último: depois, tela preta")
 					      : T("É o último: segura o último quadro");
