@@ -823,3 +823,20 @@ void BWCapa::paintEvent(QPaintEvent *)
 		p.drawText(etiqueta.adjusted(24, 0, -6, 0), Qt::AlignVCenter | Qt::AlignLeft, texto);
 	}
 }
+
+bool BWMidia::TocarDoComeco(obs_source_t *cena)
+{
+	if (!cena) {
+		return false;
+	}
+	const DaCena midia = Ler(cena);
+	if (!midia.entrada || midia.tipo == Nenhum || midia.tipo == Imagem) {
+		return false;
+	}
+	if (!obs_source_active(midia.entrada)) {
+		return false; /* fora do ar: recomeça sozinha ao entrar */
+	}
+	obs_source_media_restart(midia.entrada);
+	blog(LOG_INFO, "[BW midia] '%s' ja estava no ar: recomeca do inicio com o corte", obs_source_get_name(cena));
+	return true;
+}

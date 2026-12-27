@@ -32,6 +32,11 @@ struct DaCena {
 /* a fonte da mesa é um arquivo de mídia? (cena com uma entrada só, de vídeo, áudio ou imagem em arquivo) */
 DaCena Ler(obs_source_t *cena);
 
+/* D1 (27/12): CORTAR, FUSÃO ou MOVER para um vídeo sempre toca do começo. A fonte de mídia só recomeça sozinha quando
+ * passa de fora do ar para o ar; se ela JÁ está no ar (tocando ou acabada), é preciso pedir. Chamar logo antes de pôr a
+ * cena no ar. Só mexe em mídia da mesa (cena de um arquivo só, vídeo ou som) que já esteja no ar; devolve true se pediu. */
+bool TocarDoComeco(obs_source_t *cena);
+
 /* cria uma fonte NOVA da mesa com o arquivo. Nunca mexe em cena que já existe, nunca põe nada no ar. */
 OBSSource Criar(const QString &caminho, QString *erro);
 OBSSource Duplicar(obs_source_t *cena, QString *erro);

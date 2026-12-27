@@ -2283,6 +2283,7 @@ void BWMesa::TocarFonte(int indice)
 			Avisar(T("Não achei o corte seco. Nada foi para o ar."));
 			return;
 		}
+		BWMidia::TocarDoComeco(origem); /* D1: vídeo que já está no ar (acabado ou tocando) recomeça */
 		obs_frontend_set_current_scene(origem);
 		blog(LOG_INFO, "[BW mesa] no ar por corte direto: '%s'", obs_source_get_name(origem));
 	} else {
@@ -2306,6 +2307,11 @@ void BWMesa::Cortar(const char *transicao)
 		return;
 	}
 
+	/* D1: o vídeo da prévia que já está no ar (acabado ou tocando) recomeça do início com o corte */
+	{
+		OBSSourceAutoRelease daPrevia = obs_frontend_get_current_preview_scene();
+		BWMidia::TocarDoComeco(daPrevia);
+	}
 	obs_frontend_preview_program_trigger_transition();
 	blog(LOG_INFO, "[BW mesa] corte pedido (%s)", transicao);
 }
@@ -2967,6 +2973,14 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 		if (QAction *acao = janela->findChild<QAction *>(nome)) {
 			acao->setVisible(false);
 		}
+	}
+
+	/* D3 (27/12, teste do dono): na tela de montagem ele criou uma COLEÇÃO de cenas nova e o programa abriu vazio; a
+	 * mídia dele parecia perdida. Até o Projeto (3.18) existir, nada que cria, troca, importa ou apaga coleção fica ao
+	 * alcance: o menu "Coleção de cenas" some. O evento continua sendo a coleção que está aberta. */
+	if (QMenu *colecoes = janela->findChild<QMenu *>("sceneCollectionMenu")) {
+		colecoes->menuAction()->setVisible(false);
+		blog(LOG_INFO, "[BW mesa] menu de colecao de cenas escondido");
 	}
 
 	obs_module_t *ferramentas = obs_get_module("frontend-tools");
