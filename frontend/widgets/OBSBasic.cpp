@@ -1187,6 +1187,8 @@ void OBSBasic::OBSInit()
 	 * guardam com o evento, porque logo abaixo o evento é aberto (mais adiante já seria tarde: rodada 52067817253). */
 	BWMaster::Instalar();
 	BWRecSom::Instalar();
+	/* as saídas de vídeo guardadas com o evento também precisam estar de pé antes de ele abrir */
+	BWTelas::Instalar(this);
 
 	{
 		ProfileScope("OBSBasic::Load");
@@ -1453,7 +1455,6 @@ void OBSBasic::OBSInit()
 	BWSaidas::Instalar(this);
 	BWVideos::Instalar(this);
 	BWRec::Instalar(this);
-	BWTelas::Instalar(this);
 
 	if (safe_mode) {
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));
