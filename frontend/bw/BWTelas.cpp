@@ -264,7 +264,7 @@ void BWImagemDeSaida::Desenhar(void *dados, uint32_t cx, uint32_t cy)
 
 BWTelaCheia::BWTelaCheia(QScreen *tela, const QRect &g, const QString &nome, bool solta_)
 	: BWImagemDeSaida(nullptr, solta_ ? Qt::Window
-					  : Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus),
+					  : Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus), /* Tool: fora da barra do Windows */
 	  minha(tela),
 	  solta(solta_)
 {
