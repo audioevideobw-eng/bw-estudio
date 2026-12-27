@@ -111,6 +111,9 @@ public:
 	void DefinirRecadoDoMeio(const QString &texto);
 	void DefinirProgresso(double parte);
 	void DefinirCanto(const QString &texto, bool alerta);
+	/* D4: onde foi o último toque, em partes da imagem (0 a 1); false se foi fora da imagem */
+	bool UltimoToque(double &x, double &y) const;
+	double toqueX = -1.0, toqueY = -1.0;
 	QString cantoPintado;
 
 signals:
@@ -243,6 +246,9 @@ private:
 	void RemoverSelecionada(bool confirmado);
 	void DesfazerRemocao();
 	void FecharPerguntaNoAr();
+	/* D4: Ajustar imagem é uma tela dentro da janela da mesa */
+	void MostrarAjustar(bool mostrar, obs_source_t *cena);
+	bool ajustando = false;
 	void RolarAte(obs_source_t *cena);
 	QLabel *rotuloDoTamanho = nullptr;
 	/* D2: controle da mídia na mesa */
