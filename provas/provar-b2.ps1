@@ -206,7 +206,8 @@ function Corta([string]$cena) { Pede 'SetCurrentProgramScene' @{ sceneName = $ce
 function Midia { $r = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData; return @{ estado = "$($r.mediaState)"; t = [int]$r.mediaCursor } }
 function ArquivoDaLista { return [IO.Path]::GetFileNameWithoutExtension("$((Pede 'GetInputSettings' @{ inputName = 'Vídeos (entrada)' }).responseData.inputSettings.local_file)") }
 $marcas = New-Object System.Collections.Generic.List[string]
-function Ponto([string]$nome) { $marcas.Add("$nome=$(Seg)") }
+# a hora do ponto vem da propria gravacao: em maquina lenta ela comeca antes de o pedido responder
+function Ponto([string]$nome) { $d = (Pede 'GetRecordStatus' $null).responseData.outputDuration; $marcas.Add("$nome=$([math]::Round([double]$d / 1000.0, 3).ToString([Globalization.CultureInfo]::InvariantCulture))") }
 New-Item $pasta -ItemType Directory -Force | Out-Null
 $arqs = Join-Path $pasta 'videos'; New-Item $arqs -ItemType Directory -Force | Out-Null
 $analisa2 = Join-Path $PSScriptRoot 'analisar-b2.py'
