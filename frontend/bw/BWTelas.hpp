@@ -52,7 +52,7 @@ class BWTelaCheia : public BWImagemDeSaida {
 	Q_OBJECT
 
 public:
-	BWTelaCheia(QScreen *tela, const QString &nome, bool solta);
+	BWTelaCheia(QScreen *tela, const QRect &area, const QString &nome, bool solta);
 
 signals:
 	void Fechada();     /* o X da janela solta */
@@ -78,6 +78,7 @@ public:
 		bool nomeada = false;
 		int numero = 0;
 		QPointer<QScreen> tela; /* vazio = cabo solto */
+		QRect area;             /* onde a janela cheia abre: a tela inteira */
 		bool operador = false;
 		bool ligada = false;
 		bool esperando = false; /* o cabo voltou e o ajuste é esperar o toque */

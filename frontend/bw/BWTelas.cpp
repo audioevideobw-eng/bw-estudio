@@ -38,6 +38,17 @@ std::mutex travaDaPrevia;
 OBSWeakSource cenaDaPrevia;
 
 /* os oito números de overlay (nome, logo, artes) são os canais 21 a 28: "sem GC" é o programa sem eles */
+/* máquina de prova com uma tela só: um canto da tela faz as vezes do telão (BWEstudio/TelaDeBancada = x,y,l,a) */
+const char *const kBancada = "bancada";
+
+QRect AreaDeBancada()
+{
+	config_t *c = obs_frontend_get_user_config();
+	const char *texto = c ? config_get_string(c, "BWEstudio", "TelaDeBancada") : nullptr;
+	const QStringList n = QString::fromUtf8(texto ? texto : "").split(',');
+	return n.size() == 4 ? QRect(n[0].toInt(), n[1].toInt(), n[2].toInt(), n[3].toInt()) : QRect();
+}
+
 const uint32_t PRIMEIRO_OVERLAY = 21, ULTIMO_OVERLAY = 28;
 
 struct Aparelho {
@@ -251,7 +262,7 @@ void BWImagemDeSaida::Desenhar(void *dados, uint32_t cx, uint32_t cy)
 
 /* ----- a janela cheia ----- */
 
-BWTelaCheia::BWTelaCheia(QScreen *tela, const QString &nome, bool solta_)
+BWTelaCheia::BWTelaCheia(QScreen *tela, const QRect &g, const QString &nome, bool solta_)
 	: BWImagemDeSaida(nullptr, solta_ ? Qt::Window
 					  : Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus),
 	  minha(tela),
@@ -263,7 +274,6 @@ BWTelaCheia::BWTelaCheia(QScreen *tela, const QString &nome, bool solta_)
 	if (windowHandle()) {
 		windowHandle()->setProperty("isOBSProjectorWindow", true);
 	}
-	const QRect g = tela->geometry();
 	if (solta) {
 		const QSize t(std::min(960, g.width() * 3 / 4), std::min(540, g.height() * 3 / 4));
 		setMinimumSize(240, 135);
@@ -402,6 +412,7 @@ void BWTelas::Conferir()
 		Saida &s = saidas[size_t(i)];
 		const bool voltou = !s.tela;
 		s.tela = tela;
+		s.area = tela->geometry();
 		s.operador = tela == dele;
 		s.numero = s.operador ? 1 : ++numero;
 		const QSize t = EmPontosDeVerdade(tela);
@@ -416,6 +427,20 @@ void BWTelas::Conferir()
 			s.esperando = true;
 			emit Aviso(T("%1 voltou. Toque em Ligar quando quiser a imagem.").arg(s.nome));
 		}
+	}
+	const QRect bancada = AreaDeBancada();
+	if (bancada.isValid()) {
+		vistas.push_back(kBancada);
+		if (Indice(kBancada) < 0) {
+			saidas.emplace_back();
+			saidas.back().chave = kBancada;
+		}
+		Saida &s = saidas[size_t(Indice(kBancada))];
+		s.tela = dele;
+		s.area = bancada;
+		s.numero = ++numero;
+		s.nome = T("Tela %1").arg(numero);
+		s.onde = T("Bancada, %1 x %2").arg(bancada.width()).arg(bancada.height());
 	}
 	for (Saida &s : saidas) {
 		if (std::find(vistas.begin(), vistas.end(), s.chave) == vistas.end()) {
@@ -483,7 +508,7 @@ void BWTelas::AcertarJanela(Saida &s)
 		FecharJanela(s);
 	}
 	if (!s.janela) {
-		s.janela = new BWTelaCheia(s.tela, s.nome, solta);
+		s.janela = new BWTelaCheia(s.tela, s.area, s.nome, solta);
 		s.janela->setProperty("solta", solta);
 		connect(s.janela, &BWTelaCheia::ForaDoLugar, this, [this]() { Marcar(300); });
 		connect(s.janela, &BWTelaCheia::Fechada, this, [this, chave]() {
@@ -492,14 +517,13 @@ void BWTelas::AcertarJanela(Saida &s)
 		});
 	}
 	s.janela->Definir(s.tipo, FonteDa(s), s.modo, true);
-	if (!solta && s.janela->geometry() != s.tela->geometry()) {
-		s.janela->setGeometry(s.tela->geometry()); /* a resolução da tela mudou */
+	if (!solta && s.janela->geometry() != s.area) {
+		s.janela->setGeometry(s.area); /* a resolução da tela mudou */
 	}
 	s.esperando = false;
 	if (!s.janela->isVisible()) {
 		s.janela->show();
-		blog(LOG_INFO, "[BW telas] tela %d ligada, %d x %d, mostrando tipo %d", s.numero, s.tela->geometry().width(), s.tela->geometry().height(),
-		     s.tipo);
+		blog(LOG_INFO, "[BW telas] tela %d ligada, %d x %d, mostrando tipo %d", s.numero, s.area.width(), s.area.height(), s.tipo);
 	}
 }
 
@@ -512,7 +536,7 @@ bool BWTelas::Ligar(const QString &chave, bool ligar, QString &erro)
 	}
 	Saida &s = saidas[size_t(i)];
 	if (ligar) {
-		s.operador = s.tela && s.tela == DoOperador(); /* a mesa pode ter mudado de tela */
+		s.operador = s.tela && s.tela == DoOperador() && s.chave != kBancada; /* a mesa pode ter mudado de tela */
 		if (!s.tela) {
 			erro = T("%1 está sem sinal. Confira o cabo.").arg(s.nome);
 			return false;
@@ -623,7 +647,7 @@ void BWTelas::MostrarNumeros()
 		n->setAttribute(Qt::WA_DeleteOnClose, true);
 		n->setAlignment(Qt::AlignCenter);
 		n->setStyleSheet("background: #06080D; color: #FFB547; font-size: 72px; font-weight: 700; border: 4px solid #FFB547;");
-		const QRect g = s.tela->geometry();
+		const QRect g = s.area;
 		const QSize t(std::min(460, g.width() - 40), std::min(260, g.height() - 40));
 		n->setGeometry(QRect(g.center() - QPoint(t.width() / 2, t.height() / 2), t));
 		n->show();
