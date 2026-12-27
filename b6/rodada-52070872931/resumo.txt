@@ -1,0 +1,43 @@
+﻿=== PROVA B6 (Adicionar fonte em blocos) em 2026-12-27 06:47:52Z ===
+[PASSOU] controle remoto da prova ligou 
+--- 1. A tela
+[PASSOU] aparece: Câmeras e placas 
+[PASSOU] aparece: Telas e programas 
+[PASSOU] aparece: Áudio 
+[PASSOU] aparece: Mídia 
+[PASSOU] aparece: Escolher arquivos do computador 
+[PASSOU] aparece: Voltar para a mesa 
+[PASSOU] nenhum botao do que ainda nao existe (NDI, reuniao, celular, navegador) 
+  itens: Button|Adicionar Tela 1 (principal) ; Button|Adicionar Powershell ; Button|Adicionar Powershell ; Button|Adicionar WindowsTerminal ; Button|Adicionar WindowsTerminal ; Button|Adicionar SystemPropertiesPerformance
+[PASSOU] sem camera, a tela diz o que fazer 
+--- 2. Tela e janelas, com o som do programa
+[PASSOU] a tela entrou na mesa e o botao virou Na mesa 
+[PASSOU] as duas janelas do mesmo programa aparecem (2)
+[PASSOU] entrou com o som do programa, e a tela diz 
+[PASSOU] a outra janela do mesmo programa vira Sem som na hora 
+[PASSOU] ligar o som dela explica o eco e nao liga 
+[PASSOU] duas janelas na mesa: uma com som e uma sem (True,False)
+--- 3. Midia: escolher varios arquivos de uma vez
+[PASSOU] a imagem e o video entraram na mesa (Notebook do palco / Vídeo de abertura / Reunião Teams / Slides / Celular BW / Plateia / Câmera do púlpito / No ar da prova / Tela 1 (principal) / Powershell / Powershell 2 / slides / video-1-vermelho / Palco aberto)
+[PASSOU] a tela conta quantos entraram 
+--- 4. Tirar: sai na hora, com Desfazer
+[PASSOU] saiu da mesa com um toque 
+[PASSOU] Desfazer devolve 
+[PASSOU] depois de 8 segundos o Desfazer some, e a fonte continua fora 
+[PASSOU] o arquivo do disco nao foi tocado 
+[PASSOU] arquivo usado antes continua na lista para por de novo 
+[PASSOU] o que esta NO AR nao sai, e a tela diz por que 
+--- 5. Audio: som geral do evento
+[PASSOU] sem entrada de som, a tela diz o que fazer 
+  (entrada de som NAO provada nesta maquina)
+--- 6. O ar nao mudou, a mesa recebeu tudo, abre de novo igual
+[PASSOU] nada foi para o ar sozinho 
+[PASSOU] as fontes novas aparecem na mesa 
+[PASSOU] fechou sozinho 
+  06:49:36.621: Number of memory leaks: 0
+[PASSOU] controle ligou de novo 
+[PASSOU] as fontes continuam depois de abrir de novo 
+[PASSOU] a tela lembra o que ja esta na mesa 
+[PASSOU] fechou sozinho de novo 
+=== FIM: 0 falha(s) ===
+  (controles que a prova nao achou: 0)
