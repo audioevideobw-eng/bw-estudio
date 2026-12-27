@@ -309,7 +309,7 @@ void BWMedidorDeMistura::AcertarOuvir()
 {
 	const bool temFone = BWSaidas::Motor() && !BWSaidas::Motor()->AparelhoDa(BWRotas::Fone).empty();
 	const bool sim = temFone && BWSaidas::Ouvindo() == mistura;
-	if (ouvir->isEnabled() != temFone || ouvir->isChecked() != sim || ouvir->accessibleName().isEmpty()) {
+	if (ouvir->isEnabled() != temFone || ouvir->isChecked() != sim || ouvir->accessibleName().startsWith(QString::fromUtf8("Ouvindo")) != sim || ouvir->accessibleName().isEmpty()) {
 		ouvir->setEnabled(temFone);
 		ouvir->setChecked(sim);
 		ouvir->setAccessibleName(sim ? QString::fromUtf8("Ouvindo no Fone o que o REC grava")
