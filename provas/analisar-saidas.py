@@ -131,8 +131,14 @@ def por_fonte(nome, x, partes):
         else:
             confere(f'saida {nome} ({qual}): cada fonte identica a da trilha, sem amostra faltando nem sobrando', pico <= -80.0, detalhe)
     if len(partes) > 1:
-        confere(f'saida {nome}: diferenca entre as duas fontes de ate 1 ms, e igual no comeco e no fim de {dur / SR / 60:.1f} minutos',
-                max(rel.values()) <= 48 and abs(rel['fim'] - rel['comeco']) <= 1,
+        # Lider, 27/12 08h43 (resposta 10): esta conta compara a NOSSA fila (chegada mais cedo) com a mistura do programa
+        # (chegada do primeiro bloco). Sao duas contas do mesmo relogio, e a diferenca entre elas (0 a 11 ms, muda a cada
+        # abertura) nao diz qual esta certa. A regua das duas fontes agora e propria: provar-3.9b-2r (o MESMO som em duas
+        # fontes, medido um contra o outro no arquivo da saida; ate 15 ms). Aqui fica so o que nao depende da mistura:
+        # a diferenca tem de ficar PARADA do comeco ao fim. O tamanho dela e escrito, sem ser criterio.
+        diz(f"  MEDIDO, NAO E CRITERIO (lider, 27/12 08h43): saida {nome}: diferenca entre as duas fontes, contra a mistura do programa: {rel['comeco'] / 48.0:.3f} ms")
+        confere(f'saida {nome}: a diferenca entre as duas fontes fica parada do comeco ao fim de {dur / SR / 60:.1f} minutos (ate 1 amostra)',
+                abs(rel['fim'] - rel['comeco']) <= 1,
                 f"(comeco: {rel['comeco']} amostras = {rel['comeco'] / 48.0:.3f} ms; fim: {rel['fim']} amostras = {rel['fim'] / 48.0:.3f} ms)")
 
 if modo_sala == 'igual': por_fonte('Sala', sala, (('Tom A', tg[3] - tg[5]), ('Tom C', tg[5])))
