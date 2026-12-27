@@ -1,0 +1,65 @@
+﻿=== PROVA 3.13b (tela Montar cena) em 2026-12-27 04:29:21Z ===
+[PASSOU] controle remoto da prova ligou 
+[PASSOU] a mesa tem o botao Montar cena 
+[PASSOU] abre a tela nossa, com Por na mesa 
+[PASSOU] as 7 camadas do modelo do dono estao na lista (7)
+[PASSOU] tocar numa entrada poe ela na janela vazia (Libras) 
+[PASSOU] a tela da cena existe 
+[PASSOU] a cena virou um quadro da mesa 
+[PASSOU] montar e por na mesa nao mudou o ar (Plateia)
+[PASSOU] botao direito tem Editar cena, e abre com Atualizar na mesa 
+[PASSOU] no ar, o primeiro toque so pergunta 
+  (nao achei na tela: Editar cena)
+  (nao achei na tela: Mostrar Libras)
+[PASSOU] Salvar como modelo grava o arquivo (1)
+[PASSOU] o arquivo leva o papel, e nao a fonte nem pasta deste PC 
+  PESO (maquina sem placa de video, desenho por programa): fonte simples 1.33 ms, 0 de 3631 atrasados; cena de 7 camadas 54.28 ms, 1464 de 3626 atrasados
+[PASSOU] fechou sozinho 
+    [BW cena] tela Montar cena aberta (nova)
+    [BW cena] cena nova na mesa: 'Completa, pessoa à esquerda', 7 camadas
+    [BW cena] tela Montar cena fechada
+    [BW cena] tela Montar cena aberta (editar)
+    [BW cena] tela Montar cena fechada
+    [BW cena] tela Montar cena aberta (editar)
+    [BW cena] modelo salvo, 7 camadas
+    [BW cena] tela Montar cena fechada
+[PASSOU] o desenho das janelas abriu na placa de video (sem erro de efeito) 
+[PASSOU] abriu de novo e ligou o controle 
+[PASSOU] depois de reabrir, a cena esta na mesa 
+  cartoes com o nome do modelo: 3
+[PASSOU] apagar uma fonte usada na cena nao derruba o programa 
+[PASSOU] fechou sozinho de novo 
+    vazamentos na 1a vez: 04:40:11.239: Number of memory leaks: 0; na 2a: 04:41:29.703: Number of memory leaks: 0
+  CENA circulo=ok (518 x 518) esticada=nao (bola 287 x 287) libras=por_cima caixa=23.4..46.5 x 43.7..74.2 fundo=verde (15, 74, 58)
+[PASSOU] mascara redonda: circulo de verdade (largura e altura iguais, ate 2 pontos) 
+[PASSOU] a imagem dentro da mascara nao foi esticada 
+[PASSOU] a Libras arrastada esta por cima da tela, no lugar em que o rato soltou 
+[PASSOU] o fundo e o liso verde escolhido 
+  IGUAL pontos=0 maior=0
+[PASSOU] o primeiro toque no ar nao mudou a imagem 
+  CENA circulo=ok (518 x 518) esticada=nao (bola 287 x 287) libras=por_cima caixa=23.4..46.5 x 43.7..74.2 fundo=verde (15, 74, 58)
+[FALHOU] esconder tira so a Libras 
+  IGUAL pontos=0 maior=0
+[PASSOU] mostrar de novo volta igual 
+  IGUAL pontos=0 maior=0
+[PASSOU] reabrir o programa: a cena volta igual 
+  IGUAL pontos=0 maior=0
+[PASSOU] a cena feita do modelo salvo e igual 
+  CENA circulo=ok (518 x 518) esticada=nao (bola 287 x 287) libras=nao fundo=verde (15, 74, 58)
+[PASSOU] sem a fonte apagada, o resto da cena continua 
+  GRAVACAO montagem=igual (0.00 e 0.00) entrou=sim (80.8)
+  SOM som-da-cena t1000=-12.0 t2500=-12.0
+  SOM som-principal t1000=-12.0 t2500=-12.0
+[PASSOU] NA GRAVACAO: enquanto monta, o ar nao muda 
+[PASSOU] NA GRAVACAO: a cena no ar tem o som das duas fontes, uma vez cada (-12 dB) 
+[FALHOU] NA GRAVACAO: com Som principal, a cena e so imagem 
+  PISCAR quadros_ruins=0 de 826; a Libras mudou 0 vez(es)
+[FALHOU] NA GRAVACAO: esconder com a cena no ar nao pisca 
+  MOVER no_meio=0 de=1.00 para=0.95 quadros=180
+[FALHOU] NA GRAVACAO: MOVER leva a camera da tela cheia para a janela, deslizando 
+=== FIM: 4 falha(s) ===
+  (controles que a prova nao achou: 2)
+  - esconder tira so a Libras
+  - NA GRAVACAO: com Som principal, a cena e so imagem
+  - NA GRAVACAO: esconder com a cena no ar nao pisca
+  - NA GRAVACAO: MOVER leva a camera da tela cheia para a janela, deslizando
