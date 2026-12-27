@@ -114,8 +114,13 @@ elif m['modo'] == 'reaberto':
 elif m['modo'] == 'vinheta':
     A, B = 'Palco aberto', 'Plateia'
     def troca(rotulo, antes, clique, fim, de, para, ponto_s):
-        esq = [(t, nome_da_cor(ponto(img, 160, 180))) for t, img in quadros if clique - 1.0 <= t <= fim]
-        dirt = [(t, nome_da_cor(ponto(img, 480, 180))) for t, img in quadros if clique - 1.0 <= t <= fim]
+        # A janela comeca na marca tirada ANTES de procurar o botao ("antes"), e nao 1 s antes da marca de depois do
+        # clique: em maquina lenta essa segunda marca atrasa mais de 1 s e a vinheta ja estava na tela quando a janela
+        # abria (rodada 52081820838: a vinheta apareceu 161 ms depois de "antes"). O que se confere e o mesmo; a janela
+        # mais larga so pode achar MAIS coisa fora do lugar.
+        desde = min(antes, clique - 1.0)
+        esq = [(t, nome_da_cor(ponto(img, 160, 180))) for t, img in quadros if desde <= t <= fim]
+        dirt = [(t, nome_da_cor(ponto(img, 480, 180))) for t, img in quadros if desde <= t <= fim]
         def trechos(l):
             r = []
             for t, c in l:
@@ -129,7 +134,7 @@ elif m['modo'] == 'vinheta':
         confere(f'[{rotulo}] a vinheta passa por cima: {de}, vinheta, {para}, sem nenhum quadro de outra coisa', ok_e, f'({[x[0] for x in te]})')
         # o PIP esta no ar (Slides, em cima a esquerda, Grande), dentro da metade opaca da vinheta: ela tem de cobrir o PIP
         xq, yq, wq, hq = caixa('cima esquerda', 40)
-        tp = trechos([(t, nome_da_cor(ponto(img, xq + wq / 2, yq + hq / 2))) for t, img in quadros if clique - 1.0 <= t <= fim])
+        tp = trechos([(t, nome_da_cor(ponto(img, xq + wq / 2, yq + hq / 2))) for t, img in quadros if desde <= t <= fim])
         diz(f'  [{rotulo}] no meio do quadrinho do PIP: ' + ' -> '.join(f"{c} {f - i + 1 / fps:.2f} s" for c, i, f in tp))
         confere(f'[{rotulo}] a vinheta cobre TUDO, inclusive o PIP: no quadrinho, Slides, vinheta, Slides', [x[0] for x in tp] == ['Slides', 'verde da vinheta', 'Slides'], f'({[x[0] for x in tp]})')
         ok_d = [x[0] for x in td] == [de, para]
