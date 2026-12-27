@@ -1255,7 +1255,7 @@ void BWAjustar::RefazerMeusAjustes()
 		connect(botao, &QPushButton::clicked, this, [this, i]() { UsarMeuAjuste(i); });
 		connect(botao, &QPushButton::customContextMenuRequested, this, [this, i, botao](const QPoint &onde) {
 			QMenu menu(this);
-			QAction *apagar = menu.addAction(T("Apagar \\"%1\\" dos meus ajustes").arg(gMeusAjustes.value(i).nome));
+			QAction *apagar = menu.addAction(T("Apagar \"%1\" dos meus ajustes").arg(gMeusAjustes.value(i).nome));
 			if (menu.exec(botao->mapToGlobal(onde)) == apagar && i < gMeusAjustes.size()) {
 				blog(LOG_INFO, "[BW ajustar] meu ajuste apagado (sobram %d)", int(gMeusAjustes.size()) - 1);
 				gMeusAjustes.removeAt(i);
