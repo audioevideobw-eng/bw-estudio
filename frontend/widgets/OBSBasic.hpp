@@ -766,7 +766,8 @@ private:
 
 public:
 	bool Active() const;
-	void ResetOutputs();
+	/* BW: chamado também pela tela REC */
+	Q_INVOKABLE void ResetOutputs();
 
 	inline void EnableOutputs(bool enable)
 	{

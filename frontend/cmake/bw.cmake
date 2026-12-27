@@ -36,6 +36,10 @@ target_sources(
     bw/BWRotas.hpp
     bw/BWRotasPainel.cpp
     bw/BWRotasPainel.hpp
+    bw/BWRec.cpp
+    bw/BWRec.hpp
+    bw/BWRecTela.cpp
+    bw/BWRecTela.hpp
     bw/BWSaidas.cpp
     bw/BWSaidas.hpp
     bw/BWSom.cpp

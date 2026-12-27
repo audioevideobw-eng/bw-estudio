@@ -33,6 +33,7 @@ class BWProjetoPainel;
 class BWSom;
 class BWRotasPainel;
 class BWAjustar;
+class BWRecTela;
 class BWVideosTela;
 class BWPipPainel;
 class BWCamadasPainel;
@@ -271,6 +272,7 @@ private:
 	/* 3.18: Projeto do evento */
 	void MostrarProjeto();
 	void MostrarVideos();
+	void MostrarRec();
 	void LigarPainelSom(bool ligar);
 	void AcertarBotoes();
 	/* 3.12c: overlay de 1 a 8 */
@@ -343,6 +345,8 @@ private:
 	QPushButton *botaoVinheta = nullptr;
 	BWVideosTela *videos = nullptr;
 	bool nosVideos = false;
+	BWRecTela *rec = nullptr;
+	bool noRec = false;
 	BWPipPainel *pip = nullptr;
 	BWCamadasPainel *camadas = nullptr;
 	BWControlePainel *controle = nullptr;
