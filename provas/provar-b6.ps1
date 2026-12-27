@@ -303,6 +303,8 @@ Confere 'a tela lembra o que ja esta na mesa' ((NaMesa 'Tela 1 (principal)') -an
 Aperta $id 'Voltar para a mesa'; Start-Sleep 2
 try { $script:ws.Dispose() } catch {}
 Confere 'fechou sozinho de novo' (Fecha $pb)
+New-Item "$Saida\quedas" -ItemType Directory -Force | Out-Null
+Get-ChildItem (Join-Path $appBW 'crashes') -File -ErrorAction SilentlyContinue | ForEach-Object { (Get-Content $_.FullName -TotalCount 400) -replace [regex]::Escape($env:USERNAME), 'usuario' | Set-Content "$Saida\quedas\$($_.Name)" -Encoding UTF8 }
 foreach ($p in $j) { try { Stop-Process -Id $p.Id -Force } catch {} }
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 Diz "  (controles que a prova nao achou: $($script:semControle))"

@@ -33,6 +33,8 @@ jobs:
           $z = Get-ChildItem C:\p\pacote -Filter bw-estudio-*.zip
           if ((Get-Content C:\p\pacote\SHA256.txt -Raw) -notmatch (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()) { throw 'hash do pacote nao bate' }
           Expand-Archive $z.FullName C:\p\bw
+          gh run download $rodada --repo $env:GITHUB_REPOSITORY --name bw-estudio-depuracao --dir C:\p\dep
+          Expand-Archive (Get-ChildItem C:\p\dep -Filter *.zip).FullName C:\p\bw -Force
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "resolucao: $($_.Exception.Message)" }
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
