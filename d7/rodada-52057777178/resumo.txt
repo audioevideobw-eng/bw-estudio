@@ -1,0 +1,24 @@
+﻿=== PROVA D7, parte da mesa (medidores do MASTER e do REC) em 2026-12-27 04:38:26Z ===
+[PASSOU] controle remoto da prova ligou 
+--- A. os dois medidores no alto do painel Som
+[PASSOU] o painel Som tem o MASTER e, logo abaixo, o REC (MASTER 256x81 em 998,313; REC 256x81 em 998,402)
+[PASSOU] sem som no programa, os dois dizem sem som (Text|MASTER: sem som ; Text|REC: sem som)
+[PASSOU] parado, o REC nao mostra o ponto de gravando 
+--- B. um tom de 1 kHz a -12 dB no programa: os dois medem o que sai
+  trilhas do tom ao nascer: 1,2
+[FALHOU] MASTER mede o tom: -12,0 dB com ate 0,5 de diferenca (Text|MASTER: sem som)
+[FALHOU] REC mede o tom: -12,0 dB com ate 0,5 de diferenca (Text|REC: sem som)
+--- C. o medidor le a MISTURA, nao a fonte: tirar o tom de uma mistura so apaga o medidor dela
+[FALHOU] tom fora da Gravacao: o REC fica sem som e o MASTER continua em -12 (Text|MASTER: sem som ; Text|REC: sem som)
+[FALHOU] tom fora da Transmissao: o MASTER fica sem som e o REC continua em -12 (Text|MASTER: sem som ; Text|REC: sem som)
+--- D. gravando: ponto vermelho no REC, e o medidor contra o arquivo
+[PASSOU] gravando, o REC mostra o ponto 
+[PASSOU] parou de gravar: o ponto some 
+[FALHOU] o que o REC mostrou gravando bate com o pico do arquivo, com ate 0,5 dB (medidor  dB; arquivo -120 dB)
+[PASSOU] fechou sozinho, com os medidores ligados 
+=== FIM: 5 falha(s) ===
+  falhou: MASTER mede o tom: -12,0 dB com ate 0,5 de diferenca
+  falhou: REC mede o tom: -12,0 dB com ate 0,5 de diferenca
+  falhou: tom fora da Gravacao: o REC fica sem som e o MASTER continua em -12
+  falhou: tom fora da Transmissao: o MASTER fica sem som e o REC continua em -12
+  falhou: o que o REC mostrou gravando bate com o pico do arquivo, com ate 0,5 dB
