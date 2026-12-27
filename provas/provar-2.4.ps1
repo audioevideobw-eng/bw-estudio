@@ -72,6 +72,7 @@ Add-Type -Namespace BW -Name Mouse -MemberDefinition @"
 "@
 function Clica($e) {
     if (-not $e) { return $false }
+    Mostra $e
     $r = $e.Current.BoundingRectangle
     if ($r.IsEmpty -or $r.Width -lt 2) { return $false }
     [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null
@@ -127,16 +128,63 @@ function Janela([int]$id) {
 function Maximiza([int]$id) {
     try { $j = Janela $id; $wp = $null; if ($j -and $j.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized); Start-Sleep 3 } } catch {}
 }
+# Medidas da mesa (lider, 26/12 22h40; trocam "todas as fontes inteiras na tela"):
+# (a) PREVIA, NO AR, faixa do CORTAR e barra OVERLAY sempre inteiras na janela; (b) ao menos uma fileira de fontes inteira a
+# vista; (c) nenhum quadro com menos de 150 de largura; (e) quadros da mesma largura. As fontes podem rolar.
+# O (d), fonte selecionada rola ate aparecer, tem conferencia propria (FonteAVista).
+function Ret($lista, [string]$nome) {
+    foreach ($e in $lista) { try { if ($e.Current.Name -eq $nome) { $q = $e.Current.BoundingRectangle; if (-not $q.IsEmpty -and $q.Width -gt 2 -and -not $e.Current.IsOffscreen) { return $q } } } catch {} }
+    return $null
+}
 function MedeFontes([int]$id) {
     $jan = (Janela $id).Current.BoundingRectangle
-    $r = @(Todos $id | Where-Object { try { $_.Current.AutomationId -match 'bwFonteNome$' } catch { $false } } | ForEach-Object { $_.Current.BoundingRectangle })
-    if ($r.Count -eq 0) { return @{ n = 0; texto = 'nenhuma fonte achada' ; ok = $false } }
-    $larg = @($r | ForEach-Object { [int]$_.Width }); $baixo = [int](($r | ForEach-Object { $_.Bottom } | Measure-Object -Maximum).Maximum)
-    $dif = ($larg | Measure-Object -Maximum).Maximum - ($larg | Measure-Object -Minimum).Minimum
-    $dentro = ($baixo -le [int]$jan.Bottom) -and (($r | ForEach-Object { $_.Right } | Measure-Object -Maximum).Maximum -le $jan.Right)
-    return @{ n = $r.Count; ok = ($r.Count -eq 8 -and $dif -le 4 -and $dentro); texto = "8 fontes=$($r.Count -eq 8), larguras de $(($larg | Measure-Object -Minimum).Minimum) a $(($larg | Measure-Object -Maximum).Maximum) px, base das fontes em $baixo de $([int]$jan.Bottom)" }
+    $lista = @(Todos $id)
+    $cartoes = @($lista | Where-Object { try { $_.Current.Name -match '^Fonte \d+: ' } catch { $false } } | ForEach-Object { $_.Current.BoundingRectangle } | Where-Object { -not $_.IsEmpty })
+    if ($cartoes.Count -eq 0) { return @{ n = 0; texto = 'nenhuma fonte achada'; ok = $false } }
+    $area = Ret $lista 'Fontes da mesa'
+    $partes = @(); $inteiras = $true
+    foreach ($nomeP in 'Quadro NO AR', 'Quadro da PRÉVIA', 'Faixa do corte', 'Barra OVERLAY') {
+        $q = Ret $lista $nomeP
+        if (-not $q) { if ($nomeP -eq 'Quadro NO AR') { $inteiras = $false; $partes += "$nomeP NAO ACHADO" }; continue }
+        $dentroP = ($q.Left -ge $jan.Left - 1 -and $q.Right -le $jan.Right + 1 -and $q.Top -ge $jan.Top - 1 -and $q.Bottom -le $jan.Bottom + 1 -and $q.Width -ge 100 -and $q.Height -ge 30)
+        if (-not $dentroP) { $inteiras = $false }
+        $partes += "$nomeP $([int]$q.Width)x$([int]$q.Height)$(if (-not $dentroP) { ' CORTADO' })"
+    }
+    $larg = @($cartoes | ForEach-Object { [int]$_.Width })
+    $menor = ($larg | Measure-Object -Minimum).Minimum; $maior = ($larg | Measure-Object -Maximum).Maximum
+    $colunasM = @($cartoes | ForEach-Object { [int]$_.Left } | Select-Object -Unique).Count
+    $teto = if ($area) { $area.Top } else { $jan.Top }; $chao = if ($area) { [Math]::Min($area.Bottom, $jan.Bottom) } else { $jan.Bottom }
+    $aVista = @($cartoes | Where-Object { $_.Top -ge $teto - 1 -and $_.Bottom -le $chao + 1 -and $_.Right -le $jan.Right + 1 }).Count
+    $fileira = $aVista -ge [Math]::Min($colunasM, $cartoes.Count)
+    $avisos = @($lista | Where-Object { try { $_.Current.Name -match '^Entendi o aviso' -and -not $_.Current.IsOffscreen } catch { $false } }).Count
+    $ok = ($cartoes.Count -ge 8 -and $inteiras -and $fileira -and $menor -ge 150 -and ($maior - $menor) -le 4)
+    $larguraDaArea = if ($area) { [int]$area.Width } else { 0 }
+    return @{ n = $cartoes.Count; ok = $ok; texto = "$($cartoes.Count) fontes em $colunasM coluna(s), larguras de $menor a $maior px, $aVista inteira(s) a vista, grade de $larguraDaArea px; $($partes -join '; '); $avisos aviso(s) aberto(s)" }
+}
+# (d) a fonte selecionada (tecla do numero dela) rola sozinha ate aparecer inteira
+function FonteAVista([int]$id, [int]$numero) {
+    $lista = @(Todos $id); $area = Ret $lista 'Fontes da mesa'
+    $c = $lista | Where-Object { try { $_.Current.Name -match "^Fonte $numero`: " } catch { $false } } | Select-Object -First 1
+    if (-not $c -or -not $area) { return $false }
+    $q = $c.Current.BoundingRectangle
+    return ($q.Top -ge $area.Top - 1 -and $q.Bottom -le $area.Bottom + 1)
+}
+# a grade rola: antes de tocar no nome de uma fonte, gira a roda ate o quadro ficar a vista
+function Mostra($e) {
+    if (-not $e) { return }
+    try { if ($e.Current.AutomationId -notmatch 'bwFonteNome$') { return } } catch { return }
+    $area = Ret @(Todos $e.Current.ProcessId) 'Fontes da mesa'
+    if (-not $area) { return }
+    for ($volta = 0; $volta -lt 70; $volta++) {
+        $q = $e.Current.BoundingRectangle
+        if ($q.IsEmpty -or ($q.Top -ge $area.Top + 2 -and $q.Bottom -le $area.Bottom - 2)) { return }
+        [BW.Mouse]::SetCursorPos([int]($area.X + $area.Width / 2), [int]($area.Y + $area.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 60
+        $giro = if ($q.Top -lt $area.Top + 2) { [uint32]120 } else { [uint32]4294967176 }
+        [BW.Mouse]::mouse_event(0x0800, 0, 0, $giro, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 220
+    }
 }
 function DuploClique($e) {
+    Mostra $e
     $r = $e.Current.BoundingRectangle
     [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 200
     foreach ($k in 1, 2) { [BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 90 }
@@ -196,7 +244,11 @@ foreach ($res in @(@(1600, 900), @(1366, 768))) {
         if (Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$'))) {
             Start-Sleep 2; Foto "formato-$($real.Width)x$($real.Height)-$n-$($f -replace ' ', '-')"
             $m = MedeFontes $pb.Id
-            Confere "$($real.Width)x$($real.Height) $f : fontes com a mesma largura e inteiras na tela" $m.ok "($($m.texto))"
+            Confere "$($real.Width)x$($real.Height) $f : telas, faixa e barra inteiras; uma fileira de fontes a vista; nenhum quadro com menos de 150; mesma largura" $m.ok "($($m.texto))"
+            if ($f -ne 'Corte direto') {
+                Tecla '8'; Start-Sleep 1; $v8 = FonteAVista $pb.Id 8; Tecla '1'; Start-Sleep 1; $v1 = FonteAVista $pb.Id 1
+                Confere "$($real.Width)x$($real.Height) $f : a fonte selecionada rola sozinha ate aparecer (tecla 8, depois tecla 1)" ($v8 -and $v1) "(8: $v8; 1: $v1)"
+            }
         } else { Confere "abrir o formato $f" $false }
     }
 }
@@ -332,7 +384,7 @@ $m2 = MedeFontes $pb.Id
 Confere 'botao Som esconde o painel e os quadros ganham o espaco' (-not ($t -match '^Text\|Som\|') -and $m2.ok -and $m2.texto -ne $m1.texto) "(antes: $($m1.texto); depois: $($m2.texto))"
 Clica (AchaPorNome $pb.Id '^Som$' 'CheckBox') | Out-Null; Start-Sleep 2
 Confere 'botao Som mostra o painel de novo' ([bool]((TextosDaTela $pb.Id) -match '^Text\|Som\|'))
-foreach ($f in $formatos) { Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$')) | Out-Null; Start-Sleep 1; $m = MedeFontes $pb.Id; Confere "com o painel Som, $f : fontes iguais e inteiras" $m.ok "($($m.texto))" }
+foreach ($f in $formatos) { Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$')) | Out-Null; Start-Sleep 1; $m = MedeFontes $pb.Id; Confere "com o painel Som, $f : medidas da mesa em ordem" $m.ok "($($m.texto))" }
 Clica (Botao $pb.Id '^Lado a lado$') | Out-Null
 
 Diz "--- D2. Adicionar fonte"
