@@ -79,6 +79,21 @@ const char *const kEstiloDaTela = R"(
 const char *const kEntrar[] = {"Tocar do começo", "Esperar meu toque", "Continuar de onde parou"};
 const char *const kAcabar[] = {"Ir para o próximo", "Segurar o último quadro", "Repetir", "Voltar para a câmera",
 			       "Tela preta"};
+/* o que se lê no botão quando o nome inteiro não cabe na linha (o inteiro fica na dica) */
+QString Curto(const char *texto)
+{
+	static const std::pair<const char *, const char *> curtos[] = {{"Ir para o próximo", "Próximo"},
+								      {"Segurar o último quadro", "Segurar quadro"},
+								      {"Voltar para a câmera", "Voltar à câmera"},
+								      {"Continuar de onde parou", "Continuar"},
+								      {"Recomeçar a lista", "Recomeçar"}};
+	for (const auto &par : curtos) {
+		if (strcmp(par.first, texto) == 0) {
+			return T(par.second);
+		}
+	}
+	return T(texto);
+}
 const char *const kSom[] = {"Som principal", "Sem som"};
 const char *const kFilme = "*.mp4 *.mov *.mkv *.avi *.webm *.ts *.m4v *.mpg *.wmv";
 
@@ -513,6 +528,8 @@ BWVideosTela::BWVideosTela(QWidget *parent) : QWidget(parent)
 			QPushButton *b = botao(tres[g].opcoes[i], "vdOpcao", regras);
 			b->setCheckable(true);
 			b->setAccessibleName(QString("%1: %2").arg(T(tres[g].titulo), T(tres[g].opcoes[i])));
+			b->setText(Curto(tres[g].opcoes[i]));
+			b->setToolTip(T(tres[g].opcoes[i]));
 			grupos[g]->addButton(b, i);
 			h->addWidget(b);
 		}
@@ -530,6 +547,8 @@ BWVideosTela::BWVideosTela(QWidget *parent) : QWidget(parent)
 		QPushButton *b = botao(texto, "vdOpcao", regras);
 		b->setCheckable(true);
 		b->setAccessibleName(T("No fim da lista: %1").arg(T(texto)));
+		b->setText(Curto(texto));
+		b->setToolTip(T(texto));
 		const int qual = int(fim.size());
 		connect(b, &QPushButton::clicked, this, [this, qual]() {
 			if (BWVideos *m = BWVideos::Motor()) {

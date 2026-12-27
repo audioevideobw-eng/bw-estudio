@@ -2,6 +2,8 @@
 #include "BWMidia.hpp"
 #include <obs-frontend-api.h>
 #include "BWVideos.hpp"
+#include "BWFontes.hpp"
+#include "BWSessao.hpp"
 
 #include <callback/calldata.h>
 #include <callback/proc.h>
@@ -313,6 +315,23 @@ static BWVideos *DaLista(obs_source_t *cena)
 	return motor && cena && motor->Cena().Get() == cena ? motor : nullptr;
 }
 
+/* a cena é uma janela de outro programa? Devolve qual ("chrome"); vazio se não é */
+static QString DaJanela(obs_source_t *cena, bool *noAr = nullptr)
+{
+	if (!cena) {
+		return QString();
+	}
+	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
+	const char *tipo = obs_data_get_string(guardado, "bw_fonte_tipo");
+	if (!tipo || strcmp(tipo, "window_capture") != 0) {
+		return QString();
+	}
+	if (noAr) {
+		*noAr = obs_source_active(cena);
+	}
+	return BWAdicionarFonte::ProgramaDaJanela(obs_data_get_string(guardado, "bw_fonte_chave"));
+}
+
 Estado Ler(obs_source_t *cena)
 {
 	Estado e;
@@ -329,6 +348,19 @@ Estado Ler(obs_source_t *cena)
 		e.acabou = estado == OBS_MEDIA_STATE_ENDED;
 		e.durMs = std::max<int64_t>(0, lista->DuracaoMs());
 		e.posMs = Aberta(estado) ? std::clamp<qint64>(lista->TempoMs(), 0, std::max<qint64>(0, e.durMs)) : (e.acabou ? e.durMs : 0);
+		return e;
+	}
+	bool janelaNoAr = false;
+	const QString programa = DaJanela(cena, &janelaNoAr);
+	if (!programa.isEmpty()) {
+		const BWSessao::Estado s = BWSessao::Ler(programa);
+		e.midia = s.existe;
+		e.janela = true;
+		e.noAr = janelaNoAr;
+		e.tocando = s.tocando;
+		e.pausada = s.existe && !s.tocando;
+		e.posMs = s.posMs;
+		e.durMs = s.podeIr ? s.durMs : 0; /* sem duração a linha do tempo fica apagada: o programa não deixa ir a um ponto */
 		return e;
 	}
 	const BWMidia::DaCena lida = BWMidia::Ler(cena);
@@ -362,6 +394,10 @@ Estado Ler(obs_source_t *cena)
 
 void TocarPausar(obs_source_t *cena)
 {
+	if (const QString programa = DaJanela(cena); !programa.isEmpty()) {
+		BWSessao::TocarPausar(programa);
+		return;
+	}
 	if (BWVideos *lista = DaLista(cena)) {
 		const obs_media_state estado = lista->Estado();
 		if (estado == OBS_MEDIA_STATE_PLAYING) {
@@ -418,6 +454,10 @@ void TocarPausar(obs_source_t *cena)
 
 void IrPara(obs_source_t *cena, qint64 ms)
 {
+	if (const QString programa = DaJanela(cena); !programa.isEmpty()) {
+		BWSessao::IrPara(programa, std::max<qint64>(0, ms));
+		return;
+	}
 	if (BWVideos *lista = DaLista(cena)) {
 		OBSSource entrada = lista->Entrada();
 		if (entrada && Aberta(lista->Estado())) {
@@ -466,7 +506,7 @@ void IrPara(obs_source_t *cena, qint64 ms)
 
 void Inicio(obs_source_t *cena)
 {
-	if (DaLista(cena)) {
+	if (DaLista(cena) || !DaJanela(cena).isEmpty()) {
 		IrPara(cena, 0);
 		return;
 	}
@@ -865,11 +905,13 @@ void BWBarraMidia::Mostrar(const BWTocador::Estado &e, bool jaNoAr)
 {
 	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PRÉVIA");
 	const bool controles = !jaNoAr;
-	inicio->setVisible(controles && comanda);
+	/* no quadro estreito (Programa grande, Mosaico) sai primeiro o que faz menos falta */
+	const int w = width();
+	inicio->setVisible(controles && comanda && w >= 190);
 	tocar->setVisible(controles && comanda);
 	trilho->setVisible(controles);
-	tempo->setVisible(controles);
-	repetir->setVisible(controles && comanda && !e.lista);
+	tempo->setVisible(controles && w >= 300);
+	repetir->setVisible(controles && comanda && !e.lista && !e.janela && w >= 430);
 	recado->setVisible(!controles);
 	if (!controles) {
 		return;
@@ -886,7 +928,7 @@ void BWBarraMidia::Mostrar(const BWTocador::Estado &e, bool jaNoAr)
 			(!doAr && temDuracao && e.entraMs > 0) ? double(e.entraMs) / double(e.durMs) : 0.0);
 
 	QString texto = BWTocador::Relogio(e.posMs) + " / " + (temDuracao ? BWTocador::Relogio(e.durMs) : QString("--:--"));
-	if (doAr && temDuracao && (e.tocando || e.pausada)) {
+	if (doAr && temDuracao && (e.tocando || e.pausada) && w >= (comanda ? 520 : 300)) {
 		const qint64 faltam = std::max<qint64>(0, e.durMs - e.posMs);
 		/* âmbar; vermelho nos últimos 10 s */
 		texto += QString::fromUtf8(" · <span style='color:%1'>faltam %2</span>")

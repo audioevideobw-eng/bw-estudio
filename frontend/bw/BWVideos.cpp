@@ -1078,7 +1078,11 @@ void BWVideos::Escolher(int indice, bool tocar, bool pelaRegra)
 		/* a memória dos arquivos pode ter até 5 s: se este sumiu nesse meio tempo, a fonte não consegue abrir.
 		 * Em vez de ficar calada, a lista confere de novo e avisa. */
 		const QString arquivo = lista.at(indice);
-		QTimer::singleShot(1500, this, [this, arquivo]() {
+		const bool estavaNoAr = NoAr();
+		QTimer::singleShot(1500, this, [this, arquivo, estavaNoAr]() {
+			if (estavaNoAr && !NoAr()) {
+				return; /* saiu do ar nesse meio tempo: parado é o certo */
+			}
 			const QStringList agora = Lista();
 			const int atual = Atual();
 			if (atual < 0 || atual >= agora.size() || agora.at(atual) != arquivo) {

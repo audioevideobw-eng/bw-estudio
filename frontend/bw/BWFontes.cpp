@@ -119,6 +119,7 @@ const char *const kEstiloDosBlocos = R"(
 #bwAdicionar QScrollArea, #bwAdicionar #fonteMiolo { background: transparent; border: none; }
 #bwAdicionar #fonteQuadroDoSom { background: #06080D; border-radius: 4px; }
 #bwAdicionar QPushButton { margin: 0; }
+#bwAdicionar QPushButton#fonteAmpliar { background: transparent; border: 1px solid #4A5060; color: #B4B8C2; margin: 0; height: 26px; min-height: 26px; max-height: 26px; padding: 0 10px; font-size: 12px; }
 #bwAdicionar QPushButton#fonteMais { background: transparent; border: 1px solid #4A5060; height: 34px; min-height: 34px; max-height: 34px; padding: 0 14px; }
 #bwAdicionar QPushButton#fonteVoltar { background: transparent; border: 1px solid #4A5060; height: 40px; min-height: 40px; max-height: 40px; padding: 0 18px; font-size: 14px; }
 #bwAdicionar QPushButton#fonteBotao {
@@ -171,7 +172,7 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 	topo->addWidget(voltar);
 	coluna->addLayout(topo);
 
-	QGridLayout *grade = new QGridLayout();
+	QGridLayout *grade = gradeDosBlocos = new QGridLayout();
 	grade->setSpacing(16);
 	static const struct {
 		const char *nome;
@@ -205,9 +206,15 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 		cabeca->addWidget(nome);
 		cabeca->addWidget(explica);
 		cabeca->addStretch(1);
+		Parte &parte = partes[i];
+		parte.bloco = bloco;
+		parte.ampliar = new QPushButton(T("Ampliar"), bloco);
+		parte.ampliar->setObjectName("fonteAmpliar");
+		parte.ampliar->setAccessibleName(T("Ampliar: %1").arg(T(textos[i].nome)));
+		connect(parte.ampliar, &QPushButton::clicked, this, [this, i]() { Ampliar(ampliado == i ? -1 : i); });
+		cabeca->addWidget(parte.ampliar);
 		dentro->addLayout(cabeca);
 
-		Parte &parte = partes[i];
 		QScrollArea *rolagem = new QScrollArea(bloco);
 		rolagem->setFrameShape(QFrame::NoFrame);
 		rolagem->setWidgetResizable(true);
@@ -223,6 +230,10 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 		parte.linhas->addWidget(parte.vazio);
 		parte.linhas->addStretch(1);
 		rolagem->setWidget(parte.miolo);
+		/* A miniatura ao vivo é uma janelinha do Windows. Só outra janela do Windows a corta na beirada: sem isto ela
+		 * aparecia por cima do bloco de baixo (gravação do dono, 27/12 16h27). */
+		rolagem->viewport()->setAttribute(Qt::WA_DontCreateNativeAncestors, true);
+		rolagem->viewport()->setAttribute(Qt::WA_NativeWindow, true);
 		dentro->addWidget(rolagem, 1);
 
 		QHBoxLayout *pe = new QHBoxLayout();
@@ -296,6 +307,19 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 		}
 	});
 
+	/* a janela mudou de tamanho: as miniaturas são recolocadas (as janelinhas do Windows ficavam no lugar antigo) */
+	tempoDasMiniaturas = new QTimer(this);
+	tempoDasMiniaturas->setSingleShot(true);
+	tempoDasMiniaturas->setInterval(150);
+	connect(tempoDasMiniaturas, &QTimer::timeout, this, [this]() {
+		for (auto &linha : linhas) {
+			if (linha->video) {
+				linha->video->hide();
+				linha->video->show();
+			}
+		}
+	});
+
 	ultimaPasta = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
 	hide();
 }
@@ -315,8 +339,21 @@ void BWAdicionarFonte::Abrir()
 	show();
 	raise();
 	Dizer(T(kFrase));
-	for (int i = 0; i < TotalDeBlocos; i++) {
-		Refazer(Bloco(i));
+	Ampliar(-1);
+	/* Listar câmeras leva 1 a 2 s neste computador. A janela aparece antes, já no tamanho certo, e cada bloco enche na sua
+	 * vez; as câmeras, que demoram mais, por último. */
+	const quint64 vez = ++vezDaBusca;
+	int espera = 30;
+	for (const Bloco qual : {Midia, Telas, Audio, Cameras}) {
+		Limpar(qual);
+		partes[qual].vazio->setText(T("Procurando..."));
+		partes[qual].vazio->show();
+		QTimer::singleShot(espera, this, [this, vez, qual]() {
+			if (aberta && vez == vezDaBusca) {
+				Refazer(qual);
+			}
+		});
+		espera += 60;
 	}
 	tempoDosNiveis->start();
 }
@@ -334,6 +371,31 @@ void BWAdicionarFonte::Fechar()
 		Limpar(Bloco(i));
 	}
 	hide();
+}
+
+void BWAdicionarFonte::resizeEvent(QResizeEvent *evento)
+{
+	QWidget::resizeEvent(evento);
+	if (aberta) {
+		tempoDasMiniaturas->start();
+	}
+}
+
+void BWAdicionarFonte::Ampliar(int qual)
+{
+	ampliado = qual;
+	for (int i = 0; i < TotalDeBlocos; i++) {
+		const bool sozinho = i == qual;
+		partes[i].bloco->setVisible(qual < 0 || sozinho);
+		partes[i].ampliar->setText(sozinho ? T("Ver os quatro") : T("Ampliar"));
+	}
+	for (int i = 0; i < 2; i++) {
+		gradeDosBlocos->setRowStretch(i, qual < 0 || qual / 2 == i ? 1 : 0);
+		gradeDosBlocos->setColumnStretch(i, qual < 0 || qual % 2 == i ? 1 : 0);
+	}
+	if (aberta) {
+		tempoDasMiniaturas->start();
+	}
 }
 
 void BWAdicionarFonte::MesaMudou()
@@ -598,6 +660,11 @@ void BWAdicionarFonte::Refazer(Bloco qual)
 		CriarLinha(qual, item);
 	}
 	Parte &parte = partes[qual];
+	static const char *const vazios[TotalDeBlocos] = {
+		"Nenhuma câmera ou placa encontrada. Confira o cabo e abra esta tela de novo.", "Nenhuma tela ou janela encontrada.",
+		"Nenhuma entrada de som encontrada. Confira o cabo e abra esta tela de novo.",
+		"Nenhum arquivo ainda. Arraste para cá ou escolha no computador."};
+	parte.vazio->setText(T(vazios[qual]));
 	parte.vazio->setVisible(itens.empty());
 	if (qual == Cameras) {
 		parte.mais->setVisible(escondidos > 0);

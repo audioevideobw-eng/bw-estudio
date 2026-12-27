@@ -38,6 +38,7 @@ struct Estado {
 	qint64 posMs = 0;
 	qint64 durMs = 0;
 	qint64 entraMs = 0; /* marca da prévia; 0 = entra do começo */
+	bool janela = false; /* é a mídia de outro programa, mostrada numa fonte de janela (BWSessao) */
 	bool lista = false; /* é a fonte "Vídeos": quem manda no Repetir e no começo é a regra da lista */
 };
 

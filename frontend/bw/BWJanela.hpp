@@ -24,6 +24,8 @@ public:
 	void Mostrar();
 	/* guarda o lugar e some */
 	void Esconder();
+	/* aberta pela mesa. Não se pergunta à janela se está escondida: no Windows, na primeira vez, ela respondia que não. */
+	bool Aberta() const { return aberta; }
 
 	std::function<void()> aoFechar;
 	/* teclas que valem com esta janela na frente (Shift + número). Devolve se a tecla é dela; agir = false só pergunta. */
@@ -40,4 +42,5 @@ private:
 	QByteArray chave;
 	QWidget *painel = nullptr;
 	bool posta = false;
+	bool aberta = false;
 };

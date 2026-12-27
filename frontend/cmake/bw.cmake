@@ -46,6 +46,8 @@ target_sources(
     bw/BWTelas.hpp
     bw/BWTelasTela.cpp
     bw/BWTelasTela.hpp
+    bw/BWSessao.cpp
+    bw/BWSessao.hpp
     bw/BWSaidas.cpp
     bw/BWSaidas.hpp
     bw/BWSom.cpp
@@ -70,3 +72,13 @@ target_sources(
 # 3.12b: a capa do vídeo parado é tirada com o ffmpeg que já vem no programa (falta só a parte que muda o tamanho)
 find_package(FFmpeg REQUIRED COMPONENTS swscale)
 target_link_libraries(obs-studio PRIVATE FFmpeg::swscale)
+
+# 27/12: tocar e pausar a mídia de outro programa pelo controle do Windows (BWSessao)
+if(OS_WINDOWS)
+  target_link_libraries(obs-studio PRIVATE windowsapp)
+  set_property(
+    SOURCE bw/BWSessao.cpp
+    APPEND
+    PROPERTY COMPILE_DEFINITIONS _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS NOMINMAX
+  )
+endif()

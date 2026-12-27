@@ -112,6 +112,7 @@ public:
 	/* D2: a barra de mídia entra embaixo da imagem (PRÉVIA e NO AR); recado no meio da faixa ("Entra a partir de 0:35");
 	 * no quadro da fonte, a linha de progresso e o texto do canto ("faltam 1:40", a duração, o sinal de repetir) */
 	void PorEmbaixo(QWidget *barra);
+	int AlturaForaDaImagem() const;
 	void DefinirRecadoDoMeio(const QString &texto);
 	void DefinirProgresso(double parte);
 	void DefinirCanto(const QString &texto, bool alerta);
@@ -321,6 +322,8 @@ private:
 	void LigarPainelSom(bool ligar);
 	void AcertarBotoes();
 	void ArrumarFaixa();
+	void ArrumarLivre();
+	void MudarMedida(bool deitada, int quanto);
 	void ArrumarOverlay();
 	/* 3.12c: overlay de 1 a 8 */
 	void TocarNumero(int indiceDaFonte, int numero);
@@ -416,6 +419,7 @@ private:
 	int larguraDoOverlay = 0;
 	int larguraDoMover = 94, larguraDaPreta = 116;
 	QWidget *divisoria = nullptr;
+	QWidget *divisoriaDeitada = nullptr, *divisoriaEmPe = nullptr; /* Programa grande, Mosaico e Corte direto */
 	QSlider *tamanho = nullptr;
 	int alturaDasTelas = 300;
 	int tamanhoDosQuadros = 210;

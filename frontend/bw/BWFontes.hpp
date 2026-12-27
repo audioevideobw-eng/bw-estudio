@@ -27,6 +27,7 @@ class BWNivel;
 class BWVideo;
 class QDragEnterEvent;
 class QDropEvent;
+class QGridLayout;
 class QLabel;
 class QPushButton;
 class QScrollArea;
@@ -47,6 +48,11 @@ public:
 	/* uma fonte entrou ou saiu da mesa por outro caminho */
 	void MesaMudou();
 	QSize minimumSizeHint() const override { return QSize(1000, 540); }
+
+protected:
+	void resizeEvent(QResizeEvent *evento) override;
+
+public:
 
 	/* A1 (26/12): o som de uma janela é o som do PROGRAMA INTEIRO dela. Se outra fonte de janela do mesmo programa
 	 * já traz esse som, devolve o nome dela (duas somariam o som duas vezes); senão devolve vazio. */
@@ -96,9 +102,17 @@ private:
 		QVBoxLayout *linhas = nullptr;
 		QLabel *vazio = nullptr;
 		QPushButton *mais = nullptr;
+		QWidget *bloco = nullptr;
+		QPushButton *ampliar = nullptr;
 	};
 
 	void Refazer(Bloco qual);
+	/* um bloco só, na tela inteira; -1 volta aos quatro */
+	void Ampliar(int qual);
+	int ampliado = -1;
+	QGridLayout *gradeDosBlocos = nullptr;
+	quint64 vezDaBusca = 0;
+	QTimer *tempoDasMiniaturas = nullptr;
 	void Limpar(Bloco qual);
 	std::vector<Item> Listar(Bloco qual, int &escondidos);
 	void CriarLinha(Bloco bloco, const Item &item);

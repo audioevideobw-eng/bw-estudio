@@ -67,6 +67,7 @@ void BWJanela::Mostrar()
 			PrimeiroLugar();
 		}
 	}
+	aberta = true;
 	if (isMinimized()) {
 		showNormal();
 	}
@@ -77,9 +78,11 @@ void BWJanela::Mostrar()
 
 void BWJanela::Esconder()
 {
-	if (isHidden()) {
+	if (!aberta) {
+		hide();
 		return;
 	}
+	aberta = false;
 	if (config_t *config = obs_frontend_get_user_config()) {
 		config_set_string(config, "BWEstudio", chave.constData(), saveGeometry().toBase64().constData());
 		config_save_safe(config, "tmp", nullptr);
