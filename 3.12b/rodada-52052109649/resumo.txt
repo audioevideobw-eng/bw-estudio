@@ -1,0 +1,103 @@
+﻿=== PROVA 3.12b (midia na mesa) em 2026-12-27 03:42:57Z ===
+  midias geradas
+[PASSOU] controle remoto da prova ligou 
+  mesa ao abrir: 8 fontes; no ar: Palco aberto; previa: Palco aberto
+[PASSOU] os quadros de fonte dizem o que sao (nome, estado) (8 quadros)
+--- A. soltar 1 video em cima do quadro de uma fonte que ja existe
+  o Windows devolveu: Copy
+[PASSOU] entrou 1 fonte NOVA, com o nome do arquivo (9 fontes)
+[PASSOU] NENHUMA cena que ja existia mudou (mesmas pecas, mesmo lugar, mesmo tamanho) (mudaram: )
+[PASSOU] nada foi para o ar nem para a previa (no ar: Palco aberto; previa: Palco aberto)
+[PASSOU] a mesa avisa: 1 fonte nova, nada foi para o ar 
+[PASSOU] a fonte nova tem so o arquivo solto dentro (1 peca(s): ffmpeg_source)
+[PASSOU] a fonte nova fica selecionada 
+--- B. soltar 5 arquivos de uma vez (3 videos, 1 imagem, 1 audio) em cima da PREVIA
+[PASSOU] entraram 5 fontes NOVAS (14 fontes; novas: clipe-b, clipe-c, clipe-d, foto, som)
+[PASSOU] nenhuma cena que ja existia mudou (nem a que entrou antes) (mudaram: )
+[PASSOU] nada foi para o ar nem para a previa 
+[PASSOU] a mesa avisa: 5 fontes novas 
+[PASSOU] a imagem entrou como imagem e o audio como midia (foto: image_source; som: ffmpeg_source)
+--- C. arquivo de formato nao aceito: aviso curto e nada muda; misturado com um bom, o bom entra
+[PASSOU] formato nao aceito: a mesa diz qual arquivo 
+[PASSOU] e nenhuma fonte entrou 
+[PASSOU] misturado: o video entra (1 fonte nova) e o outro e recusado com aviso 
+[PASSOU] nenhuma cena que ja existia mudou (mudaram: )
+[PASSOU] nada foi para o ar nem para a previa 
+--- D. capa no lugar do preto: video que comeca preto, audio, arquivo sumido; o arquivo nao e aberto de novo a cada desenho
+[PASSOU] o video parado mostra a capa (nao a imagem viva preta) (Fonte 9: clipe-a; livre; vídeo; capa)
+[PASSOU] a capa diz o tipo e a duracao (VIDEO 00:08) 
+[PASSOU] o video comeca com 4 s de preto, mas a capa NAO e preta: veio de mais adiante (verde) (cor media lida da tela: 0,200,0)
+[PASSOU] a capa do video vermelho e vermelha (217,0,0)
+[PASSOU] o audio mostra capa de audio com a duracao (AUDIO 00:05) 
+[PASSOU] a imagem aparece viva (nao precisa de capa) (Fonte 13: foto; livre; imagem; imagem viva)
+  capas tiradas ate aqui: 7 (7 arquivos de midia na mesa; a imagem tambem conta)
+[PASSOU] cada arquivo foi aberto uma vez so para a capa (7 arquivos) (7)
+[PASSOU] 20 s depois, com a mesa parada, nenhum arquivo foi aberto de novo (7)
+[PASSOU] tocar no quadro manda para a PREVIA (como antes) 
+[PASSOU] na PREVIA grande o video parado tambem mostra a capa 
+[PASSOU] clipe-b foi para o ar pelo CORTAR 
+[PASSOU] tocando no ar: o quadro mostra a imagem viva (Fonte 10: clipe-b; NO AR; selecionada; vídeo; imagem viva; o programa diz: OBS_MEDIA_STATE_PLAYING)
+[PASSOU] o video acabou: o quadro volta para a capa (Fonte 10: clipe-b; NO AR; selecionada; vídeo; capa; o programa diz: OBS_MEDIA_STATE_ENDED)
+--- E. selecao com contorno proprio; botao direito abre o menu certo de cada tipo e nao muda o ar nem a previa
+[PASSOU] depois do corte: clipe-b esta NO AR e continua selecionada; a previa e outra fonte (Fonte 10: clipe-b; NO AR; selecionada; vídeo; capa; previa: Palco aberto)
+[PASSOU] botao direito seleciona a fonte sem mandar para a previa (Fonte 9: clipe-a; livre; selecionada; vídeo; capa)
+  menu de clipe-a: Pôr na prévia | Ajustar imagem | Som e rotas | Repetir | Renomear | Trocar arquivo | Duplicar | Abrir a pasta | Excluir da mesa
+  menu de foto: Pôr na prévia | Ajustar imagem | Renomear | Trocar arquivo | Duplicar | Abrir a pasta | Excluir da mesa
+  menu de som: Pôr na prévia | Som e rotas | Repetir | Renomear | Trocar arquivo | Duplicar | Abrir a pasta | Excluir da mesa
+  menu de Plateia: Pôr na prévia | Ajustar imagem | Som e rotas | Renomear | Duplicar | Excluir da mesa
+[PASSOU] menu de foto tem so o que se aplica (Pôr na prévia | Ajustar imagem | Renomear | Trocar arquivo | Duplicar | Abrir a pasta | Excluir da mesa)
+[PASSOU] menu de clipe-a tem so o que se aplica (Pôr na prévia | Ajustar imagem | Som e rotas | Repetir | Renomear | Trocar arquivo | Duplicar | Abrir a pasta | Excluir da mesa)
+[PASSOU] menu de som tem so o que se aplica (Pôr na prévia | Som e rotas | Repetir | Renomear | Trocar arquivo | Duplicar | Abrir a pasta | Excluir da mesa)
+[PASSOU] menu de Plateia tem so o que se aplica (Pôr na prévia | Ajustar imagem | Som e rotas | Renomear | Duplicar | Excluir da mesa)
+[PASSOU] abrir os 4 menus nao mudou o ar nem a previa (no ar: clipe-b; previa: Palco aberto)
+[PASSOU] Repetir pelo menu: a mesa confirma 
+--- F. Delete, Ctrl+Z, F2, Ctrl+D
+[PASSOU] clipe-c no ar e selecionada 
+[PASSOU] Delete com a fonte NO AR: nada sai, e abre a pergunta (Esta no ar; Tirar do ar e excluir; Cancelar) 
+[PASSOU] a pergunta fica EM CIMA do proprio quadro da fonte (botao em 508,717 208x26; quadro em 500,671 224x191)
+[PASSOU] Enter nao confirma sozinho: nenhum dos dois botoes pega o foco do teclado 
+[PASSOU] Cancelar: a pergunta fecha, a fonte continua na mesa e NO AR 
+[PASSOU] previa em Plateia, clipe-c no ar e selecionada 
+[PASSOU] Tirar do ar e excluir: o programa cortou para a PREVIA (Plateia) e clipe-c saiu da mesa (no ar: Plateia)
+[PASSOU] aparece Excluida: clipe-c, com o botao Desfazer 
+[PASSOU] o arquivo de clipe-c NAO foi apagado do computador 
+[PASSOU] botao Desfazer: clipe-c voltou para a mesa (fora do ar) 
+[PASSOU] clipe-e na previa e selecionada 
+[PASSOU] Delete com a fonte recem-tocada (na PREVIA): sai NA HORA, sem pergunta 
+[PASSOU] a PREVIA passou para outra fonte que existe (previa: Palco aberto)
+[PASSOU] aparece Excluida: clipe-e, com o botao Desfazer 
+[PASSOU] o arquivo NAO foi apagado do disco 
+[PASSOU] depois de 8 s o botao Desfazer some 
+[PASSOU] Ctrl+Z ainda devolve clipe-e depois de o botao sumir 
+[PASSOU] Delete com a fonte escolhida no PIP (PIP fora do ar): sai na hora 
+[PASSOU] Ctrl+Z: Slides voltou para a mesa 
+[PASSOU] Delete com a fonte livre: sai na hora, com Excluida e Desfazer 
+[PASSOU] o arquivo continua no disco, igual 
+[PASSOU] Ctrl+Z: clipe-a voltou para a mesa 
+[PASSOU] voltou no mesmo lugar da mesa e com o mesmo conteudo (Fonte 9: clipe-a -> Fonte 9: clipe-a; livre; selecionada; vídeo; capa)
+[PASSOU] e continua com o Repetir ligado (os ajustes voltaram junto) 
+[PASSOU] Backspace exclui igual ao Delete 
+[PASSOU] Ctrl+Z: clipe-d voltou 
+[PASSOU] F2 abre a caixa de nome da fonte selecionada 
+[PASSOU] enquanto o nome e escrito, Delete NAO remove fonte nenhuma 
+[PASSOU] Enter guarda o nome novo 
+[PASSOU] Ctrl+D duplica a selecionada (Abertura 2), sem ir para o ar (Notebook do palco, Vídeo de abertura, Reunião Teams, Celular BW, clipe-c, Plateia, Câmera do púlpito, clipe-b, foto, som, clipe-e, Slides, Abertura, clipe-d, Abertura 2, Palco aberto)
+[PASSOU] a copia tem a entrada so dela (outro nome), do mesmo tipo (Abertura 2 (entrada))
+--- G. arrastar a fonte 1 para cima da fonte 3
+  antes: Palco aberto, Slides, Câmera do púlpito, Plateia   depois: Slides, Câmera do púlpito, Palco aberto, Plateia
+[PASSOU] a fonte arrastada passou para o lugar 3 e as outras duas subiram (Slides, Câmera do púlpito, Palco aberto)
+[PASSOU] arrastar nao mandou nada para a previa nem para o ar (previa: Palco aberto)
+--- H. fecha e abre: midias na mesma ordem; capas vem guardadas, sem abrir os arquivos de novo
+[PASSOU] nenhum pedido recusado (0)
+[PASSOU] nenhum botao procurado ficou sem achar (0)
+[PASSOU] fechou sozinho 
+[PASSOU] com o programa fechado, o arquivo clipe-d.mp4 foi apagado do disco (de proposito) 
+  janelas ao abrir com um arquivo faltando: Window|BW Estúdio 0.2.0 teste - Perfil: Rotas - Cenas: Convenção anual ; Window|Arquivos em falta
+[PASSOU] evento aberto com um arquivo sumido: o quadro diz Arquivo nao encontrado, com o nome (Fonte 12: clipe-d; livre; vídeo; capa)
+[PASSOU] as fontes voltaram na mesma ordem (Slides, Câmera do púlpito, Palco aberto, Plateia, Celular BW, Reunião Teams, Vídeo de abertura, Notebook do palco, Abertura, clipe-b, clipe-c, clipe-d, foto, som, clipe-e, Abertura 2)
+[PASSOU] o video parado ja abre com a capa 
+[PASSOU] a capa guardada e a mesma (verde) (0,200,0)
+[PASSOU] nenhum arquivo de midia foi aberto para tirar capa nesta abertura (vieram do disco) (0)
+[PASSOU] fechou sozinho (segunda abertura) 
+[PASSOU] no fim, todos os arquivos continuam no disco, iguais (menos o que a prova apagou de proposito) ()
+=== FIM: 0 falha(s) ===
