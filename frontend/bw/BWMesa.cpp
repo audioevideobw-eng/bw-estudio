@@ -334,6 +334,7 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 			colunaNoAr->setSpacing(2);
 			QLabel *aviso = new QLabel(QString::fromUtf8("Está no ar"), painelNoAr);
 			aviso->setAlignment(Qt::AlignCenter);
+			avisoNoAr = aviso;
 			QPushButton *tirar = new QPushButton(QString::fromUtf8("Tirar do ar e excluir"), painelNoAr);
 			tirar->setObjectName("bwPerguntaTirar");
 			QPushButton *cancelar = new QPushButton(QString::fromUtf8("Cancelar"), painelNoAr);
@@ -587,8 +588,12 @@ void BWVideo::DefinirCanto(const QString &texto, bool alerta)
 	}
 }
 
-void BWVideo::PerguntarNoAr(bool mostrar)
+void BWVideo::PerguntarNoAr(bool mostrar, const QString &texto)
 {
+	if (avisoNoAr && mostrar) {
+		/* uma fonte: "Está no ar". Várias marcadas: a mesa diz quantas, e a resposta vale para o conjunto. */
+		avisoNoAr->setText(texto.isEmpty() ? QString::fromUtf8("Está no ar") : texto);
+	}
 	if (!painelNoAr || !pilhaDaImagem || mostrar == perguntando) {
 		return;
 	}
@@ -2782,6 +2787,16 @@ void BWMesa::RefazerFontes()
 		/* fora do Corte direto o toque vale ao soltar o botão: dá para arrastar um quadro sobre o outro */
 		video->PermitirArrastar(formato != CorteDireto, indice);
 		connect(video, &BWVideo::Tocado, this, [this, indice]() {
+			/* Ctrl ou Shift no toque: só marca (para excluir várias de uma vez); não mexe na prévia nem no ar */
+			const Qt::KeyboardModifiers teclas = QApplication::keyboardModifiers();
+			if (teclas & (Qt::ControlModifier | Qt::ShiftModifier)) {
+				MarcarComTecla(indice, bool(teclas & Qt::ShiftModifier));
+				return;
+			}
+			if (!tambemMarcadas.empty()) {
+				tambemMarcadas.clear(); /* toque comum desfaz o conjunto, mesmo se for na principal */
+				PintarMarcadas();
+			}
 			if (indice < int(fontes.size())) {
 				Selecionar(fontes[size_t(indice)]->Fonte());
 			}
@@ -2859,10 +2874,9 @@ void BWMesa::MarcarFontes()
 		blog(LOG_INFO, "[BW mesa] no ar: '%s'", QT_TO_UTF8(nomeNoAr));
 	}
 
-	OBSSource marcada = OBSGetStrongRef(selecionada);
 	for (BWVideo *video : fontes) {
 		OBSSource origem = video->Fonte();
-		video->Selecionar(marcada && origem.Get() == marcada.Get());
+		video->Selecionar(EstaMarcada(origem));
 	}
 	midiaDaPrevia = (mesaVisivel && ponteiroPrevia) ? BWMidia::Ler(ponteiroPrevia) : BWMidia::DaCena();
 	AcertarCapas();
@@ -2988,7 +3002,7 @@ void BWMesa::AcertarCapas()
 		QString frase = T("Fonte %1: %2").arg(i + 1).arg(QT_UTF8(obs_source_get_name(origem)));
 		const QString estado = fontes[i]->property("estado").toString();
 		frase += estado == "ar" ? T("; NO AR") : (estado == "previa" ? T("; PRÉVIA") : T("; livre"));
-		if (marcada && origem.Get() == marcada.Get()) {
+		if (EstaMarcada(origem)) {
 			frase += T("; selecionada");
 		}
 		if (m.tipo != BWMidia::Nenhum) {
@@ -2999,9 +3013,121 @@ void BWMesa::AcertarCapas()
 	PorCapa(previa, midiaDaPrevia);
 }
 
+/* Várias fontes marcadas (Ctrl e Shift): "selecionada" continua sendo a principal (F2, Ctrl+D, R e o menu valem para
+ * ela); "tambemMarcadas" são as outras. Delete vale para todas. */
+bool BWMesa::EstaMarcada(obs_source_t *cena)
+{
+	if (!cena) {
+		return false;
+	}
+	OBSSource principal = OBSGetStrongRef(selecionada);
+	if (principal.Get() == cena) {
+		return true;
+	}
+	for (const OBSWeakSource &fraca : tambemMarcadas) {
+		OBSSource outra = OBSGetStrongRef(fraca);
+		if (outra.Get() == cena) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/* todas as marcadas que ainda existem, na ordem da tela */
+std::vector<OBSSource> BWMesa::Marcadas()
+{
+	std::vector<OBSSource> lista;
+	for (const OBSWeakSource &fraca : ordemAtual) {
+		OBSSource cena = OBSGetStrongRef(fraca);
+		if (cena && EstaMarcada(cena)) {
+			lista.push_back(cena);
+		}
+	}
+	return lista;
+}
+
+void BWMesa::PintarMarcadas()
+{
+	for (BWVideo *video : fontes) {
+		OBSSource origem = video->Fonte();
+		video->Selecionar(EstaMarcada(origem));
+	}
+	AcertarCapas();
+}
+
+/* Ctrl + toque: marca ou desmarca só aquela. Shift + toque: marca da principal até ela. Nenhum dos dois mexe na prévia
+ * nem no ar (no Corte direto um toque comum corta: marcar não pode cortar). */
+void BWMesa::MarcarComTecla(int indice, bool intervalo)
+{
+	if (!mesaVisivel || adicionando || indice < 0 || indice >= int(fontes.size())) {
+		return;
+	}
+	OBSSource cena = fontes[size_t(indice)]->Fonte();
+	if (!cena) {
+		return;
+	}
+	FecharPerguntaNoAr();
+	OBSSource principal = OBSGetStrongRef(selecionada);
+	const int daPrincipal = IndiceDaSelecionada();
+	if (!principal || daPrincipal < 0) {
+		tambemMarcadas.clear();
+		selecionada = OBSGetWeakRef(cena);
+	} else if (intervalo) {
+		tambemMarcadas.clear();
+		const int de = std::min(daPrincipal, indice), ate = std::max(daPrincipal, indice);
+		for (int i = de; i <= ate; i++) {
+			OBSSource outra = fontes[size_t(i)]->Fonte();
+			if (outra && outra.Get() != principal.Get()) {
+				tambemMarcadas.push_back(OBSGetWeakRef(outra));
+			}
+		}
+	} else if (principal.Get() == cena.Get()) {
+		/* desmarcar a principal: outra marcada assume; sem outra, fica sem seleção */
+		selecionada = OBSWeakSource();
+		while (!tambemMarcadas.empty() && !OBSGetStrongRef(selecionada)) {
+			selecionada = tambemMarcadas.front();
+			tambemMarcadas.erase(tambemMarcadas.begin());
+		}
+	} else {
+		bool estava = false;
+		for (size_t i = 0; i < tambemMarcadas.size(); i++) {
+			OBSSource outra = OBSGetStrongRef(tambemMarcadas[i]);
+			if (outra.Get() == cena.Get()) {
+				tambemMarcadas.erase(tambemMarcadas.begin() + ptrdiff_t(i));
+				estava = true;
+				break;
+			}
+		}
+		if (!estava) {
+			tambemMarcadas.push_back(OBSGetWeakRef(cena));
+		}
+	}
+	PintarMarcadas();
+	setFocus();
+	const int quantas = int(Marcadas().size());
+	blog(LOG_INFO, "[BW mesa] marcadas: %d (%s)", quantas, intervalo ? "Shift" : "Ctrl");
+	if (quantas > 1) {
+		Avisar(T("%1 fontes marcadas. Delete exclui todas; Ctrl+Z desfaz de uma vez.").arg(quantas));
+	}
+}
+
 void BWMesa::Selecionar(obs_source_t *cena)
 {
 	OBSSource antes = OBSGetStrongRef(selecionada);
+	/* escolher uma das marcadas (botão direito numa delas, por exemplo) só troca a principal; qualquer outra escolha
+	 * desfaz o conjunto */
+	bool eraDasOutras = false;
+	for (size_t i = 0; cena && i < tambemMarcadas.size(); i++) {
+		OBSSource outra = OBSGetStrongRef(tambemMarcadas[i]);
+		if (outra.Get() == cena) {
+			tambemMarcadas[i] = selecionada;
+			eraDasOutras = true;
+			break;
+		}
+	}
+	if (!eraDasOutras && antes.Get() != cena) {
+		tambemMarcadas.clear();
+	}
 	if (antes.Get() == cena) {
 		return;
 	}
@@ -3009,7 +3135,7 @@ void BWMesa::Selecionar(obs_source_t *cena)
 	selecionada = cena ? OBSGetWeakRef(cena) : OBSWeakSource();
 	for (BWVideo *video : fontes) {
 		OBSSource origem = video->Fonte();
-		video->Selecionar(cena && origem.Get() == cena);
+		video->Selecionar(EstaMarcada(origem));
 	}
 	blog(LOG_INFO, "[BW mesa] selecionada: '%s'", cena ? obs_source_get_name(cena) : "");
 	AcertarCapas();
@@ -3147,10 +3273,106 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 
 /* Delete. O que está NO AR não sai: avisa e não faz nada. Prévia e PIP pedem confirmação na barra da mesa.
  * Remover da mesa nunca apaga o arquivo do disco. */
+/* Quem está no ar de algum jeito: no programa, dentro da cena do programa, como PIP ou como overlay ligado. */
+bool BWMesa::FonteNoAr(obs_source_t *cena)
+{
+	if (!cena) {
+		return false;
+	}
+	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
+	if (cena == cenaNoAr.Get()) {
+		return true;
+	}
+	if (cenaNoAr) {
+		obs_scene_t *noAr = obs_scene_from_source(cenaNoAr);
+		if (noAr && obs_scene_find_source_recursive(noAr, obs_source_get_name(cena))) {
+			return true;
+		}
+		if (BWCena::FariaVolta(cena, cenaNoAr)) {
+			return true;
+		}
+	}
+	BWPip *pipDoPrograma = BWPip::Motor();
+	if (pipDoPrograma && pipDoPrograma->NoAr() && pipDoPrograma->Fonte() == QT_UTF8(obs_source_get_name(cena))) {
+		return true;
+	}
+	const int numero = BWOverlay::NumeroDa(cena);
+	return numero >= BWOverlay::PRIMEIRO_LIVRE && BWOverlay::NoAr(numero);
+}
+
+/* Delete com várias marcadas: sai o conjunto e fica UM Desfazer para todas. Se alguma está no ar, a pergunta
+ * "Está no ar" abre uma vez só, no quadro da primeira que está no ar, e a resposta vale para todas. */
+void BWMesa::RemoverMarcadas(bool confirmado)
+{
+	std::vector<OBSSource> lista = Marcadas();
+	if (lista.size() >= ordemAtual.size()) {
+		Avisar(T("Pelo menos uma fonte fica na mesa: desmarque uma (Ctrl + toque)."));
+		return;
+	}
+	std::vector<OBSSource> livres, doAr;
+	for (const OBSSource &cena : lista) {
+		(FonteNoAr(cena) ? doAr : livres).push_back(cena);
+	}
+	if (!doAr.empty() && !confirmado) {
+		FecharPerguntaNoAr();
+		const QString texto = doAr.size() == 1 ? T("1 das %1 está no ar").arg(lista.size())
+						       : T("%1 das %2 estão no ar").arg(doAr.size()).arg(lista.size());
+		for (BWVideo *video : fontes) {
+			OBSSource origem = video->Fonte();
+			if (origem.Get() == doAr.front().Get()) {
+				video->PerguntarNoAr(true, texto);
+				quadroPerguntando = video;
+				break;
+			}
+		}
+		blog(LOG_INFO, "[BW mesa] excluir varias: %d marcadas, %d NO AR; uma pergunta para o conjunto", int(lista.size()),
+		     int(doAr.size()));
+		Avisar(T("%1 Tirar do ar e excluir vale para as %2 marcadas; Cancelar não exclui nenhuma.").arg(texto + ".").arg(lista.size()));
+		return;
+	}
+	FecharPerguntaNoAr();
+
+	/* primeiro as que não estão no ar (a prévia vai parar numa fonte que fica); por último as do ar, que saem por corte
+	 * para essa prévia ou para a tela preta, do mesmo jeito que uma fonte sozinha */
+	std::vector<OBSSource> ordem = livres;
+	ordem.insert(ordem.end(), doAr.begin(), doAr.end());
+	tambemMarcadas.clear();
+	sairamDoConjunto = 0;
+	excluindoVarias = true;
+	for (const OBSSource &cena : ordem) {
+		selecionada = OBSGetWeakRef(cena);
+		RemoverSelecionada(true);
+	}
+	excluindoVarias = false;
+	const int sairam = sairamDoConjunto;
+	selecionada = OBSWeakSource();
+	if (sairam <= 0) {
+		return;
+	}
+	gruposRemovidos.push_back(std::min(sairam, int(removidas.size())));
+	blog(LOG_INFO, "[BW mesa] excluidas de uma vez: %d de %d marcadas (%d estavam no ar); um Desfazer para todas", sairam,
+	     int(lista.size()), int(doAr.size()));
+
+	acaoConfirma = [this]() { DesfazerRemocao(); };
+	const QString texto = sairam == int(lista.size()) ? T("Excluídas: %1 fontes.").arg(sairam)
+							  : T("Excluídas: %1 de %2 fontes.").arg(sairam).arg(lista.size());
+	textoConfirma->setText(texto);
+	textoConfirma->setToolTip(texto + " " + T("Desfazer traz todas de volta. Os arquivos continuam no computador."));
+	botaoSim->setText(T("Desfazer"));
+	botaoSim->show();
+	botaoNao->hide();
+	barraConfirma->show();
+	tempoConfirma->start(8000);
+}
+
 void BWMesa::RemoverSelecionada(bool confirmado)
 {
 	OBSSource cena = OBSGetStrongRef(selecionada);
 	if (!mesaVisivel || adicionando) {
+		return;
+	}
+	if (!excluindoVarias && Marcadas().size() > 1) {
+		RemoverMarcadas(confirmado);
 		return;
 	}
 	if (!cena || IndiceDaSelecionada() < 0) {
@@ -3284,8 +3506,17 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 	}
 
 	removidas.push_back(BWMidia::Guardar(cena));
+	if (excluindoVarias) {
+		sairamDoConjunto++;
+	} else {
+		gruposRemovidos.push_back(1);
+	}
 	if (removidas.size() > 20) {
+		/* a mais antiga sai do histórico; o grupo dela encolhe junto */
 		removidas.erase(removidas.begin());
+		if (!gruposRemovidos.empty() && --gruposRemovidos.front() <= 0) {
+			gruposRemovidos.erase(gruposRemovidos.begin());
+		}
 	}
 	selecionada = OBSWeakSource();
 	blog(LOG_INFO, "[BW mesa] excluida na hora: '%s'%s (usada em %d cena(s))", QT_TO_UTF8(nome), noAr ? ", depois de sair do ar" : "",
@@ -3293,6 +3524,9 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 	BWMidia::Remover(cena);
 	cena = nullptr;
 	RefazerFontes();
+	if (excluindoVarias) {
+		return; /* a barra "Excluídas: N fontes. Desfazer" é uma só, no fim do conjunto */
+	}
 
 	/* "Excluída: Nome. Desfazer" por 8 s, com botão; Ctrl+Z faz o mesmo. O arquivo do computador nunca é apagado. */
 	acaoConfirma = [this]() { DesfazerRemocao(); };
@@ -3424,16 +3658,38 @@ void BWMesa::DesfazerRemocao()
 		Avisar(T("Nada para desfazer."));
 		return;
 	}
-	OBSData guardado = removidas.back();
-	removidas.pop_back();
-	OBSSource voltou = BWMidia::Devolver(guardado);
-	if (!voltou) {
-		Avisar(T("Não deu para desfazer: já existe outra fonte com esse nome."));
+	/* um Desfazer devolve o que UM Delete tirou: uma fonte, ou o conjunto inteiro marcado */
+	int quantas = gruposRemovidos.empty() ? 1 : gruposRemovidos.back();
+	if (!gruposRemovidos.empty()) {
+		gruposRemovidos.pop_back();
+	}
+	quantas = std::clamp(quantas, 1, int(removidas.size()));
+	OBSSource ultima;
+	int voltaram = 0;
+	for (int i = 0; i < quantas; i++) {
+		OBSData guardado = removidas.back();
+		removidas.pop_back();
+		OBSSource voltou = BWMidia::Devolver(guardado);
+		if (voltou) {
+			ultima = voltou;
+			voltaram++;
+		}
+	}
+	if (!ultima) {
+		Avisar(quantas == 1 ? T("Não deu para desfazer: já existe outra fonte com esse nome.")
+				    : T("Não deu para desfazer: já existem outras fontes com esses nomes."));
 		return;
 	}
 	RefazerFontes();
-	Selecionar(voltou);
-	Avisar(T("%1 voltou para a mesa.").arg(QT_UTF8(obs_source_get_name(voltou))));
+	Selecionar(ultima);
+	blog(LOG_INFO, "[BW mesa] desfazer: %d de %d voltaram para a mesa", voltaram, quantas);
+	if (quantas == 1) {
+		Avisar(T("%1 voltou para a mesa.").arg(QT_UTF8(obs_source_get_name(ultima))));
+	} else if (voltaram == quantas) {
+		Avisar(T("%1 fontes voltaram para a mesa. Nada foi para o ar.").arg(voltaram));
+	} else {
+		Avisar(T("%1 de %2 fontes voltaram para a mesa (as outras têm nome que já existe).").arg(voltaram).arg(quantas));
+	}
 }
 
 void BWMesa::DuplicarSelecionada()

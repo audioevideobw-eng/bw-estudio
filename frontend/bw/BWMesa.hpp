@@ -106,7 +106,7 @@ public:
 	void RefazerTela();
 	/* D6: a fonte está no ar e pediram para excluir. A pergunta abre em cima do próprio quadro, no lugar da imagem:
 	 * "Está no ar", Tirar do ar e excluir, Cancelar. Nenhum dos dois botões pega o foco: Enter não confirma. */
-	void PerguntarNoAr(bool mostrar);
+	void PerguntarNoAr(bool mostrar, const QString &texto = QString());
 	bool PerguntandoNoAr() const { return perguntando; }
 	/* D2: a barra de mídia entra embaixo da imagem (PRÉVIA e NO AR); recado no meio da faixa ("Entra a partir de 0:35");
 	 * no quadro da fonte, a linha de progresso e o texto do canto ("faltam 1:40", a duração, o sinal de repetir) */
@@ -171,6 +171,7 @@ private:
 	QStackedLayout *pilhaDaImagem = nullptr;
 	bool capaNaTela = false;
 	QWidget *painelNoAr = nullptr;
+	QLabel *avisoNoAr = nullptr;
 	QLabel *meio = nullptr;
 	QLabel *canto = nullptr;
 	BWLinhaDaMidia *linhaDaMidia = nullptr;
@@ -243,6 +244,12 @@ private:
 	void AcertarAlertas();
 	/* 3.12b: mídia na mesa */
 	void Selecionar(obs_source_t *cena);
+	bool EstaMarcada(obs_source_t *cena);
+	std::vector<OBSSource> Marcadas();
+	void PintarMarcadas();
+	void MarcarComTecla(int indice, bool intervalo);
+	bool FonteNoAr(obs_source_t *cena);
+	void RemoverMarcadas(bool confirmado);
 	int IndiceDaSelecionada();
 	void AcertarCapas();
 	void AbrirMenuDaFonte(int indice, const QPoint &naTela);
@@ -397,6 +404,10 @@ private:
 	std::vector<OBSWeakSource> ordemAtual;
 	OBSWeakSource selecionada;
 	std::vector<OBSData> removidas;
+	std::vector<int> gruposRemovidos; /* quantas fontes cada Delete tirou: um Desfazer devolve o grupo */
+	std::vector<OBSWeakSource> tambemMarcadas; /* marcadas com Ctrl ou Shift, além da selecionada */
+	bool excluindoVarias = false;
+	int sairamDoConjunto = 0;
 	BWMidia::DaCena midiaDaPrevia;
 	QString ultimaPastaDeMidia;
 
