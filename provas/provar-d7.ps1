@@ -1,0 +1,281 @@
+﻿# Prova do D7 (parte da mesa): medidores do MASTER e do REC no painel Som. Maquina do GitHub.
+# A janela e mexida pela acessibilidade do Windows; o que foi para o ar e lido na gravacao.
+# Uso: powershell -File provar-3.12c.ps1 -Bw C:\p\bw -Saida C:\p\saida
+param([string]$Bw, [string]$Saida)
+$ErrorActionPreference = 'Stop'
+New-Item $Saida -ItemType Directory -Force | Out-Null
+$resumo = Join-Path $Saida 'resumo.txt'
+$falhas = New-Object System.Collections.Generic.List[string]
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+function Diz([string]$t) { Write-Host $t; Add-Content -Path $resumo -Value $t -Encoding UTF8 }
+function Confere([string]$nome, [bool]$ok, [string]$detalhe = '') {
+    $s = if ($ok) { 'PASSOU' } else { 'FALHOU' }
+    Diz ("[{0}] {1} {2}" -f $s, $nome, $detalhe)
+    if (-not $ok) { $falhas.Add($nome) }
+}
+$exe = Join-Path $Bw 'bin\64bit'
+$appBW = Join-Path $env:APPDATA 'bw-estudio\obs-studio'
+$tons = [ordered]@{ 'Tom A' = 'tom-a.wav'; 'Tom B' = 'tom-b.wav'; 'Tom C' = 'tom-c.wav' }
+$pasta = Join-Path $env:TEMP 'bw-camadas'
+$senha = [Guid]::NewGuid().ToString('N')   # sorteada nesta maquina; nao vai para o registro nem para o resumo
+$arqSala = Join-Path $pasta 'sala.f32'; $arqFone = Join-Path $pasta 'fone.f32'
+$naoExiste = '{0.0.0.00000000}.{00000000-0000-0000-0000-000000000000}'
+
+function Prepara([bool]$limpar = $true) {
+    if ($limpar) {
+        Remove-Item (Join-Path $env:APPDATA 'bw-estudio') -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item (Join-Path $appBW 'basic\scenes') -ItemType Directory -Force | Out-Null
+        New-Item (Join-Path $appBW 'basic\profiles\Rotas') -ItemType Directory -Force | Out-Null
+        New-Item (Join-Path $appBW 'plugin_config\obs-websocket') -ItemType Directory -Force | Out-Null
+        Copy-Item (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') (Join-Path $appBW 'basic\scenes\Convencao.json')
+    }
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'user.ini'), "[General]`nFirstRun=true`nLanguage=pt-BR`n`n[Basic]`nSceneCollection=Convenção anual`nSceneCollectionFile=Convencao`nProfile=Rotas`nProfileDir=Rotas`n`n[BWEstudio]`nControleDeBancada=true`n", $utf8)
+    # 60 quadros por segundo e som sem perda, para medir a sincronia com folga
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'basic\profiles\Rotas\basic.ini'), "[General]`nName=Rotas`n`n[Output]`nMode=Advanced`n`n[AdvOut]`nRecType=Standard`nRecFormat2=mkv`nRecTracks=1`nRecEncoder=obs_x264`nRecAudioEncoder=ffmpeg_pcm_s24le`n`n[Video]`nBaseCX=1280`nBaseCY=720`nOutputCX=640`nOutputCY=360`nFPSType=0`nFPSCommon=60`n`n[Audio]`nSampleRate=48000`nChannelSetup=Stereo`n`n[BWEstudio]`nSaidaInteiraConferida=true`n", $utf8)
+    $cfg = @{ first_load = $false; server_enabled = $true; server_port = 4455; alerts_enabled = $false; auth_required = $true; server_password = $senha } | ConvertTo-Json
+    [System.IO.File]::WriteAllText((Join-Path $appBW 'plugin_config\obs-websocket\config.json'), $cfg, $utf8)
+}
+function Registro { $l = Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1; Get-Content $l.FullName -Encoding UTF8 }
+function Abre { return (Start-Process (Join-Path $exe 'bw-estudio.exe') -WorkingDirectory $exe -PassThru) }
+function Fecha($p) { $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(25000)) { $p.Refresh(); Diz "  (nao fechou sozinho em 25 s; janela da frente: '$($p.MainWindowTitle)'; encerrado a forca)"; try { Stop-Process -Id $p.Id -Force } catch {}; return $false }; return $true }
+
+$ct = [Threading.CancellationToken]::None
+function Recebe {
+    $buf = New-Object byte[] 262144; $ms = New-Object IO.MemoryStream
+    do { $seg = New-Object 'ArraySegment[byte]' (, $buf); $t = $script:ws.ReceiveAsync($seg, $ct); if (-not $t.Wait(15000)) { throw 'controle remoto nao respondeu' }; $ms.Write($buf, 0, $t.Result.Count) } while (-not $t.Result.EndOfMessage)
+    return ([Text.Encoding]::UTF8.GetString($ms.ToArray()) | ConvertFrom-Json)
+}
+function Manda($obj) { $b = [Text.Encoding]::UTF8.GetBytes(($obj | ConvertTo-Json -Depth 8 -Compress)); $seg = New-Object 'ArraySegment[byte]' (, $b); $script:ws.SendAsync($seg, [Net.WebSockets.WebSocketMessageType]::Text, $true, $ct).Wait(5000) | Out-Null }
+function Sha([string]$t) { $h = [Security.Cryptography.SHA256]::Create(); return [Convert]::ToBase64String($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($t))) }
+function Liga {
+    for ($vez = 0; $vez -lt 20; $vez++) {
+        try {
+            $script:ws = New-Object Net.WebSockets.ClientWebSocket
+            if ($script:ws.ConnectAsync([Uri]'ws://127.0.0.1:4455', $ct).Wait(4000)) {
+                $ola = Recebe; $id = @{ rpcVersion = 1; eventSubscriptions = 0 }
+                if ($ola.d.authentication) { $id.authentication = Sha ((Sha ($senha + $ola.d.authentication.salt)) + $ola.d.authentication.challenge) }
+                Manda @{ op = 1; d = $id }; $r = Recebe
+                if ($r.op -eq 2) { return $true }
+            }
+        } catch {}
+        Start-Sleep 3
+    }
+    return $false
+}
+$script:n = 0; $script:recusados = 0
+function Pede([string]$tipo, $dados) {
+    $script:n++; $d = @{ requestType = $tipo; requestId = "p$($script:n)" }; if ($dados) { $d.requestData = $dados }
+    Manda @{ op = 6; d = $d }
+    for ($k = 0; $k -lt 20; $k++) { $r = Recebe; if ($r.op -eq 7 -and $r.d.requestId -eq "p$($script:n)") { if (-not $r.d.requestStatus.result) { $script:recusados++; Diz "  (pedido $tipo recusado: $($r.d.requestStatus.comment))" }; return $r.d } }
+    throw "sem resposta para $tipo"
+}
+function Trilhas([string]$fonte) { $r = Pede 'GetInputAudioTracks' @{ inputName = $fonte }; if (-not $r.requestStatus.result) { return 'ERRO' }; return (1..6 | ForEach-Object { if ($r.responseData.inputAudioTracks."$_") { $_ } }) -join ',' }
+
+
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace BW -Name Mouse -MemberDefinition @"
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, System.UIntPtr e);
+[DllImport("user32.dll")] public static extern int GetSystemMetrics(int n);
+"@
+function Foto([string]$nome) {
+    $w = [BW.Mouse]::GetSystemMetrics(0); $h = [BW.Mouse]::GetSystemMetrics(1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen(0, 0, 0, 0, (New-Object System.Drawing.Size $w, $h)); $bmp.Save((Join-Path $Saida "$nome.jpg"), [System.Drawing.Imaging.ImageFormat]::Jpeg) }
+    catch { Diz "  (foto $nome falhou: $($_.Exception.Message))" }
+    finally { $g.Dispose(); $bmp.Dispose() }
+}
+function FotoPng([string]$nome) {
+    $w = [BW.Mouse]::GetSystemMetrics(0); $h = [BW.Mouse]::GetSystemMetrics(1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen(0, 0, 0, 0, (New-Object System.Drawing.Size $w, $h)); $bmp.Save((Join-Path $Saida "$nome.png"), [System.Drawing.Imaging.ImageFormat]::Png) }
+    catch { Diz "  (foto $nome falhou: $($_.Exception.Message))" }
+    finally { $g.Dispose(); $bmp.Dispose() }
+}
+$script:raizCurta = $null
+function Elementos([int]$idProcesso) {
+    # com um video tocando, a janela muda o texto a toda hora e a leitura da tela pode falhar no meio: tenta de novo
+    # com $script:raizCurta (a janela Videos), le so o que esta dentro dela: e rapido o bastante para agir no meio de um video de 6 s
+    if ($script:raizCurta) {
+        for ($vez = 0; $vez -lt 25; $vez++) {
+            try { return $script:raizCurta.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) } catch { Start-Sleep -Milliseconds 100 }
+        }
+        return @()
+    }
+    $raiz = [System.Windows.Automation.AutomationElement]::RootElement
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $idProcesso)
+    for ($vez = 0; $vez -lt 25; $vez++) {
+        try { return $raiz.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond) } catch { Start-Sleep -Milliseconds 300 }
+    }
+    return @()
+}
+function Nomes([int]$idProcesso) {
+    $l = New-Object System.Collections.Generic.List[string]
+    foreach ($e in (Elementos $idProcesso)) { try { $n = $e.Current.Name; if ($n) { $l.Add(($e.Current.ControlType.ProgrammaticName -replace 'ControlType\.', '') + '|' + $n) } } catch {} }
+    return $l
+}
+function Acha([int]$idProcesso, [string]$nomeExato, [string]$tipo = '') {
+    foreach ($e in (Elementos $idProcesso)) {
+        try { if (($e.Current.Name -replace '&', '') -eq $nomeExato -and (-not $tipo -or $e.Current.ControlType.ProgrammaticName -match $tipo)) { return $e } } catch {}
+    }
+    return $null
+}
+function Clica($e, [int]$espera = 1500) {
+    if (-not $e) { return $false }
+    $r = $e.Current.BoundingRectangle
+    if ($r.IsEmpty -or $r.Width -lt 2) { return $false }
+    [BW.Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null
+    Start-Sleep -Milliseconds 150
+    [BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+    Start-Sleep -Milliseconds $espera
+    return $true
+}
+function Tem([int]$idProcesso, [string]$nomeExato) { return [bool](Acha $idProcesso $nomeExato) }
+
+
+
+$script:semControle = 0
+function Aperta([int]$idProcesso, [string]$nome) {
+    # botao de ligar e desligar pode aparecer para a acessibilidade com outro tipo: vale o nome
+    $e = Acha $idProcesso $nome 'Button'
+    if (-not $e) { $e = Acha $idProcesso $nome }
+    if (-not $e) { Diz "  (nao achei o botao '$nome')"; $script:semControle++; return }
+    Clica $e 500 | Out-Null
+}
+function Frase([int]$idProcesso, [string]$pedaco) { return [bool](@(Nomes $idProcesso | Where-Object { $_ -like "*$pedaco*" }).Count) }
+function Linhas([int]$idProcesso) { return @(Nomes $idProcesso | Where-Object { $_ -match '^ListItem\|\d+  ' } | ForEach-Object { ($_ -replace '^ListItem\|', '') }) }
+function Marca([int]$idProcesso, [int]$linha) {
+    foreach ($e in (Elementos $idProcesso)) {
+        try {
+            if ($e.Current.ControlType.ProgrammaticName -match 'ListItem' -and $e.Current.Name -match "^$linha  ") {
+                $p = $null
+                if ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select(); Start-Sleep -Milliseconds 300; return $true }
+            }
+        } catch {}
+    }
+    $script:semControle++; return $false
+}
+function Seg { return [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3) }
+
+New-Item $pasta -ItemType Directory -Force | Out-Null
+$logo = Join-Path $pasta 'logo-de-prova.png'
+& python (Join-Path $PSScriptRoot 'analisar-camadas.py') 'logo' $logo
+Add-Type -AssemblyName System.Windows.Forms
+function Ligado([int]$idProcesso, [string]$nome) { $e = Acha $idProcesso $nome; if (-not $e) { return $null }; try { return [bool]$e.Current.IsEnabled } catch { return $null } }
+function Escreve([int]$idProcesso, [string]$campo, [string]$texto) {
+    $e = Acha $idProcesso $campo 'Edit'; $vp = $null
+    if ($e -and $e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) { $vp.SetValue($texto); Start-Sleep -Milliseconds 200; return }
+    $script:semControle++
+}
+function Itens([int]$idProcesso) { return @(Nomes $idProcesso | Where-Object { $_ -match '^ListItem\|' } | ForEach-Object { ($_ -replace '^ListItem\|', '') }) }
+function Escolhe([int]$idProcesso, [string]$comeco) {
+    foreach ($e in (Elementos $idProcesso)) {
+        try {
+            if ($e.Current.ControlType.ProgrammaticName -match 'ListItem' -and $e.Current.Name -like "$comeco*") {
+                $p = $null
+                if ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select(); Start-Sleep -Milliseconds 300; return }
+            }
+        } catch {}
+    }
+    $script:semControle++
+}
+function Analisa([string]$grav, [string]$modo, $marcas) {
+    $mj = Join-Path $Saida "marcas-$modo.json"
+    $marcas['modo'] = $modo
+    [System.IO.File]::WriteAllText($mj, ($marcas | ConvertTo-Json), $utf8)
+    if ($grav -and (Test-Path $grav)) {
+        $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-camadas.py') $grav $mj (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') 2>&1
+        foreach ($l in $saidaPy) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+        Remove-Item $grav -Force -ErrorAction SilentlyContinue
+    } else { Confere "gravacao ($modo) existe" $false }
+}
+function Grava { Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date; Start-Sleep 3 }
+function ParaDeGravar { $g = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 4; return $g }
+
+New-Item $pasta -ItemType Directory -Force | Out-Null
+$py = @"
+import numpy as np, wave, sys
+t = np.arange(48000 * 240) / 48000.0
+x = (0.25 * np.sin(2 * np.pi * 1000.0 * t) * 32767.0).astype('<i2')
+w = wave.open(sys.argv[1], 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
+w.writeframes(np.column_stack([x, x]).tobytes()); w.close()
+"@
+[System.IO.File]::WriteAllText((Join-Path $pasta 'tom.py'), $py, $utf8)
+$tom = Join-Path $pasta 'tom.wav'
+& python (Join-Path $pasta 'tom.py') $tom
+# o que o medidor diz, em dB (ou $null se diz "sem som" ou nao existe)
+function Medidor([int]$idp, [string]$qual) {
+    $linha = "$(@(Nomes $idp | Where-Object { $_ -match "\|$qual`: " })[0])"
+    if ($linha -match "$qual`: (-?\d+),(\d) dB") { return [double]("$($Matches[1]).$($Matches[2])") }
+    return $null
+}
+function Dito([int]$idp, [string]$qual) { return "$(@(Nomes $idp | Where-Object { $_ -match "\|$qual`: " })[0])" }
+
+Diz "=== PROVA D7, parte da mesa (medidores do MASTER e do REC) em $(Get-Date -Format u) ==="
+Prepara
+$pb = Abre; Start-Sleep 25; $id = $pb.Id
+Confere 'controle remoto da prova ligou' (Liga)
+$trans = @((Pede 'GetSceneTransitionList' $null).responseData.transitions)
+Pede 'SetCurrentSceneTransition' @{ transitionName = "$(@($trans | Where-Object { $_.transitionKind -eq 'cut_transition' })[0].transitionName)" } | Out-Null
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 3
+
+Diz "--- A. os dois medidores no alto do painel Som"
+$cm = Acha $id 'MASTER'; $cr = Acha $id 'REC'
+$rm = if ($cm) { $cm.Current.BoundingRectangle } else { $null }; $rr = if ($cr) { $cr.Current.BoundingRectangle } else { $null }
+Confere 'o painel Som tem o MASTER e, logo abaixo, o REC' ($rm -and $rr -and $rr.Top -ge $rm.Bottom - 2 -and ($rr.Top - $rm.Bottom) -le 24) "(MASTER $(if ($rm) { "$([int]$rm.Width)x$([int]$rm.Height) em $([int]$rm.Left),$([int]$rm.Top)" }); REC $(if ($rr) { "$([int]$rr.Width)x$([int]$rr.Height) em $([int]$rr.Left),$([int]$rr.Top)" }))"
+Confere 'sem som no programa, os dois dizem sem som' ((Dito $id 'MASTER') -match 'sem som' -and (Dito $id 'REC') -match 'sem som') "($(Dito $id 'MASTER') ; $(Dito $id 'REC'))"
+Confere 'parado, o REC nao mostra o ponto de gravando' (-not (Acha $id 'Gravando'))
+Foto 'medidores-sem-som'
+
+Diz "--- B. um tom de 1 kHz a -12 dB no programa: os dois medem o que sai"
+Pede 'CreateInput' @{ sceneName = 'Palco aberto'; inputName = 'Tom da prova'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($tom -replace '\\', '/'); is_local_file = $true; looping = $true } } | Out-Null
+Start-Sleep 5
+$tr0 = Trilhas 'Tom da prova'; Diz "  trilhas do tom ao nascer: $tr0"
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom da prova'; inputAudioTracks = @{ '1' = $true; '2' = $true } } | Out-Null; Start-Sleep 3
+$vm = Medidor $id 'MASTER'; $vr = Medidor $id 'REC'
+Confere 'MASTER mede o tom: -12,0 dB com ate 0,5 de diferenca' ($null -ne $vm -and [Math]::Abs($vm + 12.04) -le 0.5) "($(Dito $id 'MASTER'))"
+Confere 'REC mede o tom: -12,0 dB com ate 0,5 de diferenca' ($null -ne $vr -and [Math]::Abs($vr + 12.04) -le 0.5) "($(Dito $id 'REC'))"
+Foto 'medidores-com-tom'
+
+Diz "--- C. o medidor le a MISTURA, nao a fonte: tirar o tom de uma mistura so apaga o medidor dela"
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom da prova'; inputAudioTracks = @{ '1' = $false } } | Out-Null; Start-Sleep 4
+$vm = Medidor $id 'MASTER'
+Confere 'tom fora da Gravacao: o REC fica sem som e o MASTER continua em -12' ((Dito $id 'REC') -match 'sem som' -and $null -ne $vm -and [Math]::Abs($vm + 12.04) -le 0.5) "($(Dito $id 'MASTER') ; $(Dito $id 'REC'))"
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom da prova'; inputAudioTracks = @{ '1' = $true; '2' = $false } } | Out-Null; Start-Sleep 4
+$vr = Medidor $id 'REC'
+Confere 'tom fora da Transmissao: o MASTER fica sem som e o REC continua em -12' ((Dito $id 'MASTER') -match 'sem som' -and $null -ne $vr -and [Math]::Abs($vr + 12.04) -le 0.5) "($(Dito $id 'MASTER') ; $(Dito $id 'REC'))"
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom da prova'; inputAudioTracks = @{ '2' = $true } } | Out-Null; Start-Sleep 2
+
+Diz "--- D. gravando: ponto vermelho no REC, e o medidor contra o arquivo"
+Grava
+Start-Sleep 4
+Confere 'gravando, o REC mostra o ponto' ([bool](Acha $id 'Gravando'))
+$vrGravando = Medidor $id 'REC'
+Foto 'medidores-gravando'
+Start-Sleep 3
+$grav = ParaDeGravar
+Start-Sleep 2
+Confere 'parou de gravar: o ponto some' (-not (Acha $id 'Gravando'))
+$pyA = @"
+import sys, av, numpy as np
+c = av.open(sys.argv[1]); p = []
+rs = av.AudioResampler(format='flt', layout='mono', rate=48000)
+for f in c.decode(audio=0):
+    for g in rs.resample(f): p.append(g.to_ndarray().reshape(-1))
+x = np.concatenate(p); x = x[48000:-48000] if len(x) > 3 * 48000 else x
+print('ARQUIVO pico=%.2f' % (20 * np.log10(max(1e-6, float(np.max(np.abs(x)))))))
+"@
+[System.IO.File]::WriteAllText((Join-Path $pasta 'pico.py'), $pyA, $utf8)
+$antesEAP = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+$lp = "$(@(& python -W ignore (Join-Path $pasta 'pico.py') $grav 2>&1 | Where-Object { "$_" -match '^ARQUIVO' })[0])"
+$ErrorActionPreference = $antesEAP
+$picoArq = if ($lp -match 'pico=(-?[\d.]+)') { [double]$Matches[1] } else { $null }
+Confere 'o que o REC mostrou gravando bate com o pico do arquivo, com ate 0,5 dB' ($null -ne $picoArq -and $null -ne $vrGravando -and [Math]::Abs($picoArq - $vrGravando) -le 0.5) "(medidor $vrGravando dB; arquivo $picoArq dB)"
+$ok = Fecha $pb; Confere 'fechou sozinho, com os medidores ligados' $ok
+Copy-Item (Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1).FullName (Join-Path $Saida 'registro.txt') -ErrorAction SilentlyContinue
+
+Diz "=== FIM: $($falhas.Count) falha(s) ==="
+$falhas | ForEach-Object { Diz "  falhou: $_" }
+exit 0
