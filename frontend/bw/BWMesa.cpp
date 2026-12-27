@@ -2943,6 +2943,8 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 		if (obs_scene_t *noAr = obs_scene_from_source(cenaNoAr)) {
 			dentroDoAr = obs_scene_find_source_recursive(noAr, obs_source_get_name(cena)) != nullptr;
 		}
+		/* líder, 01h20: cena montada usa a fonte por espelho (janela), sem tê-la como peça; esta conta olha lá dentro */
+		dentroDoAr = dentroDoAr || BWCena::FariaVolta(cena, cenaNoAr);
 	}
 	BWPip *pipDoPrograma = BWPip::Motor();
 	const bool pipNoAr = pipDoPrograma && pipDoPrograma->Fonte() == nome && pipDoPrograma->NoAr();
