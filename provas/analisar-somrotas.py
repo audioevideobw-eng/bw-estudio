@@ -43,6 +43,7 @@ if modo == 'niveis':
     base = p[0][0] if p else 0.0
     confere('com tudo em 100%, o tom chega ao Fone no nivel de origem (0,177 eficaz, 10% de folga)', 0.159 <= base <= 0.195, f'({base:.4f})')
     nomes = ['tudo em 100%', 'volume da SAIDA Fone em 50%', 'mais o volume da FONTE nessa saida em 50%', 'mais o volume da fonte em -12 dB', 'tudo de volta a 100%', 'fonte em Mudo', 'fonte Aberta de novo', 'rota desligada']
+    if len(sys.argv) > 4: nomes = sys.argv[4].split('|')
     confere(f'a sequencia tem os {len(esperados)} patamares esperados, na ordem', len(p) == len(esperados), f'({len(p)} achados)')
     for k, esp in enumerate(esperados):
         if k >= len(p): break

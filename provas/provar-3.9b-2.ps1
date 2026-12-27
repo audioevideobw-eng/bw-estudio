@@ -111,8 +111,8 @@ foreach ($t in $tons.Keys) { Pede 'CreateInput' @{ sceneName = 'Plateia'; inputN
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
 Start-Sleep 4
 # Tom A so na Sala (4); Tom B so no Fone (5); Tom C na Sala (4) e no Telao (6). Nenhum na Gravacao nem na Transmissao.
-Pede 'SetInputAudioTracks' @{ inputName = 'Tom A'; inputAudioTracks = @{ '1' = $false; '2' = $false; '4' = $true } } | Out-Null
-Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '1' = $false; '2' = $false; '5' = $true } } | Out-Null
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom A'; inputAudioTracks = @{ '1' = $false; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '1' = $false; '2' = $false; '3' = $false; '4' = $false; '5' = $true; '6' = $false } } | Out-Null
 Pede 'SetInputAudioTracks' @{ inputName = 'Tom C'; inputAudioTracks = @{ '1' = $false; '2' = $false; '4' = $true; '6' = $true } } | Out-Null
 $ta = Trilhas 'Tom A'; $tb = Trilhas 'Tom B'; $tc = Trilhas 'Tom C'
 Confere 'rotas postas: Tom A so Sala, Tom B so Fone, Tom C na Sala e no Telao' ($ta -eq '4' -and $tb -eq '5' -and $tc -eq '4,6' -and $script:recusados -eq 0) "($ta | $tb | $tc)"
@@ -197,7 +197,7 @@ foreach ($hz in @(47990, 48010)) {
     Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Tom B'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pasta 'tom-b.wav'); is_local_file = $true; looping = $true }; sceneItemEnabled = $true } | Out-Null
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
     Start-Sleep 3
-    Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '1' = $false; '2' = $false; '5' = $true } } | Out-Null
+    Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '1' = $false; '2' = $false; '3' = $false; '4' = $false; '5' = $true; '6' = $false } } | Out-Null
     $tb = Trilhas 'Tom B'
     Confere "[$hz] Tom B so no Fone" ($tb -eq '5' -and $script:recusados -eq 0) "($tb)"
     # grava junto a trilha 5 (a mesma mistura do Fone): buraco na saida E na trilha veio de antes; so na saida, e nosso.
