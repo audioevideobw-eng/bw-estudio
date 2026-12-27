@@ -29,6 +29,7 @@
 
 class BWAdicionarFonte;
 class BWCenaPainel;
+class BWProjetoPainel;
 class BWSom;
 class BWRotasPainel;
 class BWAjustar;
@@ -261,6 +262,8 @@ private:
 	void MostrarAdicionarFonte(bool mostrar);
 	/* 3.13b: abre a tela Montar cena; com uma cena, é para editar aquela */
 	void MostrarMontarCena(obs_source_t *cena = nullptr);
+	/* 3.18: Projeto do evento */
+	void MostrarProjeto();
 	void LigarPainelSom(bool ligar);
 	void AcertarBotoes();
 	/* 3.12c: overlay de 1 a 8 */
@@ -309,6 +312,8 @@ private:
 	bool adicionando = false;
 	BWCenaPainel *montarCena = nullptr;
 	bool montandoCena = false;
+	BWProjetoPainel *projeto = nullptr;
+	bool noProjeto = false;
 	OBSWeakSource cenaParaEditar;
 	BWSom *som = nullptr;
 	QPushButton *botaoSom = nullptr;

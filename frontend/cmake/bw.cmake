@@ -26,6 +26,10 @@ target_sources(
     bw/BWMesa.hpp
     bw/BWPip.cpp
     bw/BWPip.hpp
+    bw/BWProjeto.cpp
+    bw/BWProjeto.hpp
+    bw/BWProjetoArquivo.cpp
+    bw/BWProjetoArquivo.hpp
     bw/BWRotas.cpp
     bw/BWRotas.hpp
     bw/BWRotasPainel.cpp
