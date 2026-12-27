@@ -320,6 +320,108 @@ $vAberto = Volume $id
 Confere 'reaberto: o volume do MASTER voltou em -6 dB (guardado com o evento)' ($vAberto -eq -12 -and [bool](@(Registro | Where-Object { $_ -match '\[BW master\] evento aberto: volume -6[.,]0 dB' }).Count)) "(barra em $vAberto meios de dB)"
 PoeVolume $id 0 | Out-Null; Start-Sleep 1
 $ok = Fecha $pb; Confere 'fechou sozinho (segunda abertura)' $ok
+
+# ---------- o que o REC grava
+Diz "--- G. o que o REC grava: Master, Switcher, Interface, Mistura propria (a maquina de prova nao tem placa nem interface: dois tons fazem o papel)"
+$ini = Join-Path $appBW 'user.ini'
+Add-Content -Path $ini -Value "RecSomDeBancada=switcher:Tom do switcher;interface:Tom da interface" -Encoding UTF8
+foreach ($par in @(@('tom-400.wav', 400), @('tom-2500.wav', 2500))) {
+    $pyT = "import numpy as np, wave, sys`nt = np.arange(48000 * 240) / 48000.0`nx = (0.25 * np.sin(2 * np.pi * $($par[1]).0 * t) * 32767.0).astype('<i2')`nw = wave.open(sys.argv[1], 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)`nw.writeframes(np.column_stack([x, x]).tobytes()); w.close()`n"
+    [System.IO.File]::WriteAllText((Join-Path $pasta 'tomx.py'), $pyT, $utf8)
+    & python (Join-Path $pasta 'tomx.py') (Join-Path $pasta $par[0])
+}
+$pb = Abre; Start-Sleep 25; $id = $pb.Id
+Confere 'controle remoto ligou (terceira abertura)' (Liga)
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 1
+Pede 'CreateInput' @{ sceneName = 'Palco aberto'; inputName = 'Tom do switcher'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ((Join-Path $pasta 'tom-400.wav') -replace '\\', '/'); is_local_file = $true; looping = $true } } | Out-Null
+Pede 'CreateInput' @{ sceneName = 'Palco aberto'; inputName = 'Tom da interface'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ((Join-Path $pasta 'tom-2500.wav') -replace '\\', '/'); is_local_file = $true; looping = $true } } | Out-Null
+Start-Sleep 2
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 4
+# Transmissao (o Master): so o tom de 1 kHz. Gravacao propria: 1 kHz e 400 Hz, sem o de 2500.
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom da prova'; inputAudioTracks = @{ '1' = $true; '2' = $true } } | Out-Null
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom do switcher'; inputAudioTracks = @{ '1' = $true; '2' = $false } } | Out-Null
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom da interface'; inputAudioTracks = @{ '1' = $false; '2' = $false } } | Out-Null
+Pede 'SetProfileParameter' @{ parameterCategory = 'AdvOut'; parameterName = 'RecTracks'; parameterValue = '1' } | Out-Null
+Start-Sleep 2
+function Escolhe-Rec([int]$idp, [string]$comeco) {
+    $b = @(Elementos $idp | Where-Object { try { $_.Current.Name -match '^(Grava: |Confirmar: gravar )' } catch { $false } })[0]
+    if (-not $b) { return $false }
+    Clica $b 900 | Out-Null
+    $item = @(Elementos $idp | Where-Object { try { $_.Current.ControlType.ProgrammaticName -match 'MenuItem' -and ($_.Current.Name -replace '&', '') -like "$comeco*" } catch { $false } })[0]
+    if (-not $item) { [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); return $false }
+    Clica $item 900 | Out-Null; return $true
+}
+function Botao-Rec([int]$idp) { return "$(@(Elementos $idp | ForEach-Object { try { $_.Current.Name } catch { '' } } | Where-Object { $_ -match '^(Grava: |Confirmar: gravar )' })[0])" }
+Confere 'o REC mostra a escolha: de fabrica, Mistura propria' ((Botao-Rec $id) -eq 'Grava: Mistura própria') "($(Botao-Rec $id))"
+$b0 = @(Elementos $id | Where-Object { try { $_.Current.Name -match '^Grava: ' } catch { $false } })[0]; Clica $b0 900 | Out-Null
+$itens = @(Nomes $id | Where-Object { $_ -match '^MenuItem\|' } | ForEach-Object { (($_ -replace '^MenuItem\|', '') -replace '&', '') })
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+Confere 'a lista tem Master, Switcher e Interface com o NOME da fonte, e Mistura propria' ([bool](@($itens | Where-Object { $_ -like 'Master*' }).Count) -and [bool](@($itens | Where-Object { $_ -like 'Switcher: Tom do switcher*' }).Count) -and [bool](@($itens | Where-Object { $_ -like 'Interface: Tom da interface*' }).Count) -and [bool](@($itens | Where-Object { $_ -like 'Mistura própria*' }).Count)) "($($itens -join ' | '))"
+Foto 'rec-escolha'
+# parado: troca com um toque
+$okM = Escolhe-Rec $id 'Master'
+Confere 'parado, escolher Master troca na hora' ($okM -and (Botao-Rec $id) -eq 'Grava: Master') "($(Botao-Rec $id))"
+$tr = [ordered]@{}
+Grava
+$tr['master'] = Seg; Start-Sleep 6
+# gravando: o primeiro toque so pede; sem o segundo em 5 s, nada muda
+Escolhe-Rec $id 'Switcher' | Out-Null
+$pend = Botao-Rec $id
+Confere 'gravando, escolher outra coisa NAO troca com um toque: pede confirmacao' ($pend -like 'Confirmar: gravar Switcher*') "($pend)"
+Start-Sleep 7
+Confere 'sem o segundo toque em 5 s, continua gravando Master' ((Botao-Rec $id) -eq 'Grava: Master') "($(Botao-Rec $id))"
+$tr['master2'] = Seg; Start-Sleep 4
+Escolhe-Rec $id 'Switcher' | Out-Null
+$bc = @(Elementos $id | Where-Object { try { $_.Current.Name -like 'Confirmar: gravar*' } catch { $false } })[0]
+$tr['switcher'] = Seg; Clica $bc 600 | Out-Null
+Confere 'com o segundo toque, passa a gravar o Switcher, sem parar a gravacao' ((Botao-Rec $id) -like 'Grava: Switcher*' -and [bool](Acha $id 'Gravando')) "($(Botao-Rec $id))"
+Start-Sleep 6
+$vmS = Medidor $id 'MASTER'
+Confere 'trocar o som do REC nao mexe no Master (continua em -12 dB)' ($null -ne $vmS -and [Math]::Abs($vmS + 12.04) -le 0.5) "($(Dito $id 'MASTER'))"
+Escolhe-Rec $id 'Interface' | Out-Null
+$bc = @(Elementos $id | Where-Object { try { $_.Current.Name -like 'Confirmar: gravar*' } catch { $false } })[0]
+$tr['interface'] = Seg; Clica $bc 600 | Out-Null; Start-Sleep 7
+Escolhe-Rec $id 'Mistura própria' | Out-Null
+$bc = @(Elementos $id | Where-Object { try { $_.Current.Name -like 'Confirmar: gravar*' } catch { $false } })[0]
+$tr['propria'] = Seg; Clica $bc 600 | Out-Null; Start-Sleep 7
+$tr['fim'] = Seg
+$grav3 = ParaDeGravar
+$antesEAP = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+$argR = ($tr.Keys | ForEach-Object { "$_=$($tr[$_])" }) -join ','
+$saidaPy = @(& python -W ignore (Join-Path $PSScriptRoot 'analisar-d7-rec.py') $grav3 $argR 2>&1)
+$ErrorActionPreference = $antesEAP
+foreach ($l in $saidaPy) { $l = "$l"; Diz "  $l"; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+Confere 'o analisador do REC rodou ate o fim' ([bool](@($saidaPy | Where-Object { "$_" -match '^FIM DA LEITURA' }).Count))
+Confere 'a Transmissao nao mudou com as trocas do REC (as chaves de Transmissao sao as mesmas)' ((Trilhas 'Tom da prova') -match '(^|,)2(,|$)' -and (Trilhas 'Tom do switcher') -notmatch '(^|,)2(,|$)' -and (Trilhas 'Tom da interface') -notmatch '(^|,)2(,|$)') "(prova: $(Trilhas 'Tom da prova'); switcher: $(Trilhas 'Tom do switcher'); interface: $(Trilhas 'Tom da interface'))"
+Confere 'de volta a Mistura propria, as chaves de Gravacao sao as que o operador tinha deixado (1 kHz e 400 Hz)' ((Trilhas 'Tom da prova') -match '(^|,)1(,|$)' -and (Trilhas 'Tom do switcher') -match '(^|,)1(,|$)' -and (Trilhas 'Tom da interface') -notmatch '(^|,)1(,|$)')
+
+Diz "--- H. alarmes: a gravacao esta sem som; a gravacao esta estourando"
+Escolhe-Rec $id 'Interface' | Out-Null; Start-Sleep 1
+Grava
+Start-Sleep 3
+Confere 'gravando com som, nenhum alarme' (-not (Frase $id 'A gravação está sem som') -and -not (Frase $id 'estourando'))
+Pede 'SetInputMute' @{ inputName = 'Tom da interface'; inputMuted = $true } | Out-Null
+Start-Sleep 6
+Confere 'sem som ha 6 s: ainda nao avisa (o prazo e 10 s)' (-not (Frase $id 'A gravação está sem som'))
+Start-Sleep 7
+Confere 'sem som ha mais de 10 s: a mesa avisa A gravacao esta sem som' (Frase $id 'A gravação está sem som')
+Foto 'rec-sem-som'
+Pede 'SetInputMute' @{ inputName = 'Tom da interface'; inputMuted = $false } | Out-Null; Start-Sleep 3
+Confere 'o som voltou: o aviso some' (-not (Frase $id 'A gravação está sem som'))
+Pede 'SetInputVolume' @{ inputName = 'Tom da interface'; inputVolumeDb = 12 } | Out-Null; Start-Sleep 4
+Confere 'acima de -1 dB por 1 s: avisa que esta estourando' (Frase $id 'estourando')
+Foto 'rec-estourando'
+Pede 'SetInputVolume' @{ inputName = 'Tom da interface'; inputVolumeDb = 0 } | Out-Null; Start-Sleep 8
+Confere 'o som baixou: o aviso de estouro some' (-not (Frase $id 'estourando'))
+ParaDeGravar | Out-Null
+
+Diz "--- I. a escolha do REC fica guardada com o evento"
+Escolhe-Rec $id 'Switcher' | Out-Null; Start-Sleep 1
+$ok = Fecha $pb; Confere 'fechou sozinho (terceira abertura)' $ok
+Start-Sleep 3
+$pb = Abre; Start-Sleep 25; $id = $pb.Id
+Confere 'reaberto: o REC continua gravando o Switcher' ((Botao-Rec $id) -like 'Grava: Switcher*') "($(Botao-Rec $id))"
+$ok = Fecha $pb; Confere 'fechou sozinho (quarta abertura)' $ok
 Copy-Item (Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1).FullName (Join-Path $Saida 'registro.txt') -ErrorAction SilentlyContinue
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
