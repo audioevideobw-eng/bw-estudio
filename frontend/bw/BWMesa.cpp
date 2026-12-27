@@ -1854,6 +1854,18 @@ void BWMesa::Arrumar()
 		suporteDaBarra->layout()->addWidget(barraDoOverlay);
 	}
 
+	/* Regra dos quatro formatos (líder, 26/12 22h40): nenhum quadro de fonte com menos de 150 de largura, todos da mesma
+	 * largura, e o que não couber ROLA. As colunas saem da largura que a grade tem neste formato e do "Tamanho dos
+	 * quadros"; quando a largura muda (troca de formato, janela, painel Som), a mesa se arruma de novo. */
+	int larguraDaGrade = rolagemFontes->viewport()->width();
+	if (larguraDaGrade < 150) {
+		larguraDaGrade = std::max(150, formato == ProgramaGrande ? area->width() * 3 / 11 - 20 : area->width() - 20);
+	}
+	larguraUsadaNaGrade = larguraDaGrade;
+	const int colunasQueCabem = std::clamp((larguraDaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
+	const int larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
+	const int umaFileira = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
+
 	switch (formato) {
 	case ProgramaGrande:
 		colunas = 2;
@@ -1891,6 +1903,7 @@ void BWMesa::Arrumar()
 		grade->setColumnStretch(1, 1);
 		grade->setRowStretch(0, 4);
 		grade->setRowStretch(1, 1);
+		grade->setRowMinimumHeight(1, umaFileira + 10); /* ao menos uma fileira de fontes inteira à vista */
 		break;
 	case LadoALado:
 	default:
@@ -1900,13 +1913,6 @@ void BWMesa::Arrumar()
 		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
 		/* primeiro as fontes: quantas colunas cabem e que altura tem uma fileira. As telas de cima ficam com a
 		 * altura da divisória, mas nunca tanto que não sobre uma fileira de fontes INTEIRA à vista. */
-		int larguraDaGrade = rolagemFontes->viewport()->width();
-		if (larguraDaGrade < 200) {
-			larguraDaGrade = std::max(200, area->width() - 20);
-		}
-		larguraUsadaNaGrade = larguraDaGrade;
-		colunas = std::clamp((larguraDaGrade + 12) / (tamanhoDosQuadros + 12), 2, 12);
-		const int umaFileira = std::max(120, (larguraDaGrade - (colunas - 1) * 12 - 8) / colunas) * 9 / 16 + 30 + 31 + 6;
 		alturaDaAreaUsada = area->height();
 		const int tetoDasTelas = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
 		const int altura = std::clamp(alturaDasTelas, 160, tetoDasTelas);
@@ -1933,6 +1939,7 @@ void BWMesa::Arrumar()
 	}
 	}
 
+	colunas = colunasQueCabem;
 	previa->setVisible(comPrevia);
 	quadroBotoes->setVisible(comPrevia);
 	avisoDireto->setVisible(!comPrevia);
@@ -1946,29 +1953,16 @@ void BWMesa::Arrumar()
 	for (int c = 0; c < colunas; c++) {
 		gradeFontes->setColumnStretch(c, 1);
 	}
-	if (noDesenho) {
-		/* cada quadro: imagem em 16 por 9 na largura da coluna, mais o nome (30) e os números (31); as linhas não
-		 * esticam, e o que não couber rola */
-		const int larguraDoQuadro = std::max(120, (larguraUsadaNaGrade - (colunas - 1) * 12 - 8) / colunas);
-		const int alturaDoQuadro = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
-		for (BWVideo *video : fontes) {
-			video->setFixedHeight(alturaDoQuadro);
-		}
-		for (int l = 0; l < linhas; l++) {
-			gradeFontes->setRowMinimumHeight(l, alturaDoQuadro);
-		}
-		gradeFontes->setRowStretch(linhas, 1);
-		quadroFontes->setMinimumHeight(linhas * alturaDoQuadro + (linhas - 1) * 12);
-	} else {
-		quadroFontes->setMinimumHeight(0);
-		for (BWVideo *video : fontes) {
-			video->setMinimumHeight(156);
-			video->setMaximumHeight(QWIDGETSIZE_MAX);
-		}
-		for (int l = 0; l < linhas; l++) {
-			gradeFontes->setRowStretch(l, 1);
-		}
+	/* cada quadro: imagem em 16 por 9 na largura da coluna, mais o nome (30) e os números (31); as linhas não esticam, e
+	 * o que não couber rola. Vale para os quatro formatos. */
+	for (BWVideo *video : fontes) {
+		video->setFixedHeight(umaFileira);
 	}
+	for (int l = 0; l < linhas; l++) {
+		gradeFontes->setRowMinimumHeight(l, umaFileira);
+	}
+	gradeFontes->setRowStretch(linhas, 1);
+	quadroFontes->setMinimumHeight(linhas * umaFileira + (linhas - 1) * 12);
 	arrumando = false;
 }
 
@@ -1977,8 +1971,8 @@ void BWMesa::MudarAlturaDasTelas(int quanto)
 	if (formato != LadoALado) {
 		return;
 	}
-	const int colunasAgora = std::clamp((larguraUsadaNaGrade + 12) / (tamanhoDosQuadros + 12), 2, 12);
-	const int umaFileira = std::max(120, (larguraUsadaNaGrade - (colunasAgora - 1) * 12 - 8) / colunasAgora) * 9 / 16 + 30 + 31 + 6;
+	const int colunasAgora = std::clamp((larguraUsadaNaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
+	const int umaFileira = std::max(150, (larguraUsadaNaGrade - (colunasAgora - 1) * 12 - 8) / colunasAgora) * 9 / 16 + 30 + 31 + 6;
 	const int teto = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
 	const int nova = std::clamp(alturaDasTelas + quanto, 160, teto);
 	if (nova == alturaDasTelas) {
@@ -2006,11 +2000,11 @@ bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
 		});
 	}
 	/* a largura da grade mudou (janela, painel Som): refaz as colunas e a altura dos quadros */
-	if (rolagemFontes && alvo == rolagemFontes->viewport() && evento->type() == QEvent::Resize && formato == LadoALado && !arrumando) {
+	if (rolagemFontes && alvo == rolagemFontes->viewport() && evento->type() == QEvent::Resize && !arrumando) {
 		const int largura = rolagemFontes->viewport()->width();
-		if (largura > 200 && std::abs(largura - larguraUsadaNaGrade) >= 6) {
+		if (largura >= 150 && std::abs(largura - larguraUsadaNaGrade) >= 6) {
 			QTimer::singleShot(0, this, [this]() {
-				if (!arrumando && formato == LadoALado && std::abs(rolagemFontes->viewport()->width() - larguraUsadaNaGrade) >= 6) {
+				if (!arrumando && std::abs(rolagemFontes->viewport()->width() - larguraUsadaNaGrade) >= 6) {
 					Arrumar();
 				}
 			});
