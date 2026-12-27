@@ -125,6 +125,26 @@ function Aperta([int]$idProcesso, [string]$nome) {
     if (-not $e) { Diz "  (nao achei o botao '$nome')"; $script:semControle++; return }
     Clica $e | Out-Null
 }
+# D4: os ajustes ficam em abas; so a aba aberta esta na tela
+function Aba([int]$idProcesso, [string]$nome) { $e = Acha $idProcesso "Aba: $nome" 'Button'; if (-not $e) { Diz "  (nao achei a aba '$nome')"; $script:semControle++; return }; Clica $e | Out-Null }
+function Valor([int]$idProcesso, [string]$nome) { $e = Acha $idProcesso $nome 'Slider'; $p = $null; if ($e -and $e.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$p)) { return [int]$p.Current.Value }; return $null }
+# cor media de um ponto da PREVIA do ajuste, lida da tela. fx e fy sao partes da imagem (0 a 1); a imagem e 16 por 9 e cabe inteira
+function PontoDaPrevia([int]$idProcesso, [double]$fx, [double]$fy) {
+    $e = Acha $idProcesso 'Prévia do ajuste'; if (-not $e) { return @(-1, -1, -1) }
+    $r = $e.Current.BoundingRectangle
+    $esc = [Math]::Min($r.Width / 16.0, $r.Height / 9.0); $lw = 16.0 * $esc; $lh = 9.0 * $esc
+    $x = [int]($r.X + ($r.Width - $lw) / 2 + $lw * $fx) - 3; $y = [int]($r.Y + ($r.Height - $lh) / 2 + $lh * $fy) - 3
+    $bmp = New-Object System.Drawing.Bitmap 6, 6; $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size 6, 6)); $g.Dispose()
+    $sr = 0; $sg = 0; $sb = 0
+    for ($i = 0; $i -lt 6; $i++) { for ($j = 0; $j -lt 6; $j++) { $c = $bmp.GetPixel($i, $j); $sr += $c.R; $sg += $c.G; $sb += $c.B } }
+    $bmp.Dispose(); return @([int]($sr / 36), [int]($sg / 36), [int]($sb / 36))
+}
+function Verde($c) { return ($c[1] -gt 170 -and $c[0] -lt 90 -and $c[2] -lt 90) }
+function Branco($c) { return ($c[0] -gt 215 -and $c[1] -gt 215 -and $c[2] -gt 215) }
+function Preto($c) { return ($c[0] -lt 30 -and $c[1] -lt 30 -and $c[2] -lt 30) }
+# o xadrez da previa e feito de dois cinzas azulados (74,80,96 e 46,51,64)
+function Xadrez($c) { return ($c[0] -ge 36 -and $c[0] -le 84 -and $c[1] -ge 41 -and $c[1] -le 90 -and $c[2] -ge 54 -and $c[2] -le 106 -and $c[2] -gt $c[0]) }
 $script:marcas = @(); $script:semControle = 0
 function Marca([string]$nome) { Start-Sleep -Milliseconds 2500; $script:marcas += , @{ nome = $nome; t = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3) }; Start-Sleep -Milliseconds 1200 }
 function Quadros { $r = (Pede 'GetStats' $null).responseData; return @{ atrasados = [int]$r.renderSkippedFrames; total = [int]$r.renderTotalFrames } }
@@ -193,27 +213,77 @@ $botao = Acha $id 'Ajustar imagem' 'Button'
 Confere 'a mesa tem o botao Ajustar imagem' ([bool]$botao)
 Clica $botao | Out-Null; Start-Sleep 2
 $janela = Acha $id 'Ajustar imagem' 'Window'
-Confere 'o botao abre a janela Ajustar imagem' ([bool]$janela)
+$pv = Acha $id 'Prévia do ajuste'; $jp0 = (Acha $id 'Voltar para a mesa' 'Button')
+$topoJ = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $id)))
+$dentroDaJanela = $false
+if ($pv -and $topoJ) { $a = $pv.Current.BoundingRectangle; $b = $topoJ.Current.BoundingRectangle; $dentroDaJanela = ($a.Left -ge $b.Left -and $a.Right -le $b.Right -and $a.Top -ge $b.Top -and $a.Bottom -le $b.Bottom -and $a.Width -ge 300) }
+Confere 'D4: o botao abre a tela Ajustar imagem DENTRO da janela da mesa (nenhuma janela nova), com a previa la dentro' ((-not $janela) -and [bool]$jp0 -and $dentroDaJanela -and -not (Tem $id 'CORTAR'))
+Start-Sleep 3
+Confere 'D4: a previa esta desenhando e a tela diz (Imagem em tempo real)' ((TemTexto $id 'Imagem em tempo real') -and [bool](@(Registro | Where-Object { $_ -match '\[BW ajustar\] previa: tela de video existe, \d+ x \d+, ligada; [1-9]\d* desenhos' }).Count)) "($(@(Registro | Where-Object { $_ -match '\[BW ajustar\] previa:' } | Select-Object -Last 1) -replace '^.*previa: ', ''))"
 $nomes = Nomes $id
 $nomes | Sort-Object -Unique | Set-Content "$Saida\nomes-da-janela.txt" -Encoding UTF8
-$controles = @('Força do recorte', 'Borda suave', 'Tirar reflexo da cor', 'Zoom', 'Para os lados', 'Para cima e para baixo', 'Cortar à esquerda', 'Cortar à direita', 'Cortar em cima', 'Cortar embaixo', 'Brilho', 'Contraste', 'Saturação')
-$faltam = @($controles | Where-Object { -not (Acha $id $_ 'Slider') })
-Confere 'os 13 controles estao la: recorte (3), corte e zoom (7), cor (3)' ($faltam.Count -eq 0) "(faltam: $($faltam -join ', '))"
-Confere 'botoes de fundo: Nao recortar, Verde, Azul' ((Tem $id 'Fundo: Não recortar') -and (Tem $id 'Fundo: Verde') -and (Tem $id 'Fundo: Azul'))
-Confere 'botoes Ver antes, Voltar ao original e Aplicar no ar' ((Tem $id 'Ver antes') -and (Tem $id 'Voltar ao original') -and (Tem $id 'Aplicar no ar'))
+$faltam = @()
+foreach ($par in @(@('Chroma-key', @('Semelhança da cor', 'Suavidade da borda', 'Tirar reflexo da cor', 'Opacidade da pessoa')), @('Corte e zoom', @('Zoom', 'Para os lados', 'Para cima e para baixo', 'Cortar à esquerda', 'Cortar à direita', 'Cortar em cima', 'Cortar embaixo')), @('Cor', @('Brilho', 'Contraste', 'Saturação')))) {
+    Aba $id $par[0]
+    $faltam += @($par[1] | Where-Object { -not (Acha $id $_ 'Slider') })
+}
+Confere 'os 14 controles estao la, em tres abas: chroma-key (4), corte e zoom (7), cor (3)' ($faltam.Count -eq 0) "(faltam: $($faltam -join ', '))"
+Aba $id 'Chroma-key'
+Confere 'botoes de fundo: Nao recortar, Verde, Azul, Vermelho, e o Conta-gotas' ((Tem $id 'Fundo: Não recortar') -and (Tem $id 'Fundo: Verde') -and (Tem $id 'Fundo: Azul') -and (Tem $id 'Fundo: Vermelho') -and (Tem $id 'Conta-gotas'))
+Confere 'niveis do recorte: Leve, Medio, Agressivo, Manual' ((Tem $id 'Nível: Leve') -and (Tem $id 'Nível: Médio') -and (Tem $id 'Nível: Agressivo') -and (Tem $id 'Nível: Manual'))
+Confere 'Ver: Imagem e Mascara; fundo da previa: Xadrez, Preto, Branco' ((Tem $id 'Ver: Imagem') -and (Tem $id 'Ver: Máscara') -and (Tem $id 'Fundo da prévia: Xadrez') -and (Tem $id 'Fundo da prévia: Preto') -and (Tem $id 'Fundo da prévia: Branco'))
+Confere 'botoes Ver antes, Voltar ao original, Aplicar no ar e Voltar para a mesa' ((Tem $id 'Ver antes') -and (Tem $id 'Voltar ao original') -and (Tem $id 'Aplicar no ar') -and (Tem $id 'Voltar para a mesa'))
 Confere 'aviso a vista: os ajustes aparecem so aqui' (TemTexto $id 'Os ajustes aparecem só aqui')
+$c0 = PontoDaPrevia $id 0.5 0.12; $c1 = PontoDaPrevia $id 0.5 0.5
+Confere 'a previa mostra a fonte: verde no alto, branco no meio (lido da tela)' ((Verde $c0) -and (Branco $c1)) "(alto $($c0 -join ','); meio $($c1 -join ','))"
 Foto 'ajustar-aberto'
 
 # ---------- recorte de fundo
 Aperta $id 'Fundo: Verde'
 Confere 'mexeu sem aplicar: o aviso muda para "ainda NAO foram para o ar"' (TemTexto $id 'ainda NÃO foram para o ar')
+Start-Sleep 1
+# 3.15: o que a previa mostra com o recorte (lido da tela): xadrez, branco, preto e a mascara
+$cx = PontoDaPrevia $id 0.5 0.12; $cm = PontoDaPrevia $id 0.5 0.5
+Confere '3.15: com o verde recortado, a previa mostra o XADREZ onde era verde e a pessoa (branco) continua' ((Xadrez $cx) -and (Branco $cm)) "(onde era verde $($cx -join ','); meio $($cm -join ','))"
 Foto 'ajustar-verde-sem-aplicar'
+Aperta $id 'Fundo da prévia: Branco'; Start-Sleep 1; $cb = PontoDaPrevia $id 0.5 0.12
+Aperta $id 'Fundo da prévia: Preto'; Start-Sleep 1; $cp = PontoDaPrevia $id 0.5 0.12
+Confere '3.15: fundo da previa Branco e Preto aparecem onde o verde saiu' ((Branco $cb) -and (Preto $cp)) "(branco $($cb -join ','); preto $($cp -join ','))"
+Aperta $id 'Ver: Máscara'; Start-Sleep 1
+$m0 = PontoDaPrevia $id 0.5 0.12; $m1 = PontoDaPrevia $id 0.5 0.5; $m2 = PontoDaPrevia $id 0.18 0.5
+Confere '3.15: Mascara em preto e branco: preto onde o verde sai, branco no que fica (quadrado branco e quadrado vermelho)' ((Preto $m0) -and (Branco $m1) -and (Branco $m2)) "(verde $($m0 -join ','); branco $($m1 -join ','); vermelho $($m2 -join ','))"
+Foto 'ajustar-mascara'
+Aperta $id 'Ver antes'; Start-Sleep 1; $ma = PontoDaPrevia $id 0.5 0.12
+Confere '3.15: Ver antes com a mascara: nada recortado, tudo branco' (Branco $ma) "($($ma -join ','))"
+Aperta $id 'Ver antes'; Start-Sleep 1
+# vermelho e conta-gotas, ainda na mascara
+Aperta $id 'Fundo: Vermelho'; Start-Sleep 1
+$v0 = PontoDaPrevia $id 0.18 0.5; $v1 = PontoDaPrevia $id 0.5 0.12
+Confere '3.15: Vermelho: o quadrado vermelho sai (preto na mascara) e o verde fica (branco)' ((Preto $v0) -and (Branco $v1)) "(vermelho $($v0 -join ','); verde $($v1 -join ','))"
+Aperta $id 'Conta-gotas'
+$pvE = Acha $id 'Prévia do ajuste'; $rp = $pvE.Current.BoundingRectangle
+$escP = [Math]::Min($rp.Width / 16.0, $rp.Height / 9.0)
+[BW.Mouse]::SetCursorPos([int]($rp.X + ($rp.Width - 16.0 * $escP) / 2 + 16.0 * $escP * 0.818), [int]($rp.Y + ($rp.Height - 9.0 * $escP) / 2 + 9.0 * $escP * 0.5)) | Out-Null; Start-Sleep -Milliseconds 300
+[BW.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero); [BW.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero); Start-Sleep 2
+$pega = "$(@(Registro | Where-Object { $_ -match 'conta-gotas: cor #' } | Select-Object -Last 1))"
+$corOk = $false
+if ($pega -match 'cor #([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})') { $corOk = ([Convert]::ToInt32($Matches[1], 16) -lt 40 -and [Convert]::ToInt32($Matches[2], 16) -lt 40 -and [Convert]::ToInt32($Matches[3], 16) -gt 215) }
+Confere '3.15: Conta-gotas: tocar no quadrado azul pega o azul da imagem (ate 40 de diferenca por cor)' $corOk "($($pega -replace '^.*conta-gotas: ', ''))"
+$g0 = PontoDaPrevia $id 0.818 0.5; $g1 = PontoDaPrevia $id 0.5 0.12
+Confere '3.15: com a cor pega, o quadrado azul sai (preto na mascara) e o verde fica (branco)' ((Preto $g0) -and (Branco $g1)) "(azul $($g0 -join ','); verde $($g1 -join ','))"
+Aperta $id 'Nível: Agressivo'; $nA = Valor $id 'Semelhança da cor'
+Aperta $id 'Nível: Leve'; $nL = Valor $id 'Semelhança da cor'
+Confere '3.15: os niveis prontos mudam as medidas (Agressivo 66, Leve 32 de semelhanca)' ($nA -eq 66 -and $nL -eq 32) "(agressivo $nA; leve $nL)"
+Aperta $id 'Nível: Médio'
+Aperta $id 'Ver: Imagem'; Aperta $id 'Fundo da prévia: Xadrez'
+Aperta $id 'Fundo: Verde'; Start-Sleep 1
 Marca 'verde escolhido, SEM aplicar'
 Aperta $id 'Aplicar no ar'
 Confere 'depois de aplicar, o aviso diz a hora' (TemTexto $id 'Aplicado às')
 Marca 'verde aplicado'
 
 # ---------- zoom
+Aba $id 'Corte e zoom'
 Desliza $id 'Zoom' 200
 Marca 'zoom 200 escolhido, SEM aplicar'
 Aperta $id 'Aplicar no ar'
@@ -230,6 +300,7 @@ Aperta $id 'Aplicar no ar'
 Marca 'original aplicado'
 
 # ---------- so cor, 20 vezes, numa imagem com verde: o verde nao pode faltar no ar em NENHUM quadro (gravacao a 60)
+Aba $id 'Cor'
 $script:faixas = @()
 $de = [math]::Round(((Get-Date) - $script:t0).TotalSeconds, 3)
 for ($k = 0; $k -lt 20; $k++) {
@@ -246,6 +317,7 @@ Marca 'sem cor aplicado'
 
 # ---------- corte
 Desliza $id 'Saturação' 0
+Aba $id 'Corte e zoom'
 Desliza $id 'Cortar à esquerda' 40
 Aperta $id 'Aplicar no ar'
 Foto 'ajustar-corte'
@@ -258,10 +330,9 @@ Diz "  (so informa: esta maquina desenha sem placa de video. O que conta e medir
 
 # ---------- fechar sem aplicar descarta
 Desliza $id 'Zoom' 300
-$jp = $null
-if ($janela -and $janela.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$jp)) { $jp.Close() }
-Start-Sleep 1
-Confere 'fechar a janela nao fecha o programa' ((-not $pb.HasExited) -and -not (Acha $id 'Ajustar imagem' 'Window'))
+Aperta $id 'Voltar para a mesa'
+Start-Sleep 2
+Confere 'Voltar para a mesa fecha a tela e a mesa volta (o programa continua aberto)' ((-not $pb.HasExited) -and (Tem $id 'CORTAR') -and -not (Tem $id 'Prévia do ajuste'))
 Marca 'zoom 300 escolhido e janela fechada SEM aplicar'
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 2
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Cartão' } | Out-Null
@@ -308,6 +379,23 @@ if (Liga) {
     } else { Confere 'gravacao existe (segunda abertura)' $false }
 } else { Confere 'controle remoto ligou (segunda abertura)' $false }
 $ok = Fecha $pb; Confere 'fechou sozinho (segunda abertura)' $ok
+
+# D4: a mesma tela com a escala do Windows em 125% (o PC do dono usa 125%)
+Diz "--- D4: Ajustar imagem com a tela em 125%"
+$env:QT_SCALE_FACTOR = '1.25'
+$pb = Abre; Start-Sleep 25; $id = $pb.Id
+$env:QT_SCALE_FACTOR = $null
+$b125 = Acha $id 'Ajustar imagem' 'Button'
+Clica $b125 | Out-Null; Start-Sleep 5
+Confere '125%: a tela abre dentro da janela e a previa desenha (Imagem em tempo real)' ((Tem $id 'Voltar para a mesa') -and (TemTexto $id 'Imagem em tempo real'))
+$e0 = PontoDaPrevia $id 0.5 0.12; $e1 = PontoDaPrevia $id 0.5 0.5
+Confere '125%: a previa mostra a fonte com o que esta guardado (lido da tela)' (((Verde $e0) -or (Xadrez $e0)) -and (Branco $e1)) "(alto $($e0 -join ','); meio $($e1 -join ','))"
+Aba $id 'Chroma-key'; Aperta $id 'Fundo: Verde'; Start-Sleep 1
+$e2 = PontoDaPrevia $id 0.5 0.12
+Confere '125%: recortar o verde mostra o xadrez na previa' (Xadrez $e2) "($($e2 -join ','))"
+Foto 'ajustar-125'
+Aperta $id 'Voltar para a mesa'; Start-Sleep 2
+$ok = Fecha $pb; Confere 'fechou sozinho (125%)' $ok
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
