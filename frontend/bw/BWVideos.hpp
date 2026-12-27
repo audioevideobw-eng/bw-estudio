@@ -11,7 +11,6 @@
 
 #include <obs.hpp>
 
-#include <QDialog>
 #include <QHash>
 #include <QObject>
 #include <QStringList>
@@ -19,16 +18,16 @@
 #include <functional>
 #include <vector>
 
-class BWBotao;
-class QLabel;
-class QListWidget;
-class QPushButton;
-class QTimer;
-
 class BWVideos : public QObject {
 	Q_OBJECT
 
 public:
+	/* B2 · o que cada vídeo faz ao entrar no ar e ao acabar. Vale a regra geral da lista; um vídeo pode ter a dele. */
+	enum Entrar { TocarDoComeco = 0, EsperarToque = 1, ContinuarDeOndeParou = 2 };
+	enum Acabar { IrParaOProximo = 0, SegurarOUltimo = 1, RepetirEste = 2, VoltarParaACamera = 3, TelaPreta = 4 };
+	enum Som { SomPrincipal = 0, SemSom = 1 };
+	enum Qual { AoEntrar = 0, AoAcabar_ = 1, SomNoAr = 2 };
+
 	static BWVideos *Instalar(QObject *dono);
 	static BWVideos *Motor();
 
@@ -41,8 +40,17 @@ public:
 	void Adicionar(const QStringList &arquivos);
 	void Tirar(int indice);
 	void Mover(int indice, int passo);
+	void MoverPara(int indice, int destino);
+	/* o que vale para este vídeo (a regra dele ou a geral); indice -1 = a geral */
+	int Regra(int indice, Qual qual) const;
+	/* a regra própria do vídeo; -1 = segue a geral */
+	int RegraPropria(int indice, Qual qual) const;
+	/* indice -1 muda a geral; valor -1 faz o vídeo voltar a seguir a geral */
+	void DefinirRegra(int indice, Qual qual, int valor);
+	/* no ar, parado no primeiro quadro, esperando o toque do operador */
+	bool Esperando() const;
 	/* deixa o vídeo pronto; com 'tocar', começa do começo agora (se a fonte estiver no ar, o público vê) */
-	void Escolher(int indice, bool tocar);
+	void Escolher(int indice, bool tocar, bool pelaRegra = false);
 	void Tocar();
 	void Pausar(bool pausar);
 	void Parar();
@@ -72,6 +80,8 @@ signals:
 	void Aviso(const QString &texto);
 	/* a fonte Vídeos acabou de nascer na mesa (a mesa refaz os quadros) */
 	void Criada();
+	/* "Ao acabar: voltar para a câmera": a mesa põe no ar, com fusão, o que estava antes dos vídeos */
+	void VoltarPara(OBSSource cena);
 
 private:
 	explicit BWVideos(QObject *dono);
@@ -81,6 +91,19 @@ private:
 	static void Acabou(void *dados, calldata_t *chamada);
 	static void Comecou(void *dados, calldata_t *chamada);
 	static void SaiuDoAr(void *dados, calldata_t *chamada);
+	static void EntrouNoAr(void *dados, calldata_t *chamada);
+	void AoEntrarNoAr();
+	void Soltar(obs_source_t *entrada);
+	/* fora do ar: deixa o vídeo parado no ponto em que ele vai entrar */
+	void Preparar();
+	void PararEm(qint64 ms, bool devolverSom);
+	void AplicarSom(bool calarJa = false);
+	void GuardarPonto(qint64 ms);
+	qint64 Ponto(int indice) const;
+	OBSWeakSource antesDosVideos;
+	bool pausarAoComecar = false;
+	qint64 irAoComecar = 0;
+	quint64 preparo = 0;
 	void AoComecar();
 	void AoSairDoAr();
 	void Segurar(bool segurarNoFim);
@@ -104,30 +127,4 @@ private:
 	bool Criar();
 
 	OBSWeakSource ligada; /* a fonte de mídia em que o aviso de "acabou" está ligado */
-};
-
-/* a janela da lista */
-class BWVideosPainel : public QDialog {
-	Q_OBJECT
-
-public:
-	explicit BWVideosPainel(QWidget *parent = nullptr);
-
-protected:
-	void showEvent(QShowEvent *evento) override;
-	void hideEvent(QHideEvent *evento) override;
-
-private:
-	void Atualizar();
-
-	QListWidget *lista = nullptr;
-	QLabel *tempo = nullptr;
-	QLabel *estado = nullptr;
-	QPushButton *sequencia = nullptr;
-	int Marcada() const;
-	QPushButton *repetir = nullptr;
-	QPushButton *fimPreto = nullptr;
-	QPushButton *pausar = nullptr;
-	QTimer *relogio = nullptr;
-	QString retrato;
 };

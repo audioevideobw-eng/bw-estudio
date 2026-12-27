@@ -34,6 +34,8 @@
 #include <bw/BWCena.hpp>
 #include <bw/BWControle.hpp>
 #include <bw/BWPip.hpp>
+#include <bw/BWRec.hpp>
+#include <bw/BWTelas.hpp>
 #include <bw/BWVideos.hpp>
 #include <bw/BWVinheta.hpp>
 #include <bw/bw-marca.hpp>
@@ -1450,6 +1452,8 @@ void OBSBasic::OBSInit()
 	BWRotas::Instalar(this);
 	BWSaidas::Instalar(this);
 	BWVideos::Instalar(this);
+	BWRec::Instalar(this);
+	BWTelas::Instalar(this);
 
 	if (safe_mode) {
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));

@@ -38,12 +38,22 @@ target_sources(
     bw/BWRotas.hpp
     bw/BWRotasPainel.cpp
     bw/BWRotasPainel.hpp
+    bw/BWRec.cpp
+    bw/BWRec.hpp
+    bw/BWRecTela.cpp
+    bw/BWRecTela.hpp
+    bw/BWTelas.cpp
+    bw/BWTelas.hpp
+    bw/BWTelasTela.cpp
+    bw/BWTelasTela.hpp
     bw/BWSaidas.cpp
     bw/BWSaidas.hpp
     bw/BWSom.cpp
     bw/BWSom.hpp
     bw/BWVideos.cpp
     bw/BWVideos.hpp
+    bw/BWVideosTela.cpp
+    bw/BWVideosTela.hpp
     bw/BWOverlay.cpp
     bw/BWOverlay.hpp
     bw/BWTocador.cpp

@@ -21,6 +21,11 @@
 #include "BWControle.hpp"
 #include "BWPip.hpp"
 #include "BWVideos.hpp"
+#include "BWRec.hpp"
+#include "BWRecTela.hpp"
+#include "BWTelas.hpp"
+#include "BWTelasTela.hpp"
+#include "BWVideosTela.hpp"
 #include "BWVinheta.hpp"
 
 #include <bw/bw-marca.hpp>
@@ -1056,6 +1061,24 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	QPushButton *botaoProjeto = new QPushButton(T("Projeto"), this);
 	botaoProjeto->setToolTip(T("Leva o evento inteiro para outro computador, num arquivo só"));
 	connect(botaoProjeto, &QPushButton::clicked, this, &BWMesa::MostrarProjeto);
+	/* a cópia em outro disco avisa aqui, mesmo com a tela REC nunca aberta */
+	if (BWRec *motorDoRec = BWRec::Instalar(static_cast<QMainWindow *>(obs_frontend_get_main_window()))) {
+		connect(motorDoRec, &BWRec::Aviso, this, &BWMesa::Avisar);
+	}
+	QPushButton *botaoRec = new QPushButton(T("REC"), this);
+	botaoRec->setObjectName("bwPainelBotao");
+	botaoRec->setToolTip(T("Qualidade, formato, nome e pasta da gravação"));
+	botaoRec->setAccessibleName(T("Ajustes da gravação"));
+	connect(botaoRec, &QPushButton::clicked, this, &BWMesa::MostrarRec);
+	QPushButton *botaoTelas = new QPushButton(T("Saídas"), this);
+	botaoTelas->setObjectName("bwPainelBotao");
+	botaoTelas->setToolTip(T("O que aparece no telão, no palco e em cada tela ligada no computador"));
+	botaoTelas->setAccessibleName(T("Saídas de vídeo"));
+	connect(botaoTelas, &QPushButton::clicked, this, &BWMesa::MostrarTelas);
+	/* cabo solto avisa na mesa, mesmo com a tela Saídas fechada */
+	if (BWTelas *motorDasTelas = BWTelas::Instalar(static_cast<QMainWindow *>(obs_frontend_get_main_window()))) {
+		connect(motorDasTelas, &BWTelas::Aviso, this, &BWMesa::Avisar);
+	}
 
 	QPushButton *ajustes = new QPushButton(T("Ajustes"), this);
 	ajustes->setToolTip(T("Abre as Configurações do programa"));
@@ -1145,15 +1168,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	botaoVideos = new QPushButton(T("Vídeos"), this);
 	botaoVideos->setObjectName("bwPainelBotao");
 	botaoVideos->setToolTip(T("Abre a lista de vídeos"));
-	connect(botaoVideos, &QPushButton::clicked, this, [this]() {
-		if (!videos) {
-			videos = new BWVideosPainel(window());
-		}
-		videos->show();
-		videos->raise();
-		videos->activateWindow();
-	});
+	connect(botaoVideos, &QPushButton::clicked, this, &BWMesa::MostrarVideos);
 	linhaFormatos->addWidget(botaoVideos);
+	linhaFormatos->addWidget(botaoTelas);
+	linhaFormatos->addWidget(botaoRec);
 	/* PIP: uma fonte pequena por cima do que está no ar */
 	botaoPip = new QPushButton(T("PIP"), this);
 	botaoPip->setObjectName("bwPainelBotao");
@@ -1200,7 +1218,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	});
 	linhaFormatos->addWidget(botaoVinheta);
 	/* Controle remoto: Stream Deck e outros programas deste computador, com senha */
-	botaoControle = new QPushButton(T("Controle remoto"), this);
+	/* a fila tem de caber em 1366 de largura; o nome inteiro fica para o leitor de tela e a dica */
+	botaoControle = new QPushButton(T("Controle"), this);
+	botaoControle->setAccessibleName(T("Controle remoto"));
 	botaoControle->setObjectName("bwPainelBotao");
 	botaoControle->setToolTip(T("Stream Deck e atalhos: desligado ou só neste PC, com senha"));
 	connect(botaoControle, &QPushButton::clicked, this, [this]() {
@@ -1219,6 +1239,17 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 				if (mesaVisivel) {
 					RefazerFontes();
 				}
+			});
+			/* o vídeo acabou e a regra é voltar: entra com fusão o que estava no ar antes dos vídeos */
+			connect(motor, &BWVideos::VoltarPara, this, [this](OBSSource cena) {
+				if (!cena || obs_source_removed(cena)) {
+					return;
+				}
+				if (!DefinirTransicao("fade_transition")) {
+					DefinirTransicao("cut_transition");
+				}
+				obs_frontend_set_current_scene(cena);
+				blog(LOG_INFO, "[BW mesa] fim do video: volta para '%s'", obs_source_get_name(cena));
 			});
 			connect(motor, &BWVideos::Aviso, this, [this](const QString &texto) { Avisar(texto); });
 		}
@@ -1889,7 +1920,16 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 	}
 
 	if (mostrar) {
-		if (noProjeto) {
+		if (nasTelas) {
+			pilha->setCurrentWidget(telas);
+			telas->Abrir();
+		} else if (noRec) {
+			pilha->setCurrentWidget(rec);
+			rec->Abrir();
+		} else if (nosVideos) {
+			pilha->setCurrentWidget(videos);
+			videos->Abrir();
+		} else if (noProjeto) {
 			pilha->setCurrentWidget(projeto);
 			projeto->Abrir();
 		} else if (montandoCena) {
@@ -1901,7 +1941,16 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 			adicionar->Abrir();
 		}
 	} else {
-		if (noProjeto) {
+		if (nasTelas) {
+			nasTelas = false;
+			telas->Fechar();
+		} else if (noRec) {
+			noRec = false;
+			rec->Fechar();
+		} else if (nosVideos) {
+			nosVideos = false;
+			videos->Fechar();
+		} else if (noProjeto) {
 			noProjeto = false;
 			projeto->Fechar();
 		} else if (montandoCena) {
@@ -1914,7 +1963,56 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 		setFocus();
 	}
 
-	blog(LOG_INFO, "[BW mesa] %s", mostrar ? (noProjeto ? "tela Projeto" : montandoCena ? "tela Montar cena" : "tela Adicionar fonte") : "de volta para a mesa");
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? (nasTelas ? "tela Saidas de video" : noRec ? "tela REC" : nosVideos ? "tela Videos" : noProjeto ? "tela Projeto" : montandoCena ? "tela Montar cena" : "tela Adicionar fonte") : "de volta para a mesa");
+}
+
+void BWMesa::MostrarVideos()
+{
+	if (ajustando || adicionando || !mesaVisivel) {
+		return;
+	}
+	if (!videos) {
+		videos = new BWVideosTela(this);
+		pilha->addWidget(videos);
+		connect(videos, &BWVideosTela::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+	}
+	nosVideos = true;
+	MostrarAdicionarFonte(true);
+}
+
+void BWMesa::MostrarRec()
+{
+	if (ajustando || adicionando || !mesaVisivel) {
+		return;
+	}
+	if (!rec) {
+		rec = new BWRecTela(this);
+		pilha->addWidget(rec);
+		connect(rec, &BWRecTela::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+		/* começar, começa daqui mesmo; parar volta para a mesa, onde fica a pergunta */
+		connect(rec, &BWRecTela::Gravar, this, [this]() {
+			if (obs_frontend_recording_active()) {
+				MostrarAdicionarFonte(false);
+			}
+			AlternarGravacao();
+		});
+	}
+	noRec = true;
+	MostrarAdicionarFonte(true);
+}
+
+void BWMesa::MostrarTelas()
+{
+	if (ajustando || adicionando || !mesaVisivel) {
+		return;
+	}
+	if (!telas) {
+		telas = new BWTelasTela(this);
+		pilha->addWidget(telas);
+		connect(telas, &BWTelasTela::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+	}
+	nasTelas = true;
+	MostrarAdicionarFonte(true);
 }
 
 void BWMesa::MostrarProjeto()

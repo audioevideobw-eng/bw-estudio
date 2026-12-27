@@ -75,6 +75,8 @@ private:
 	void AcertarControles();
 	/* só no REC */
 	QPushButton *grava = nullptr;
+	QPushButton *ouvir = nullptr;
+	void AcertarOuvir();
 	QLabel *alarme = nullptr;
 	void AbrirEscolha();
 	void AcertarEscolha();
