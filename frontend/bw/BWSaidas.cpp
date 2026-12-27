@@ -25,6 +25,7 @@
 #include <string>
 #include <unordered_map>
 #include <algorithm>
+#include <cstdint>
 #include <thread>
 #include <vector>
 
@@ -141,12 +142,21 @@ public:
 				 * alinha por essa mesma hora; pela chegada, duas fontes na mesma saída ficavam até 11 ms uma da outra
 				 * (3.9b-2, rodada 52081820899), porque cada leitor entrega adiantado por um tanto próprio.
 				 * Bloco que chega DEPOIS da hora escrita (microfone, placa) continua valendo pela chegada, como antes. */
+				/* Segunda volta do ensaio (a primeira mostrou 0 blocos adiantados: o som chega DEPOIS da hora escrita).
+				 * Agora vale a hora escrita sempre que ela está no relógio do computador (a até 2 s de agora), para um
+				 * lado ou para o outro, e o registro diz quanto depois da hora escrita cada bloco chegou. */
 				int64_t horaDoBloco = int64_t(agora);
 				if (horaEscrita != 0) {
-					const int64_t diferenca = int64_t(horaEscrita) - int64_t(agora);
-					if (diferenca > 0 && diferenca < 2000000000LL) {
+					const int64_t depois = int64_t(agora) - int64_t(horaEscrita); /* quanto o bloco chegou depois da hora escrita */
+					if (depois > -2000000000LL && depois < 2000000000LL) {
 						horaDoBloco = int64_t(horaEscrita);
 						blocosPelaHoraEscrita++;
+						if (depois < chegouDepoisMenor) {
+							chegouDepoisMenor = depois;
+						}
+						if (depois > chegouDepoisMaior) {
+							chegouDepoisMaior = depois;
+						}
 					}
 				}
 				blocosContados++;
@@ -473,6 +483,7 @@ public:
 public:
 	/* ENSAIO: quantos blocos valeram pela hora escrita na fonte, de quantos */
 	long blocosPelaHoraEscrita = 0, blocosContados = 0;
+	int64_t chegouDepoisMenor = INT64_MAX, chegouDepoisMaior = INT64_MIN;
 
 private:
 
@@ -709,6 +720,12 @@ public:
 				somaBuracos += entrada->seguidor.buracos;
 				somaSubidas += entrada->seguidor.subidasDoAlvo;
 				somaPelaHora += entrada->seguidor.blocosPelaHoraEscrita;
+				if (entrada->seguidor.chegouDepoisMenor < chegouDepoisMenor) {
+					chegouDepoisMenor = entrada->seguidor.chegouDepoisMenor;
+				}
+				if (entrada->seguidor.chegouDepoisMaior > chegouDepoisMaior) {
+					chegouDepoisMaior = entrada->seguidor.chegouDepoisMaior;
+				}
 				somaContados += entrada->seguidor.blocosContados;
 				if (!enchendo) {
 					tocando++;
@@ -789,6 +806,7 @@ public:
 	long buracos = 0;
 	long subidasDoAlvo = 0;
 	long blocosPelaHoraEscrita = 0, blocosContados = 0;
+	int64_t chegouDepoisMenor = INT64_MAX, chegouDepoisMaior = INT64_MIN;
 	int fontes = 0;
 	std::vector<Anotada> anotadas;
 	struct Bloco {
@@ -1594,13 +1612,17 @@ private:
 		     (menorRazao - 1.0) * 100.0, (maiorRazao - 1.0) * 100.0);
 		if (misturador) {
 			long pelaHora, contados;
+			int64_t menor, maior;
 			{
 				std::lock_guard<std::mutex> guarda(travaDaFila);
 				pelaHora = misturador->blocosPelaHoraEscrita;
 				contados = misturador->blocosContados;
+				menor = misturador->chegouDepoisMenor;
+				maior = misturador->chegouDepoisMaior;
 			}
-			blog(LOG_INFO, "[BW saidas] %s: ENSAIO da hora escrita: %ld de %ld blocos valeram pela hora que a fonte escreveu", Nome(),
-			     pelaHora, contados);
+			blog(LOG_INFO,
+			     "[BW saidas] %s: ENSAIO da hora escrita: %ld de %ld blocos valeram pela hora que a fonte escreveu; chegaram de %.1f a %.1f ms depois dela",
+			     Nome(), pelaHora, contados, pelaHora ? double(menor) / 1e6 : 0.0, pelaHora ? double(maior) / 1e6 : 0.0);
 		}
 	}
 
