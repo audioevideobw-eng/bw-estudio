@@ -558,9 +558,14 @@ void BWVideo::DefinirCanto(const QString &texto, bool alerta)
 	if (canto->isVisible() == texto.isEmpty()) {
 		canto->setVisible(!texto.isEmpty());
 	}
-	if (canto->property("alerta").toBool() != alerta || !canto->property("alerta").isValid()) {
-		canto->setProperty("alerta", alerta);
-		canto->setStyleSheet(alerta ? "color: #FF5A5A; font-size: 12px; font-weight: 700;" : "color: #B8BEC9; font-size: 12px;");
+	/* a faixa do quadro muda de cor com o estado (vermelha no ar, verde na prévia): o texto do canto acompanha, para
+	 * continuar legível. Nos últimos 10 s no ar fica em negrito. */
+	const QString estado = property("estado").toString();
+	const QString cor = estado == "ar" ? "#FFFFFF" : (estado == "previa" ? "#06080D" : "#B8BEC9");
+	const QString pintura = QString("color: %1; font-size: 12px; font-weight: %2;").arg(cor, QString(alerta ? "800" : "600"));
+	if (pintura != cantoPintado) {
+		cantoPintado = pintura;
+		canto->setStyleSheet(pintura);
 	}
 }
 
@@ -1355,6 +1360,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		});
 		lateral->addWidget(rotuloTamanho);
 		lateral->addWidget(tamanho);
+		rotuloDoTamanho = rotuloTamanho;
 	}
 	corpo->addLayout(lateral);
 	coluna->addLayout(corpo, 1);
@@ -1601,6 +1607,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	config_set_default_bool(config, "BWEstudio", "PainelSom", true);
 	painelSom = config_get_bool(config, "BWEstudio", "PainelSom");
 	botaoSom->setChecked(painelSom);
+	if (tamanho && rotuloDoTamanho) {
+		tamanho->setVisible(painelSom);
+		rotuloDoTamanho->setVisible(painelSom);
+	}
 
 	Arrumar();
 	AtualizarEstado();
@@ -1805,6 +1815,12 @@ void BWMesa::LigarPainelSom(bool ligar)
 	botaoSom->setChecked(ligar);
 	som->setVisible(ligar && mesaVisivel);
 	som->Ligar(ligar && mesaVisivel);
+	/* o "Tamanho dos quadros" mora na coluna do Som (desenho): com o painel fechado a coluna inteira some e os quadros
+	 * ganham a largura dela */
+	if (tamanho && rotuloDoTamanho) {
+		tamanho->setVisible(ligar);
+		rotuloDoTamanho->setVisible(ligar);
+	}
 
 	config_t *config = obs_frontend_get_user_config();
 	config_set_bool(config, "BWEstudio", "PainelSom", ligar);
@@ -1969,9 +1985,20 @@ void BWMesa::Arrumar()
 		larguraDaGrade = std::max(150, formato == ProgramaGrande ? area->width() * 3 / 11 - 20 : area->width() - 20);
 	}
 	larguraUsadaNaGrade = larguraDaGrade;
-	const int colunasQueCabem = std::clamp((larguraDaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
-	const int larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
-	const int umaFileira = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
+	int colunasQueCabem = std::clamp((larguraDaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
+	int larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
+	int umaFileira = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
+	/* Tela baixa (1366 x 768 com os dois avisos abertos): no Lado a lado, com as telas de cima no mínimo (130), uma
+	 * fileira de fontes tem de caber INTEIRA. Se não cabe no tamanho pedido, os quadros encolhem (nunca abaixo de 150). */
+	const int minimoDasTelas = 130;
+	if (formato == LadoALado) {
+		const int sobra = area->height() - 60 - 14 - 3 * 12 - 4 - minimoDasTelas;
+		while (umaFileira > sobra && (larguraDaGrade - colunasQueCabem * 12 - 8) / (colunasQueCabem + 1) >= 150 && colunasQueCabem < 12) {
+			colunasQueCabem++;
+			larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
+			umaFileira = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
+		}
+	}
 
 	switch (formato) {
 	case ProgramaGrande:
@@ -2021,8 +2048,8 @@ void BWMesa::Arrumar()
 		/* primeiro as fontes: quantas colunas cabem e que altura tem uma fileira. As telas de cima ficam com a
 		 * altura da divisória, mas nunca tanto que não sobre uma fileira de fontes INTEIRA à vista. */
 		alturaDaAreaUsada = area->height();
-		const int tetoDasTelas = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
-		const int altura = std::clamp(alturaDasTelas, 160, tetoDasTelas);
+		const int tetoDasTelas = std::max(minimoDasTelas, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
+		const int altura = std::clamp(alturaDasTelas, minimoDasTelas, tetoDasTelas);
 		previa->setFixedHeight(altura);
 		noAr->setFixedHeight(altura);
 		/* "Fixed": com "Ignored" o arrumador da faixa dava largura zero aos botões e a barra caía por cima deles */
@@ -2080,8 +2107,8 @@ void BWMesa::MudarAlturaDasTelas(int quanto)
 	}
 	const int colunasAgora = std::clamp((larguraUsadaNaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
 	const int umaFileira = std::max(150, (larguraUsadaNaGrade - (colunasAgora - 1) * 12 - 8) / colunasAgora) * 9 / 16 + 30 + 31 + 6;
-	const int teto = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
-	const int nova = std::clamp(alturaDasTelas + quanto, 160, teto);
+	const int teto = std::max(130, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
+	const int nova = std::clamp(alturaDasTelas + quanto, 130, teto);
 	if (nova == alturaDasTelas) {
 		return;
 	}
@@ -2450,6 +2477,7 @@ void BWMesa::TocarFonte(int indice)
 	} else {
 		obs_frontend_set_current_preview_scene(origem);
 	}
+	RolarAte(origem); /* escolhida pela tecla do número: a grade rola até ela aparecer */
 }
 
 void BWMesa::Cortar(const char *transicao)
@@ -2571,6 +2599,24 @@ void BWMesa::Selecionar(obs_source_t *cena)
 
 /* 3.12c: com a grade rolando, a fonte selecionada (a que acabou de ser solta na mesa, por exemplo) pode nascer fora da
  * vista. Rola até ela, depois que a grade se arrumar. */
+void BWMesa::RolarAte(obs_source_t *cena)
+{
+	OBSWeakSource fraca = OBSGetWeakRef(cena);
+	QTimer::singleShot(80, this, [this, fraca]() {
+		OBSSource marcada = OBSGetStrongRef(fraca);
+		if (!marcada || !rolagemFontes) {
+			return;
+		}
+		for (BWVideo *video : fontes) {
+			OBSSource origem = video->Fonte();
+			if (origem.Get() == marcada.Get()) {
+				rolagemFontes->ensureWidgetVisible(video, 0, 10);
+				break;
+			}
+		}
+	});
+}
+
 void BWMesa::RolarAteASelecionada()
 {
 	QTimer::singleShot(80, this, [this]() {

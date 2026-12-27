@@ -109,6 +109,7 @@ public:
 	void DefinirRecadoDoMeio(const QString &texto);
 	void DefinirProgresso(double parte);
 	void DefinirCanto(const QString &texto, bool alerta);
+	QString cantoPintado;
 
 signals:
 	void Tocado();
@@ -240,6 +241,8 @@ private:
 	void RemoverSelecionada(bool confirmado);
 	void DesfazerRemocao();
 	void FecharPerguntaNoAr();
+	void RolarAte(obs_source_t *cena);
+	QLabel *rotuloDoTamanho = nullptr;
 	/* D2: controle da mídia na mesa */
 	void AcertarMidia();
 	OBSSource CenaDaPrevia();

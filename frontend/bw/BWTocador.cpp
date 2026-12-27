@@ -547,8 +547,8 @@ BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent) : QWidget(parent), doAr(
 	trilho->setAccessibleName(QString::fromUtf8("Ponto da mídia: %1").arg(onde));
 	tempo = new QLabel(this);
 	tempo->setTextFormat(Qt::RichText);
-	tempo->setAccessibleName(QString::fromUtf8("Tempo da mídia: %1").arg(onde));
-	repetir = new QPushButton(QString::fromUtf8("Repetir"), this);
+	/* sem nome próprio: o que o leitor de tela (e a prova) lê é o próprio tempo */
+	repetir = new QPushButton(QString::fromUtf8("\xE2\x86\xBB Repetir"), this);
 	repetir->setCheckable(true);
 	repetir->setFocusPolicy(Qt::NoFocus);
 	repetir->setCursor(Qt::PointingHandCursor);
