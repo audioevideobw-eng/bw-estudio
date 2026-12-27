@@ -1306,6 +1306,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	 * Fica numa linha própria acima do corpo até a mesa inteira passar para o desenho novo (lá ela vai ao lado
 	 * do CORTAR). O 1 é o Nome e o 2 é o Logo, do motor das camadas; do 3 ao 8, qualquer fonte da mesa. */
 	barraDoOverlay = new QWidget(this);
+	barraDoOverlay->setAccessibleName(T("Barra OVERLAY"));
 	barraDoOverlay->setObjectName("bwBarraDoOverlay");
 	{
 		QHBoxLayout *linhaO = new QHBoxLayout(barraDoOverlay);
@@ -1347,6 +1348,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	previa = new BWVideo(BWVideo::Tipo::Previa, area);
 	noAr = new BWVideo(BWVideo::Tipo::NoAr, area);
+	previa->setAccessibleName(T("Quadro da PRÉVIA"));
+	noAr->setAccessibleName(T("Quadro NO AR"));
 
 	quadroBotoes = new QWidget(area);
 	linhaBotoes = new QBoxLayout(QBoxLayout::TopToBottom, quadroBotoes);
@@ -1432,6 +1435,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	/* desenho MesaNova: faixa de 60 de altura embaixo das telas, com CORTAR, FUSÃO, MOVER, TELA PRETA e a barra OVERLAY */
 	faixaDoCorte = new QWidget(area);
+	faixaDoCorte->setAccessibleName(T("Faixa do corte"));
 	faixaDoCorte->setFixedHeight(60);
 	linhaDaFaixa = new QHBoxLayout(faixaDoCorte);
 	linhaDaFaixa->setContentsMargins(0, 0, 0, 0);
