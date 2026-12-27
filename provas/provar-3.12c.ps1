@@ -291,6 +291,23 @@ Ponto 'mover-depois'
 Foto 'mesa-depois-do-mover'
 $cenaDepois = "$((Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName)"
 $transDepois = @((Pede 'GetSceneTransitionList' $null).responseData.transitions | ForEach-Object { "$($_.transitionName) [$($_.transitionKind)]" }) -join ', '
+# ---------- D1 (teste do dono, 27/12): cortar para um video que JA esta no ar e ja acabou tem de tocar de novo, toda vez
+& python -W ignore (Join-Path $PSScriptRoot 'gerar-videos.py') ($pasta -replace '\\', '/') | Out-Null
+$vermelho = (Join-Path $pasta 'video-1-vermelho.mp4') -replace '\\', '/'
+Pede 'CreateScene' @{ sceneName = 'Clipe' } | Out-Null
+Pede 'CreateInput' @{ sceneName = 'Clipe'; inputName = 'Arquivo do clipe'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = $vermelho; is_local_file = $true; looping = $false; restart_on_activate = $true } } | Out-Null
+Start-Sleep 2
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 2
+Pede 'SetCurrentPreviewScene' @{ sceneName = 'Clipe' } | Out-Null; Start-Sleep 1
+$tD1 = Seg
+Clica (Acha $id 'CORTAR') 300 | Out-Null     # 1a vez: entra no ar e toca (6 s)
+Start-Sleep 9                                  # acabou, e continua no ar
+for ($k = 0; $k -lt 5; $k++) {
+    Pede 'SetCurrentPreviewScene' @{ sceneName = 'Clipe' } | Out-Null; Start-Sleep 1
+    Clica (Acha $id 'CORTAR') 300 | Out-Null
+    Start-Sleep 8
+}
+$tD1fim = Seg
 $grav = ParaDeGravar
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
@@ -328,6 +345,13 @@ Diz "  $mv"
 $ini = if ($mv -match 'inicio=([\d.]+)') { [double]$Matches[1] } else { -1 }; $fim = if ($mv -match 'fim=([\d.]+)') { [double]$Matches[1] } else { -1 }; $meio = if ($mv -match 'no_meio=(\d+)') { [int]$Matches[1] } else { 0 }; $volta = if ($mv -match 'voltou=(\d+)') { [int]$Matches[1] } else { 99 }
 Confere 'NA GRAVACAO: a caixa comeca a esquerda e termina a direita' ($ini -ge 0 -and $ini -lt 0.25 -and $fim -gt 0.75) "(centro da caixa: de $ini a $fim da largura)"
 Confere 'NA GRAVACAO: a caixa DESLIZA (pelo menos 4 quadros com ela no meio do caminho, sem andar para tras)' ($meio -ge 4 -and $volta -eq 0) "($meio quadros no meio; $volta vezes para tras)"
+
+$recomecos = @($reg | Where-Object { $_ -match "\[BW midia\] 'Clipe' ja estava no ar: recomeca" }).Count
+Confere 'D1: nos 5 cortes para o video que ja estava no ar e acabado, o programa pediu o recomeco 5 vezes (registro)' ($recomecos -eq 5) "($recomecos)"
+$d1 = "$(@(& python -W ignore (Join-Path $PSScriptRoot 'analisar-3.12c.py') $grav "vermelho=$tD1,fim=$tD1fim" 2>&1 | Where-Object { $_ -match '^VERMELHO' })[0])"
+Diz "  $d1"
+$inicios = if ($d1 -match 'inicios=(\d+)') { [int]$Matches[1] } else { 0 }
+Confere 'D1, NA GRAVACAO: o video comecou 6 vezes (a 1a e mais 5 cortes com ele ja acabado no ar)' ($inicios -eq 6) "($inicios inicios)"
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }

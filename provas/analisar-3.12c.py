@@ -6,6 +6,25 @@ import numpy as np
 
 grav = sys.argv[1]
 marcas = [(p.split('=')[0], float(p.split('=')[1])) for p in sys.argv[2].split(',') if '=' in p]
+# modo VERMELHO (D1): python analisar-3.12c.py <gravacao> vermelho=<inicio>,fim=<fim>  -> quantas vezes o video vermelho comecou
+if len(marcas) == 2 and marcas[0][0] == 'vermelho':
+    t0, t1 = marcas[0][1], marcas[1][1]; antes = False; inicios = []; duracoes = []; comeco = None
+    c = av.open(grav)
+    for f in c.decode(video=0):
+        if f.pts is None: continue
+        t = float(f.pts * f.time_base)
+        if t < t0 - 0.5: continue
+        if t > t1 + 1.0: break
+        q = f.to_ndarray(format='rgb24')[::8, ::8].astype(np.int32)
+        h, w, _ = q.shape
+        meio = q[h // 3:2 * h // 3, w // 3:2 * w // 3].reshape(-1, 3).mean(axis=0)
+        verm = meio[0] > 170 and meio[1] < 70 and meio[2] < 70
+        if verm and not antes: inicios.append(t); comeco = t
+        if antes and not verm and comeco is not None: duracoes.append(t - comeco)
+        antes = verm
+    c.close()
+    print('VERMELHO inicios=%d aos=%s duracoes=%s' % (len(inicios), ';'.join('%.1f' % (x - t0) for x in inicios), ';'.join('%.1f' % d for d in duracoes)))
+    sys.exit(0)
 # modo MOVER: python analisar-3.12c.py <gravacao> mover=<segundos>  -> acompanha a caixa verde, quadro a quadro, por 2,5 s
 if len(marcas) == 1 and marcas[0][0] == 'mover':
     t0 = marcas[0][1]; xs = []
