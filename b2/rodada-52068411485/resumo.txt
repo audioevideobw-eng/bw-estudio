@@ -1,0 +1,45 @@
+﻿=== PROVA B2 (Videos) em 2026-12-27 06:24:07Z ===
+[PASSOU] controle remoto da prova ligou 
+--- 1. Lista e conferencia
+[PASSOU] abre dentro da mesa, com a conferencia e a escuta 
+[PASSOU] os 3 videos entraram na lista 
+[PASSOU] a conferencia toca 
+[PASSOU] conferir nao mudou o ar 
+--- 2. No ar: sequencia e Proximo
+[PASSOU] a tela diz o que esta no ar e o que vem 
+[PASSOU] acabou o 1: entrou o 2 sozinho (Dois)
+[PASSOU] Proximo ja toca o 3 (Tres OBS_MEDIA_STATE_PLAYING)
+--- 3. Esperar o meu toque
+[PASSOU] entra parado, e a tela diz que espera (OBS_MEDIA_STATE_PAUSED 33)
+[PASSOU] o toque faz tocar 
+--- 4. Continuar de onde parou
+[PASSOU] fora do ar fica parado no ponto (OBS_MEDIA_STATE_PAUSED 3500 e 3500)
+[PASSOU] volta tocando do mesmo ponto (3500 -> 4500)
+--- 5. Voltar para a camera, so neste video, e sem som
+[PASSOU] a linha mostra a regra propria 
+[PASSOU] acabou: a camera voltou para o ar (Câmera da prova)
+--- 6. Guarda com o evento
+[PASSOU] fechou sozinho 
+[PASSOU] controle ligou de novo 
+[PASSOU] a lista e a regra propria continuam 
+[PASSOU] fechou sozinho de novo 
+  06:26:51.530: Number of memory leaks: 0
+--- 7. Lido na gravacao
+  conferencia cor=camera som=-120
+  um cor=um som=-12
+  dois cor=dois som=-12
+  tres cor=tres som=-12
+  esperando cor=tres som=-120
+  tocou cor=tres som=-12
+  sem-som cor=tres som=-120
+  voltou cor=camera som=-120
+  PRETOS=0 de 2197
+[PASSOU] NA GRAVACAO: a conferencia nao aparece nem faz som 
+[PASSOU] NA GRAVACAO: Um no ar, com o som dele 
+[PASSOU] NA GRAVACAO: Dois no ar, com o som dele 
+[PASSOU] NA GRAVACAO: Tres no ar, com o som dele 
+[PASSOU] NA GRAVACAO: esperando, imagem parada e sem som 
+[PASSOU] NA GRAVACAO: depois do toque tem som 
+[PASSOU] NA GRAVACAO: nenhum quadro preto entre um video e outro 
+=== FIM: 0 falha(s) ===
+  (controles que a prova nao achou: 0)
