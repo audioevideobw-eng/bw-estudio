@@ -1008,6 +1008,46 @@ void BWMesa::Instalar(QMainWindow *janela)
 	mesa->hide();
 }
 
+/* MEDIDA DE BANCADA (27/12): quanto cada peça da janela pede de tamanho mínimo. Só roda com ControleDeBancada=true
+ * e só escreve no registro: é a régua para a mesa caber em 1280 x 680 livres. Não muda nada na tela. */
+static void BWMedirMinimos(QWidget *raiz, const char *quando)
+{
+	if (!raiz || !config_get_bool(obs_frontend_get_user_config(), "BWEstudio", "ControleDeBancada")) {
+		return;
+	}
+	QWidget *janela = raiz->window();
+	const QSize pede = janela->minimumSizeHint().expandedTo(janela->minimumSize());
+	blog(LOG_INFO, "[BW medida] %s: a janela pede no minimo %d x %d e esta com %d x %d", quando, pede.width(), pede.height(),
+	     janela->width(), janela->height());
+	std::function<void(QWidget *, int)> desce = [&](QWidget *peca, int fundo) {
+		if (!peca->isVisible() || fundo > 7) {
+			return;
+		}
+		const QSize minimo = peca->minimumSizeHint().expandedTo(peca->minimumSize());
+		if (minimo.width() >= 160 || minimo.height() >= 120) {
+			QString nome = peca->accessibleName();
+			if (nome.isEmpty()) {
+				nome = peca->objectName();
+			}
+			if (QAbstractButton *botao = qobject_cast<QAbstractButton *>(peca); botao && nome.isEmpty()) {
+				nome = botao->text();
+			}
+			if (QLabel *rotulo = qobject_cast<QLabel *>(peca); rotulo && nome.isEmpty()) {
+				nome = rotulo->text().left(30);
+			}
+			blog(LOG_INFO, "[BW medida] %s: %*s%s '%s' pede %d x %d (esta com %d x %d)", quando, fundo * 2, "",
+			     peca->metaObject()->className(), nome.left(40).toUtf8().constData(), minimo.width(), minimo.height(), peca->width(),
+			     peca->height());
+		}
+		for (QObject *filho : peca->children()) {
+			if (QWidget *w = qobject_cast<QWidget *>(filho)) {
+				desce(w, fundo + 1);
+			}
+		}
+	};
+	desce(raiz, 0);
+}
+
 BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela(janela_)
 {
 	setObjectName("bwMesa");
@@ -1837,6 +1877,7 @@ void BWMesa::MostrarMesa(bool mostrar)
 		}
 
 		mesaVisivel = true;
+		QTimer::singleShot(8000, this, [this]() { BWMedirMinimos(this, "mesa"); });
 		show();
 		som->setVisible(painelSom);
 		som->Ligar(painelSom);
@@ -2129,6 +2170,9 @@ void BWMesa::MostrarRotas(bool mostrar)
 		setFocus();
 	}
 	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Som e rotas" : "de volta para a mesa (de Som e rotas)");
+	if (mostrar) {
+		QTimer::singleShot(1500, this, [this]() { BWMedirMinimos(this, "Som e rotas"); });
+	}
 }
 
 /* 3.16: a tela do GC, no lugar das telas da mesa. Os números aqui são os mesmos da barra OVERLAY. */
@@ -2171,6 +2215,9 @@ void BWMesa::MostrarGC(bool mostrar)
 		AcertarOverlay();
 	}
 	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela GC" : "de volta para a mesa (do GC)");
+	if (mostrar) {
+		QTimer::singleShot(1500, this, [this]() { BWMedirMinimos(this, "GC"); });
+	}
 }
 
 void BWMesa::LigarPainelSom(bool ligar)
