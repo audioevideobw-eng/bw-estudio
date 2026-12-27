@@ -100,8 +100,12 @@ foreach ($vez in 1..5) {
     $script:recusados = 0
     foreach ($par in @(@('Par E', 'par-e.wav'), @('Par D', 'par-d.wav'))) {
         Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = $par[0]; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pasta $par[1]); is_local_file = $true; looping = $true }; sceneItemEnabled = $true } | Out-Null
-        Pede 'SetInputAudioTracks' @{ inputName = $par[0]; inputAudioTracks = @{ '1' = $false; '2' = $false; '4' = $true } } | Out-Null
     }
+    # a fonte nova recebe as rotas de fabrica um instante depois de nascer (na rodada 52103715485 a rota posta na hora
+    # foi coberta por elas em 8 de 10 fontes): espera, e so entao poe as seis chaves, uma a uma
+    Start-Sleep 3
+    foreach ($par in 'Par E', 'Par D') { Pede 'SetInputAudioTracks' @{ inputName = $par; inputAudioTracks = @{ '1' = $false; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null }
+    Start-Sleep 1
     $te = Trilhas 'Par E'; $td = Trilhas 'Par D'
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
     Start-Sleep 50
