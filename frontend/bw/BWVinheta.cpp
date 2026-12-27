@@ -83,6 +83,10 @@ void BWVinheta::Evento(enum obs_frontend_event evento, void *dados)
 	BWVinheta *eu = static_cast<BWVinheta *>(dados);
 	if (evento == OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP || evento == OBS_FRONTEND_EVENT_EXIT ||
 	    evento == OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN) {
+		if (evento != OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP) {
+			/* a conferência do arquivo pode voltar agora (pendrive, disco de rede): não prepara a fonte de novo */
+			eu->fechando = true;
+		}
 		/* o evento está fechando: a camada sai do ar e a fonte particular é solta */
 		if (eu->tocando) {
 			eu->Terminar(false);
@@ -125,7 +129,7 @@ void BWVinheta::Guardar(obs_data_t *dados, bool salvando, void *ponteiro)
 
 void BWVinheta::Conferir()
 {
-	if (conferindo) {
+	if (conferindo || fechando) {
 		return;
 	}
 	if (arquivo.isEmpty()) {
@@ -140,10 +144,13 @@ void BWVinheta::Conferir()
 	QPointer<BWVinheta> eu(this);
 	std::thread([eu, qual]() {
 		const bool achou = QFileInfo::exists(qual);
+		if (!QCoreApplication::instance()) {
+			return;
+		}
 		QMetaObject::invokeMethod(
 			qApp,
 			[eu, qual, achou]() {
-				if (!eu) {
+				if (!eu || eu->fechando) {
 					return;
 				}
 				eu->conferindo = false;

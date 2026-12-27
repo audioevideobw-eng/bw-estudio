@@ -328,6 +328,9 @@ private:
 	QString micsAbertos;
 	QString vistoMic;
 	bool mesaVisivel = false;
+	/* o programa está fechando: nenhuma tela volta a pegar fonte, imagem ou som */
+	bool fechando = false;
+	void SoltarTelas();
 	bool carregado = false;
 	Formato formato = LadoALado;
 

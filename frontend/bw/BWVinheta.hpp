@@ -67,6 +67,7 @@ private:
 	int pontoMs = 1000;
 	bool existe = false;
 	bool conferindo = false;
+	bool fechando = false; /* o programa está fechando: recado atrasado não mexe em mais nada */
 	bool tocando = false;
 	bool comecou = false;
 	bool cortou = false;
