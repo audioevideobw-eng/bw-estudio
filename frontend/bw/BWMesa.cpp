@@ -524,6 +524,13 @@ void BWVideo::MostrarCapa(bool mostrar)
 	}
 }
 
+bool BWVideo::UltimoToque(double &x, double &y) const
+{
+	x = toqueX;
+	y = toqueY;
+	return toqueX >= 0.0 && toqueY >= 0.0;
+}
+
 void BWVideo::PorEmbaixo(QWidget *barra)
 {
 	if (QBoxLayout *coluna = qobject_cast<QBoxLayout *>(layout())) {
@@ -642,6 +649,24 @@ bool BWVideo::Rato(QEvent *evento)
 	case QEvent::MouseButtonPress:
 		if (rato->button() != Qt::LeftButton) {
 			return false;
+		}
+		{
+			/* D4 (conta-gotas): guarda onde foi o toque dentro da imagem (a imagem cabe inteira no quadro, com faixas) */
+			toqueX = toqueY = -1.0;
+			OBSSource origem = Fonte();
+			const double lf = origem ? double(obs_source_get_width(origem)) : 0.0;
+			const double af = origem ? double(obs_source_get_height(origem)) : 0.0;
+			const double lt = double(tela->width()), at = double(tela->height());
+			if (lf > 0 && af > 0 && lt > 0 && at > 0) {
+				const double escala = std::min(lt / lf, at / af);
+				const double x0 = (lt - lf * escala) / 2.0, y0 = (at - af * escala) / 2.0;
+				const double px = (rato->position().x() - x0) / (lf * escala);
+				const double py = (rato->position().y() - y0) / (af * escala);
+				if (px >= 0.0 && px <= 1.0 && py >= 0.0 && py <= 1.0) {
+					toqueX = px;
+					toqueY = py;
+				}
+			}
 		}
 		if (!arrastavel) {
 			emit Tocado();
@@ -1102,11 +1127,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	botaoAjustar->setObjectName("bwPainelBotao");
 	botaoAjustar->setToolTip(T("Corte, zoom, cor e recorte de fundo. Só vai para o ar em Aplicar no ar."));
 	connect(botaoAjustar, &QPushButton::clicked, this, [this]() {
-		if (!ajustar) {
-			ajustar = new BWAjustar(window());
-		}
 		OBSSourceAutoRelease naPrevia = obs_frontend_get_current_preview_scene();
-		ajustar->Abrir(naPrevia);
+		MostrarAjustar(true, naPrevia);
 	});
 	linhaFormatos->addWidget(botaoAjustar);
 	/* Vídeos: a lista que toca pela fonte Vídeos da mesa */
@@ -1807,7 +1829,7 @@ void BWMesa::MostrarMesa(bool mostrar)
 /* Com a tela Adicionar fonte na frente, os quadros da mesa param de ser desenhados; o que está no ar segue igual */
 void BWMesa::MostrarAdicionarFonte(bool mostrar)
 {
-	if (mostrar == adicionando || (mostrar && !mesaVisivel)) {
+	if (ajustando || mostrar == adicionando || (mostrar && !mesaVisivel)) {
 		return;
 	}
 
@@ -1839,6 +1861,48 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 	}
 
 	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Adicionar fonte" : "de volta para a mesa");
+}
+
+/* D4: Ajustar imagem (e o chroma-key) abre DENTRO da janela da mesa, no lugar das telas, como Adicionar fonte.
+ * Enquanto está aberta, as teclas e os botões da mesa não agem (mesma trava do Adicionar fonte). */
+void BWMesa::MostrarAjustar(bool mostrar, obs_source_t *cena)
+{
+	if (mostrar == ajustando || (mostrar && (!mesaVisivel || adicionando))) {
+		return;
+	}
+	if (mostrar && !ajustar) {
+		ajustar = new BWAjustar(this);
+		ajustar->aoVoltar = [this]() { MostrarAjustar(false, nullptr); };
+		pilha->addWidget(ajustar);
+	}
+	ajustando = mostrar;
+	adicionando = mostrar; /* a mesma trava: nada da mesa age por baixo */
+	FecharConfirmacao();
+
+	tempoDeVolta->stop();
+	filaDeVolta.clear();
+	noAr->Pausar(false);
+	previa->Pausar(false);
+	for (BWVideo *video : fontes) {
+		video->Pausar(false);
+	}
+	previa->LigarImagem(!mostrar);
+	noAr->LigarImagem(!mostrar);
+	for (BWVideo *video : fontes) {
+		video->LigarImagem(!mostrar);
+	}
+
+	if (mostrar) {
+		pilha->setCurrentWidget(ajustar);
+		ajustar->Abrir(cena);
+	} else {
+		if (ajustar) {
+			ajustar->Fechar();
+		}
+		pilha->setCurrentWidget(conteudo);
+		setFocus();
+	}
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Ajustar imagem" : "de volta para a mesa (do Ajustar)");
 }
 
 void BWMesa::LigarPainelSom(bool ligar)
@@ -2714,10 +2778,7 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 	}
 	if (temImagem) {
 		connect(menu->addAction(T("Ajustar imagem")), &QAction::triggered, this, [this, cena]() {
-			if (!ajustar) {
-				ajustar = new BWAjustar(window());
-			}
-			ajustar->Abrir(cena);
+			MostrarAjustar(true, cena);
 		});
 	}
 	if (temSom) {

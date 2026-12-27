@@ -1,5 +1,5 @@
 /******************************************************************************
-    BW Estúdio ao vivo: janela Ajustar imagem (tarefa 3.11a).
+    BW Estúdio ao vivo: tela Ajustar imagem (tarefas 3.11a, 3.15 e D4).
     Criado em 26/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
 
     Corte, zoom, cor e recorte de fundo (verde ou azul) de uma fonte da mesa,
@@ -14,7 +14,9 @@
 
 #include <obs.hpp>
 
-#include <QDialog>
+#include <QWidget>
+
+#include <functional>
 
 class BWBotao;
 class BWVideo;
@@ -22,13 +24,18 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QSlider;
+class QStackedWidget;
+class QGridLayout;
 
 /* os ajustes de uma fonte, do jeito que a tela mostra (tudo em números inteiros) */
 struct BWAjuste {
-	int fundo = 0;      /* 0 não recorta, 1 verde, 2 azul */
-	int forca = 40;     /* força do recorte, 0 a 100 */
-	int borda = 8;      /* borda suave, 0 a 100 */
-	int reflexo = 10;   /* tirar reflexo da cor, 0 a 100 */
+	int fundo = 0;      /* 0 não recorta, 1 verde, 2 azul, 3 vermelho, 4 a cor pega com o conta-gotas */
+	int corPega = 0x00B140; /* 0xRRGGBB; só vale com fundo 4 */
+	int nivel = 1;      /* 0 leve, 1 médio, 2 agressivo, 3 manual (só para a tela lembrar) */
+	int forca = 48;     /* semelhança da cor, 0 a 100 */
+	int borda = 30;     /* suavidade da borda, 0 a 100 */
+	int reflexo = 55;   /* tirar reflexo da cor, 0 a 100 */
+	int opacidade = 100; /* opacidade da pessoa, 0 a 100 */
 	int zoom = 100;     /* 100 a 400 (%) */
 	int ladoALado = 0;  /* posição do zoom, -100 (esquerda) a 100 (direita) */
 	int altoEBaixo = 0; /* -100 (em cima) a 100 (embaixo) */
@@ -42,7 +49,9 @@ struct BWAjuste {
 	bool operator!=(const BWAjuste &outro) const { return !(*this == outro); }
 };
 
-class BWAjustar : public QDialog {
+/* D4 (27/12): deixou de ser uma janela à parte. É uma TELA dentro da janela da mesa (como Adicionar fonte): no PC do
+ * dono a tela de vídeo de uma janela separada nunca chegou a existir; as de dentro da janela principal desenham. */
+class BWAjustar : public QWidget {
 	Q_OBJECT
 
 public:
@@ -51,18 +60,21 @@ public:
 
 	/* abre para a cena dada (uma fonte adicionada pela mesa); sem cena, abre na primeira que puder */
 	void Abrir(obs_source_t *cenaDaFonte);
-	/* A3: confere se a prévia está sendo desenhada e anota no registro (ver o .cpp) */
+	/* sai da tela: o que não foi aplicado é jogado fora */
+	void Fechar();
+	/* a mesa diz o que fazer quando o operador toca em Voltar para a mesa */
+	std::function<void()> aoVoltar;
+	/* confere se a prévia está sendo desenhada, anota no registro e DIZ NA TELA quando não está */
 	void ConferirPrevia(int tentativa);
 	int vezDaConferencia = 0;
 
-	/* cena de fonte adicionada pela mesa: é o que esta janela ajusta */
+	/* cena de fonte adicionada pela mesa: é o que esta tela ajusta */
 	static bool PodeAjustar(obs_source_t *cena);
 	/* põe os ajustes numa cena: corte da peça e os dois filtros. Usado na cópia, na cena e no que está no ar */
 	static void Por(obs_scene_t *cena, const BWAjuste &ajuste);
 	static BWAjuste Guardado(obs_source_t *cena);
-
-protected:
-	void hideEvent(QHideEvent *evento) override;
+	/* o filtro que mostra a máscara em preto e branco (só na prévia desta tela) */
+	static void Registrar();
 
 private:
 	void EncherFontes(obs_source_t *preferida);
@@ -73,26 +85,44 @@ private:
 	void Mudou();
 	void Aplicar();
 	void AcertarAviso();
-	QSlider *Deslizante(class QGridLayout *grade, int &linha, const char *titulo, int minimo, int maximo, const char *unidade);
+	void AcertarVista();
+	void AcertarAmostra();
+	void PorNivel(int nivel);
+	void PegarCor();
+	QSlider *Deslizante(QGridLayout *grade, int &linha, const char *titulo, int minimo, int maximo, const char *unidade);
 
 	QComboBox *fontes = nullptr;
 	BWVideo *previa = nullptr;
 	QLabel *aviso = nullptr;
 	QLabel *vazio = nullptr;
+	QLabel *estadoDaImagem = nullptr;
 	QWidget *controles = nullptr;
-	QPushButton *fundos[3] = {};
+	QStackedWidget *paginas = nullptr;
+	QPushButton *abas[3] = {};
+	QPushButton *fundos[4] = {};
+	QPushButton *niveis[4] = {};
+	QLabel *dicaDoNivel = nullptr;
+	QLabel *amostra = nullptr;
+	QPushButton *contaGotas = nullptr;
+	QPushButton *vistas[2] = {};
+	QPushButton *fundosDaPrevia[3] = {};
 	QPushButton *verAntes = nullptr;
 	QPushButton *original = nullptr;
 	BWBotao *aplicar = nullptr;
-	QSlider *forca = nullptr, *borda = nullptr, *reflexo = nullptr;
+	QSlider *forca = nullptr, *borda = nullptr, *reflexo = nullptr, *opacidade = nullptr;
 	QSlider *zoom = nullptr, *ladoALado = nullptr, *altoEBaixo = nullptr;
 	QSlider *cortes[4] = {};
 	QSlider *brilho = nullptr, *contraste = nullptr, *saturacao = nullptr;
 
 	OBSWeakSource cena;  /* a cena de verdade da fonte */
-	OBSScene copia;      /* a cópia particular em que a janela mexe */
+	OBSScene copia;      /* a cópia particular em que a tela mexe */
+	OBSScene moldura;    /* o que a prévia mostra: o fundo (xadrez, branco) e, por cima, a cópia */
 	BWAjuste atual;      /* o que está na tela (e na cópia) */
 	BWAjuste noAr;       /* o que foi aplicado por último */
 	bool enchendo = false;
+	bool aberta = false;
+	int corPegaAgora = 0x00B140;
+	int vista = 0;          /* 0 imagem, 1 máscara */
+	int fundoDaPrevia = 0;  /* 0 xadrez, 1 preto, 2 branco */
 	QString aplicadoAs;
 };

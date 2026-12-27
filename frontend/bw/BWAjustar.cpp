@@ -8,8 +8,15 @@
 #include <qt-wrappers.hpp>
 #include <media-io/video-io.h>
 
+#include <graphics/graphics.h>
+#include <graphics/vec4.h>
+
 #include <QComboBox>
 #include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QImage>
+#include <QStackedWidget>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -33,17 +40,26 @@ const char *const kFiltroFundo = "BW recorte de fundo";
 const char *const kFiltroCor = "BW cor";
 const char *const kGuardado = "bw_ajuste";
 
+const char *const kFiltroMascara = "BW ver mascara";
+const char *const kFundoXadrez = "BW fundo da previa: xadrez";
+const char *const kFundoBranco = "BW fundo da previa: branco";
+
 const char *const kEstilo = R"(
-QDialog#bwAjustar { background: #11141B; }
-#bwAjustar QLabel#bwAjustarTitulo { font-size: 16px; font-weight: 600; }
+QWidget#bwAjustar { background: #06080D; }
+#bwAjustar QLabel#bwAjustarTitulo { font-size: 24px; font-weight: 700; color: #F5F1EA; }
 #bwAjustar QLabel#bwAjustarNota { color: #B4B8C2; font-size: 13px; }
 #bwAjustar QLabel#bwAjustarAviso { color: #FFB547; font-size: 13px; font-weight: 600; }
-#bwAjustar QLabel#bwAjustarParte { font-size: 14px; font-weight: 600; padding-top: 6px; }
-#bwAjustar QLabel#bwAjustarNome { font-size: 13px; }
-#bwAjustar QLabel#bwAjustarValor { color: #B4B8C2; font-size: 13px; }
+#bwAjustar QLabel#bwAjustarParte { font-size: 14px; font-weight: 700; padding-top: 6px; color: #F5F1EA; }
+#bwAjustar QLabel#bwAjustarNome { font-size: 13px; font-weight: 600; color: #F5F1EA; }
+#bwAjustar QLabel#bwAjustarValor { color: #F5F1EA; font-size: 13px; font-weight: 600; }
+#bwAjustar QWidget#bwAjustarPainel { background: #0E1118; border-radius: 10px; }
 #bwAjustar QScrollArea, #bwAjustar QWidget#bwAjustarMiolo { background: transparent; border: none; }
+#bwAjustar QPushButton { margin: 0; min-height: 0; padding: 8px 12px; border: 1px solid #3A404D; border-radius: 6px; background: #0B0E15; color: #F5F1EA; font-weight: 600; }
 #bwAjustar QPushButton:checked { color: #0B0D12; background: #F3EEE6; border-color: #F3EEE6; }
+#bwAjustar QPushButton#bwNivel:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
+#bwAjustar QPushButton:disabled { color: #5A6070; }
 )";
+
 
 /* a peça que a mesa pôs na cena da fonte: a primeira (e única) */
 bool PrimeiraPeca(obs_scene_t *, obs_sceneitem_t *peca, void *dados)
@@ -106,7 +122,203 @@ void TirarFiltro(obs_source_t *cena, const char *nome)
 		obs_source_set_enabled(filtro, false);
 	}
 }
+
+/* ---- a máscara em preto e branco: branco onde a pessoa fica, preto onde o fundo sai. Filtro só nosso, só na prévia. */
+struct Mascara {
+	obs_source_t *fonte = nullptr;
+	gs_effect_t *efeito = nullptr;
+};
+
+const char *const kEfeitoDaMascara = R"(
+uniform float4x4 ViewProj;
+uniform texture2d image;
+
+sampler_state def_sampler {
+	Filter   = Linear;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
+
+struct VertInOut {
+	float4 pos : POSITION;
+	float2 uv  : TEXCOORD0;
+};
+
+VertInOut VSDefault(VertInOut vert_in)
+{
+	VertInOut vert_out;
+	vert_out.pos = mul(float4(vert_in.pos.xyz, 1.0), ViewProj);
+	vert_out.uv  = vert_in.uv;
+	return vert_out;
+}
+
+float4 PSMascara(VertInOut vert_in) : TARGET
+{
+	float4 cor = image.Sample(def_sampler, vert_in.uv);
+	return float4(cor.a, cor.a, cor.a, 1.0);
+}
+
+technique Draw
+{
+	pass
+	{
+		vertex_shader = VSDefault(vert_in);
+		pixel_shader  = PSMascara(vert_in);
+	}
+}
+)";
+
+const char *MascaraNome(void *)
+{
+	return "BW ver mascara";
+}
+
+void *MascaraCriar(obs_data_t *, obs_source_t *fonte)
+{
+	Mascara *m = new Mascara();
+	m->fonte = fonte;
+	obs_enter_graphics();
+	char *erro = nullptr;
+	m->efeito = gs_effect_create(kEfeitoDaMascara, "bw-mascara.effect", &erro);
+	if (!m->efeito) {
+		blog(LOG_WARNING, "[BW ajustar] o desenho da mascara nao pode ser montado: %s", erro ? erro : "sem motivo");
+	}
+	bfree(erro);
+	obs_leave_graphics();
+	return m;
+}
+
+void MascaraDestruir(void *dados)
+{
+	Mascara *m = static_cast<Mascara *>(dados);
+	if (m->efeito) {
+		obs_enter_graphics();
+		gs_effect_destroy(m->efeito);
+		obs_leave_graphics();
+	}
+	delete m;
+}
+
+void MascaraDesenhar(void *dados, gs_effect_t *)
+{
+	Mascara *m = static_cast<Mascara *>(dados);
+	if (!m->efeito) {
+		obs_source_skip_video_filter(m->fonte);
+		return;
+	}
+	if (!obs_source_process_filter_begin(m->fonte, GS_RGBA, OBS_ALLOW_DIRECT_RENDERING)) {
+		return;
+	}
+	obs_source_process_filter_end(m->fonte, m->efeito, 0, 0);
+}
+
+/* xadrez do tamanho da tela do programa, feito uma vez e guardado na pasta temporária */
+QString ArquivoDoXadrez()
+{
+	struct obs_video_info video = {};
+	int largura = 1280, altura = 720;
+	if (obs_get_video_info(&video) && video.base_width >= 64 && video.base_height >= 64) {
+		largura = int(video.base_width);
+		altura = int(video.base_height);
+	}
+	const QString caminho = QDir(QDir::tempPath()).filePath(QString("bw-estudio-xadrez-%1x%2.png").arg(largura).arg(altura));
+	if (QFile::exists(caminho)) {
+		return caminho;
+	}
+	QImage imagem(largura, altura, QImage::Format_RGB32);
+	const int lado = std::max(12, altura / 30);
+	const QRgb clara = qRgb(0x4A, 0x50, 0x60), escura = qRgb(0x2E, 0x33, 0x40);
+	for (int y = 0; y < altura; y++) {
+		QRgb *linha = reinterpret_cast<QRgb *>(imagem.scanLine(y));
+		for (int x = 0; x < largura; x++) {
+			linha[x] = (((x / lado) + (y / lado)) % 2 == 0) ? clara : escura;
+		}
+	}
+	imagem.save(caminho, "PNG");
+	return caminho;
+}
+
+/* A cor de um ponto da imagem ORIGINAL da fonte (antes de recorte e de cor): desenha a fonte numa imagem de trabalho e
+ * lê a média de um quadradinho de 5 x 5. Devolve -1 se não deu para ler. */
+int CorDoPonto(obs_source_t *entrada, double parteX, double parteY)
+{
+	if (!entrada) {
+		return -1;
+	}
+	const uint32_t largura = obs_source_get_width(entrada), altura = obs_source_get_height(entrada);
+	if (largura < 16 || altura < 16) {
+		return -1;
+	}
+	int resultado = -1;
+	obs_enter_graphics();
+	gs_texrender_t *trabalho = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
+	gs_stagesurf_t *copiaDeLeitura = gs_stagesurface_create(largura, altura, GS_RGBA);
+	if (trabalho && copiaDeLeitura && gs_texrender_begin(trabalho, largura, altura)) {
+		struct vec4 nada;
+		vec4_zero(&nada);
+		gs_clear(GS_CLEAR_COLOR, &nada, 0.0f, 0);
+		gs_ortho(0.0f, float(largura), 0.0f, float(altura), -100.0f, 100.0f);
+		gs_blend_state_push();
+		gs_blend_function(GS_BLEND_ONE, GS_BLEND_ZERO);
+		obs_source_video_render(entrada);
+		gs_blend_state_pop();
+		gs_texrender_end(trabalho);
+		gs_stage_texture(copiaDeLeitura, gs_texrender_get_texture(trabalho));
+		uint8_t *dados = nullptr;
+		uint32_t passo = 0;
+		if (gs_stagesurface_map(copiaDeLeitura, &dados, &passo) && dados) {
+			const int cx = std::clamp(int(parteX * double(largura)), 2, int(largura) - 3);
+			const int cy = std::clamp(int(parteY * double(altura)), 2, int(altura) - 3);
+			long r = 0, g = 0, b = 0;
+			for (int y = cy - 2; y <= cy + 2; y++) {
+				for (int x = cx - 2; x <= cx + 2; x++) {
+					const uint8_t *ponto = dados + size_t(y) * passo + size_t(x) * 4;
+					r += ponto[0];
+					g += ponto[1];
+					b += ponto[2];
+				}
+			}
+			resultado = (int(r / 25) << 16) | (int(g / 25) << 8) | int(b / 25);
+			gs_stagesurface_unmap(copiaDeLeitura);
+		}
+	}
+	if (copiaDeLeitura) {
+		gs_stagesurface_destroy(copiaDeLeitura);
+	}
+	if (trabalho) {
+		gs_texrender_destroy(trabalho);
+	}
+	obs_leave_graphics();
+	return resultado;
+}
+
+/* os três níveis prontos do recorte (semelhança, suavidade, reflexo) */
+const int kNiveis[3][3] = {{32, 20, 30}, {48, 30, 55}, {66, 44, 80}};
+const char *const kDicas[4] = {
+	"Tira só o que é bem da cor do fundo. Bom para fundo bem iluminado e pessoa de roupa parecida.",
+	"Equilíbrio entre fundo limpo e contorno natural. Comece por aqui.",
+	"Tira mais: para fundo com sombra ou amassado. Pode comer a borda do cabelo.",
+	"Você escolhe cada medida.",
+};
 } // namespace
+
+void BWAjustar::Registrar()
+{
+	static bool feito = false;
+	if (feito) {
+		return;
+	}
+	feito = true;
+	static struct obs_source_info info = {};
+	info.id = "bw_ver_mascara";
+	info.type = OBS_SOURCE_TYPE_FILTER;
+	info.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_CAP_DISABLED;
+	info.get_name = MascaraNome;
+	info.create = MascaraCriar;
+	info.destroy = MascaraDestruir;
+	info.video_render = MascaraDesenhar;
+	obs_register_source(&info);
+}
 
 /* ------------------------------------------------------------------------- */
 
@@ -117,8 +329,10 @@ bool BWAjuste::Neutro() const
 
 bool BWAjuste::operator==(const BWAjuste &o) const
 {
-	/* força, borda e reflexo só contam com o recorte ligado */
-	const bool recorte = fundo == o.fundo && (fundo == 0 || (forca == o.forca && borda == o.borda && reflexo == o.reflexo));
+	/* as medidas do recorte só contam com o recorte ligado; a cor pega, só com o conta-gotas */
+	const bool recorte = fundo == o.fundo &&
+			     (fundo == 0 || (forca == o.forca && borda == o.borda && reflexo == o.reflexo && opacidade == o.opacidade &&
+					     (fundo != 4 || corPega == o.corPega)));
 	return recorte && zoom == o.zoom && ladoALado == o.ladoALado && altoEBaixo == o.altoEBaixo &&
 	       corte[0] == o.corte[0] && corte[1] == o.corte[1] && corte[2] == o.corte[2] && corte[3] == o.corte[3] &&
 	       brilho == o.brilho && contraste == o.contraste && saturacao == o.saturacao;
@@ -151,10 +365,13 @@ BWAjuste BWAjustar::Guardado(obs_source_t *cena)
 		obs_data_set_default_int(dados, nome, padrao);
 		return std::clamp(int(obs_data_get_int(dados, nome)), minimo, maximo);
 	};
-	ajuste.fundo = ler("fundo", 0, 0, 2);
+	ajuste.fundo = ler("fundo", 0, 0, 4);
+	ajuste.corPega = ler("cor_pega", 0x00B140, 0, 0xFFFFFF);
+	ajuste.nivel = ler("nivel", 3, 0, 3); /* evento antigo: as medidas dele valem, como "Manual" */
 	ajuste.forca = ler("forca", 40, 0, 100);
 	ajuste.borda = ler("borda", 8, 0, 100);
 	ajuste.reflexo = ler("reflexo", 10, 0, 100);
+	ajuste.opacidade = ler("opacidade", 100, 0, 100);
 	ajuste.zoom = ler("zoom", 100, 100, 400);
 	ajuste.ladoALado = ler("lado_a_lado", 0, -100, 100);
 	ajuste.altoEBaixo = ler("alto_e_baixo", 0, -100, 100);
@@ -181,6 +398,9 @@ static void Guardar(obs_source_t *cena, const BWAjuste &ajuste)
 	obs_data_set_int(dados, "forca", ajuste.forca);
 	obs_data_set_int(dados, "borda", ajuste.borda);
 	obs_data_set_int(dados, "reflexo", ajuste.reflexo);
+	obs_data_set_int(dados, "opacidade", ajuste.opacidade);
+	obs_data_set_int(dados, "cor_pega", ajuste.corPega);
+	obs_data_set_int(dados, "nivel", ajuste.nivel);
 	obs_data_set_int(dados, "zoom", ajuste.zoom);
 	obs_data_set_int(dados, "lado_a_lado", ajuste.ladoALado);
 	obs_data_set_int(dados, "alto_e_baixo", ajuste.altoEBaixo);
@@ -238,7 +458,16 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 	/* cada filtro só existe enquanto é usado: quem aplica só cor nunca ganha um recorte de fundo */
 	if (ajuste.fundo != 0) {
 		OBSDataAutoRelease dados = obs_data_create();
-		obs_data_set_string(dados, "key_color_type", ajuste.fundo == 2 ? "blue" : "green");
+		/* verde e azul são os prontos do OBS; vermelho e a cor do conta-gotas vão como "cor escolhida" (0xAABBGGRR) */
+		if (ajuste.fundo == 3 || ajuste.fundo == 4) {
+			const int rgb = ajuste.fundo == 3 ? 0xFF0000 : ajuste.corPega;
+			const long long abgr = 0xFF000000LL | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
+			obs_data_set_string(dados, "key_color_type", "custom");
+			obs_data_set_int(dados, "key_color", abgr);
+		} else {
+			obs_data_set_string(dados, "key_color_type", ajuste.fundo == 2 ? "blue" : "green");
+		}
+		obs_data_set_double(dados, "opacity", std::clamp(ajuste.opacidade, 0, 100) / 100.0);
 		obs_data_set_int(dados, "similarity", std::clamp(ajuste.forca * 10, 1, 1000));
 		obs_data_set_int(dados, "smoothness", std::clamp(ajuste.borda * 10, 1, 1000));
 		obs_data_set_int(dados, "spill", std::clamp(ajuste.reflexo * 10, 1, 1000));
@@ -262,13 +491,15 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 
 QSlider *BWAjustar::Deslizante(QGridLayout *grade, int &linha, const char *titulo, int minimo, int maximo, const char *unidade)
 {
-	QLabel *nome = new QLabel(T(titulo), controles);
+	/* como no desenho: nome à esquerda, valor à direita e a barra embaixo, na largura toda */
+	QWidget *dono = grade->parentWidget();
+	QLabel *nome = new QLabel(T(titulo), dono);
 	nome->setObjectName("bwAjustarNome");
-	QLabel *valor = new QLabel(controles);
+	QLabel *valor = new QLabel(dono);
 	valor->setObjectName("bwAjustarValor");
 	valor->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 	valor->setMinimumWidth(52);
-	QSlider *barra = new QSlider(Qt::Horizontal, controles);
+	QSlider *barra = new QSlider(Qt::Horizontal, dono);
 	barra->setRange(minimo, maximo);
 	barra->setPageStep(10);
 	barra->setAccessibleName(T(titulo));
@@ -284,24 +515,23 @@ QSlider *BWAjustar::Deslizante(QGridLayout *grade, int &linha, const char *titul
 	valor->setText(QString::number(barra->value()) + sufixo);
 
 	grade->addWidget(nome, linha, 0);
-	grade->addWidget(barra, linha, 1);
-	grade->addWidget(valor, linha, 2);
+	grade->addWidget(valor, linha, 1);
+	linha++;
+	grade->addWidget(barra, linha, 0, 1, 2);
 	linha++;
 	return barra;
 }
 
-BWAjustar::BWAjustar(QWidget *parent) : QDialog(parent)
+BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 {
+	Registrar();
 	setObjectName("bwAjustar");
-	setWindowTitle(T("Ajustar imagem"));
-	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
+	setAttribute(Qt::WA_StyledBackground, true);
 	setStyleSheet(QString::fromUtf8(kEstilo));
-	setMinimumSize(1040, 560);
-	resize(1160, 640);
 
 	QVBoxLayout *coluna = new QVBoxLayout(this);
-	coluna->setContentsMargins(18, 16, 18, 16);
-	coluna->setSpacing(10);
+	coluna->setContentsMargins(28, 18, 28, 16);
+	coluna->setSpacing(12);
 
 	/* ---- em cima: título, fonte e os botões */
 	QHBoxLayout *topo = new QHBoxLayout();
@@ -325,71 +555,195 @@ BWAjustar::BWAjustar(QWidget *parent) : QDialog(parent)
 	connect(verAntes, &QPushButton::toggled, this, [this](bool) { Mudou(); });
 	topo->addWidget(verAntes);
 
-	original = new QPushButton(T("Voltar ao original"), this);
-	original->setToolTip(T("Zera todos os ajustes aqui. Só vai para o ar em Aplicar no ar."));
-	connect(original, &QPushButton::clicked, this, [this]() {
-		ParaATela(BWAjuste());
-		Mudou();
-	});
-	topo->addWidget(original);
-
 	aplicar = new BWBotao(T("Aplicar no ar"), true, this);
-	aplicar->setFixedSize(168, 44);
+	aplicar->setFixedSize(138, 44);
 	aplicar->setToolTip(T("Leva os ajustes para a fonte de verdade. Se ela estiver no ar, o público vê na hora."));
 	connect(aplicar, &QAbstractButton::clicked, this, [this]() { Aplicar(); });
 	topo->addWidget(aplicar);
+
+	QPushButton *voltar = new QPushButton(T("Voltar para a mesa"), this);
+	voltar->setToolTip(T("Fecha esta tela. O que não foi aplicado é jogado fora."));
+	connect(voltar, &QPushButton::clicked, this, [this]() {
+		if (aoVoltar) {
+			aoVoltar();
+		}
+	});
+	topo->addWidget(voltar);
 	coluna->addLayout(topo);
 
-	/* ---- no meio: a imagem à esquerda, os ajustes à direita */
+	/* ---- no meio: a imagem à esquerda (com a linha do Ver), os ajustes à direita */
 	QHBoxLayout *meio = new QHBoxLayout();
-	meio->setSpacing(14);
+	meio->setSpacing(20);
+
+	QVBoxLayout *esquerda = new QVBoxLayout();
+	esquerda->setSpacing(10);
+	QHBoxLayout *linhaVer = new QHBoxLayout();
+	linhaVer->setSpacing(8);
+	QLabel *rotuloVer = new QLabel(T("Ver"), this);
+	rotuloVer->setObjectName("bwAjustarNota");
+	linhaVer->addWidget(rotuloVer);
+	const char *const nomesDasVistas[2] = {"Imagem", "Máscara"};
+	for (int i = 0; i < 2; i++) {
+		vistas[i] = new QPushButton(T(nomesDasVistas[i]), this);
+		vistas[i]->setCheckable(true);
+		vistas[i]->setAccessibleName(T("Ver: %1").arg(T(nomesDasVistas[i])));
+		connect(vistas[i], &QPushButton::clicked, this, [this, i]() {
+			vista = i;
+			AcertarVista();
+		});
+		linhaVer->addWidget(vistas[i]);
+	}
+	vistas[1]->setToolTip(T("Preto e branco: branco é o que fica, preto é o que sai. Cinza na pessoa é buraco no recorte."));
+	linhaVer->addSpacing(14);
+	QLabel *rotuloFundo = new QLabel(T("Fundo da prévia"), this);
+	rotuloFundo->setObjectName("bwAjustarNota");
+	linhaVer->addWidget(rotuloFundo);
+	const char *const nomesDosFundos[3] = {"Xadrez", "Preto", "Branco"};
+	for (int i = 0; i < 3; i++) {
+		fundosDaPrevia[i] = new QPushButton(T(nomesDosFundos[i]), this);
+		fundosDaPrevia[i]->setCheckable(true);
+		fundosDaPrevia[i]->setAccessibleName(T("Fundo da prévia: %1").arg(T(nomesDosFundos[i])));
+		connect(fundosDaPrevia[i], &QPushButton::clicked, this, [this, i]() {
+			fundoDaPrevia = i;
+			AcertarVista();
+		});
+		linhaVer->addWidget(fundosDaPrevia[i]);
+	}
+	linhaVer->addStretch(1);
+	estadoDaImagem = new QLabel(this);
+	estadoDaImagem->setObjectName("bwAjustarNota");
+	estadoDaImagem->setAccessibleName(T("Estado da imagem"));
+	linhaVer->addWidget(estadoDaImagem);
+	esquerda->addLayout(linhaVer);
 
 	previa = new BWVideo(BWVideo::Tipo::Miniatura, this);
-	previa->setMinimumSize(560, 340);
+	previa->setMinimumSize(320, 180);
 	previa->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	meio->addWidget(previa, 3);
+	previa->setAccessibleName(T("Prévia do ajuste"));
+	connect(previa, &BWVideo::Tocado, this, [this]() { PegarCor(); });
+	esquerda->addWidget(previa, 1);
+	meio->addLayout(esquerda, 1);
 
-	QScrollArea *rolagem = new QScrollArea(this);
-	rolagem->setWidgetResizable(true);
-	rolagem->setFrameShape(QFrame::NoFrame);
-	rolagem->setMinimumWidth(400);
-	controles = new QWidget(rolagem);
-	controles->setObjectName("bwAjustarMiolo");
-	rolagem->setWidget(controles);
-	meio->addWidget(rolagem, 2);
-	coluna->addLayout(meio, 1);
+	QWidget *painel = new QWidget(this);
+	painel->setObjectName("bwAjustarPainel");
+	painel->setAttribute(Qt::WA_StyledBackground, true);
+	painel->setFixedWidth(504);
+	QVBoxLayout *colunaDoPainel = new QVBoxLayout(painel);
+	colunaDoPainel->setContentsMargins(16, 16, 16, 16);
+	colunaDoPainel->setSpacing(12);
+	controles = painel;
 
-	QGridLayout *grade = new QGridLayout(controles);
-	grade->setContentsMargins(0, 0, 6, 0);
-	grade->setHorizontalSpacing(10);
-	grade->setVerticalSpacing(8);
-	grade->setColumnStretch(1, 1);
-	int linha = 0;
+	QHBoxLayout *linhaDasAbas = new QHBoxLayout();
+	linhaDasAbas->setSpacing(6);
+	const char *const nomesDasAbas[3] = {"Chroma-key", "Corte e zoom", "Cor"};
+	paginas = new QStackedWidget(painel);
+	for (int i = 0; i < 3; i++) {
+		abas[i] = new QPushButton(T(nomesDasAbas[i]), painel);
+		abas[i]->setCheckable(true);
+		abas[i]->setAutoExclusive(true);
+		abas[i]->setAccessibleName(T("Aba: %1").arg(T(nomesDasAbas[i])));
+		connect(abas[i], &QPushButton::clicked, this, [this, i]() { paginas->setCurrentIndex(i); });
+		linhaDasAbas->addWidget(abas[i], 1);
+	}
+	abas[0]->setChecked(true);
+	colunaDoPainel->addLayout(linhaDasAbas);
+	colunaDoPainel->addWidget(paginas, 1);
 
-	const auto parte = [this, grade, &linha](const char *texto) {
-		QLabel *rotulo = new QLabel(T(texto), controles);
-		rotulo->setObjectName("bwAjustarParte");
-		grade->addWidget(rotulo, linha++, 0, 1, 3);
+	const auto pagina = [this](QGridLayout *&grade) {
+		QScrollArea *rolagem = new QScrollArea(paginas);
+		rolagem->setWidgetResizable(true);
+		rolagem->setFrameShape(QFrame::NoFrame);
+		QWidget *miolo = new QWidget(rolagem);
+		miolo->setObjectName("bwAjustarMiolo");
+		rolagem->setWidget(miolo);
+		grade = new QGridLayout(miolo);
+		grade->setContentsMargins(0, 0, 6, 0);
+		grade->setHorizontalSpacing(10);
+		grade->setVerticalSpacing(8);
+		grade->setColumnStretch(0, 1);
+		paginas->addWidget(rolagem);
+		return miolo;
 	};
 
-	parte("Recortar fundo");
-	QHBoxLayout *linhaFundo = new QHBoxLayout();
-	linhaFundo->setSpacing(8);
-	const char *const nomes[3] = {"Não recortar", "Verde", "Azul"};
-	for (int i = 0; i < 3; i++) {
-		fundos[i] = new QPushButton(T(nomes[i]), controles);
-		fundos[i]->setCheckable(true);
-		fundos[i]->setAutoExclusive(true);
-		fundos[i]->setAccessibleName(T("Fundo: %1").arg(T(nomes[i])));
-		connect(fundos[i], &QPushButton::clicked, this, [this]() { Mudou(); });
-		linhaFundo->addWidget(fundos[i]);
-	}
-	grade->addLayout(linhaFundo, linha++, 0, 1, 3);
-	forca = Deslizante(grade, linha, "Força do recorte", 0, 100, "%");
-	borda = Deslizante(grade, linha, "Borda suave", 0, 100, "%");
-	reflexo = Deslizante(grade, linha, "Tirar reflexo da cor", 0, 100, "%");
+	/* ---- aba Chroma-key */
+	QGridLayout *grade = nullptr;
+	QWidget *miolo = pagina(grade);
+	int linha = 0;
+	{
+		QHBoxLayout *linhaDaCor = new QHBoxLayout();
+		linhaDaCor->setSpacing(10);
+		amostra = new QLabel(miolo);
+		amostra->setFixedSize(44, 44);
+		amostra->setAccessibleName(T("Cor do recorte"));
+		linhaDaCor->addWidget(amostra);
+		contaGotas = new QPushButton(T("Conta-gotas: pegar a cor na imagem"), miolo);
+		contaGotas->setCheckable(true);
+		contaGotas->setToolTip(T("Ligue e toque no fundo, na imagem ao lado. A cor daquele ponto vira a cor do recorte."));
+		contaGotas->setAccessibleName(T("Conta-gotas"));
+		connect(contaGotas, &QPushButton::toggled, this, [this](bool) { AcertarAviso(); });
+		linhaDaCor->addWidget(contaGotas, 1);
+		grade->addLayout(linhaDaCor, linha++, 0, 1, 2);
 
-	parte("Corte e zoom");
+		QHBoxLayout *linhaFundo = new QHBoxLayout();
+		linhaFundo->setSpacing(6);
+		const char *const nomes[4] = {"Não recortar", "Verde", "Azul", "Vermelho"};
+		for (int i = 0; i < 4; i++) {
+			fundos[i] = new QPushButton(T(nomes[i]), miolo);
+			fundos[i]->setCheckable(true);
+			fundos[i]->setAccessibleName(T("Fundo: %1").arg(T(nomes[i])));
+			connect(fundos[i], &QPushButton::clicked, this, [this, i]() {
+				for (int k = 0; k < 4; k++) {
+					fundos[k]->setChecked(k == i);
+				}
+				atual.fundo = i;
+				Mudou();
+			});
+			linhaFundo->addWidget(fundos[i], 1);
+		}
+		grade->addLayout(linhaFundo, linha++, 0, 1, 2);
+
+		QLabel *rotulo = new QLabel(T("Nível do recorte"), miolo);
+		rotulo->setObjectName("bwAjustarParte");
+		grade->addWidget(rotulo, linha++, 0, 1, 2);
+		QHBoxLayout *linhaNivel = new QHBoxLayout();
+		linhaNivel->setSpacing(6);
+		const char *const nomesDosNiveis[4] = {"Leve", "Médio", "Agressivo", "Manual"};
+		for (int i = 0; i < 4; i++) {
+			niveis[i] = new QPushButton(T(nomesDosNiveis[i]), miolo);
+			niveis[i]->setObjectName("bwNivel");
+			niveis[i]->setCheckable(true);
+			niveis[i]->setAccessibleName(T("Nível: %1").arg(T(nomesDosNiveis[i])));
+			connect(niveis[i], &QPushButton::clicked, this, [this, i]() { PorNivel(i); });
+			linhaNivel->addWidget(niveis[i], 1);
+		}
+		grade->addLayout(linhaNivel, linha++, 0, 1, 2);
+		dicaDoNivel = new QLabel(miolo);
+		dicaDoNivel->setObjectName("bwAjustarNota");
+		dicaDoNivel->setWordWrap(true);
+		grade->addWidget(dicaDoNivel, linha++, 0, 1, 2);
+
+		forca = Deslizante(grade, linha, "Semelhança da cor", 0, 100, "%");
+		borda = Deslizante(grade, linha, "Suavidade da borda", 0, 100, "%");
+		reflexo = Deslizante(grade, linha, "Tirar reflexo da cor", 0, 100, "%");
+		opacidade = Deslizante(grade, linha, "Opacidade da pessoa", 0, 100, "%");
+		/* mexer numa medida à mão passa o nível para Manual */
+		for (QSlider *barra : {forca, borda, reflexo}) {
+			connect(barra, &QSlider::sliderMoved, this, [this](int) {
+				if (atual.nivel != 3) {
+					atual.nivel = 3;
+					for (int k = 0; k < 4; k++) {
+						niveis[k]->setChecked(k == 3);
+					}
+					dicaDoNivel->setText(T(kDicas[3]));
+				}
+			});
+		}
+		grade->setRowStretch(linha, 1);
+	}
+
+	/* ---- aba Corte e zoom */
+	miolo = pagina(grade);
+	linha = 0;
 	zoom = Deslizante(grade, linha, "Zoom", 100, 400, "%");
 	ladoALado = Deslizante(grade, linha, "Para os lados", -100, 100, "");
 	altoEBaixo = Deslizante(grade, linha, "Para cima e para baixo", -100, 100, "");
@@ -397,12 +751,27 @@ BWAjustar::BWAjustar(QWidget *parent) : QDialog(parent)
 	cortes[1] = Deslizante(grade, linha, "Cortar à direita", 0, 45, "%");
 	cortes[2] = Deslizante(grade, linha, "Cortar em cima", 0, 45, "%");
 	cortes[3] = Deslizante(grade, linha, "Cortar embaixo", 0, 45, "%");
+	grade->setRowStretch(linha, 1);
 
-	parte("Cor");
+	/* ---- aba Cor */
+	miolo = pagina(grade);
+	linha = 0;
 	brilho = Deslizante(grade, linha, "Brilho", -100, 100, "");
 	contraste = Deslizante(grade, linha, "Contraste", -100, 100, "");
 	saturacao = Deslizante(grade, linha, "Saturação", -100, 100, "");
 	grade->setRowStretch(linha, 1);
+	Q_UNUSED(miolo);
+
+	original = new QPushButton(T("Voltar ao original"), painel);
+	original->setToolTip(T("Zera todos os ajustes aqui. Só vai para o ar em Aplicar no ar."));
+	connect(original, &QPushButton::clicked, this, [this]() {
+		ParaATela(BWAjuste());
+		atual = BWAjuste();
+		Mudou();
+	});
+	colunaDoPainel->addWidget(original, 0, Qt::AlignLeft);
+	meio->addWidget(painel);
+	coluna->addLayout(meio, 1);
 
 	vazio = new QLabel(T("Nenhuma fonte para ajustar. Adicione uma câmera, tela ou vídeo em Adicionar fonte, na mesa."), this);
 	vazio->setObjectName("bwAjustarNota");
@@ -418,6 +787,7 @@ BWAjustar::BWAjustar(QWidget *parent) : QDialog(parent)
 	enchendo = true;
 	ParaATela(BWAjuste());
 	enchendo = false;
+	AcertarVista();
 	AcertarAviso();
 }
 
@@ -426,31 +796,38 @@ BWAjustar::~BWAjustar()
 	Soltar();
 }
 
-void BWAjustar::hideEvent(QHideEvent *evento)
+void BWAjustar::Fechar()
 {
-	/* fechar sem aplicar joga fora o que não foi para o ar: a cópia some */
+	if (!aberta) {
+		return;
+	}
+	aberta = false;
+	/* sair sem aplicar joga fora o que não foi para o ar: a cópia some */
 	if (copia && atual != noAr) {
 		blog(LOG_INFO, "[BW ajustar] janela fechada com ajustes que nao foram para o ar: descartados");
 	}
+	blog(LOG_INFO, "[BW ajustar] tela fechada");
 	Soltar();
-	QDialog::hideEvent(evento);
 }
 
 void BWAjustar::Soltar()
 {
+	vezDaConferencia++;
 	if (previa) {
 		previa->DefinirFonteDona(nullptr);
 	}
+	moldura = nullptr;
 	copia = nullptr;
 	cena = nullptr;
 }
 
 void BWAjustar::Abrir(obs_source_t *cenaDaFonte)
 {
+	aberta = true;
+	if (contaGotas) {
+		contaGotas->setChecked(false);
+	}
 	EncherFontes(cenaDaFonte);
-	show();
-	raise();
-	activateWindow();
 }
 
 void BWAjustar::EncherFontes(obs_source_t *preferida)
@@ -485,8 +862,10 @@ void BWAjustar::EncherFontes(obs_source_t *preferida)
 	controles->setEnabled(tem);
 	fontes->setEnabled(tem);
 	verAntes->setEnabled(tem);
-	original->setEnabled(tem);
 	aplicar->setEnabled(tem);
+	for (QPushButton *botao : {vistas[0], vistas[1], fundosDaPrevia[0], fundosDaPrevia[1], fundosDaPrevia[2]}) {
+		botao->setEnabled(tem);
+	}
 
 	if (tem) {
 		fontes->setCurrentIndex(fontes->findData(QString::fromUtf8(obs_source_get_uuid(escolhida))));
@@ -498,6 +877,7 @@ void BWAjustar::Escolher(obs_source_t *nova)
 {
 	Soltar();
 	aplicadoAs.clear();
+	estadoDaImagem->setText(QString());
 
 	obs_scene_t *deVerdade = nova ? obs_scene_from_source(nova) : nullptr;
 	if (!deVerdade || !PodeAjustar(nova)) {
@@ -508,11 +888,36 @@ void BWAjustar::Escolher(obs_source_t *nova)
 	cena = OBSGetWeakRef(nova);
 	noAr = Guardado(nova);
 	atual = noAr;
+	corPegaAgora = atual.corPega;
 
 	/* a cópia particular usa a MESMA câmera (não abre o aparelho duas vezes) e não aparece em lugar nenhum */
 	OBSSceneAutoRelease nasceu = obs_scene_duplicate(deVerdade, obs_source_get_name(nova), OBS_SCENE_DUP_PRIVATE_REFS);
 	copia = nasceu.Get();
-	previa->DefinirFonteDona(copia ? obs_scene_get_source(copia) : nullptr);
+
+	/* A moldura é o que a prévia mostra: embaixo o fundo (xadrez ou branco), em cima a cópia. Os fundos ficam FORA da
+	 * cópia, porque o recorte age na cópia inteira: um fundo lá dentro seria recortado junto. */
+	OBSSceneAutoRelease quadro = obs_scene_create_private("BW ajustar: moldura");
+	moldura = quadro.Get();
+	if (moldura && copia) {
+		OBSDataAutoRelease doXadrez = obs_data_create();
+		obs_data_set_string(doXadrez, "file", QT_TO_UTF8(ArquivoDoXadrez()));
+		OBSSourceAutoRelease xadrez = obs_source_create_private("image_source", kFundoXadrez, doXadrez);
+		struct obs_video_info video = {};
+		const bool temVideo = obs_get_video_info(&video);
+		OBSDataAutoRelease doBranco = obs_data_create();
+		obs_data_set_int(doBranco, "color", 0xFFFFFFFF);
+		obs_data_set_int(doBranco, "width", temVideo ? video.base_width : 1280);
+		obs_data_set_int(doBranco, "height", temVideo ? video.base_height : 720);
+		OBSSourceAutoRelease branco = obs_source_create_private(obs_get_latest_input_type_id("color_source"), kFundoBranco, doBranco);
+		if (xadrez) {
+			obs_scene_add(moldura, xadrez);
+		}
+		if (branco) {
+			obs_scene_add(moldura, branco);
+		}
+		obs_scene_add(moldura, obs_scene_get_source(copia));
+	}
+	previa->DefinirFonteDona(moldura ? obs_scene_get_source(moldura) : (copia ? obs_scene_get_source(copia) : nullptr));
 
 	enchendo = true;
 	verAntes->setChecked(false);
@@ -520,9 +925,139 @@ void BWAjustar::Escolher(obs_source_t *nova)
 	enchendo = false;
 
 	Por(copia, atual);
+	AcertarVista();
 	blog(LOG_INFO, "[BW ajustar] aberta para '%s'", obs_source_get_name(nova));
 	AcertarAviso();
 	ConferirPrevia(0);
+}
+
+/* Ver imagem ou máscara, e o fundo da prévia. Só mexe na cópia e na moldura: nada disto vai para o ar. */
+void BWAjustar::AcertarVista()
+{
+	for (int i = 0; i < 2; i++) {
+		vistas[i]->setChecked(vista == i);
+	}
+	for (int i = 0; i < 3; i++) {
+		fundosDaPrevia[i]->setChecked(fundoDaPrevia == i);
+		fundosDaPrevia[i]->setEnabled(vista == 0 && copia);
+	}
+	if (!copia || !moldura) {
+		return;
+	}
+	obs_source_t *daCopia = obs_scene_get_source(copia);
+	OBSSourceAutoRelease filtro = obs_source_get_filter_by_name(daCopia, kFiltroMascara);
+	if (vista == 1 && !filtro) {
+		/* filtro novo entra por último na fila: age depois do recorte e da cor, que é o que a máscara tem de mostrar */
+		filtro = obs_source_create_private("bw_ver_mascara", kFiltroMascara, nullptr);
+		if (filtro) {
+			obs_source_filter_add(daCopia, filtro);
+			obs_source_filter_set_index(daCopia, filtro, 0);
+		}
+	}
+	if (filtro) {
+		obs_source_set_enabled(filtro, vista == 1);
+	}
+	obs_sceneitem_t *doXadrez = obs_scene_find_source(moldura, kFundoXadrez);
+	obs_sceneitem_t *doBranco = obs_scene_find_source(moldura, kFundoBranco);
+	if (doXadrez) {
+		obs_sceneitem_set_visible(doXadrez, vista == 0 && fundoDaPrevia == 0);
+	}
+	if (doBranco) {
+		obs_sceneitem_set_visible(doBranco, vista == 0 && fundoDaPrevia == 2);
+	}
+	blog(LOG_INFO, "[BW ajustar] previa: ver %s, fundo %s", vista == 1 ? "mascara" : "imagem",
+	     fundoDaPrevia == 0 ? "xadrez" : (fundoDaPrevia == 1 ? "preto" : "branco"));
+}
+
+/* o quadradinho com a cor do recorte */
+void BWAjustar::AcertarAmostra()
+{
+	int rgb = -1;
+	switch (atual.fundo) {
+	case 1:
+		rgb = 0x1F9D46;
+		break;
+	case 2:
+		rgb = 0x1F4FD8;
+		break;
+	case 3:
+		rgb = 0xD32222;
+		break;
+	case 4:
+		rgb = atual.corPega;
+		break;
+	default:
+		break;
+	}
+	if (rgb < 0) {
+		amostra->setStyleSheet("background: #0B0E15; border: 1px dashed #4A5060; border-radius: 6px;");
+		amostra->setAccessibleDescription(T("sem recorte"));
+	} else {
+		amostra->setStyleSheet(QString("background: #%1; border: 1px solid #F5F1EA; border-radius: 6px;").arg(rgb, 6, 16, QChar('0')));
+		amostra->setAccessibleDescription(QString("#%1").arg(rgb, 6, 16, QChar('0')).toUpper());
+	}
+}
+
+void BWAjustar::PorNivel(int nivel)
+{
+	nivel = std::clamp(nivel, 0, 3);
+	atual.nivel = nivel;
+	const bool antes = enchendo;
+	enchendo = true;
+	for (int k = 0; k < 4; k++) {
+		niveis[k]->setChecked(k == nivel);
+	}
+	if (nivel < 3) {
+		forca->setValue(kNiveis[nivel][0]);
+		borda->setValue(kNiveis[nivel][1]);
+		reflexo->setValue(kNiveis[nivel][2]);
+	}
+	dicaDoNivel->setText(T(kDicas[nivel]));
+	enchendo = antes;
+	if (!enchendo) {
+		Mudou();
+	}
+}
+
+/* Conta-gotas: com o botão ligado, o toque na prévia pega a cor daquele ponto na imagem ORIGINAL da fonte */
+void BWAjustar::PegarCor()
+{
+	if (!contaGotas || !contaGotas->isChecked() || !copia) {
+		return;
+	}
+	double x = 0.0, y = 0.0;
+	if (!previa->UltimoToque(x, y)) {
+		return;
+	}
+	obs_sceneitem_t *peca = PecaDa(copia);
+	obs_source_t *entrada = peca ? obs_sceneitem_get_source(peca) : nullptr;
+	if (!entrada) {
+		return;
+	}
+	/* o que se vê é a parte da imagem que sobrou do corte e do zoom: o ponto tocado volta para a imagem inteira */
+	struct obs_sceneitem_crop corte = {};
+	obs_sceneitem_get_crop(peca, &corte);
+	const double largura = double(obs_source_get_width(entrada)), altura = double(obs_source_get_height(entrada));
+	if (largura < 16.0 || altura < 16.0) {
+		return;
+	}
+	const double px = (corte.left + x * (largura - corte.left - corte.right)) / largura;
+	const double py = (corte.top + y * (altura - corte.top - corte.bottom)) / altura;
+	const int cor = CorDoPonto(entrada, px, py);
+	if (cor < 0) {
+		blog(LOG_WARNING, "[BW ajustar] conta-gotas: nao consegui ler a cor do ponto");
+		estadoDaImagem->setText(T("Não consegui ler a cor desse ponto. Tente de novo."));
+		return;
+	}
+	blog(LOG_INFO, "[BW ajustar] conta-gotas: cor #%06X pega no ponto %.3f x %.3f da imagem", cor, px, py);
+	atual.corPega = cor;
+	corPegaAgora = cor;
+	atual.fundo = 4;
+	for (int k = 0; k < 4; k++) {
+		fundos[k]->setChecked(false);
+	}
+	contaGotas->setChecked(false);
+	Mudou();
 }
 
 /* A3: no PC do dono a prévia ficou BRANCA e parada, e o líder não conseguiu repetir. Branco quer dizer que a
@@ -537,7 +1072,7 @@ void BWAjustar::ConferirPrevia(int tentativa)
 	const uint32_t antes = previa->Desenhos();
 	const int vez = ++vezDaConferencia;
 	QTimer::singleShot(800, this, [this, antes, tentativa, vez]() {
-		if (!previa || !isVisible() || vez != vezDaConferencia) {
+		if (!previa || !aberta || vez != vezDaConferencia) {
 			return;
 		}
 		const uint32_t desenhos = previa->Desenhos() - antes;
@@ -549,10 +1084,20 @@ void BWAjustar::ConferirPrevia(int tentativa)
 		     previa->TemTela() ? "existe" : "NAO EXISTE", tamanho.width(), tamanho.height(), previa->TelaLigada() ? "ligada" : "DESLIGADA",
 		     desenhos, fonte ? "presente" : "AUSENTE", fonte ? obs_source_get_width(fonte) : 0, fonte ? obs_source_get_height(fonte) : 0,
 		     tentativa + 1);
-		if (!bem && tentativa < 2) {
+		if (bem) {
+			estadoDaImagem->setStyleSheet("color: #7FE3B0; font-weight: 600;");
+			estadoDaImagem->setText(T("Imagem em tempo real"));
+		} else if (tentativa < 2) {
 			blog(LOG_WARNING, "[BW ajustar] previa sem desenho: refazendo a tela de video desta janela");
+			estadoDaImagem->setStyleSheet("color: #FFB547; font-weight: 600;");
+			estadoDaImagem->setText(T("A imagem ainda não apareceu. Tentando de novo..."));
 			previa->RefazerTela();
 			ConferirPrevia(tentativa + 1);
+		} else {
+			/* D4: se faltar imagem, a tela DIZ, em vez de ficar branca sem explicação */
+			estadoDaImagem->setStyleSheet("color: #FF5A5A; font-weight: 700;");
+			estadoDaImagem->setText(T("A imagem não apareceu nesta tela. Os ajustes continuam valendo: aplique e confira no NO AR."));
+			blog(LOG_WARNING, "[BW ajustar] previa sem imagem depois de 3 tentativas: a tela avisa o operador");
 		}
 	});
 }
@@ -561,12 +1106,15 @@ void BWAjustar::ParaATela(const BWAjuste &a)
 {
 	const bool antes = enchendo;
 	enchendo = true;
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 4; i++) {
 		fundos[i]->setChecked(a.fundo == i);
+		niveis[i]->setChecked(a.nivel == i);
 	}
+	dicaDoNivel->setText(T(kDicas[std::clamp(a.nivel, 0, 3)]));
 	forca->setValue(a.forca);
 	borda->setValue(a.borda);
 	reflexo->setValue(a.reflexo);
+	opacidade->setValue(a.opacidade);
 	zoom->setValue(a.zoom);
 	ladoALado->setValue(a.ladoALado);
 	altoEBaixo->setValue(a.altoEBaixo);
@@ -577,14 +1125,20 @@ void BWAjustar::ParaATela(const BWAjuste &a)
 	contraste->setValue(a.contraste);
 	saturacao->setValue(a.saturacao);
 	enchendo = antes;
+	const BWAjuste guardado = atual;
+	atual.fundo = a.fundo;
+	atual.corPega = a.corPega;
+	AcertarAmostra();
+	atual = guardado;
 }
 
 void BWAjustar::DaTela()
 {
-	atual.fundo = fundos[2]->isChecked() ? 2 : (fundos[1]->isChecked() ? 1 : 0);
+	/* o fundo, a cor pega e o nível já estão em "atual": quem muda é o toque no botão, não a leitura das barras */
 	atual.forca = forca->value();
 	atual.borda = borda->value();
 	atual.reflexo = reflexo->value();
+	atual.opacidade = opacidade->value();
 	atual.zoom = zoom->value();
 	atual.ladoALado = ladoALado->value();
 	atual.altoEBaixo = altoEBaixo->value();
@@ -603,7 +1157,12 @@ void BWAjustar::Mudou()
 		return;
 	}
 	DaTela();
+	AcertarAmostra();
 	Por(copia, verAntes->isChecked() ? BWAjuste() : atual);
+	/* a máscara tem de ser sempre o último filtro a agir: um recorte que nasceu agora entraria depois dela */
+	if (OBSSourceAutoRelease daMascara = obs_source_get_filter_by_name(obs_scene_get_source(copia), kFiltroMascara)) {
+		obs_source_filter_set_index(obs_scene_get_source(copia), daMascara, 0);
+	}
 	AcertarAviso();
 }
 
@@ -682,6 +1241,9 @@ void BWAjustar::AcertarAviso()
 	}
 	if (copia && verAntes->isChecked()) {
 		texto = T("Vendo a imagem sem ajustes, só para comparar. ") + texto;
+	}
+	if (copia && contaGotas && contaGotas->isChecked()) {
+		texto = T("Conta-gotas ligado: toque no fundo, na imagem, para pegar a cor do recorte. ") + texto;
 	}
 
 	aviso->setObjectName(pendente ? "bwAjustarAviso" : "bwAjustarNota");
