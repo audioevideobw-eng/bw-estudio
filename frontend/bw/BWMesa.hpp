@@ -284,6 +284,9 @@ private:
 	void JuntarAvisos();
 	QWidget *suporteDoTamanho = nullptr;
 	QWidget *alertaSaida = nullptr;
+	QWidget *alertaRec = nullptr;
+	QLabel *textoAlertaRec = nullptr;
+	int vistoAlarmeDoRec = 0;
 	QWidget *alertaMic = nullptr;
 	QWidget *alertaDisco = nullptr;
 	QWidget *alertaJanela = nullptr;

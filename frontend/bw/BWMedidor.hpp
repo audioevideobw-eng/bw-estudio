@@ -15,6 +15,7 @@
 #include <QString>
 
 #include <atomic>
+#include <functional>
 
 class QLabel;
 class QPushButton;
@@ -42,6 +43,9 @@ public:
 	~BWMedidorDeMistura();
 
 	void Ligar(bool ligar);
+	/* D7: alarme do REC para a mesa mostrar mesmo com o painel Som fechado. 0 = nada, 1 = a gravação está sem som
+	 * (abaixo de -50 dB por 10 s, gravando), 2 = estourando (acima de -1 dB por 1 s) */
+	static std::function<void(int estado, const QString &texto)> aoAlarmeDoRec;
 
 private:
 	static void Som(void *param, size_t mistura, struct audio_data *dados);
@@ -55,6 +59,7 @@ private:
 	/* maior pico (linear) de cada lado desde a última leitura da tela; escrito na linha do som */
 	std::atomic<float> pico[2];
 	float mostrado[2] = {-96.0f, -96.0f};
+	float ultimoDb[2] = {-96.0f, -96.0f};
 	float seguro[2] = {-96.0f, -96.0f};
 	qint64 seguroDesde[2] = {0, 0};
 	QLabel *nome = nullptr;
@@ -65,6 +70,18 @@ private:
 	QPushButton *mudo = nullptr;
 	QSlider *volume = nullptr;
 	void AcertarControles();
+	/* só no REC */
+	QPushButton *grava = nullptr;
+	QLabel *alarme = nullptr;
+	void AbrirEscolha();
+	void AcertarEscolha();
+	void ConferirAlarme(float dbAgora, qint64 agora);
+	int estadoDoAlarme = 0;
+	qint64 semSomDesde = 0, estourandoDesde = 0, ultimoEstouro = 0;
+	bool pedidoPendente = false;
+	qint64 pedidoAte = 0;
+	int tipoPendente = 0;
+	QString fontePendente;
 	QTimer *relogio = nullptr;
 	int voltas = 0;
 };

@@ -6,6 +6,7 @@
 #include "BWMesa.hpp"
 #include "BWTelaPreta.hpp"
 #include "BWTocador.hpp"
+#include "BWMedidor.hpp"
 #include "BWOverlay.hpp"
 #include "BWFontes.hpp"
 #include "BWAjustar.hpp"
@@ -1346,6 +1347,25 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		AcertarAlertas();
 	});
 
+	/* D7: alarme do REC (a gravação está sem som, ou estourando), mesmo com o painel Som fechado */
+	QPushButton *abrirSomDoRec = nullptr, *entendiRec = nullptr;
+	alertaRec = fazAlerta("Aviso do REC", T("Abrir o Som"), textoAlertaRec, abrirSomDoRec, entendiRec);
+	entendiRec->setAccessibleName(T("Entendi o aviso do REC"));
+	connect(abrirSomDoRec, &QPushButton::clicked, this, [this]() { LigarPainelSom(true); });
+	connect(entendiRec, &QPushButton::clicked, this, [this]() {
+		alertaRec->setProperty("quer", false);
+		JuntarAvisos();
+	});
+	BWMedidorDeMistura::aoAlarmeDoRec = [this](int estado, const QString &texto) {
+		if (!alertaRec) {
+			return;
+		}
+		textoAlertaRec->setText(estado == 1 ? T("A gravação está sem som. Confira em Som o que o REC grava.") : texto);
+		alertaRec->setProperty("quer", estado != 0);
+		JuntarAvisos();
+		blog(LOG_INFO, "[BW mesa] aviso do REC: %s", estado ? "na tela" : "fora da tela");
+	};
+
 	/* disco: com a gravação rodando, avisa quando o que resta dá para menos de 1 hora no ritmo em que está gravando */
 	QPushButton *abrirPasta = nullptr, *entendiDisco = nullptr;
 	alertaDisco = fazAlerta("Aviso de disco", T("Abrir os Ajustes"), textoAlertaDisco, abrirPasta, entendiDisco);
@@ -1674,6 +1694,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 BWMesa::~BWMesa()
 {
 	obs_frontend_remove_event_callback(BWMesa::Evento, this);
+	BWMedidorDeMistura::aoAlarmeDoRec = nullptr;
 	LimparFontes();
 }
 
@@ -3049,7 +3070,7 @@ void BWMesa::JuntarAvisos()
 	if (!resumoDosAvisos) {
 		return;
 	}
-	QWidget *todos[4] = {alertaSaida, alertaMic, alertaJanela, alertaDisco};
+	QWidget *todos[5] = {alertaSaida, alertaMic, alertaJanela, alertaDisco, alertaRec};
 	int quantos = 0;
 	for (QWidget *aviso : todos) {
 		if (aviso && aviso->property("quer").toBool()) {
