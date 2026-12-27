@@ -32,7 +32,7 @@ QString T(const char *texto)
 const double kPi = 3.14159265358979323846;
 const int kMaximoDeCamadas = 48;
 const qint64 kMaiorImagem = 40 * 1024 * 1024;
-const char *const kTipos[] = {"fonte", "fundo", "logo", "placa", "gc", "imagem"};
+const char *const kTipos[] = {"fonte", "fundo", "logo", "placa", "gc", "imagem", "forma"};
 
 double Entre(double v, double menor, double maior, double seRuim)
 {
@@ -268,7 +268,7 @@ BWCenaDoc Montar(const Receita &receita)
 		c.y = peca.y;
 		c.l = peca.l;
 		c.a = peca.a;
-		c.borda = peca.borda;
+		c.espessura = peca.borda ? 8 : 0;
 		if (c.tipo == BWCamada::Placa) {
 			c.texto1 = "AO VIVO";
 		}
@@ -294,7 +294,7 @@ QString BWCamada::Nome() const
 	if (!fonte.isEmpty()) {
 		return fonte;
 	}
-	static const char *const nomes[] = {"Janela", "Fundo", "Logo", "Placa", "GC: nome e cargo", "Imagem"};
+	static const char *const nomes[] = {"Janela", "Fundo", "Logo", "Placa", "GC: nome e cargo", "Imagem", "Forma"};
 	return T(nomes[int(tipo)]);
 }
 
@@ -327,7 +327,15 @@ QJsonObject BWCenaDoc::Json(bool paraLevar, QStringList *ficouDeFora) const
 		o["l"] = c.l;
 		o["a"] = c.a;
 		o["mascara"] = int(c.mascara);
-		o["borda"] = c.borda;
+		/* "borda" fica para uma versão antiga do programa conseguir abrir a cena */
+		o["borda"] = c.espessura <= 0 ? 0 : (c.espessura <= 12 ? 1 : 2);
+		o["espessura"] = c.espessura;
+		o["cantos"] = c.cantos;
+		o["desenho"] = c.desenho;
+		o["opacidade"] = c.opacidade;
+		o["suave"] = c.suave;
+		o["espelhar"] = c.espelhar;
+		o["forcaDaSombra"] = c.forcaDaSombra;
 		o["corDaBorda"] = c.corDaBorda;
 		o["sombra"] = c.sombra;
 		o["oculta"] = c.oculta;
@@ -336,6 +344,11 @@ QJsonObject BWCenaDoc::Json(bool paraLevar, QStringList *ficouDeFora) const
 		o["focoX"] = c.focoX;
 		o["focoY"] = c.focoY;
 		o["zoom"] = c.zoom;
+		if (c.tipo == BWCamada::Forma) {
+			o["estilo"] = c.estilo;
+			o["furo"] = c.furo;
+			o["cor1"] = c.cor1;
+		}
 		if (c.tipo == BWCamada::Fundo) {
 			o["fundo"] = c.fundo;
 			o["cor1"] = c.cor1;
@@ -416,8 +429,18 @@ bool BWCenaDoc::Ler(const QJsonObject &json, BWCenaDoc &saida, const QString &pa
 		c.a = Entre(o["a"].toDouble(100), 1, 200, 100);
 		c.x = Entre(o["x"].toDouble(), -200, 200, 0);
 		c.y = Entre(o["y"].toDouble(), -200, 200, 0);
-		c.mascara = BWCamada::Mascara(std::clamp(o["mascara"].toInt(), 0, 2));
-		c.borda = std::clamp(o["borda"].toInt(), 0, 2);
+		c.mascara = BWCamada::Mascara(std::clamp(o["mascara"].toInt(), 0, 3));
+		/* cena de antes da espessura livre: 1 era a fina, 2 a grossa */
+		const int antiga = o["borda"].toInt();
+		c.espessura = Entre(o["espessura"].toDouble(antiga >= 2 ? 18 : (antiga == 1 ? 8 : 0)), 0, 200, 0);
+		c.cantos = Entre(o["cantos"].toDouble(-1), -1, 100, -1);
+		c.desenho = std::clamp(o["desenho"].toInt(BWCamada::Elipse), 0, int(BWCamada::TotalDeDesenhos) - 1);
+		c.estilo = std::clamp(o["estilo"].toInt(BWCamada::Contorno), 0, 2);
+		c.furo = Entre(o["furo"].toDouble(80), 5, 100, 80);
+		c.opacidade = Entre(o["opacidade"].toDouble(100), 0, 100, 100);
+		c.suave = Entre(o["suave"].toDouble(0), 0, 100, 0);
+		c.espelhar = o["espelhar"].toBool();
+		c.forcaDaSombra = Entre(o["forcaDaSombra"].toDouble(65), 0, 100, 65);
 		c.corDaBorda = CorValida(o["corDaBorda"].toString(), "#FFFFFF");
 		c.sombra = o["sombra"].toBool();
 		c.oculta = o["oculta"].toBool();
@@ -506,6 +529,162 @@ QStringList BWCenaPintura::Fundos()
 	return {T("Liso"),          T("Degradê"), T("Vertical"), T("Luz central"), T("Dois focos"), T("Aurora"), T("Faixa"),
 		T("Corte diagonal"), T("Listras"), T("Pontos"),   T("Grade"),       T("Ondas"),      T("Raios"),  T("Moldura"),
 		T("Xadrez"),         T("Horizonte")};
+}
+
+QStringList BWCenaPintura::Desenhos()
+{
+	return {T("Retângulo"), T("Elipse"),  T("Triângulo"),       T("Losango"), T("Pentágono"), T("Hexágono"),
+		T("Octógono"),  T("Estrela"), T("Faixa inclinada"), T("Porta"),   T("Seta"),      T("Coração")};
+}
+
+QPainterPath BWCenaPintura::Caminho(int desenho, const QRectF &r, double cantos)
+{
+	const double c = std::clamp(cantos, 0.0, 100.0) / 100.0;
+	QPainterPath forma;
+	std::vector<QPointF> p;
+	const auto regular = [&](int pontas, double dentro) {
+		/* polígono de lados iguais, esticado até encostar nos quatro lados da caixa */
+		const int n = dentro > 0 ? pontas * 2 : pontas;
+		double x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+		for (int i = 0; i < n; i++) {
+			const double raio = dentro > 0 && i % 2 ? dentro : 1.0;
+			const double g = 2 * kPi * i / n;
+			p.emplace_back(raio * std::sin(g), -raio * std::cos(g));
+			x0 = std::min(x0, p.back().x());
+			x1 = std::max(x1, p.back().x());
+			y0 = std::min(y0, p.back().y());
+			y1 = std::max(y1, p.back().y());
+		}
+		for (QPointF &q : p) {
+			q = QPointF((q.x() - x0) / (x1 - x0), (q.y() - y0) / (y1 - y0));
+		}
+	};
+	switch (desenho) {
+	case BWCamada::Elipse:
+		forma.addEllipse(r);
+		return forma;
+	case BWCamada::Porta: {
+		/* embaixo reta, em cima meia volta; os cantos de baixo arredondam */
+		const double arco = std::min(r.height() * 0.6, r.width() / 2);
+		const double q = c * std::min(r.width() / 2, r.height() - arco);
+		forma.moveTo(r.left(), r.top() + arco);
+		forma.arcTo(QRectF(r.left(), r.top(), r.width(), arco * 2), 180, -180);
+		forma.lineTo(r.right(), r.bottom() - q);
+		forma.quadTo(r.bottomRight(), QPointF(r.right() - q, r.bottom()));
+		forma.lineTo(r.left() + q, r.bottom());
+		forma.quadTo(r.bottomLeft(), QPointF(r.left(), r.bottom() - q));
+		forma.closeSubpath();
+		return forma;
+	}
+	case BWCamada::Coracao: {
+		const auto em = [&](double x, double y) { return QPointF(r.left() + x * r.width(), r.top() + y * r.height()); };
+		forma.moveTo(em(0.5, 1.0));
+		forma.cubicTo(em(0.12, 0.72), em(0.0, 0.50), em(0.0, 0.29));
+		forma.cubicTo(em(0.0, 0.10), em(0.13, 0.0), em(0.27, 0.0));
+		forma.cubicTo(em(0.37, 0.0), em(0.46, 0.06), em(0.5, 0.17));
+		forma.cubicTo(em(0.54, 0.06), em(0.63, 0.0), em(0.73, 0.0));
+		forma.cubicTo(em(0.87, 0.0), em(1.0, 0.10), em(1.0, 0.29));
+		forma.cubicTo(em(1.0, 0.50), em(0.88, 0.72), em(0.5, 1.0));
+		forma.closeSubpath();
+		return forma;
+	}
+	case BWCamada::Triangulo:
+		p = {{0.5, 0}, {1, 1}, {0, 1}};
+		break;
+	case BWCamada::Losango:
+		p = {{0.5, 0}, {1, 0.5}, {0.5, 1}, {0, 0.5}};
+		break;
+	case BWCamada::Pentagono:
+		regular(5, 0);
+		break;
+	case BWCamada::Hexagono:
+		p = {{0.25, 0}, {0.75, 0}, {1, 0.5}, {0.75, 1}, {0.25, 1}, {0, 0.5}};
+		break;
+	case BWCamada::Octogono: {
+		const double k = 0.29289;
+		p = {{k, 0}, {1 - k, 0}, {1, k}, {1, 1 - k}, {1 - k, 1}, {k, 1}, {0, 1 - k}, {0, k}};
+		break;
+	}
+	case BWCamada::Estrela:
+		regular(5, 0.45);
+		break;
+	case BWCamada::Faixa:
+		p = {{0.22, 0}, {1, 0}, {0.78, 1}, {0, 1}};
+		break;
+	case BWCamada::Seta:
+		p = {{0, 0.27}, {0.56, 0.27}, {0.56, 0}, {1, 0.5}, {0.56, 1}, {0.56, 0.73}, {0, 0.73}};
+		break;
+	default: {
+		const double raio = c * std::min(r.width(), r.height()) / 2;
+		forma.addRoundedRect(r, raio, raio);
+		return forma;
+	}
+	}
+	for (QPointF &q : p) {
+		q = QPointF(r.left() + q.x() * r.width(), r.top() + q.y() * r.height());
+	}
+	/* cada ponta vira uma curva que começa no lado de antes e acaba no de depois */
+	const size_t n = p.size();
+	for (size_t i = 0; i < n; i++) {
+		const QPointF antes = p[(i + n - 1) % n], aqui = p[i], depois = p[(i + 1) % n];
+		const double la = std::hypot(antes.x() - aqui.x(), antes.y() - aqui.y());
+		const double ld = std::hypot(depois.x() - aqui.x(), depois.y() - aqui.y());
+		const double corte = c * std::min(la, ld) / 2;
+		const QPointF entra = la > 0 ? aqui + (antes - aqui) * (corte / la) : aqui;
+		const QPointF sai = ld > 0 ? aqui + (depois - aqui) * (corte / ld) : aqui;
+		if (i == 0) {
+			forma.moveTo(entra);
+		} else {
+			forma.lineTo(entra);
+		}
+		if (corte > 0.01) {
+			forma.quadTo(aqui, sai);
+		}
+	}
+	forma.closeSubpath();
+	return forma;
+}
+
+QPainterPath BWCenaPintura::CaminhoDa(const BWCamada &c, const QSizeF &tamanho)
+{
+	const QRectF caixa(QPointF(0, 0), tamanho);
+	if (c.tipo == BWCamada::Fonte) {
+		return c.mascara == BWCamada::PorDesenho ? Caminho(c.desenho, caixa, c.cantos) : QPainterPath();
+	}
+	if (c.tipo != BWCamada::Forma) {
+		return QPainterPath();
+	}
+	if (c.estilo != BWCamada::Vazada) {
+		/* a linha do contorno fica toda dentro da caixa */
+		const double meia = c.estilo == BWCamada::Contorno
+					    ? std::min(c.espessura * 0.5, std::min(tamanho.width(), tamanho.height()) * 0.24)
+					    : 0.0;
+		return Caminho(c.desenho, caixa.adjusted(meia, meia, -meia, -meia), c.cantos);
+	}
+	/* o furo: retângulo, faixa e porta acompanham a caixa; os outros não deformam */
+	const double k = c.furo / 100.0;
+	double l = tamanho.width() * k, a = tamanho.height() * k;
+	if (c.desenho != BWCamada::Retangulo && c.desenho != BWCamada::Faixa && c.desenho != BWCamada::Porta) {
+		l = a = std::min(l, a);
+	}
+	return Caminho(c.desenho, QRectF((tamanho.width() - l) / 2, (tamanho.height() - a) / 2, l, a), c.cantos);
+}
+
+bool BWCenaPintura::Cobre(const BWCamada &c, const QPointF &ponto, const QSizeF &tamanho)
+{
+	const QPainterPath forma = CaminhoDa(c, tamanho);
+	if (forma.isEmpty()) {
+		return true;
+	}
+	const QPointF aqui(ponto.x() * tamanho.width(), ponto.y() * tamanho.height());
+	if (c.tipo == BWCamada::Forma && c.estilo == BWCamada::Contorno) {
+		QPainterPathStroker linha;
+		/* linha fina também dá para pegar */
+		linha.setWidth(std::max(26.0, c.espessura));
+		return linha.createStroke(forma).contains(aqui);
+	}
+	const bool dentro = forma.contains(aqui);
+	return c.tipo == BWCamada::Forma && c.estilo == BWCamada::Vazada ? !dentro : dentro;
 }
 
 QImage BWCenaPintura::Fundo(int qual, const QColor &a, const QColor &b, const QSize &tamanho)
@@ -694,6 +873,30 @@ QImage BWCenaPintura::Arte(const BWCamada &c, const QSize &tamanho, bool rascunh
 		}
 		break;
 	}
+	case BWCamada::Forma: {
+		if (c.estilo == BWCamada::Cheia) {
+			/* só a cor: o recorte, a borda e a sombra são feitos com o quadro, na placa de vídeo */
+			img.fill(QColor(c.cor1));
+			break;
+		}
+		/* espessura já chega aqui na medida desta tela */
+		const QPainterPath forma = CaminhoDa(c, tudo.size());
+		if (c.estilo == BWCamada::Vazada) {
+			QPainterPath tudoMenos;
+			tudoMenos.setFillRule(Qt::OddEvenFill);
+			tudoMenos.addRect(tudo);
+			tudoMenos.addPath(forma);
+			p.fillPath(tudoMenos, QColor(c.cor1));
+		}
+		if (c.espessura > 0) {
+			const double grossa = c.estilo == BWCamada::Contorno ? std::min(c.espessura, std::min(l, h) * 0.48) : c.espessura;
+			p.setBrush(Qt::NoBrush);
+			p.setPen(QPen(QColor(c.corDaBorda), grossa, Qt::SolidLine, Qt::FlatCap, c.cantos > 0 ? Qt::RoundJoin : Qt::MiterJoin));
+			p.setClipRect(tudo);
+			p.drawPath(forma);
+		}
+		break;
+	}
 	case BWCamada::Placa:
 		if (!c.texto1.isEmpty() || rascunho) {
 			img.fill(QColor("#C4262E"));
@@ -762,6 +965,9 @@ QImage BWCenaPintura::Etiqueta(const QString &texto, double escala)
 
 QColor BWCenaPintura::CorDoPapel(const BWCamada &camada)
 {
+	if (camada.tipo == BWCamada::Forma) {
+		return QColor(camada.estilo == BWCamada::Contorno ? camada.corDaBorda : camada.cor1);
+	}
 	for (const Papel &papel : kPapeis) {
 		if (camada.tipo != BWCamada::Fonte ? camada.tipo == papel.tipo : camada.papel == T(papel.nome)) {
 			return QColor(papel.cor);
@@ -787,6 +993,25 @@ QImage BWCenaPintura::Miniatura(const BWCenaDoc &cena, const QSize &tamanho)
 		}
 		const QRectF caixa(c.x * tamanho.width() / 100.0, c.y * tamanho.height() / 100.0, c.l * tamanho.width() / 100.0,
 				   c.a * tamanho.height() / 100.0);
+		if (c.tipo == BWCamada::Forma || c.mascara == BWCamada::PorDesenho) {
+			BWCamada pequena = c;
+			pequena.espessura = c.espessura * tamanho.width() / 1920.0;
+			p.save();
+			p.translate(caixa.topLeft());
+			p.setRenderHint(QPainter::Antialiasing);
+			QPainterPath forma = CaminhoDa(pequena, caixa.size());
+			if (c.tipo == BWCamada::Forma && c.estilo == BWCamada::Vazada) {
+				forma.addRect(QRectF(QPointF(0, 0), caixa.size()));
+				forma.setFillRule(Qt::OddEvenFill);
+			}
+			if (c.tipo == BWCamada::Forma && c.estilo == BWCamada::Contorno) {
+				p.strokePath(forma, QPen(CorDoPapel(c), std::max(1.5, pequena.espessura)));
+			} else {
+				p.fillPath(forma, CorDoPapel(c));
+			}
+			p.restore();
+			continue;
+		}
 		p.setPen(QPen(QColor("#06080D"), 1));
 		p.setBrush(CorDoPapel(c));
 		p.setRenderHint(QPainter::Antialiasing, c.mascara != BWCamada::Inteira);
