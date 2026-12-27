@@ -246,7 +246,8 @@ if ($cartoes.Count -ge 2) {
     Toca 'Powershell: sem som' | Out-Null
     Confere 'ligar o som dela explica o eco e nao liga' ((Frase $id 'Duas vezes daria eco') -and (Tem $id 'Powershell: sem som'))
     Foto 'janelas'
-    Clica @(Elementos $id | Where-Object { try { $_.Current.Name -eq 'Adicionar Powershell' } catch { $false } })[0] 3000 | Out-Null
+    $outra = @(Elementos $id | Where-Object { try { $_.Current.Name -eq 'Adicionar Powershell' } catch { $false } })[0]
+    Clica $outra 3000 | Out-Null
     $e = @((Pede 'GetInputList' @{ inputKind = 'window_capture' }).responseData.inputs | ForEach-Object { [bool](Pede 'GetInputSettings' @{ inputName = $_.inputName }).responseData.inputSettings.capture_audio })
     Confere 'duas janelas na mesa: uma com som e uma sem' ($e.Count -eq 2 -and @($e | Where-Object { $_ }).Count -eq 1) "($($e -join ','))"
 }

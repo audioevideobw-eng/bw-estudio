@@ -257,7 +257,7 @@ Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep
 
 # uma cena montada, com imagem do logo
 Toca 'Montar cena' 3000 | Out-Null
-Toca 'Camada Fundo' | Out-Null; Toca 'Fundo Aurora' | Out-Null; Toca 'Cor Azul' | Out-Null
+Toca 'Camada Câmera principal' | Out-Null; Toca 'Camada Fundo' | Out-Null; Toca 'Fundo Aurora' | Out-Null; Toca 'Cor Azul' | Out-Null
 Toca 'Pôr na mesa' 3000 | Out-Null
 Confere 'a cena montada esta na mesa' ([bool](QuadroDa $id $cenaNova))
 $r1 = Retrato $cenaNova 'cena-pc-1'; $c1 = Retrato 'Câmera principal' 'camera-pc-1'
@@ -310,7 +310,7 @@ $lista = @((Pede 'GetSceneList' $null).responseData.scenes | ForEach-Object { $_
 Confere 'as fontes e cenas do computador 1 estao todas aqui' (($listaAntes -join '|') -eq ($lista -join '|')) "($($lista.Count) de $($listaAntes.Count))"
 $r2 = Retrato $cenaNova 'cena-pc-2'; $c2 = Retrato 'Câmera principal' 'camera-pc-2'
 $local = "$((Pede 'GetInputSettings' @{ inputName = 'Abertura (entrada)' }).responseData.inputSettings.local_file)"
-Confere 'o video veio junto e e o mesmo arquivo (conta SHA-256)' ($local -and (Test-Path $local) -and (Get-FileHash $local -Algorithm SHA256).Hash -eq $contaDoVideo) "($(Split-Path $local -Leaf))"
+Confere 'o video veio junto e e o mesmo arquivo (conta SHA-256)' ($local -and (Test-Path $local) -and (Get-FileHash $local -Algorithm SHA256).Hash -eq $contaDoVideo) "($(if ($local) { Split-Path $local -Leaf } else { "" }))"
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Abertura' } | Out-Null; Start-Sleep 4
 $toca = "$((Pede 'GetMediaInputStatus' @{ inputName = 'Abertura (entrada)' }).responseData.mediaState)"
 Confere 'o video toca no computador 2' ($toca -match 'PLAYING') "($toca)"
