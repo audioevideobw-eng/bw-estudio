@@ -1,0 +1,225 @@
+#include "BWMedidor.hpp"
+
+#include <obs-frontend-api.h>
+#include <media-io/audio-io.h>
+
+#include <QDateTime>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLocale>
+#include <QPainter>
+#include <QTimer>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <cmath>
+
+/* as duas barras (esquerda e direita), o risco do pico que segura e a régua de -60 a 0 */
+class BWBarrasDoMedidor : public QWidget {
+public:
+	explicit BWBarrasDoMedidor(QWidget *parent = nullptr) : QWidget(parent)
+	{
+		setFixedHeight(40);
+		setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	}
+	void Definir(const float nivelNovo[2], const float seguroNovo[2])
+	{
+		bool mudou = false;
+		for (int i = 0; i < 2; i++) {
+			if (std::fabs(nivelNovo[i] - nivel[i]) > 0.1f || std::fabs(seguroNovo[i] - seguro[i]) > 0.1f) {
+				mudou = true;
+			}
+			nivel[i] = nivelNovo[i];
+			seguro[i] = seguroNovo[i];
+		}
+		if (mudou) {
+			update();
+		}
+	}
+
+protected:
+	static double Parte(float db) { return std::clamp((double(db) + 60.0) / 60.0, 0.0, 1.0); }
+	void paintEvent(QPaintEvent *) override
+	{
+		QPainter p(this);
+		const double largura = width();
+		for (int i = 0; i < 2; i++) {
+			const QRectF trilho(0, i * 12.0, largura, 8);
+			p.fillRect(trilho, QColor(0x26, 0x2B, 0x36));
+			/* verde até -9, laranja até -1, vermelho acima: a cor é do trecho, não da barra inteira */
+			const double fim = Parte(nivel[i]) * largura;
+			const double laranja = Parte(-9.0f) * largura, vermelho = Parte(-1.0f) * largura;
+			if (fim > 0) {
+				p.fillRect(QRectF(0, trilho.top(), std::min(fim, laranja), 8), QColor(0x7F, 0xE0, 0xB0));
+			}
+			if (fim > laranja) {
+				p.fillRect(QRectF(laranja, trilho.top(), std::min(fim, vermelho) - laranja, 8), QColor(0xFF, 0xB5, 0x47));
+			}
+			if (fim > vermelho) {
+				p.fillRect(QRectF(vermelho, trilho.top(), fim - vermelho, 8), QColor(0xE0, 0x3A, 0x3A));
+			}
+			if (seguro[i] > -59.5f) {
+				p.fillRect(QRectF(std::min(largura - 2.0, Parte(seguro[i]) * largura), trilho.top(), 2, 8), QColor(0xF5, 0xF1, 0xEA));
+			}
+		}
+		QFont letra = font();
+		letra.setPixelSize(10);
+		p.setFont(letra);
+		p.setPen(QColor(0x8A, 0x90, 0x9C));
+		const int marcas[5] = {-60, -40, -20, -9, 0};
+		for (int marca : marcas) {
+			const double x = Parte(float(marca)) * largura;
+			const QString texto = QString::number(marca);
+			const int larguraDoTexto = p.fontMetrics().horizontalAdvance(texto);
+			const double esquerda = std::clamp(x - larguraDoTexto / 2.0, 0.0, largura - larguraDoTexto);
+			p.drawText(QPointF(esquerda, 36), texto);
+		}
+	}
+
+private:
+	float nivel[2] = {-96.0f, -96.0f};
+	float seguro[2] = {-96.0f, -96.0f};
+};
+
+BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, bool eRec_, QWidget *parent)
+	: QFrame(parent), titulo(titulo_), mistura(mistura_), eRec(eRec_)
+{
+	pico[0].store(0.0f);
+	pico[1].store(0.0f);
+	setObjectName("bwMedidorDeMistura");
+	setStyleSheet("#bwMedidorDeMistura { border: 1px solid #2A2F3A; border-radius: 8px; background: #0E1118; }"
+		      "#bwMedidorDeMistura QLabel { color: #F5F1EA; font-size: 14px; font-weight: 700; border: 0; background: transparent; }");
+	setAccessibleName(titulo);
+
+	QVBoxLayout *coluna = new QVBoxLayout(this);
+	coluna->setContentsMargins(10, 8, 10, 8);
+	coluna->setSpacing(6);
+	QHBoxLayout *topo = new QHBoxLayout();
+	topo->setSpacing(6);
+	if (eRec) {
+		/* o ponto vermelho só aparece gravando */
+		ponto = new QLabel(QString::fromUtf8("\xE2\x97\x8F"), this);
+		ponto->setStyleSheet("color: #E03A3A; font-size: 12px;");
+		ponto->setAccessibleName(QString::fromUtf8("Gravando"));
+		ponto->hide();
+		topo->addWidget(ponto);
+	}
+	nome = new QLabel(titulo, this);
+	valor = new QLabel(QString::fromUtf8("-\xE2\x88\x9E dB"), this);
+	valor->setAccessibleName(titulo + QString::fromUtf8(": sem som"));
+	topo->addWidget(nome);
+	topo->addStretch(1);
+	topo->addWidget(valor);
+	coluna->addLayout(topo);
+	barras = new BWBarrasDoMedidor(this);
+	coluna->addWidget(barras);
+
+	relogio = new QTimer(this);
+	relogio->setInterval(50);
+	QObject::connect(relogio, &QTimer::timeout, this, [this]() { Volta(); });
+	obs_frontend_add_event_callback(Evento, this);
+}
+
+BWMedidorDeMistura::~BWMedidorDeMistura()
+{
+	obs_frontend_remove_event_callback(Evento, this);
+	Ligar(false);
+}
+
+void BWMedidorDeMistura::Evento(enum obs_frontend_event evento, void *dados)
+{
+	/* o programa está fechando: solta a mistura antes de o som do programa acabar */
+	if (evento == OBS_FRONTEND_EVENT_EXIT || evento == OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN) {
+		static_cast<BWMedidorDeMistura *>(dados)->Ligar(false);
+	}
+}
+
+void BWMedidorDeMistura::Ligar(bool ligar)
+{
+	if (ligar == ligado) {
+		return;
+	}
+	audio_t *som = obs_get_audio();
+	if (!som) {
+		ligado = false;
+		return;
+	}
+	if (ligar) {
+		/* sem conversão: recebe a mistura como o programa a entrega (decimais, um plano por lado) */
+		if (!audio_output_connect(som, size_t(mistura), nullptr, Som, this)) {
+			blog(LOG_WARNING, "[BW medidor] nao consegui ler a mistura %d (%s)", mistura + 1, titulo.toUtf8().constData());
+			return;
+		}
+		relogio->start();
+		blog(LOG_INFO, "[BW medidor] %s ligado na mistura %d", titulo.toUtf8().constData(), mistura + 1);
+	} else {
+		audio_output_disconnect(som, size_t(mistura), Som, this);
+		relogio->stop();
+	}
+	ligado = ligar;
+}
+
+/* linha do som: só guarda o maior pico de cada lado */
+void BWMedidorDeMistura::Som(void *param, size_t, struct audio_data *dados)
+{
+	BWMedidorDeMistura *eu = static_cast<BWMedidorDeMistura *>(param);
+	if (!dados || !dados->frames) {
+		return;
+	}
+	for (int lado = 0; lado < 2; lado++) {
+		const float *amostras = reinterpret_cast<const float *>(dados->data[lado] ? dados->data[lado] : dados->data[0]);
+		if (!amostras) {
+			continue;
+		}
+		float maior = 0.0f;
+		for (uint32_t i = 0; i < dados->frames; i++) {
+			const float v = std::fabs(amostras[i]);
+			if (v > maior) {
+				maior = v;
+			}
+		}
+		float antes = eu->pico[lado].load();
+		while (maior > antes && !eu->pico[lado].compare_exchange_weak(antes, maior)) {
+		}
+	}
+}
+
+void BWMedidorDeMistura::Volta()
+{
+	const qint64 agora = QDateTime::currentMSecsSinceEpoch();
+	for (int lado = 0; lado < 2; lado++) {
+		const float linear = pico[lado].exchange(0.0f);
+		const float db = linear > 0.000016f ? 20.0f * std::log10(linear) : -96.0f;
+		/* sobe na hora, desce devagar: dá para ler */
+		mostrado[lado] = std::max(db, mostrado[lado] - 1.5f);
+		/* o pico segura 1,5 s */
+		if (db >= seguro[lado] || agora - seguroDesde[lado] > 1500) {
+			seguro[lado] = db;
+			seguroDesde[lado] = agora;
+		}
+	}
+	barras->Definir(mostrado, seguro);
+
+	if (++voltas % 5 == 0) { /* o número muda 4 vezes por segundo: mais que isso não dá para ler */
+		const float maior = std::max(seguro[0], seguro[1]);
+		QString texto, dito;
+		if (maior <= -90.0f) {
+			texto = QString::fromUtf8("-\xE2\x88\x9E dB");
+			dito = titulo + QString::fromUtf8(": sem som");
+		} else {
+			const QString numero = QLocale(QLocale::Portuguese, QLocale::Brazil).toString(double(maior), 'f', 1);
+			texto = numero + " dB";
+			dito = titulo + ": " + numero + " dB";
+		}
+		if (valor->text() != texto) {
+			valor->setText(texto);
+			valor->setAccessibleName(dito);
+		}
+		if (ponto) {
+			const bool gravando = obs_frontend_recording_active();
+			if (ponto->isVisible() != gravando) {
+				ponto->setVisible(gravando);
+			}
+		}
+	}
+}
