@@ -119,7 +119,7 @@ const char *const kEstilo = R"(
 #bwMesa #bwCartaoDetalhe { color: #B4B8C2; font-size: 13px; }
 #bwMesa QPushButton#bwCartaoBotao {
 	background: #11141B; color: #FFB547; border: 1px solid #FFB547; padding: 0; font-size: 15px; font-weight: 700;
-	min-height: 42px; max-height: 42px; min-width: 110px; max-width: 110px;
+	min-height: 44px; max-height: 44px; min-width: 110px; max-width: 110px;
 }
 #bwMesa QPushButton#bwCartaoBotao[naMesa="true"] { background: #FFB547; color: #06080D; }
 #bwMesa QPushButton#bwCartaoBotao[tirar="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
@@ -1195,7 +1195,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 			botoesDoOverlay[n - 1] = botao;
 		}
 	}
-	barraDoOverlay->setFixedHeight(48);
+	barraDoOverlay->setFixedHeight(54);
 	coluna->insertWidget(coluna->count() - 1, barraDoOverlay);
 
 	adicionar = new BWAdicionarFonte(this);
@@ -1283,6 +1283,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	rolagemFontes->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	rolagemFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
 	rolagemFontes->setStyleSheet("QScrollArea#bwRolagemFontes { background: transparent; } QScrollArea#bwRolagemFontes > QWidget > QWidget { background: transparent; }");
+	/* a altura da grade vem dos quadros (mínimo de cada um): com "Ignored" na vertical a rolagem tratava o mínimo
+	 * como zero e os quadros ficavam uns por cima dos outros (foto da prova 52028990248) */
+	quadroFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
 	rolagemFontes->setWidget(quadroFontes);
 
 	/* ----- teclas: 1 a 8 escolhem, Enter corta ----- */
@@ -1852,9 +1855,9 @@ void BWMesa::AcertarOverlay()
 		botao->setText(QString::number(n) + "\n" + nome);
 		botao->setAccessibleName(QString::fromUtf8("Overlay %1: %2; %3").arg(n).arg(nome).arg(noAr ? "NO AR" : (tem ? "fora do ar" : "livre")));
 		botao->setStyleSheet(
-			noAr ? "QPushButton { text-align: left; padding: 0 7px; min-height: 42px; max-height: 42px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 12px; font-weight: 700; }"
-			     : (tem ? "QPushButton { text-align: left; padding: 0 7px; min-height: 42px; max-height: 42px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 12px; font-weight: 700; }"
-				    : "QPushButton { text-align: left; padding: 0 7px; min-height: 42px; max-height: 42px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 12px; font-weight: 700; }"));
+			noAr ? "QPushButton { text-align: left; padding: 0 7px; min-height: 44px; max-height: 44px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 12px; font-weight: 700; }"
+			     : (tem ? "QPushButton { text-align: left; padding: 0 7px; min-height: 44px; max-height: 44px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 12px; font-weight: 700; }"
+				    : "QPushButton { text-align: left; padding: 0 7px; min-height: 44px; max-height: 44px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 12px; font-weight: 700; }"));
 	}
 }
 
