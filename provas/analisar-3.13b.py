@@ -115,7 +115,7 @@ def piscar(grav, t0, t1):
 
 def mover(grav, t0):
     ls = []
-    for t, q in quadros(grav, t0, t0 + 3):
+    for t, q in quadros(grav, t0 - 1, t0 + 5):
         h, w, _ = q.shape
         # a imagem da camera: vermelho e bola branca; mede a largura do vermelho na altura do meio dela
         v = perto(q, (200, 40, 40), 45); ys, xs = np.nonzero(v)

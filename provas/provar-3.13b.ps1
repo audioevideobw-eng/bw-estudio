@@ -304,20 +304,20 @@ Ponto 'no-ar'; Ponto 'som-da-cena'
 $e1 = Editar $cenaNova
 Confere 'botao direito tem Editar cena, e abre com Atualizar na mesa' $e1
 Toca 'Esconder Libras' 700 | Out-Null
-Toca 'Atualizar na mesa' 500 | Out-Null
-$pediu = [bool](Acha $id 'Está no ar. Trocar agora?')
+$bt = Acha $id 'Atualizar na mesa'; Clica $bt 500 | Out-Null
+$pediu = ($bt -and $bt.Current.Name -eq 'Está no ar. Trocar agora?')
 $rNo = Retrato $cenaNova 'cena-pediu'
 Confere 'no ar, o primeiro toque so pergunta' $pediu
-if (-not $pediu) { Toca 'Atualizar na mesa' 500 | Out-Null }
+if ($bt.Current.Name -eq 'Atualizar na mesa') { Clica $bt 500 | Out-Null }
 $tSome = Seg
-Toca 'Está no ar. Trocar agora?' 2000 | Out-Null
+Clica $bt 2000 | Out-Null
 Start-Sleep 2; $tSome2 = Seg
 $r2 = Retrato $cenaNova 'cena-sem-libras'
 
 # ---------- som principal: a cena vira so imagem
 $e2 = Editar $cenaNova
 Toca 'Mostrar Libras' 700 | Out-Null; Toca 'Som principal' 700 | Out-Null
-Toca 'Atualizar na mesa' 300 | Out-Null; Toca 'Está no ar. Trocar agora?' 2000 | Out-Null
+$bt = Acha $id 'Atualizar na mesa'; Clica $bt 500 | Out-Null; Clica $bt 2000 | Out-Null
 Ponto 'som-principal'
 $r3 = Retrato $cenaNova 'cena-de-novo'
 
@@ -335,7 +335,7 @@ Toca 'Voltar para a mesa' 1500 | Out-Null
 # ---------- MOVER da camera em tela cheia para a cena
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Câmera principal' } | Out-Null; Start-Sleep 2
 Pede 'SetCurrentPreviewScene' @{ sceneName = $cenaNova } | Out-Null; Start-Sleep 2
-$tMover = Seg; Clica (Acha $id 'MOVER') 200 | Out-Null; Start-Sleep 4
+$bm = Acha $id 'MOVER'; $tMover = Seg; Clica $bm 200 | Out-Null; Start-Sleep 5
 $grav = ParaDeGravar
 
 # ---------- peso: 7 camadas no ar por 2 minutos, contra uma fonte simples
