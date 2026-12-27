@@ -72,8 +72,12 @@ if m['modo'] == 'nome':
         q1 = todos('nome no ar: barra escura com a faixa ambar no lugar certo (a 6 pontos da tela), e o programa em volta', chegou, m['a2'] - 0.05, BARRA)
         qt = todos('trocar de pessoa com o nome no ar: a barra continua no lugar', m['a2'], m['a3'] - 0.05, BARRA)
         if q1 and qt:
-            n1 = [int(brancos(img, *NOME).sum()) for t, img in q1]; c1 = [int(brancos(img, *CARGO).sum()) for t, img in q1]
-            confere('pessoa 1 (com cargo): ha letras brancas na linha do nome e na linha do cargo, iguais em todos os quadros', min(n1) > 60 and min(c1) > 40 and max(n1) - min(n1) <= 12 and max(c1) - min(c1) <= 12, f'(pontos brancos: nome de {min(n1)} a {max(n1)}; cargo de {min(c1)} a {max(c1)})')
+            # as letras so sao comparadas depois que a barra PAROU: os pontos da barra ja batem um pouco antes do fim
+            # do deslize (ela chega desacelerando), e nesses ultimos quadros o texto ainda anda 1 ou 2 pontos
+            # (rodadas 52083235948 e 52083415134: nome de 594 a 611 pontos). 0,3 s e o tempo inteiro da entrada.
+            parado = [(t, img) for t, img in q1 if t >= chegou + 0.3]
+            n1 = [int(brancos(img, *NOME).sum()) for t, img in parado]; c1 = [int(brancos(img, *CARGO).sum()) for t, img in parado]
+            confere('pessoa 1 (com cargo): ha letras brancas na linha do nome e na linha do cargo, iguais em todos os quadros', len(parado) >= 30 and min(n1) > 60 and min(c1) > 40 and max(n1) - min(n1) <= 12 and max(c1) - min(c1) <= 12, f'(pontos brancos: nome de {min(n1)} a {max(n1)}; cargo de {min(c1)} a {max(c1)}; {len(parado)} quadros com a barra parada)')
             # a troca, lida da gravacao: o primeiro quadro em que as letras deixam de ser as da pessoa 1
             base = (int(np.median(n1)), int(np.median(c1)))
             mudou = [t for t, img in qt if abs(int(brancos(img, *NOME).sum()) - base[0]) > 12 or abs(int(brancos(img, *CARGO).sum()) - base[1]) > 12]
