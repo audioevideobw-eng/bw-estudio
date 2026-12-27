@@ -113,7 +113,7 @@ Start-Sleep 4
 # Tom A so na Sala (4); Tom B so no Fone (5); Tom C na Sala (4) e no Telao (6). Nenhum na Gravacao nem na Transmissao.
 Pede 'SetInputAudioTracks' @{ inputName = 'Tom A'; inputAudioTracks = @{ '1' = $false; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $false } } | Out-Null
 Pede 'SetInputAudioTracks' @{ inputName = 'Tom B'; inputAudioTracks = @{ '1' = $false; '2' = $false; '3' = $false; '4' = $false; '5' = $true; '6' = $false } } | Out-Null
-Pede 'SetInputAudioTracks' @{ inputName = 'Tom C'; inputAudioTracks = @{ '1' = $false; '2' = $false; '4' = $true; '6' = $true } } | Out-Null
+Pede 'SetInputAudioTracks' @{ inputName = 'Tom C'; inputAudioTracks = @{ '1' = $false; '2' = $false; '3' = $false; '4' = $true; '5' = $false; '6' = $true } } | Out-Null
 $ta = Trilhas 'Tom A'; $tb = Trilhas 'Tom B'; $tc = Trilhas 'Tom C'
 Confere 'rotas postas: Tom A so Sala, Tom B so Fone, Tom C na Sala e no Telao' ($ta -eq '4' -and $tb -eq '5' -and $tc -eq '4,6' -and $script:recusados -eq 0) "($ta | $tb | $tc)"
 Pede 'StartRecord' $null | Out-Null
