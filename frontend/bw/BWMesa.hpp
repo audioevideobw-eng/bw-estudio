@@ -50,6 +50,8 @@ class QLineEdit;
 class QMainWindow;
 class QPushButton;
 class QScrollArea;
+class QHBoxLayout;
+class QSlider;
 class QShortcut;
 class QStackedLayout;
 class QTimer;
@@ -233,6 +235,7 @@ private:
 	void TocarBarraDoOverlay(int numero);
 	void AcertarOverlay();
 	void RolarAteASelecionada();
+	void MudarAlturaDasTelas(int quanto);
 	void VoltarUmQuadro();
 	void MedirTroca(int de, int para);
 
@@ -300,6 +303,16 @@ private:
 	BWBotao *telaPreta = nullptr;
 	QWidget *barraDoOverlay = nullptr;
 	QScrollArea *rolagemFontes = nullptr;
+	/* 3.12c: a mesa no desenho MesaNova (formato Lado a lado) */
+	QWidget *suporteDaBarra = nullptr;
+	QWidget *faixaDoCorte = nullptr;
+	QHBoxLayout *linhaDaFaixa = nullptr;
+	QWidget *divisoria = nullptr;
+	QSlider *tamanho = nullptr;
+	int alturaDasTelas = 300;
+	int tamanhoDosQuadros = 210;
+	int larguraUsadaNaGrade = 0;
+	bool arrumando = false;
 	QPushButton *botoesDoOverlay[8] = {};
 	QLabel *avisoDireto = nullptr;
 	QWidget *quadroFontes = nullptr;

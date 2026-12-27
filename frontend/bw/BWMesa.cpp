@@ -52,6 +52,8 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
+#include <functional>
+#include <QSlider>
 #include <QShortcut>
 #include <QStackedLayout>
 #include <QStorageInfo>
@@ -179,6 +181,51 @@ bool DefinirTransicao(const char *id)
 	obs_frontend_source_list_free(&lista);
 	return achou;
 }
+
+/* 3.12c (desenho MesaNova): a divisória entre as telas de cima e as fontes. Arrasta-se com o mouse (ou o dedo);
+ * com o foco nela, as setas para cima e para baixo fazem o mesmo. */
+class BWDivisoriaDaMesa : public QWidget {
+public:
+	BWDivisoriaDaMesa(QWidget *pai, std::function<void(int)> aoMover_) : QWidget(pai), aoMover(std::move(aoMover_))
+	{
+		setFixedHeight(14);
+		setCursor(Qt::SizeVerCursor);
+		setFocusPolicy(Qt::TabFocus);
+		setAccessibleName(QString::fromUtf8("Divisória: arraste para mudar a altura das telas"));
+		setToolTip(QString::fromUtf8("Arraste para mudar a altura das telas"));
+	}
+
+protected:
+	void paintEvent(QPaintEvent *) override
+	{
+		QPainter pintor(this);
+		pintor.fillRect(0, height() / 2 - 1, width(), 2, QColor(0x4A, 0x50, 0x60));
+		pintor.fillRect(width() / 2 - 30, height() / 2 - 2, 60, 4, hasFocus() ? QColor(0x3F, 0xD0, 0xE0) : QColor(0x8A, 0x90, 0xA0));
+	}
+	void mousePressEvent(QMouseEvent *evento) override { ultimoY = evento->globalPosition().toPoint().y(); }
+	void mouseMoveEvent(QMouseEvent *evento) override
+	{
+		const int y = evento->globalPosition().toPoint().y();
+		if (y != ultimoY && aoMover) {
+			aoMover(y - ultimoY);
+			ultimoY = y;
+		}
+	}
+	void keyPressEvent(QKeyEvent *evento) override
+	{
+		if (evento->key() == Qt::Key_Up && aoMover) {
+			aoMover(-20);
+		} else if (evento->key() == Qt::Key_Down && aoMover) {
+			aoMover(20);
+		} else {
+			QWidget::keyPressEvent(evento);
+		}
+	}
+
+private:
+	std::function<void(int)> aoMover;
+	int ultimoY = 0;
+};
 
 QString Duracao(qint64 inicio)
 {
@@ -1176,6 +1223,27 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	som->hide();
 	lateral->addWidget(som);
 	lateral->addStretch(1);
+	{
+		config_t *ajustes = obs_frontend_get_user_config();
+		config_set_default_int(ajustes, "BWEstudio", "MesaAlturaDasTelas", 300);
+		config_set_default_int(ajustes, "BWEstudio", "MesaTamanhoDosQuadros", 210);
+		alturaDasTelas = std::clamp(int(config_get_int(ajustes, "BWEstudio", "MesaAlturaDasTelas")), 200, 700);
+		tamanhoDosQuadros = std::clamp(int(config_get_int(ajustes, "BWEstudio", "MesaTamanhoDosQuadros")), 150, 300);
+		QLabel *rotuloTamanho = new QLabel(T("Tamanho dos quadros"), this);
+		rotuloTamanho->setStyleSheet("font-size: 13px; color: #B4B8C2;");
+		tamanho = new QSlider(Qt::Horizontal, this);
+		tamanho->setRange(150, 300);
+		tamanho->setValue(tamanhoDosQuadros);
+		tamanho->setAccessibleName(T("Tamanho dos quadros"));
+		tamanho->setFixedWidth(284);
+		connect(tamanho, &QSlider::valueChanged, this, [this](int valor) {
+			tamanhoDosQuadros = valor;
+			config_set_int(obs_frontend_get_user_config(), "BWEstudio", "MesaTamanhoDosQuadros", valor);
+			Arrumar();
+		});
+		lateral->addWidget(rotuloTamanho);
+		lateral->addWidget(tamanho);
+	}
 	corpo->addLayout(lateral);
 	coluna->addLayout(corpo, 1);
 
@@ -1203,7 +1271,13 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		}
 	}
 	barraDoOverlay->setFixedHeight(58);
-	coluna->insertWidget(coluna->count() - 1, barraDoOverlay);
+	suporteDaBarra = new QWidget(this);
+	{
+		QHBoxLayout *linhaS = new QHBoxLayout(suporteDaBarra);
+		linhaS->setContentsMargins(0, 0, 0, 0);
+		linhaS->addWidget(barraDoOverlay);
+	}
+	coluna->insertWidget(coluna->count() - 1, suporteDaBarra);
 
 	adicionar = new BWAdicionarFonte(this);
 	pilha->addWidget(adicionar);
@@ -1288,12 +1362,24 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	rolagemFontes->setWidgetResizable(true);
 	rolagemFontes->setFrameShape(QFrame::NoFrame);
 	rolagemFontes->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	/* sempre à vista: se a barra de rolagem aparecesse e sumisse, a largura da grade mudaria e as colunas ficariam
+	 * sendo refeitas sem parar */
+	rolagemFontes->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
 	rolagemFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
 	rolagemFontes->setStyleSheet("QScrollArea#bwRolagemFontes { background: transparent; } QScrollArea#bwRolagemFontes > QWidget > QWidget { background: transparent; }");
 	/* a altura da grade vem dos quadros (mínimo de cada um): com "Ignored" na vertical a rolagem tratava o mínimo
 	 * como zero e os quadros ficavam uns por cima dos outros (foto da prova 52028990248) */
 	quadroFontes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
 	rolagemFontes->setWidget(quadroFontes);
+	rolagemFontes->viewport()->installEventFilter(this);
+
+	/* desenho MesaNova: faixa de 60 de altura embaixo das telas, com CORTAR, FUSÃO, MOVER, TELA PRETA e a barra OVERLAY */
+	faixaDoCorte = new QWidget(area);
+	faixaDoCorte->setFixedHeight(60);
+	linhaDaFaixa = new QHBoxLayout(faixaDoCorte);
+	linhaDaFaixa->setContentsMargins(0, 0, 0, 0);
+	linhaDaFaixa->setSpacing(12);
+	divisoria = new BWDivisoriaDaMesa(area, [this](int quanto) { MudarAlturaDasTelas(quanto); });
 
 	/* ----- teclas: 1 a 8 escolhem, Enter corta ----- */
 	for (int i = 0; i < 8; i++) {
@@ -1681,6 +1767,24 @@ void BWMesa::Arrumar()
 	int colunas = 4;
 	bool comPrevia = true;
 
+	/* volta ao estado comum; o Lado a lado (desenho MesaNova) põe as medidas dele logo abaixo */
+	arrumando = true;
+	const bool noDesenho = formato == LadoALado;
+	for (BWVideo *tela : {previa, noAr}) {
+		tela->setMinimumHeight(48);
+		tela->setMaximumHeight(QWIDGETSIZE_MAX);
+	}
+	quadroBotoes->setMinimumSize(0, 0);
+	quadroBotoes->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+	linhaDaFaixa->removeWidget(quadroBotoes);
+	linhaDaFaixa->removeWidget(barraDoOverlay);
+	faixaDoCorte->setVisible(noDesenho);
+	divisoria->setVisible(noDesenho);
+	suporteDaBarra->setVisible(!noDesenho);
+	if (!noDesenho) {
+		suporteDaBarra->layout()->addWidget(barraDoOverlay);
+	}
+
 	switch (formato) {
 	case ProgramaGrande:
 		colunas = 2;
@@ -1721,18 +1825,33 @@ void BWMesa::Arrumar()
 		break;
 	case LadoALado:
 	default:
-		colunas = 4;
-		linhaBotoes->setDirection(QBoxLayout::TopToBottom);
+	{
+		/* desenho MesaNova: PRÉVIA e NO AR lado a lado com a altura da divisória; embaixo, a faixa do corte com a
+		 * barra OVERLAY; a divisória; e as fontes rolando, com a largura do "Tamanho dos quadros" */
+		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
+		const int tetoDasTelas = std::max(220, area->height() - 60 - 14 - 200);
+		const int altura = std::clamp(alturaDasTelas, 200, tetoDasTelas);
+		previa->setFixedHeight(altura);
+		noAr->setFixedHeight(altura);
+		quadroBotoes->setFixedSize(94 * 3 + 116 + 3 * 6, 60);
+		linhaDaFaixa->addWidget(quadroBotoes);
+		linhaDaFaixa->addWidget(barraDoOverlay, 1);
 		grade->addWidget(previa, 0, 0);
-		grade->addWidget(quadroBotoes, 0, 1);
-		grade->addWidget(noAr, 0, 2);
-		grade->addWidget(rolagemFontes, 1, 0, 1, 3);
-		grade->setColumnStretch(0, 4);
+		grade->addWidget(noAr, 0, 1);
+		grade->addWidget(faixaDoCorte, 1, 0, 1, 2);
+		grade->addWidget(divisoria, 2, 0, 1, 2);
+		grade->addWidget(rolagemFontes, 3, 0, 1, 2);
+		grade->setColumnStretch(0, 1);
 		grade->setColumnStretch(1, 1);
-		grade->setColumnStretch(2, 4);
-		grade->setRowStretch(0, 1);
-		grade->setRowStretch(1, 1);
+		grade->setRowStretch(3, 1);
+		int larguraDaGrade = rolagemFontes->viewport()->width();
+		if (larguraDaGrade < 200) {
+			larguraDaGrade = std::max(200, area->width());
+		}
+		larguraUsadaNaGrade = larguraDaGrade;
+		colunas = std::clamp((larguraDaGrade + 12) / (tamanhoDosQuadros + 12), 2, 12);
 		break;
+	}
 	}
 
 	previa->setVisible(comPrevia);
@@ -1748,15 +1867,58 @@ void BWMesa::Arrumar()
 	for (int c = 0; c < colunas; c++) {
 		gradeFontes->setColumnStretch(c, 1);
 	}
-	for (int l = 0; l < linhas; l++) {
-		gradeFontes->setRowStretch(l, 1);
+	if (noDesenho) {
+		/* cada quadro: imagem em 16 por 9 na largura da coluna, mais o nome (30) e os números (31); as linhas não
+		 * esticam, e o que não couber rola */
+		const int larguraDoQuadro = std::max(120, (larguraUsadaNaGrade - (colunas - 1) * 12 - 8) / colunas);
+		const int alturaDoQuadro = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
+		for (BWVideo *video : fontes) {
+			video->setFixedHeight(alturaDoQuadro);
+		}
+		gradeFontes->setRowStretch(linhas, 1);
+	} else {
+		for (BWVideo *video : fontes) {
+			video->setMinimumHeight(156);
+			video->setMaximumHeight(QWIDGETSIZE_MAX);
+		}
+		for (int l = 0; l < linhas; l++) {
+			gradeFontes->setRowStretch(l, 1);
+		}
 	}
+	arrumando = false;
+}
+
+void BWMesa::MudarAlturaDasTelas(int quanto)
+{
+	if (formato != LadoALado) {
+		return;
+	}
+	const int teto = std::max(220, area->height() - 60 - 14 - 200);
+	const int nova = std::clamp(alturaDasTelas + quanto, 200, teto);
+	if (nova == alturaDasTelas) {
+		return;
+	}
+	alturaDasTelas = nova;
+	previa->setFixedHeight(nova);
+	noAr->setFixedHeight(nova);
+	config_set_int(obs_frontend_get_user_config(), "BWEstudio", "MesaAlturaDasTelas", nova);
 }
 
 bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
 {
 	if (alvo == quadroBotoes && evento->type() == QEvent::Resize) {
 		AcertarBotoes();
+	}
+	/* a largura da grade mudou (janela, painel Som): refaz as colunas e a altura dos quadros */
+	if (rolagemFontes && alvo == rolagemFontes->viewport() && evento->type() == QEvent::Resize && formato == LadoALado && !arrumando) {
+		const int largura = rolagemFontes->viewport()->width();
+		if (largura > 200 && std::abs(largura - larguraUsadaNaGrade) >= 6) {
+			QTimer::singleShot(0, this, [this]() {
+				if (!arrumando && formato == LadoALado && std::abs(rolagemFontes->viewport()->width() - larguraUsadaNaGrade) >= 6) {
+					Arrumar();
+				}
+			});
+		}
 	}
 
 	return QWidget::eventFilter(alvo, evento);
@@ -1882,6 +2044,20 @@ void BWMesa::AcertarBotoes()
 
 	/* quatro botões: CORTAR fica com 2 partes de 5; FUSÃO, MOVER e TELA PRETA com 1 parte cada */
 	QWidget *outros[3] = {fusao, mover, telaPreta};
+	/* na faixa do desenho MesaNova: 94 x 44 cada um, TELA PRETA com 116, 6 de espaço */
+	if (linhaBotoes->direction() != QBoxLayout::TopToBottom && altura <= 70) {
+		const int y = std::max(0, (altura - 44) / 2);
+		cortar->setGeometry(0, y, 94, 44);
+		int x = 94 + 6;
+		for (QWidget *botao : outros) {
+			if (botao) {
+				const int w = botao == telaPreta ? 116 : 94;
+				botao->setGeometry(x, y, w, 44);
+				x += w + 6;
+			}
+		}
+		return;
+	}
 	if (linhaBotoes->direction() == QBoxLayout::TopToBottom) {
 		const int parte = std::max(28, (altura - 3 * espaco) / 5);
 		cortar->setGeometry(0, 0, largura, parte * 2);
