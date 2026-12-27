@@ -34,6 +34,7 @@ class BWSom;
 class BWRotasPainel;
 class BWAjustar;
 class BWRecTela;
+class BWTelasTela;
 class BWVideosTela;
 class BWPipPainel;
 class BWCamadasPainel;
@@ -278,6 +279,7 @@ private:
 	void MostrarProjeto();
 	void MostrarVideos();
 	void MostrarRec();
+	void MostrarTelas();
 	void LigarPainelSom(bool ligar);
 	void AcertarBotoes();
 	/* 3.12c: overlay de 1 a 8 */
@@ -352,6 +354,8 @@ private:
 	bool nosVideos = false;
 	BWRecTela *rec = nullptr;
 	bool noRec = false;
+	BWTelasTela *telas = nullptr;
+	bool nasTelas = false;
 	BWPipPainel *pip = nullptr;
 	BWCamadasPainel *camadas = nullptr;
 	BWControlePainel *controle = nullptr;

@@ -23,6 +23,8 @@
 #include "BWVideos.hpp"
 #include "BWRec.hpp"
 #include "BWRecTela.hpp"
+#include "BWTelas.hpp"
+#include "BWTelasTela.hpp"
 #include "BWVideosTela.hpp"
 #include "BWVinheta.hpp"
 
@@ -1067,6 +1069,14 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	botaoRec->setToolTip(T("Qualidade, formato, nome e pasta da gravação"));
 	botaoRec->setAccessibleName(T("Ajustes da gravação"));
 	connect(botaoRec, &QPushButton::clicked, this, &BWMesa::MostrarRec);
+	QPushButton *botaoTelas = new QPushButton(T("Saídas"), this);
+	botaoTelas->setToolTip(T("O que aparece no telão, no palco e em cada tela ligada no computador"));
+	botaoTelas->setAccessibleName(T("Saídas de vídeo"));
+	connect(botaoTelas, &QPushButton::clicked, this, &BWMesa::MostrarTelas);
+	/* cabo solto avisa na mesa, mesmo com a tela Saídas fechada */
+	if (BWTelas *motorDasTelas = BWTelas::Instalar(static_cast<QMainWindow *>(obs_frontend_get_main_window()))) {
+		connect(motorDasTelas, &BWTelas::Aviso, this, &BWMesa::Avisar);
+	}
 
 	QPushButton *ajustes = new QPushButton(T("Ajustes"), this);
 	ajustes->setToolTip(T("Abre as Configurações do programa"));
@@ -1104,6 +1114,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	topo->addWidget(botaoCena);
 	topo->addWidget(botaoProjeto);
 	topo->addWidget(botaoRec);
+	topo->addWidget(botaoTelas);
 	topo->addWidget(ajustes);
 	topo->addWidget(mais);
 	topo->addStretch(1);
@@ -1908,7 +1919,10 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 	}
 
 	if (mostrar) {
-		if (noRec) {
+		if (nasTelas) {
+			pilha->setCurrentWidget(telas);
+			telas->Abrir();
+		} else if (noRec) {
 			pilha->setCurrentWidget(rec);
 			rec->Abrir();
 		} else if (nosVideos) {
@@ -1926,7 +1940,10 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 			adicionar->Abrir();
 		}
 	} else {
-		if (noRec) {
+		if (nasTelas) {
+			nasTelas = false;
+			telas->Fechar();
+		} else if (noRec) {
 			noRec = false;
 			rec->Fechar();
 		} else if (nosVideos) {
@@ -1945,7 +1962,7 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 		setFocus();
 	}
 
-	blog(LOG_INFO, "[BW mesa] %s", mostrar ? (noRec ? "tela REC" : nosVideos ? "tela Videos" : noProjeto ? "tela Projeto" : montandoCena ? "tela Montar cena" : "tela Adicionar fonte") : "de volta para a mesa");
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? (nasTelas ? "tela Saidas de video" : noRec ? "tela REC" : nosVideos ? "tela Videos" : noProjeto ? "tela Projeto" : montandoCena ? "tela Montar cena" : "tela Adicionar fonte") : "de volta para a mesa");
 }
 
 void BWMesa::MostrarVideos()
@@ -1980,6 +1997,20 @@ void BWMesa::MostrarRec()
 		});
 	}
 	noRec = true;
+	MostrarAdicionarFonte(true);
+}
+
+void BWMesa::MostrarTelas()
+{
+	if (ajustando || adicionando || !mesaVisivel) {
+		return;
+	}
+	if (!telas) {
+		telas = new BWTelasTela(this);
+		pilha->addWidget(telas);
+		connect(telas, &BWTelasTela::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+	}
+	nasTelas = true;
 	MostrarAdicionarFonte(true);
 }
 

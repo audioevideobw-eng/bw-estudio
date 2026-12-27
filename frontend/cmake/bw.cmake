@@ -42,6 +42,10 @@ target_sources(
     bw/BWRec.hpp
     bw/BWRecTela.cpp
     bw/BWRecTela.hpp
+    bw/BWTelas.cpp
+    bw/BWTelas.hpp
+    bw/BWTelasTela.cpp
+    bw/BWTelasTela.hpp
     bw/BWSaidas.cpp
     bw/BWSaidas.hpp
     bw/BWSom.cpp
