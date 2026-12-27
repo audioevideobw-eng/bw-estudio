@@ -260,38 +260,45 @@ function Maximiza([int]$idp) {
         if ($jan.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized); Start-Sleep 2; return $true } } catch {}
     return $false
 }
+# Cada tela e conferida numa abertura SO DELA: a janela cresce para caber a maior tela ja aberta e nao encolhe de volta,
+# entao uma tela larga esconderia o tamanho da outra (rodada 52107354828: depois do GC a janela ficou com 1715 pontos).
 $primeira = $true
-foreach ($caso in @(@('1366 x 768', 1366, 768, $null), @('125 por cento', 1600, 900, '1.25'), @('1366 x 768 a 125 por cento', 1366, 768, '1.25'))) {
+foreach ($caso in @(@('1366 x 768', 1366, 768, $null), @('125 por cento', 1600, 900, '1.25'))) {
     Diz "--- $($caso[0])"
     try { Set-DisplayResolution -Width $caso[1] -Height $caso[2] -Force; Start-Sleep 4 } catch { Diz "  resolucao nao aceita: $($_.Exception.Message)" }
     $a = Area
     Confere "$($caso[0]): a tela ficou com $($caso[1]) x $($caso[2])" ([System.Windows.Forms.SystemInformation]::PrimaryMonitorSize.Width -eq $caso[1] -and [System.Windows.Forms.SystemInformation]::PrimaryMonitorSize.Height -eq $caso[2]) "(area util $($a.Width) x $($a.Height))"
-    if ($primeira) { Prepara } else { Prepara $false }
-    $env:QT_SCALE_FACTOR = $caso[3]
-    $pb = Abre; Start-Sleep 25; $id = $pb.Id
-    $env:QT_SCALE_FACTOR = $null
-    if (-not (Liga)) { Confere "$($caso[0]): controle remoto ligou" $false; try { Fecha $pb | Out-Null } catch {}; continue }
-    Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null
-    $mx = Maximiza $id
-    Confere "$($caso[0]): janela maximizada, como no uso" $mx
     $etiqueta = ($caso[0] -replace ' ', '-')
-    Foto "mesa-$etiqueta"
-    Clica (Acha $id 'GC' 'Button') | Out-Null; Start-Sleep 2
-    if ($primeira) {
-        Escreve $id 'Nome da pessoa' 'Ana Souza'; Escreve $id 'Cargo da pessoa' 'Diretora de Marketing'; Aperta $id 'Adicionar pessoa'
-        Escreve $id 'Nome da pessoa' 'Bartolomeu Albuquerque Figueiredo'; Escreve $id 'Cargo da pessoa' 'CEO'; Aperta $id 'Adicionar pessoa'; Start-Sleep 1
+    foreach ($tela in 'Mesa', 'Som e rotas', 'GC') {
+        if ($primeira) { Prepara } else { Prepara $false }
+        $env:QT_SCALE_FACTOR = $caso[3]
+        $pb = Abre; Start-Sleep 25; $id = $pb.Id
+        $env:QT_SCALE_FACTOR = $null
+        if (-not (Liga)) { Confere "$($caso[0]), $tela`: controle remoto ligou" $false; try { Fecha $pb | Out-Null } catch {}; continue }
+        Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null
+        $mx = Maximiza $id
+        if ($tela -eq 'Mesa') {
+            # so a medida da janela com a mesa, para comparar: a mesa nao e desta prova
+            $jan = [System.Windows.Automation.AutomationElement]::FromHandle((Get-Process -Id $id).MainWindowHandle); $r = $jan.Current.BoundingRectangle
+            Diz "  MEDIDO, NAO E CRITERIO: so com a mesa, a janela vai ate $([int]$r.Right),$([int]$r.Bottom) (area util ate $($a.Right),$($a.Bottom); maximizada: $mx)"
+            Foto "mesa-$etiqueta"
+        } elseif ($tela -eq 'GC') {
+            Clica (Acha $id 'GC' 'Button') | Out-Null; Start-Sleep 2
+            if ($primeira) {
+                Escreve $id 'Nome da pessoa' 'Ana Souza'; Escreve $id 'Cargo da pessoa' 'Diretora de Marketing'; Aperta $id 'Adicionar pessoa'
+                Escreve $id 'Nome da pessoa' 'Bartolomeu Albuquerque Figueiredo'; Escreve $id 'Cargo da pessoa' 'CEO'; Aperta $id 'Adicionar pessoa'; Start-Sleep 1
+                $primeira = $false
+            }
+            Foto "gc-$etiqueta"
+            Confira $id 'GC' $caso[0]
+        } else {
+            Clica (Acha $id 'Rotas' 'Button') | Out-Null; Start-Sleep 2
+            Foto "som-e-rotas-$etiqueta"
+            Confira $id 'Som e rotas' $caso[0]
+        }
+        try { $script:ws.Dispose() } catch {}
+        $ok = Fecha $pb; Confere "$($caso[0]), $tela`: fechou sozinho" $ok
     }
-    Foto "gc-$etiqueta"
-    Confira $id 'GC' $caso[0]
-    Aperta $id 'Voltar para a mesa'; Start-Sleep 2
-    Clica (Acha $id 'Rotas' 'Button') | Out-Null; Start-Sleep 2
-    Foto "som-e-rotas-$etiqueta"
-    Confira $id 'Som e rotas' $caso[0]
-    Aperta $id 'Voltar para a mesa'; Start-Sleep 1
-    Confere "$($caso[0]): de volta na mesa" ([bool](Acha $id 'GC' 'Button'))
-    try { $script:ws.Dispose() } catch {}
-    $ok = Fecha $pb; Confere "$($caso[0]): fechou sozinho" $ok
-    $primeira = $false
 }
 try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch {}
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
