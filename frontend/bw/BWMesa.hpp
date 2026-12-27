@@ -35,6 +35,8 @@ class BWVideosPainel;
 class BWPipPainel;
 class BWCamadasPainel;
 class BWControlePainel;
+class BWBarraMidia;
+class BWLinhaDaMidia;
 class BWVinhetaPainel;
 class OBSQTDisplay;
 class QAction;
@@ -101,6 +103,12 @@ public:
 	 * "Está no ar", Tirar do ar e excluir, Cancelar. Nenhum dos dois botões pega o foco: Enter não confirma. */
 	void PerguntarNoAr(bool mostrar);
 	bool PerguntandoNoAr() const { return perguntando; }
+	/* D2: a barra de mídia entra embaixo da imagem (PRÉVIA e NO AR); recado no meio da faixa ("Entra a partir de 0:35");
+	 * no quadro da fonte, a linha de progresso e o texto do canto ("faltam 1:40", a duração, o sinal de repetir) */
+	void PorEmbaixo(QWidget *barra);
+	void DefinirRecadoDoMeio(const QString &texto);
+	void DefinirProgresso(double parte);
+	void DefinirCanto(const QString &texto, bool alerta);
 
 signals:
 	void Tocado();
@@ -154,6 +162,9 @@ private:
 	QStackedLayout *pilhaDaImagem = nullptr;
 	bool capaNaTela = false;
 	QWidget *painelNoAr = nullptr;
+	QLabel *meio = nullptr;
+	QLabel *canto = nullptr;
+	BWLinhaDaMidia *linhaDaMidia = nullptr;
 	bool perguntando = false;
 	bool arrastavel = false;
 	int indice = -1;
@@ -229,6 +240,12 @@ private:
 	void RemoverSelecionada(bool confirmado);
 	void DesfazerRemocao();
 	void FecharPerguntaNoAr();
+	/* D2: controle da mídia na mesa */
+	void AcertarMidia();
+	OBSSource CenaDaPrevia();
+	BWBarraMidia *barraPrevia = nullptr;
+	BWBarraMidia *barraNoAr = nullptr;
+	QTimer *tempoDaMidia = nullptr;
 	QPointer<BWVideo> quadroPerguntando;
 	void DuplicarSelecionada();
 	void RenomearSelecionada();

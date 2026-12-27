@@ -1,5 +1,6 @@
 #include "BWOverlay.hpp"
 #include "BWMidia.hpp"
+#include "BWTocador.hpp"
 
 #include <obs-frontend-api.h>
 #include <util/base.h>
@@ -136,7 +137,7 @@ bool BWOverlay::Alternar(int numero, QString *porque)
 		}
 		return false;
 	}
-	BWMidia::TocarDoComeco(fonte); /* D1: overlay com vídeo que já está no ar recomeça */
+	BWTocador::AntesDeEntrar(fonte); /* D1: overlay com vídeo que já está no ar recomeça */
 	obs_set_output_source(Canal(numero), fonte);
 	ligado[numero] = true;
 	noAr[numero] = OBSGetWeakRef(fonte);
