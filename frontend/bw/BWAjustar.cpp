@@ -17,7 +17,6 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
-#include <QInputDialog>
 #include <QLineEdit>
 #include <QList>
 #include <QMenu>
@@ -622,10 +621,12 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 	}
 
 	/* encolher a borda: só com o recorte ligado, e sempre DEPOIS dele (filtro novo entra por último na fila de agir,
-	 * e o recorte, que nunca é apagado, já está lá). 100% = 2% da altura da imagem. */
+	 * e o recorte, que nunca é apagado, já está lá). 100% = 2% da altura da tela do programa (o filtro age na cena da
+	 * fonte, que tem o tamanho da tela: em 1080 linhas, 100% come 21,6 pontos de cada lado). */
 	if (ajuste.fundo != 0 && ajuste.encolher > 0) {
 		OBSDataAutoRelease dados = obs_data_create();
-		obs_data_set_double(dados, "raio", std::clamp(ajuste.encolher, 0, 100) / 100.0 * 0.02 * std::max(altura, 16.0));
+		const double alturaDaCena = std::max(double(obs_source_get_height(fonteDaCena)), 16.0);
+		obs_data_set_double(dados, "raio", std::clamp(ajuste.encolher, 0, 100) / 100.0 * 0.02 * alturaDaCena);
 		PorFiltro(fonteDaCena, kFiltroEncolher, "bw_encolher_borda", dados);
 	} else {
 		TirarFiltro(fonteDaCena, kFiltroEncolher);
@@ -1267,6 +1268,20 @@ void BWAjustar::RefazerMeusAjustes()
 	salvar->setFocusPolicy(Qt::NoFocus);
 	connect(salvar, &QPushButton::clicked, this, [this]() { SalvarMeuAjuste(); });
 	linhaDosMeus->addWidget(salvar);
+	/* o nome é escrito aqui mesmo, sem janela por cima da mesa: aparece ao tocar em "Salvar este ajuste" */
+	nomeDoMeu = new QLineEdit(caixaDosMeus);
+	nomeDoMeu->setAccessibleName(T("Nome do ajuste"));
+	nomeDoMeu->setPlaceholderText(T("Nome (ex.: Meu estúdio, verde)"));
+	nomeDoMeu->setMaxLength(24);
+	nomeDoMeu->setVisible(false);
+	connect(nomeDoMeu, &QLineEdit::returnPressed, this, [this]() { SalvarMeuAjuste(); });
+	linhaDosMeus->addWidget(nomeDoMeu, 1);
+	guardarOMeu = new QPushButton(T("Guardar"), caixaDosMeus);
+	guardarOMeu->setAccessibleName(T("Guardar o ajuste com este nome"));
+	guardarOMeu->setFocusPolicy(Qt::NoFocus);
+	guardarOMeu->setVisible(false);
+	connect(guardarOMeu, &QPushButton::clicked, this, [this]() { SalvarMeuAjuste(); });
+	linhaDosMeus->addWidget(guardarOMeu);
 	linhaDosMeus->addStretch(1);
 }
 
@@ -1306,12 +1321,19 @@ void BWAjustar::SalvarMeuAjuste()
 		aviso->setText(T("Já são 8 ajustes guardados. Apague um (botão direito nele) para salvar outro."));
 		return;
 	}
-	bool ok = false;
-	const QString nome = QInputDialog::getText(window(), T("Salvar este ajuste"), T("Nome do ajuste (por exemplo: Meu estúdio, verde)"),
-						   QLineEdit::Normal, QString(), &ok)
-				     .trimmed()
-				     .left(24);
-	if (!ok || nome.isEmpty()) {
+	if (!nomeDoMeu || !nomeDoMeu->isVisible()) {
+		if (nomeDoMeu) {
+			nomeDoMeu->clear();
+			nomeDoMeu->setVisible(true);
+			guardarOMeu->setVisible(true);
+			nomeDoMeu->setFocus();
+		}
+		aviso->setText(T("Escreva o nome do ajuste e toque em Guardar."));
+		return;
+	}
+	const QString nome = nomeDoMeu->text().trimmed().left(24);
+	if (nome.isEmpty()) {
+		aviso->setText(T("Falta o nome do ajuste."));
 		return;
 	}
 	MeuAjuste m;

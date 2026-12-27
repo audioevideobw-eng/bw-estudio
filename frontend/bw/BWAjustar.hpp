@@ -27,6 +27,7 @@ class QSlider;
 class QStackedWidget;
 class QGridLayout;
 class QHBoxLayout;
+class QLineEdit;
 
 /* os ajustes de uma fonte, do jeito que a tela mostra (tudo em números inteiros) */
 struct BWAjuste {
@@ -119,6 +120,8 @@ private:
 	QSlider *forca = nullptr, *borda = nullptr, *reflexo = nullptr, *opacidade = nullptr, *encolher = nullptr;
 	QWidget *caixaDosMeus = nullptr;
 	QHBoxLayout *linhaDosMeus = nullptr;
+	QLineEdit *nomeDoMeu = nullptr;
+	QPushButton *guardarOMeu = nullptr;
 	QSlider *zoom = nullptr, *ladoALado = nullptr, *altoEBaixo = nullptr;
 	QSlider *cortes[4] = {};
 	QSlider *brilho = nullptr, *contraste = nullptr, *saturacao = nullptr;
