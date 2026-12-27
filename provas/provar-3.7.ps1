@@ -296,6 +296,12 @@ if ($campo -and $abrir -and $campo.TryGetCurrentPattern([System.Windows.Automati
     $vp.SetValue($pisca); Start-Sleep 1
     if ($abrir.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) { $ip.Invoke(); $pos = $true }
 }
+if (-not $pos) {
+    # a tela Videos (B2) abre a janela de arquivos do proprio programa, sem os campos do Windows: o caminho vai colado, como na prova B2
+    Start-Sleep 2; [System.Windows.Forms.Clipboard]::SetText($pisca)
+    foreach ($t in '^a', '^v', '{ENTER}') { [System.Windows.Forms.SendKeys]::SendWait($t); Start-Sleep -Milliseconds 1200 }
+    $pos = $true
+}
 Start-Sleep 4
 $cenasV = @((Pede 'GetSceneList' $null).responseData.scenes | ForEach-Object { $_.sceneName })
 Confere 'a lista de videos recebeu um video que troca de cor a cada segundo, e a fonte Videos nasceu' ($pos -and ($cenasV -contains 'Vídeos'))
