@@ -54,7 +54,7 @@ QWidget#bwAjustar { background: #06080D; }
 #bwAjustar QLabel#bwAjustarValor { color: #F5F1EA; font-size: 13px; font-weight: 600; }
 #bwAjustar QWidget#bwAjustarPainel { background: #0E1118; border-radius: 10px; }
 #bwAjustar QScrollArea, #bwAjustar QWidget#bwAjustarMiolo { background: transparent; border: none; }
-#bwAjustar QPushButton { margin: 0; min-height: 0; padding: 8px 12px; border: 1px solid #3A404D; border-radius: 6px; background: #0B0E15; color: #F5F1EA; font-weight: 600; }
+#bwAjustar QPushButton { margin: 0; height: 36px; min-height: 36px; max-height: 36px; padding: 0 12px; border: 1px solid #3A404D; border-radius: 6px; background: #0B0E15; color: #F5F1EA; font-weight: 600; }
 #bwAjustar QPushButton:checked { color: #0B0D12; background: #F3EEE6; border-color: #F3EEE6; }
 #bwAjustar QPushButton#bwNivel:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
 #bwAjustar QPushButton:disabled { color: #5A6070; }
@@ -564,6 +564,8 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 
 	aplicar = new BWBotao(T("Aplicar no ar"), true, this);
 	aplicar->setFixedSize(138, 44);
+	/* a folha da tela dá 36 px a todo botão; este é o de 44 (a folha do próprio botão vence a da tela) */
+	aplicar->setStyleSheet(aplicar->styleSheet() + " QPushButton { height: 44px; min-height: 44px; max-height: 44px; }");
 	aplicar->setToolTip(T("Leva os ajustes para a fonte de verdade. Se ela estiver no ar, o público vê na hora."));
 	connect(aplicar, &QAbstractButton::clicked, this, [this]() { Aplicar(); });
 	topo->addWidget(aplicar);

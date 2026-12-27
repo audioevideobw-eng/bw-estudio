@@ -2125,6 +2125,7 @@ void BWMesa::MostrarGC(bool mostrar)
 	if (mostrar) {
 		pilha->setCurrentWidget(gc);
 		gc->Abrir();
+		setFocus(); /* Shift + número continua valendo aqui, fora das caixas de texto */
 	} else {
 		if (gc) {
 			gc->Fechar();

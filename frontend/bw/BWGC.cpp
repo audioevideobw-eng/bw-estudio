@@ -378,37 +378,47 @@ void BWGC::RefazerPessoas()
 	BWCamadas *camadas = BWCamadas::Motor();
 	const QList<BWCamadas::Pessoa> pessoas = camadas ? camadas->Pessoas() : QList<BWCamadas::Pessoa>();
 	const int atual = camadas ? camadas->Atual() : -1;
-	QString retrato = QString::number(atual);
+	QString retrato;
 	for (const BWCamadas::Pessoa &p : pessoas) {
 		retrato += '\n' + p.nome + '\t' + p.cargo;
 	}
-	if (retrato == retratoDasPessoas) {
-		return;
-	}
-	retratoDasPessoas = retrato;
-	while (colunaDasPessoas->count() > 1) {
-		QLayoutItem *item = colunaDasPessoas->takeAt(0);
-		if (item->widget()) {
-			item->widget()->deleteLater();
-		}
-		delete item;
-	}
-	for (int i = 0; i < pessoas.size(); i++) {
-		const BWCamadas::Pessoa &p = pessoas.at(i);
-		QPushButton *botao = new QPushButton(caixaDasPessoas);
-		botao->setObjectName("bwGCPessoa");
-		botao->setCheckable(true);
-		botao->setChecked(i == atual);
-		botao->setFocusPolicy(Qt::NoFocus);
-		botao->setText(p.cargo.isEmpty() ? p.nome : p.nome + "\n" + p.cargo);
-		botao->setAccessibleName(T("Pessoa %1: %2%3").arg(i + 1).arg(p.nome, i == atual ? T(" (escolhida)") : QString()));
-		connect(botao, &QPushButton::clicked, this, [this, i]() {
-			if (BWCamadas *motor = BWCamadas::Motor()) {
-				motor->Escolher(i);
+	/* os botões só são refeitos quando a LISTA muda; trocar a pessoa escolhida só acerta a marca */
+	if (retrato != retratoDasPessoas || botoesDasPessoas.size() != pessoas.size()) {
+		retratoDasPessoas = retrato;
+		botoesDasPessoas.clear();
+		while (colunaDasPessoas->count() > 1) {
+			QLayoutItem *item = colunaDasPessoas->takeAt(0);
+			if (item->widget()) {
+				item->widget()->deleteLater();
 			}
-			Atualizar();
-		});
-		colunaDasPessoas->insertWidget(colunaDasPessoas->count() - 1, botao);
+			delete item;
+		}
+		for (int i = 0; i < pessoas.size(); i++) {
+			const BWCamadas::Pessoa &p = pessoas.at(i);
+			QPushButton *botao = new QPushButton(caixaDasPessoas);
+			botao->setObjectName("bwGCPessoa");
+			botao->setCheckable(true);
+			botao->setFocusPolicy(Qt::NoFocus);
+			botao->setText(p.cargo.isEmpty() ? p.nome : p.nome + "\n" + p.cargo);
+			connect(botao, &QPushButton::clicked, this, [this, i]() {
+				if (BWCamadas *motor = BWCamadas::Motor()) {
+					motor->Escolher(i);
+				}
+				Atualizar();
+			});
+			colunaDasPessoas->insertWidget(colunaDasPessoas->count() - 1, botao);
+			botoesDasPessoas.append(botao);
+		}
+	}
+	for (int i = 0; i < botoesDasPessoas.size() && i < pessoas.size(); i++) {
+		QPushButton *botao = botoesDasPessoas.at(i);
+		const QString nome = T("Pessoa %1: %2%3").arg(i + 1).arg(pessoas.at(i).nome, i == atual ? T(" (escolhida)") : QString());
+		if (botao->isChecked() != (i == atual)) {
+			botao->setChecked(i == atual);
+		}
+		if (botao->accessibleName() != nome) {
+			botao->setAccessibleName(nome);
+		}
 	}
 }
 

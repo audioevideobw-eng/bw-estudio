@@ -239,7 +239,7 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 		mudo->setCheckable(true);
 		mudo->setFocusPolicy(Qt::NoFocus);
 		mudo->setCursor(Qt::PointingHandCursor);
-		mudo->setStyleSheet("QPushButton { margin: 0; min-height: 0; padding: 4px 10px; border: 1px solid #4A5060; border-radius: 6px;"
+		mudo->setStyleSheet("QPushButton { margin: 0; height: 28px; min-height: 28px; max-height: 28px; padding: 0 10px; border: 1px solid #4A5060; border-radius: 6px;"
 				    " background: #12151D; color: #F5F1EA; font-size: 12px; font-weight: 600; }"
 				    "QPushButton:checked { background: #E03A3A; border-color: #E03A3A; color: #FFFFFF; }");
 		mudo->setAccessibleName(QString::fromUtf8("Mudo do MASTER: desligado"));
@@ -287,7 +287,7 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 		grava = new QPushButton(this);
 		grava->setFocusPolicy(Qt::NoFocus);
 		grava->setCursor(Qt::PointingHandCursor);
-		grava->setStyleSheet("QPushButton { margin: 0; min-height: 0; padding: 6px 10px; text-align: left; border: 1px solid #FFB547;"
+		grava->setStyleSheet("QPushButton { margin: 0; height: 34px; min-height: 34px; max-height: 34px; padding: 0 10px; text-align: left; border: 1px solid #FFB547;"
 				     " border-radius: 6px; background: #12151D; color: #F5F1EA; font-size: 13px; font-weight: 600; }");
 		QObject::connect(grava, &QPushButton::clicked, this, [this]() { AbrirEscolha(); });
 		coluna->addWidget(grava);

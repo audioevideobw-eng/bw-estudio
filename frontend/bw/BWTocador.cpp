@@ -540,7 +540,7 @@ BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent) : QWidget(parent), doAr(
 	setAccessibleName(QString::fromUtf8("Barra de mídia: %1").arg(onde));
 	setStyleSheet("#bwBarraMidia { background: #0B0E15; border-top: 1px solid #2A2F3A; }"
 		      "#bwBarraMidia QLabel { color: #F5F1EA; font-size: 13px; font-weight: 600; }"
-		      "#bwBarraMidia QPushButton { height: 32px; min-height: 0; padding: 0 10px; border: 1px solid #4A5060;"
+		      "#bwBarraMidia QPushButton { margin: 0; height: 32px; min-height: 32px; max-height: 32px; padding: 0 10px; border: 1px solid #4A5060;"
 		      " border-radius: 6px; background: #12151D; color: #F5F1EA; font-size: 13px; font-weight: 600; }"
 		      "#bwBarraMidia QPushButton:checked { background: #7FE3B0; border-color: #7FE3B0; color: #06080D; }");
 
