@@ -61,12 +61,12 @@ const char *const kEstiloDaCena = R"(
 #bwMontar #cenaLado { background: #11141B; border-radius: 6px; }
 #bwMontar QScrollArea, #bwMontar #cenaMiolo { background: transparent; border: none; }
 #bwMontar QLineEdit {
-	background: #11141B; color: #F5F1EA; border: 1px solid #4A5060; border-radius: 6px; padding: 0 10px; font-size: 14px;
+	background: #11141B; color: #F5F1EA; border: 1px solid #4A5060; border-radius: 6px; padding: 0 10px; margin: 0; font-size: 14px;
 	min-height: 32px; max-height: 32px;
 }
 #bwMontar QLineEdit:focus { border-color: #FFB547; }
 #bwMontar QPushButton {
-	background: transparent; color: #F5F1EA; border: 1px solid #4A5060; border-radius: 6px; padding: 0 12px;
+	background: transparent; color: #F5F1EA; border: 1px solid #4A5060; border-radius: 6px; padding: 0 12px; margin: 0;
 	font-size: 13px; font-weight: 600; min-height: 30px; max-height: 30px;
 }
 #bwMontar QPushButton:hover { border-color: #8A90A0; }
@@ -714,14 +714,13 @@ BWCenaPainel::BWCenaPainel(QWidget *parent) : QWidget(parent)
 	/* ----- recado ----- */
 	aviso = new QLabel(this);
 	aviso->setObjectName("cenaAviso");
-	aviso->setAccessibleName(T("Recado"));
 	aviso->setWordWrap(true);
 	aviso->setMinimumHeight(42);
 	coluna->addWidget(aviso);
 
 	tempoDoSim = new QTimer(this);
 	tempoDoSim->setSingleShot(true);
-	tempoDoSim->setInterval(5000);
+	tempoDoSim->setInterval(8000);
 	connect(tempoDoSim, &QTimer::timeout, this, [this]() {
 		pediuSim = false;
 		AcertarControles();
@@ -2052,15 +2051,16 @@ void BWCenaPainel::SalvarModelo()
 	}
 	BWCenaDoc modelo = doc;
 	const QString pasta = Pasta() + "/modelos/";
-	const QString base = NomeDeArquivo(doc.nome);
-	QString nomeDoModelo = base;
-	/* não apaga um modelo seu que já tenha o mesmo nome */
-	for (int n = 2; QFileInfo::exists(pasta + nomeDoModelo + ".bwcena") && n < 1000; n++) {
+	const QString base = doc.nome.isEmpty() ? T("Meu modelo") : doc.nome;
+	QString nomeDoModelo = base, arquivoDele = NomeDeArquivo(base);
+	/* não apaga um modelo seu que já tenha o mesmo nome. O nome mostrado é o que você escreveu, com vírgula e tudo */
+	for (int n = 2; QFileInfo::exists(pasta + arquivoDele + ".bwcena") && n < 1000; n++) {
 		nomeDoModelo = QString("%1 %2").arg(base).arg(n);
+		arquivoDele = NomeDeArquivo(nomeDoModelo);
 	}
 	modelo.nome = nomeDoModelo;
 	QStringList faltou;
-	const bool foi = Gravar(pasta + nomeDoModelo + ".bwcena", QJsonDocument(modelo.Json(true, &faltou)).toJson(QJsonDocument::Compact));
+	const bool foi = Gravar(pasta + arquivoDele + ".bwcena", QJsonDocument(modelo.Json(true, &faltou)).toJson(QJsonDocument::Compact));
 	if (!foi) {
 		Dizer(T("Não consegui salvar o modelo. Veja se o disco tem espaço."));
 		return;

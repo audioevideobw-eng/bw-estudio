@@ -95,7 +95,32 @@ float4 PSUm(VertData v) : TARGET
 	return Compor(image.Sample(ponto, Lugar(v.uv)), v.uv * total - total * 0.5);
 }
 
-/* imagem bem maior que a janela: média de 16 pontos, senão letra pequena e listra ficam piscando */
+/* janela reta, sem borda nem sombra: só a imagem */
+float4 PSReto(VertData v) : TARGET
+{
+	return image.Sample(ponto, Lugar(v.uv));
+}
+
+/* imagem até umas três vezes maior que a janela: 4 pontos bastam, porque cada um já é a média de 4 */
+float4 Quatro(float2 uv)
+{
+	float2 q = uv_tam / caixa * 0.25;
+	float2 l = Lugar(uv);
+	return (image.Sample(ponto, l + float2(-q.x, -q.y)) + image.Sample(ponto, l + float2(q.x, -q.y)) +
+		image.Sample(ponto, l + float2(-q.x, q.y)) + image.Sample(ponto, l + float2(q.x, q.y))) * 0.25;
+}
+
+float4 PSRetoQuatro(VertData v) : TARGET
+{
+	return Quatro(v.uv);
+}
+
+float4 PSQuatro(VertData v) : TARGET
+{
+	return Compor(Quatro(v.uv), v.uv * total - total * 0.5);
+}
+
+/* imagem muito maior que a janela: média de 16 pontos, senão letra pequena e listra ficam piscando */
 float4 PSMuitos(VertData v) : TARGET
 {
 	float2 passo = uv_tam / caixa * 0.25;
@@ -115,6 +140,33 @@ technique Um
 	{
 		vertex_shader = VSDefault(v);
 		pixel_shader  = PSUm(v);
+	}
+}
+
+technique Reto
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSReto(v);
+	}
+}
+
+technique RetoQuatro
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSRetoQuatro(v);
+	}
+}
+
+technique Quatro
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSQuatro(v);
 	}
 }
 
@@ -405,7 +457,7 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 
 	gs_texture_t *imagem = nullptr;
 	float uvL = 1, uvA = 1, uvX = 0, uvY = 0;
-	bool muitos = false;
+	float escala = 1.0f;
 
 	OBSSourceAutoRelease alvo = d.eArte ? nullptr : AlvoDe(j);
 	const uint32_t fl = alvo ? obs_source_get_width(alvo) : 0;
@@ -415,12 +467,11 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 		imagem = Capturar(j, alvo, fl, fa);
 		fundura--;
 		/* cobre a janela inteira sem esticar: o que sobra fica de fora, pela parte escolhida */
-		const float escala = std::max(float(d.l) / float(fl), float(d.a) / float(fa)) * std::max(1.0f, d.zoom);
+		escala = std::max(float(d.l) / float(fl), float(d.a) / float(fa)) * std::max(1.0f, d.zoom);
 		uvL = std::min(1.0f, float(d.l) / (float(fl) * escala));
 		uvA = std::min(1.0f, float(d.a) / (float(fa) * escala));
 		uvX = (1.0f - uvL) * d.focoX;
 		uvY = (1.0f - uvA) * d.focoY;
-		muitos = escala < 0.7f;
 	} else {
 		imagem = j->texArte;
 	}
@@ -428,26 +479,67 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 		return;
 	}
 
-	const float totalL = float(d.l + 2 * d.margem), totalA = float(d.a + 2 * d.margem);
 	const bool antes = gs_framebuffer_srgb_enabled();
 	gs_enable_framebuffer_srgb(false);
 	gs_blend_state_push();
 	gs_blend_function(GS_BLEND_ONE, GS_BLEND_INVSRCALPHA);
 
-	gs_effect_set_texture(gs_effect_get_param_by_name(efeito, "image"), imagem);
-	PorPar("total", totalL, totalA);
-	PorPar("caixa", float(d.l), float(d.a));
-	PorNumero("margem", float(d.margem));
-	PorNumero("raio", d.raio);
-	PorNumero("borda", d.borda);
-	gs_effect_set_vec4(gs_effect_get_param_by_name(efeito, "cor_borda"), &d.corDaBorda);
-	PorNumero("sombra", d.sombra ? 0.65f : 0.0f);
-	PorNumero("sombra_tam", std::max(1.0f, d.sombraTam));
-	PorNumero("sombra_desce", d.sombraDesce);
-	PorPar("uv_ini", uvX, uvY);
-	PorPar("uv_tam", uvL, uvA);
-	while (gs_effect_loop(efeito, muitos ? "Muitos" : "Um")) {
-		gs_draw_sprite(nullptr, 0, uint32_t(totalL), uint32_t(totalA));
+	const float fio = std::round(d.borda);
+	const bool simples = d.raio < 0.5f && !d.sombra;
+	if (simples) {
+		/* o caso mais comum (janela reta, com ou sem borda): a borda são quatro faixas lisas e a imagem vai só por
+		 * dentro. Pesa uma fração do desenho com máscara, e isso conta em notebook com vídeo integrado. */
+		const float L = float(d.l), A = float(d.a);
+		if (fio > 0.0f) {
+			gs_effect_t *liso = obs_get_base_effect(OBS_EFFECT_SOLID);
+			gs_effect_set_vec4(gs_effect_get_param_by_name(liso, "color"), &d.corDaBorda);
+			const float faixas[4][4] = {
+				{0, 0, L, fio}, {0, A - fio, L, fio}, {0, fio, fio, A - 2 * fio}, {L - fio, fio, fio, A - 2 * fio}};
+			while (gs_effect_loop(liso, "Solid")) {
+				for (const float *f : faixas) {
+					gs_matrix_push();
+					gs_matrix_translate3f(f[0], f[1], 0.0f);
+					gs_draw_sprite(nullptr, 0, uint32_t(f[2]), uint32_t(f[3]));
+					gs_matrix_pop();
+				}
+			}
+		}
+		const float dl = L - 2 * fio, da = A - 2 * fio;
+		gs_effect_set_texture(gs_effect_get_param_by_name(efeito, "image"), imagem);
+		PorPar("total", dl, da);
+		PorPar("caixa", dl, da);
+		PorNumero("margem", 0.0f);
+		PorPar("uv_ini", uvX + uvL * fio / L, uvY + uvA * fio / A);
+		PorPar("uv_tam", uvL * dl / L, uvA * da / A);
+		const char *como = escala < 0.3f ? "Muitos" : (escala < 0.95f ? "RetoQuatro" : "Reto");
+		if (escala < 0.3f) {
+			PorNumero("raio", 0.0f);
+			PorNumero("borda", 0.0f);
+			PorNumero("sombra", 0.0f);
+		}
+		gs_matrix_push();
+		gs_matrix_translate3f(fio, fio, 0.0f);
+		while (gs_effect_loop(efeito, como)) {
+			gs_draw_sprite(nullptr, 0, uint32_t(dl), uint32_t(da));
+		}
+		gs_matrix_pop();
+	} else {
+		const float totalL = float(d.l + 2 * d.margem), totalA = float(d.a + 2 * d.margem);
+		gs_effect_set_texture(gs_effect_get_param_by_name(efeito, "image"), imagem);
+		PorPar("total", totalL, totalA);
+		PorPar("caixa", float(d.l), float(d.a));
+		PorNumero("margem", float(d.margem));
+		PorNumero("raio", d.raio);
+		PorNumero("borda", d.borda);
+		gs_effect_set_vec4(gs_effect_get_param_by_name(efeito, "cor_borda"), &d.corDaBorda);
+		PorNumero("sombra", d.sombra ? 0.65f : 0.0f);
+		PorNumero("sombra_tam", std::max(1.0f, d.sombraTam));
+		PorNumero("sombra_desce", d.sombraDesce);
+		PorPar("uv_ini", uvX, uvY);
+		PorPar("uv_tam", uvL, uvA);
+		while (gs_effect_loop(efeito, escala < 0.3f ? "Muitos" : (escala < 0.95f ? "Quatro" : "Um"))) {
+			gs_draw_sprite(nullptr, 0, uint32_t(totalL), uint32_t(totalA));
+		}
 	}
 
 	if (j->texEtiqueta) {
