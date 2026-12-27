@@ -8,6 +8,12 @@ target_sources(
     bw/BWAjustar.hpp
     bw/BWCamadas.cpp
     bw/BWCamadas.hpp
+    bw/BWCena.cpp
+    bw/BWCena.hpp
+    bw/BWCenaDoc.cpp
+    bw/BWCenaDoc.hpp
+    bw/BWCenaPainel.cpp
+    bw/BWCenaPainel.hpp
     bw/BWControle.cpp
     bw/BWControle.hpp
     bw/BWFontes.cpp
@@ -22,6 +28,10 @@ target_sources(
     bw/BWMesa.hpp
     bw/BWPip.cpp
     bw/BWPip.hpp
+    bw/BWProjeto.cpp
+    bw/BWProjeto.hpp
+    bw/BWProjetoArquivo.cpp
+    bw/BWProjetoArquivo.hpp
     bw/BWRotas.cpp
     bw/BWRotas.hpp
     bw/BWRotasPainel.cpp

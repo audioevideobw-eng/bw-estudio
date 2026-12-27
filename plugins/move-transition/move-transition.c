@@ -1535,6 +1535,33 @@ bool render2_item(struct move_info *move, struct move_item *item)
 		draw_transform.t.y = (1.0f - t) * item->transform_a.t.y + t * item->transform_b.t.y;
 		draw_transform.t.z = (1.0f - t) * item->transform_a.t.z + t * item->transform_b.t.z;
 		draw_transform.t.w = (1.0f - t) * item->transform_a.t.w + t * item->transform_b.t.w;
+
+		/* BW Estúdio (edição modificada, 27/12/2026): as duas peças podem ter o mesmo nome e imagens de tamanhos
+		 * diferentes (a câmera de 1920 em tela cheia e a janela de 518 da cena montada). O original mistura só as
+		 * ESCALAS, então a peça mudava de tamanho de uma vez no meio do caminho. Aqui mistura o TAMANHO na tela.
+		 * Com imagens do mesmo tamanho a conta dá igual à do original. */
+		if (!item->transition) {
+			struct obs_sceneitem_crop corte_a, corte_b;
+			obs_sceneitem_get_crop(item->item_a, &corte_a);
+			obs_sceneitem_get_crop(item->item_b, &corte_b);
+			obs_source_t *fonte_a = obs_sceneitem_get_source(item->item_a);
+			obs_source_t *fonte_b = obs_sceneitem_get_source(item->item_b);
+			const float la = (float)obs_source_get_width(fonte_a) - (float)(corte_a.left + corte_a.right);
+			const float lb = (float)obs_source_get_width(fonte_b) - (float)(corte_b.left + corte_b.right);
+			const float aa = (float)obs_source_get_height(fonte_a) - (float)(corte_a.top + corte_a.bottom);
+			const float ab = (float)obs_source_get_height(fonte_b) - (float)(corte_b.top + corte_b.bottom);
+			if ((la != lb || aa != ab) && la > 0.0f && lb > 0.0f && aa > 0.0f && ab > 0.0f) {
+				const float l = scene_item == item->item_a ? la : lb;
+				const float al = scene_item == item->item_a ? aa : ab;
+				struct vec4 xa, xb, ya, yb;
+				vec4_mulf(&xa, &item->transform_a.x, (1.0f - t) * la / l);
+				vec4_mulf(&xb, &item->transform_b.x, t * lb / l);
+				vec4_add(&draw_transform.x, &xa, &xb);
+				vec4_mulf(&ya, &item->transform_a.y, (1.0f - t) * aa / al);
+				vec4_mulf(&yb, &item->transform_b.y, t * ab / al);
+				vec4_add(&draw_transform.y, &ya, &yb);
+			}
+		}
 	}
 
 	gs_matrix_push();

@@ -14,6 +14,9 @@
 #include "BWSaidas.hpp"
 #include "BWSom.hpp"
 #include "BWCamadas.hpp"
+#include "BWCena.hpp"
+#include "BWCenaPainel.hpp"
+#include "BWProjeto.hpp"
 #include "BWControle.hpp"
 #include "BWPip.hpp"
 #include "BWVideos.hpp"
@@ -1045,6 +1048,14 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	maisFonte->setToolTip(T("Câmeras e placas, tela e janelas, vídeos e imagens"));
 	connect(maisFonte, &QPushButton::clicked, this, [this]() { MostrarAdicionarFonte(true); });
 
+	QPushButton *botaoCena = new QPushButton(T("Montar cena"), this);
+	botaoCena->setToolTip(T("Junta câmeras, tela, Libras, logo e fundo numa cena só. Nada vai para o ar enquanto monta."));
+	connect(botaoCena, &QPushButton::clicked, this, [this]() { MostrarMontarCena(); });
+
+	QPushButton *botaoProjeto = new QPushButton(T("Projeto"), this);
+	botaoProjeto->setToolTip(T("Leva o evento inteiro para outro computador, num arquivo só"));
+	connect(botaoProjeto, &QPushButton::clicked, this, &BWMesa::MostrarProjeto);
+
 	QPushButton *ajustes = new QPushButton(T("Ajustes"), this);
 	ajustes->setToolTip(T("Abre as Configurações do programa"));
 	connect(ajustes, &QPushButton::clicked, this, [this]() {
@@ -1078,6 +1089,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	topo->addWidget(nome);
 	topo->addWidget(colecao);
 	topo->addWidget(maisFonte);
+	topo->addWidget(botaoCena);
+	topo->addWidget(botaoProjeto);
 	topo->addWidget(ajustes);
 	topo->addWidget(mais);
 	topo->addStretch(1);
@@ -1872,15 +1885,67 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 	}
 
 	if (mostrar) {
-		pilha->setCurrentWidget(adicionar);
-		adicionar->Abrir();
+		if (noProjeto) {
+			pilha->setCurrentWidget(projeto);
+			projeto->Abrir();
+		} else if (montandoCena) {
+			OBSSource cena = OBSGetStrongRef(cenaParaEditar);
+			pilha->setCurrentWidget(montarCena);
+			montarCena->Abrir(cena);
+		} else {
+			pilha->setCurrentWidget(adicionar);
+			adicionar->Abrir();
+		}
 	} else {
-		adicionar->Fechar();
+		if (noProjeto) {
+			noProjeto = false;
+			projeto->Fechar();
+		} else if (montandoCena) {
+			montandoCena = false;
+			montarCena->Fechar();
+		} else {
+			adicionar->Fechar();
+		}
 		pilha->setCurrentWidget(conteudo);
 		setFocus();
 	}
 
-	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Adicionar fonte" : "de volta para a mesa");
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? (noProjeto ? "tela Projeto" : montandoCena ? "tela Montar cena" : "tela Adicionar fonte") : "de volta para a mesa");
+}
+
+void BWMesa::MostrarProjeto()
+{
+	if (adicionando || !mesaVisivel) {
+		return;
+	}
+	if (!projeto) {
+		projeto = new BWProjetoPainel(this);
+		pilha->addWidget(projeto);
+		connect(projeto, &BWProjetoPainel::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+		connect(projeto, &BWProjetoPainel::Mudou, this, [this](const QString &recado) { Avisar(recado); });
+	}
+	noProjeto = true;
+	MostrarAdicionarFonte(true);
+}
+
+/* 3.13b (líder, 27/12): entra e sai pelo mesmo caminho da tela Adicionar fonte */
+void BWMesa::MostrarMontarCena(obs_source_t *cena)
+{
+	if (adicionando || !mesaVisivel) {
+		return;
+	}
+	if (!montarCena) {
+		montarCena = new BWCenaPainel(this);
+		pilha->addWidget(montarCena);
+		connect(montarCena, &BWCenaPainel::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+		connect(montarCena, &BWCenaPainel::Mudou, this, [this](const QString &recado) {
+			RefazerFontes();
+			Avisar(recado);
+		});
+	}
+	cenaParaEditar = OBSGetWeakRef(cena);
+	montandoCena = true;
+	MostrarAdicionarFonte(true);
 }
 
 /* D4: Ajustar imagem (e o chroma-key) abre DENTRO da janela da mesa, no lugar das telas, como Adicionar fonte.
@@ -2800,7 +2865,9 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 	if (comPrevia) {
 		connect(menu->addAction(T("Pôr na prévia")), &QAction::triggered, this, [this, indice]() { TocarFonte(indice); });
 	}
-	if (temImagem) {
+	if (BWCena::Montada(cena)) {
+		connect(menu->addAction(T("Editar cena")), &QAction::triggered, this, [this, cena]() { MostrarMontarCena(cena); });
+	} else if (temImagem) {
 		connect(menu->addAction(T("Ajustar imagem")), &QAction::triggered, this, [this, cena]() {
 			MostrarAjustar(true, cena);
 		});

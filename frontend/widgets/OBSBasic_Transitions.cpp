@@ -76,7 +76,18 @@ void OBSBasic::InitDefaultTransitions()
 	/* BW Estúdio (3.12c): a transição MOVER vem de fábrica em toda coleção de cenas. Ela tem ajustes, então a regra
 	 * de cima não a cria. Entra na frente, para a última da lista (a que fica escolhida ao abrir) continuar a mesma. */
 	if (obs_source_get_display_name("move_transition")) {
-		OBSSourceAutoRelease mover = obs_source_create_private("move_transition", "Mover", NULL);
+		/* o que está nas duas cenas desliza; o que só existe em uma aparece e some no próprio lugar, com fusão.
+		 * O ajuste original faz tudo crescer a partir da borda da esquerda, com preto atrás. */
+		OBSDataAutoRelease ajustes = obs_data_create();
+		obs_data_set_int(ajustes, "position_in", 0);
+		obs_data_set_int(ajustes, "position_out", 0);
+		obs_data_set_double(ajustes, "zoom_in", 100.0);
+		obs_data_set_double(ajustes, "zoom_out", 100.0);
+		if (fadeTransition) {
+			obs_data_set_string(ajustes, "transition_in", obs_source_get_name(fadeTransition));
+			obs_data_set_string(ajustes, "transition_out", obs_source_get_name(fadeTransition));
+		}
+		OBSSourceAutoRelease mover = obs_source_create_private("move_transition", "Mover", ajustes);
 		if (mover) {
 			InitTransition(mover);
 			defaultTransitions.insert(defaultTransitions.begin(), OBSSource(mover));
