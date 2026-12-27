@@ -2224,6 +2224,10 @@ bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
 	if (alvo == quadroBotoes && evento->type() == QEvent::Resize) {
 		AcertarBotoes();
 	}
+	/* a tela mudou de tamanho (outro monitor, outra resolução): os avisos juntam ou separam de novo */
+	if (alvo == area && evento->type() == QEvent::Resize) {
+		QTimer::singleShot(0, this, [this]() { JuntarAvisos(); });
+	}
 	/* a altura da área mudou (janela, avisos que abrem e fecham): a altura das telas de cima depende dela */
 	if (alvo == area && evento->type() == QEvent::Resize && formato == LadoALado && !arrumando &&
 	    std::abs(area->height() - alturaDaAreaUsada) >= 6) {
@@ -3574,6 +3578,7 @@ void BWMesa::AtualizarEstado()
 	som->Atualizar();
 	AcertarCapas();
 	AcertarAlertas();
+	JuntarAvisos(); /* a tela pode ter mudado de tamanho */
 
 	/* quadros perdidos: o pior entre desenhar, codificar e enviar, nos ÚLTIMOS 60 SEGUNDOS.
 	 * O total desde o início da gravação ou transmissão aparece ao passar o mouse. */
