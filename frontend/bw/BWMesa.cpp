@@ -992,6 +992,10 @@ void BWBotao::paintEvent(QPaintEvent *)
 	QFont letra("Inter");
 	letra.setPixelSize(cheio ? 20 : 15);
 	letra.setWeight(QFont::Bold);
+	/* botão estreito ou texto comprido ("VOLTAR IMAGEM"): a letra diminui até caber inteira */
+	while (letra.pixelSize() > 10 && QFontMetrics(letra).horizontalAdvance(text()) > width() - 12) {
+		letra.setPixelSize(letra.pixelSize() - 1);
+	}
 	pintor.setFont(letra);
 	pintor.setPen(cheio ? fundo : ambar);
 	pintor.drawText(rect(), Qt::AlignCenter, text());
@@ -1661,7 +1665,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	mover = new BWBotao(T("MOVER"), false, quadroBotoes);
 	mover->setObjectName("bwFusao");
 	mover->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	mover->setMinimumSize(80, 32);
+	mover->setMinimumSize(60, 32);
 	mover->setToolTip(T("Põe a PRÉVIA no ar movendo o que está nas duas cenas até o lugar novo"));
 	connect(mover, &QPushButton::clicked, this, [this]() { Cortar("move_transition"); });
 
@@ -2384,6 +2388,12 @@ void BWMesa::Arrumar()
 	divisoria->setVisible(noDesenho);
 	suporteDaBarra->setVisible(!noDesenho);
 	if (!noDesenho) {
+		for (int n = 4; n < 8; n++) { /* no Lado a lado o 5 a 8 moram ao lado do FUSÃO (ArrumarFaixa) */
+			if (botoesDoOverlay[n]->parentWidget() != barraDoOverlay) {
+				botoesDoOverlay[n]->setParent(barraDoOverlay);
+				botoesDoOverlay[n]->show();
+			}
+		}
 		static_cast<QHBoxLayout *>(suporteDaBarra->layout())->addWidget(barraDoOverlay, 1);
 		if (suporteDoTamanho) {
 			suporteDaBarra->layout()->addWidget(suporteDoTamanho);
@@ -2501,6 +2511,7 @@ void BWMesa::Arrumar()
 		gradeFontes->addWidget(fontes[i], int(i) / colunas, int(i) % colunas);
 	}
 	AcertarBotoes();
+	ArrumarOverlay();
 
 	const int linhas = std::max(1, (int(fontes.size()) + colunas - 1) / colunas);
 	for (int c = 0; c < colunas; c++) {
@@ -2687,25 +2698,52 @@ void BWMesa::AcertarOverlay()
 	ArrumarOverlay();
 }
 
-/* a faixa embaixo das telas, no Lado a lado */
+/* A faixa embaixo das telas, no Lado a lado (pedido do dono, 27/12): OVERLAY 1 a 4 | CORTAR e FUSÃO no centro | 5 a 8 |
+ * MOVER e TELA PRETA no canto. Os oito quadros têm a mesma largura. */
 void BWMesa::ArrumarFaixa()
 {
-	const int inicio = std::max(0, faixaDoCorte->width() / 2 - (94 + 6 + 94) / 2);
+	const int total = faixaDoCorte->width();
+	const int inicio = std::max(0, total / 2 - (94 + 6 + 94) / 2);
+	const auto cadaUm = [total, inicio](int doCanto) { return (total - inicio - (94 + 6 + 94) - 12 - 12 - doCanto - 3 * 4) / 4; };
+	larguraDoMover = 94;
+	larguraDaPreta = 116;
+	int cada = cadaUm(larguraDoMover + 6 + larguraDaPreta);
+	if (cada < 56) { /* tela estreita: os dois do canto cedem espaço */
+		larguraDoMover = 72;
+		larguraDaPreta = 96;
+		cada = cadaUm(larguraDoMover + 6 + larguraDaPreta);
+	}
+	larguraDoOverlay = cada >= 24 ? std::min(cada, 110) : 0; /* 0: não cabe dividir, os oito ficam à esquerda */
+	if (!larguraDoOverlay) {
+		larguraDoMover = 94;
+		larguraDaPreta = 116;
+	}
+	for (int n = 4; n < 8; n++) {
+		QWidget *casa = larguraDoOverlay ? quadroBotoes : barraDoOverlay;
+		if (botoesDoOverlay[n]->parentWidget() != casa) {
+			botoesDoOverlay[n]->setParent(casa);
+			botoesDoOverlay[n]->show();
+		}
+	}
 	barraDoOverlay->setGeometry(0, 1, std::max(0, inicio - 12), 58);
-	quadroBotoes->setGeometry(inicio, 0, faixaDoCorte->width() - inicio, 60);
+	quadroBotoes->setGeometry(inicio, 0, total - inicio, 60);
+	AcertarBotoes();
+	ArrumarOverlay();
 }
 
 /* os 8 quadros do OVERLAY: mesma largura, inteiros, e o nome encurtado no que couber (o nome todo fica na dica) */
 void BWMesa::ArrumarOverlay()
 {
 	const int espaco = 4;
+	const bool dividido = formato == LadoALado && larguraDoOverlay > 0;
+	const int naBarra = dividido ? 4 : 8;
 	const int doRotulo = rotuloDoOverlay->sizeHint().width() + 8;
-	const auto cada = [this, espaco](int comeco) { return (barraDoOverlay->width() - comeco - 7 * espaco) / 8; };
-	const bool comRotulo = cada(doRotulo) >= 46;
+	const auto cada = [&](int comeco) { return (barraDoOverlay->width() - comeco - (naBarra - 1) * espaco) / naBarra; };
+	const bool comRotulo = cada(doRotulo) >= (dividido ? larguraDoOverlay : 46);
 	rotuloDoOverlay->setVisible(comRotulo);
 	rotuloDoOverlay->setGeometry(0, 0, doRotulo, barraDoOverlay->height());
 	const int comeco = comRotulo ? doRotulo : 0;
-	const int largura = std::clamp(cada(comeco), 20, 160);
+	const int largura = dividido ? larguraDoOverlay : std::clamp(cada(comeco), 20, 160);
 	QFont letra = rotuloDoOverlay->font();
 	letra.setPixelSize(12);
 	letra.setWeight(QFont::Bold);
@@ -2717,7 +2755,16 @@ void BWMesa::ArrumarOverlay()
 		}
 		const QString nome = largura >= 40 ? medida.elidedText(nomesDoOverlay[n], Qt::ElideRight, largura - 14) : QString();
 		botao->setText(nome.isEmpty() ? QString::number(n + 1) : QString::number(n + 1) + "\n" + nome);
-		botao->setGeometry(comeco + n * (largura + espaco), (barraDoOverlay->height() - 46) / 2, largura, 46);
+		if (n < naBarra) {
+			/* dividido: o 4 encosta no CORTAR, e o 5 encosta no FUSÃO */
+			const int x = dividido ? barraDoOverlay->width() - (4 - n) * largura - (3 - n) * espaco : comeco + n * (largura + espaco);
+			botao->setGeometry(x, (barraDoOverlay->height() - 46) / 2, largura, 46);
+			if (n == 0 && dividido) {
+				rotuloDoOverlay->move(std::max(0, x - doRotulo), 0);
+			}
+		} else {
+			botao->setGeometry(94 + 6 + 94 + 12 + (n - 4) * (largura + espaco), (quadroBotoes->height() - 46) / 2, largura, 46);
+		}
 	}
 }
 
@@ -2741,10 +2788,10 @@ void BWMesa::AcertarBotoes()
 		cortar->setGeometry(0, y, 94, 44);
 		fusao->setGeometry(94 + 6, y, 94, 44);
 		if (telaPreta) {
-			telaPreta->setGeometry(largura - 116, y, 116, 44);
+			telaPreta->setGeometry(largura - larguraDaPreta, y, larguraDaPreta, 44);
 		}
 		if (mover) {
-			mover->setGeometry(largura - 116 - 6 - 94, y, 94, 44);
+			mover->setGeometry(largura - larguraDaPreta - 6 - larguraDoMover, y, larguraDoMover, 44);
 		}
 		return;
 	}

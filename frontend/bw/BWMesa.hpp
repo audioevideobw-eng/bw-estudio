@@ -411,6 +411,8 @@ private:
 	QWidget *faixaDoCorte = nullptr;
 	QLabel *rotuloDoOverlay = nullptr;
 	QString nomesDoOverlay[8];
+	int larguraDoOverlay = 0;
+	int larguraDoMover = 94, larguraDaPreta = 116;
 	QWidget *divisoria = nullptr;
 	QSlider *tamanho = nullptr;
 	int alturaDasTelas = 300;
