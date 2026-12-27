@@ -281,7 +281,45 @@ $lp = "$(@(& python -W ignore (Join-Path $pasta 'pico.py') $grav 2>&1 | Where-Ob
 $ErrorActionPreference = $antesEAP
 $picoArq = if ($lp -match 'pico=(-?[\d.]+)') { [double]$Matches[1] } else { $null }
 Confere 'o que o REC mostrou gravando bate com o pico do arquivo, com ate 0,5 dB' ($null -ne $picoArq -and $null -ne $vrGravando -and [Math]::Abs($picoArq - $vrGravando) -le 0.5) "(medidor $vrGravando dB; arquivo $picoArq dB)"
+# ---------- volume e Mudo do MASTER (precisa do ganho por mistura no nucleo)
+Diz "--- E. volume geral e Mudo do MASTER: a Transmissao segue, a Gravacao nao"
+function PoeVolume([int]$idp, [int]$meios) { $e = Acha $idp 'Volume do MASTER' 'Slider'; $p = $null; if ($e -and $e.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$p)) { $p.SetValue($meios); Start-Sleep -Milliseconds 400; return $true }; return $false }
+function Volume([int]$idp) { $e = Acha $idp 'Volume do MASTER' 'Slider'; $p = $null; if ($e -and $e.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$p)) { return [int]$p.Current.Value }; return $null }
+Confere 'o MASTER tem o volume geral e o botao Mudo; o REC nao tem volume' ([bool](Acha $id 'Volume do MASTER' 'Slider') -and [bool](Acha $id 'Mudo do MASTER: desligado'))
+# o arquivo desta parte leva as duas trilhas, sem perda: Gravacao (1) e Transmissao (2)
+Pede 'SetProfileParameter' @{ parameterCategory = 'AdvOut'; parameterName = 'RecTracks'; parameterValue = '3' } | Out-Null
+Pede 'SetProfileParameter' @{ parameterCategory = 'AdvOut'; parameterName = 'RecAudioEncoder'; parameterValue = 'ffmpeg_pcm_s24le' } | Out-Null
+Pede 'SetProfileParameter' @{ parameterCategory = 'AdvOut'; parameterName = 'RecFormat2'; parameterValue = 'mkv' } | Out-Null
+$tm = @{}
+Grava
+$tm['zeroA'] = Seg; Start-Sleep 5
+$tm['menos6'] = Seg; $pos = PoeVolume $id -12; Start-Sleep 4
+$vmM = Medidor $id 'MASTER'; $vrM = Medidor $id 'REC'
+Confere 'volume em -6 dB: o MASTER mede -18 e o REC continua em -12 (ate 0,5)' ($pos -and $null -ne $vmM -and [Math]::Abs($vmM + 18.04) -le 0.5 -and $null -ne $vrM -and [Math]::Abs($vrM + 12.04) -le 0.5) "($(Dito $id 'MASTER') ; $(Dito $id 'REC'))"
+Foto 'master-em-menos-6'
+$tm['zeroB'] = Seg; PoeVolume $id 0 | Out-Null; Start-Sleep 5
+$tm['mudo'] = Seg; Clica (Acha $id 'Mudo do MASTER: desligado') 400 | Out-Null; Start-Sleep 4
+Confere 'Mudo: o botao mostra LIGADO, o MASTER fica sem som e o REC continua' ([bool](Acha $id 'Mudo do MASTER: LIGADO') -and (Dito $id 'MASTER') -match 'sem som' -and $null -ne (Medidor $id 'REC')) "($(Dito $id 'MASTER') ; $(Dito $id 'REC'))"
+Foto 'master-mudo'
+$tm['semMudo'] = Seg; Clica (Acha $id 'Mudo do MASTER: LIGADO') 400 | Out-Null; Start-Sleep 5
+$tm['fim'] = Seg
+$grav2 = ParaDeGravar
+$antesEAP = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+$argT = ($tm.Keys | ForEach-Object { "$_=$($tm[$_])" }) -join ','
+$saidaPy = @(& python -W ignore (Join-Path $PSScriptRoot 'analisar-d7.py') $grav2 $argT 2>&1)
+$ErrorActionPreference = $antesEAP
+foreach ($l in $saidaPy) { $l = "$l"; Diz "  $l"; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }
+Confere 'o analisador do volume rodou ate o fim' ([bool](@($saidaPy | Where-Object { "$_" -match '^FIM DA LEITURA' }).Count))
+
+Diz "--- F. guardado com o evento: fecha em -6 dB e abre em -6 dB"
+PoeVolume $id -12 | Out-Null; Start-Sleep 1
 $ok = Fecha $pb; Confere 'fechou sozinho, com os medidores ligados' $ok
+Start-Sleep 3
+$pb = Abre; Start-Sleep 25; $id = $pb.Id
+$vAberto = Volume $id
+Confere 'reaberto: o volume do MASTER voltou em -6 dB (guardado com o evento)' ($vAberto -eq -12 -and [bool](@(Registro | Where-Object { $_ -match '\[BW master\] evento aberto: volume -6[.,]0 dB' }).Count)) "(barra em $vAberto meios de dB)"
+PoeVolume $id 0 | Out-Null; Start-Sleep 1
+$ok = Fecha $pb; Confere 'fechou sozinho (segunda abertura)' $ok
 Copy-Item (Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1).FullName (Join-Path $Saida 'registro.txt') -ErrorAction SilentlyContinue
 
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
