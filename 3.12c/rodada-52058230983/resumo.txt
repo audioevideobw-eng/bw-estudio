@@ -1,0 +1,45 @@
+﻿=== PROVA 3.12c parte 1 (TELA PRETA e OVERLAY 3 a 8) em 2026-12-27 04:43:06Z ===
+[PASSOU] controle remoto da prova ligou 
+[PASSOU] a mesa mostra a fonte Placa 
+[PASSOU] cada fonte tem os numeros de overlay (o 5 dentro do quadro da Placa) 
+[PASSOU] a barra OVERLAY mostra os 8, com 1 = Nome e 2 = Logo 
+[PASSOU] a mesa tem o botao TELA PRETA 
+[PASSOU] fechou sozinho 
+    [BW overlay] fonte 'Placa': numero 5
+    [BW overlay] 5 NO AR por cima do programa: 'Placa' (canal 25)
+    [BW tela preta] LIGADA: a imagem do Master esta preta; o som continua
+    [BW tela preta] desligada: a imagem voltou
+    [BW overlay] 5 saiu do ar
+[PASSOU] 1o toque no numero so ESCOLHE (a barra mostra a Placa no 5, fora do ar) 
+[PASSOU] 2o toque poe NO AR (a barra mostra NO AR) 
+[PASSOU] trava: com a Placa no ar no 5, tocar no 6 nao troca o numero 
+[PASSOU] o botao TELA PRETA liga e mostra que esta ligada 
+[PASSOU] tocar no 5 da barra tira do ar 
+[PASSOU] o registro anota o canal certo (overlay 5 = canal 25) 
+  MARCA antes aos 4.2 s: canto=sem_placa (30,57,120) tudo=imagem (media 30,57,120; maior 120) som=-9.0
+  MARCA escolhido aos 13.0 s: canto=sem_placa (30,57,120) tudo=imagem (media 30,57,120; maior 120) som=-9.0
+  MARCA no-ar aos 28.7 s: canto=placa (254,0,253) tudo=imagem (media 44,53,128; maior 254) som=-9.0
+  MARCA depois-do-corte aos 33.7 s: canto=placa (254,0,253) tudo=imagem (media 104,38,85; maior 254) som=-9.0
+  MARCA tela-preta aos 54.9 s: canto=sem_placa (0,0,0) tudo=preto (media 0,0,0; maior 0) som=-9.0
+  MARCA voltou aos 64.4 s: canto=placa (254,0,253) tudo=imagem (media 104,38,85; maior 254) som=-9.0
+  MARCA fora-do-ar aos 69.7 s: canto=sem_placa (94,41,74) tudo=imagem (media 94,41,74; maior 94) som=-9.0
+  MARCA mover-antes aos 82.5 s: canto=sem_placa (0,0,0) tudo=imagem (media 0,11,0; maior 254) som=-200.0
+  MARCA mover-depois aos 90.1 s: canto=sem_placa (0,0,0) tudo=imagem (media 0,11,0; maior 254) som=-200.0
+[PASSOU] NA GRAVACAO: antes e so escolhido, a placa NAO aparece 
+[PASSOU] NA GRAVACAO: no ar, a placa aparece por cima do programa 
+[PASSOU] NA GRAVACAO: depois do corte para outra cena, a placa continua 
+[PASSOU] NA GRAVACAO: com a TELA PRETA a imagem inteira fica preta, inclusive a placa 
+[PASSOU] NA GRAVACAO: com a TELA PRETA o som continua (tom de 1 kHz no mesmo nivel de antes, ate 1 dB) (antes -9 dB; com a tela preta -9 dB)
+[PASSOU] NA GRAVACAO: desligando a TELA PRETA volta como estava, com a placa 
+[PASSOU] NA GRAVACAO: fora do ar, a placa some 
+[PASSOU] a mesa tem o botao MOVER 
+[PASSOU] a transicao Mover existe de fabrica na colecao (Mover [move_transition], Cortar [cut_transition], Esmaecer [fade_transition])
+[PASSOU] o MOVER pos a previa no ar (Mover B) (Mover B)
+[PASSOU] o registro anota o corte pelo MOVER 
+  MOVER inicio=0.109 fim=0.890 no_meio=9 voltou=0 quadros=180
+[PASSOU] NA GRAVACAO: a caixa comeca a esquerda e termina a direita (centro da caixa: de 0.109 a 0.89 da largura)
+[PASSOU] NA GRAVACAO: a caixa DESLIZA (pelo menos 4 quadros com ela no meio do caminho, sem andar para tras) (9 quadros no meio; 0 vezes para tras)
+[PASSOU] D1: nos 5 cortes para o video que ja estava no ar e acabado, o programa pediu o recomeco 5 vezes (registro) (5)
+  VERMELHO inicios=6 aos=3.3;16.5;28.5;40.5;52.4;64.4 duracoes=6.0;6.0;6.0;6.0;6.0;6.0
+[PASSOU] D1, NA GRAVACAO: o video comecou 6 vezes (a 1a e mais 5 cortes com ele ja acabado no ar) (6 inicios)
+=== FIM: 0 falha(s) ===
