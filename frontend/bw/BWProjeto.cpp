@@ -64,15 +64,15 @@ const char *const kEstilo = R"(
 #bwProjeto QCheckBox:focus { color: #3FD0E0; }
 #bwProjeto QPushButton {
 	background: transparent; color: #F5F1EA; border: 1px solid #4A5060; border-radius: 6px; padding: 0 16px; margin: 0;
-	font-size: 14px; font-weight: 600; min-height: 38px; max-height: 38px;
+	font-size: 14px; font-weight: 600; height: 38px; min-height: 38px; max-height: 38px;
 }
 #bwProjeto QPushButton:hover { border-color: #8A90A0; }
 #bwProjeto QPushButton:focus { border-color: #3FD0E0; }
 #bwProjeto QPushButton:disabled { color: #5B6478; border-color: #2A2F3A; }
-#bwProjeto QPushButton#projForte { background: #FFB547; color: #06080D; border: none; font-weight: 700; min-height: 40px; max-height: 40px; }
+#bwProjeto QPushButton#projForte { background: #FFB547; color: #06080D; border: none; font-weight: 700; height: 40px; min-height: 40px; max-height: 40px; }
 #bwProjeto QPushButton#projForte:disabled { background: #2A2F3A; color: #6C7480; }
-#bwProjeto QPushButton#projTrocar { color: #FFB547; border-color: #FFB547; min-height: 34px; max-height: 34px; }
-#bwProjeto QProgressBar { background: #262B36; border: none; border-radius: 4px; min-height: 8px; max-height: 8px; }
+#bwProjeto QPushButton#projTrocar { color: #FFB547; border-color: #FFB547; height: 34px; min-height: 34px; max-height: 34px; }
+#bwProjeto QProgressBar { background: #262B36; border: none; border-radius: 4px; height: 8px; min-height: 8px; max-height: 8px; }
 #bwProjeto QProgressBar::chunk { background: #FFB547; border-radius: 4px; }
 #bwProjeto QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
 #bwProjeto QScrollBar::handle:vertical { background: #3A404D; border-radius: 4px; min-height: 28px; }

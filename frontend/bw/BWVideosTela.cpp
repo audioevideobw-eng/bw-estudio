@@ -60,13 +60,13 @@ const char *const kEstiloDaTela = R"(
 #bwVideosTela QLabel#vdTravado { border: 1px solid #2A2F3A; border-radius: 6px; padding: 10px; color: #B4B8C2; font-size: 12px; }
 #bwVideosTela QPushButton {
 	margin: 0; background: transparent; border: 1px solid #4A5060; border-radius: 6px; padding: 0 12px;
-	min-height: 36px; max-height: 36px; font-size: 13px; font-weight: 600;
+	height: 36px; min-height: 36px; max-height: 36px; font-size: 13px; font-weight: 600;
 }
 #bwVideosTela QPushButton:checked { background: #F5F1EA; color: #06080D; border-color: #F5F1EA; }
 #bwVideosTela QPushButton:disabled { color: #6A7080; border-color: #2A2F3A; }
 #bwVideosTela QPushButton:focus { border-color: #3FD0E0; }
-#bwVideosTela QPushButton#vdAdicionar { color: #FFB547; border-color: #FFB547; min-height: 40px; max-height: 40px; }
-#bwVideosTela QPushButton#vdVoltar { min-height: 40px; max-height: 40px; }
+#bwVideosTela QPushButton#vdAdicionar { color: #FFB547; border-color: #FFB547; height: 40px; min-height: 40px; max-height: 40px; }
+#bwVideosTela QPushButton#vdVoltar { height: 40px; min-height: 40px; max-height: 40px; }
 #bwVideosTela QPushButton#vdForte { background: #FFB547; color: #06080D; border-color: #FFB547; }
 #bwVideosTela QPushButton#vdForte:disabled { background: #2A2F3A; color: #6A7080; border-color: #2A2F3A; }
 #bwVideosTela QPushButton#vdEscopo:checked { background: #FFB547; border-color: #FFB547; }
@@ -118,6 +118,7 @@ BWLinhaDeVideo::BWLinhaDeVideo(int indice_, QWidget *parent) : QWidget(parent), 
 	caixa->setContentsMargins(2, 2, 14, 2);
 	caixa->setSpacing(12);
 	capa = new BWCapa(this);
+	capa->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed); /* ela nasce sem medida e cobriria o nome */
 	capa->setFixedSize(128, 72);
 	capa->setAttribute(Qt::WA_TransparentForMouseEvents, true);
 	caixa->addWidget(capa);

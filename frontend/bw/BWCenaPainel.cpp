@@ -63,29 +63,29 @@ const char *const kEstiloDaCena = R"(
 #bwMontar QScrollArea, #bwMontar #cenaMiolo { background: transparent; border: none; }
 #bwMontar QLineEdit {
 	background: #11141B; color: #F5F1EA; border: 1px solid #4A5060; border-radius: 6px; padding: 0 10px; margin: 0; font-size: 14px;
-	min-height: 32px; max-height: 32px;
+	height: 32px; min-height: 32px; max-height: 32px;
 }
 #bwMontar QLineEdit:focus { border-color: #FFB547; }
 #bwMontar QPushButton {
 	background: transparent; color: #F5F1EA; border: 1px solid #4A5060; border-radius: 6px; padding: 0 12px; margin: 0;
-	font-size: 13px; font-weight: 600; min-height: 30px; max-height: 30px;
+	font-size: 13px; font-weight: 600; height: 30px; min-height: 30px; max-height: 30px;
 }
 #bwMontar QPushButton:hover { border-color: #8A90A0; }
 #bwMontar QPushButton:focus { border-color: #3FD0E0; }
 #bwMontar QPushButton:checked { background: #F5F1EA; color: #06080D; border-color: #F5F1EA; }
 #bwMontar QPushButton:disabled { color: #5B6478; border-color: #2A2F3A; }
-#bwMontar QPushButton#cenaTopo { min-height: 40px; max-height: 40px; padding: 0 16px; font-size: 14px; }
-#bwMontar QPushButton#cenaPor { min-height: 42px; max-height: 42px; padding: 0 18px; font-size: 14px; font-weight: 700;
+#bwMontar QPushButton#cenaTopo { height: 40px; min-height: 40px; max-height: 40px; padding: 0 16px; font-size: 14px; }
+#bwMontar QPushButton#cenaPor { height: 42px; min-height: 42px; max-height: 42px; padding: 0 18px; font-size: 14px; font-weight: 700;
 	background: #FFB547; color: #06080D; border: none; }
 #bwMontar QPushButton#cenaPor[ar="true"] { background: #C4262E; color: #FFFFFF; }
-#bwMontar QPushButton#cenaAmostra { padding: 0; min-height: 34px; max-height: 34px; min-width: 40px; border: 1px solid #4A5060; }
+#bwMontar QPushButton#cenaAmostra { padding: 0; height: 34px; min-height: 34px; max-height: 34px; min-width: 40px; border: 1px solid #4A5060; }
 #bwMontar QPushButton#cenaAmostra:checked { border: 3px solid #FFB547; background: transparent; }
-#bwMontar QPushButton#cenaCor { padding: 0; min-height: 26px; max-height: 26px; min-width: 26px; max-width: 26px; border: 1px solid #4A5060; }
+#bwMontar QPushButton#cenaCor { padding: 0; height: 26px; min-height: 26px; max-height: 26px; min-width: 26px; max-width: 26px; border: 1px solid #4A5060; }
 #bwMontar QPushButton#cenaCor:checked { border: 3px solid #FFB547; }
 #bwMontar #cenaCamada { border: 1px solid #4A5060; border-radius: 6px; background: transparent; }
 #bwMontar #cenaCamada[escolhida="true"] { background: #F5F0E8; border-color: #F5F0E8; }
 #bwMontar #cenaCamada[destino="true"] { border: 2px solid #3FD0E0; }
-#bwMontar #cenaCamada QPushButton { border: none; background: transparent; padding: 0; min-height: 28px; max-height: 28px; }
+#bwMontar #cenaCamada QPushButton { border: none; background: transparent; padding: 0; height: 28px; min-height: 28px; max-height: 28px; }
 #bwMontar #cenaCamada QPushButton:focus { background: rgba(63, 208, 224, 60); }
 #bwMontar #cenaCamada[escolhida="true"] QPushButton { color: #11141B; }
 #bwMontar #cenaCamada QPushButton#cenaNome { text-align: left; }
@@ -94,7 +94,7 @@ const char *const kEstiloDaCena = R"(
 #bwMontar QScrollBar::handle:vertical { background: #3A404D; border-radius: 4px; min-height: 28px; }
 #bwMontar QScrollBar::add-line:vertical, #bwMontar QScrollBar::sub-line:vertical { height: 0; }
 #bwMontar QScrollBar::add-page:vertical, #bwMontar QScrollBar::sub-page:vertical { background: transparent; }
-#bwMontar QSlider { min-height: 20px; max-height: 20px; }
+#bwMontar QSlider { height: 20px; min-height: 20px; max-height: 20px; }
 #bwMontar QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: #3A404D; }
 #bwMontar QSlider::sub-page:horizontal { height: 6px; border-radius: 3px; background: #FFB547; }
 #bwMontar QSlider::handle:horizontal { width: 16px; height: 16px; margin: -5px 0; border-radius: 8px; background: #FFB547; }

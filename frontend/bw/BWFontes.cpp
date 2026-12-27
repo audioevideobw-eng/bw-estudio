@@ -119,15 +119,15 @@ const char *const kEstiloDosBlocos = R"(
 #bwAdicionar QScrollArea, #bwAdicionar #fonteMiolo { background: transparent; border: none; }
 #bwAdicionar #fonteQuadroDoSom { background: #06080D; border-radius: 4px; }
 #bwAdicionar QPushButton { margin: 0; }
-#bwAdicionar QPushButton#fonteMais { background: transparent; border: 1px solid #4A5060; min-height: 34px; max-height: 34px; padding: 0 14px; }
-#bwAdicionar QPushButton#fonteVoltar { background: transparent; border: 1px solid #4A5060; min-height: 40px; max-height: 40px; padding: 0 18px; font-size: 14px; }
+#bwAdicionar QPushButton#fonteMais { background: transparent; border: 1px solid #4A5060; height: 34px; min-height: 34px; max-height: 34px; padding: 0 14px; }
+#bwAdicionar QPushButton#fonteVoltar { background: transparent; border: 1px solid #4A5060; height: 40px; min-height: 40px; max-height: 40px; padding: 0 18px; font-size: 14px; }
 #bwAdicionar QPushButton#fonteBotao {
 	background: transparent; color: #FFB547; border: 1px solid #FFB547; padding: 0; font-size: 13px; font-weight: 700;
-	min-height: 38px; max-height: 38px; min-width: 102px; max-width: 102px;
+	height: 38px; min-height: 38px; max-height: 38px; min-width: 102px; max-width: 102px;
 }
 #bwAdicionar QPushButton#fonteBotao[naMesa="true"] { background: #FFB547; color: #06080D; }
 #bwAdicionar QPushButton#fonteSom {
-	background: transparent; border: 1px solid #4A5060; padding: 0; min-height: 38px; max-height: 38px; min-width: 96px; max-width: 96px;
+	background: transparent; border: 1px solid #4A5060; padding: 0; height: 38px; min-height: 38px; max-height: 38px; min-width: 96px; max-width: 96px;
 }
 #bwAdicionar QPushButton#fonteSom:checked { background: #F5F1EA; color: #06080D; border-color: #F5F1EA; }
 #bwAdicionar QPushButton:focus { border-color: #3FD0E0; }
@@ -637,6 +637,7 @@ void BWAdicionarFonte::CriarLinha(Bloco bloco, const Item &item)
 		linha.medicao = std::make_unique<Medicao>();
 	} else if (bloco == Midia) {
 		linha.capa = new BWCapa(linha.quadro);
+		linha.capa->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 		linha.capa->setFixedSize(100, 56);
 		caixa->addWidget(linha.capa);
 	} else {
