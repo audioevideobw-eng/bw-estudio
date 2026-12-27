@@ -1,0 +1,62 @@
+﻿=== REGUA da 3.9b-2: o mesmo som em duas fontes, na mesma saida, em cinco aberturas do programa; em 2026-12-27 11:47:09Z ===
+maquina do GitHub, sem aparelho de som: a Sala sai para um arquivo de bancada, e a medida e feita nesse arquivo (um lado contra o outro)
+LIMITE (lider): ate 15 ms entre as fontes, e a diferenca parada dentro da rodada (ate 1 ms). 15 ms NAO e igual: com o mesmo som por duas fontes ainda da som de cano. Limite conhecido.
+[PASSOU] os dois arquivos de prova existem (o mesmo chiado; num so no lado esquerdo, no outro so no direito) 
+--- abertura 1 de 5
+[FALHOU] abertura 1: as duas fontes so na Sala, e o programa fechou sozinho (3,4,5,6 | 3,4,5,6)
+    [BW saidas] Sala: a fonte 'Par E' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: a fonte 'Par D' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: atraso da saida de 60 a 61 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+  abertura 1: Par D contra Par E: comeco +1 amostras = +0.021 ms; fim (46 s depois) +1 amostras = +0.021 ms (semelhanca 1.00 e 1.00)
+[PASSOU] abertura 1: a medida e firme (os dois lados sao o mesmo som: semelhanca acima de 0,9) (1.00 e 1.00)
+[PASSOU] abertura 1: o mesmo som por duas fontes na Sala fica a ate 15 ms um do outro (comeco +0.021 ms, fim +0.021 ms)
+[PASSOU] abertura 1: a diferenca fica parada dentro da rodada (ate 1 ms entre o comeco e o fim) (0 amostras = 0.000 ms)
+NUMERO abertura 1: +0.021 ms
+--- abertura 2 de 5
+[FALHOU] abertura 2: as duas fontes so na Sala, e o programa fechou sozinho (3,4,5,6 | 3,4,5,6)
+    [BW saidas] Sala: a fonte 'Par E' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: a fonte 'Par D' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: atraso da saida de 60 a 62 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+  abertura 2: Par D contra Par E: comeco +0 amostras = +0.000 ms; fim (46 s depois) +0 amostras = +0.000 ms (semelhanca 1.00 e 1.00)
+[PASSOU] abertura 2: a medida e firme (os dois lados sao o mesmo som: semelhanca acima de 0,9) (1.00 e 1.00)
+[PASSOU] abertura 2: o mesmo som por duas fontes na Sala fica a ate 15 ms um do outro (comeco +0.000 ms, fim +0.000 ms)
+[PASSOU] abertura 2: a diferenca fica parada dentro da rodada (ate 1 ms entre o comeco e o fim) (0 amostras = 0.000 ms)
+NUMERO abertura 2: +0.000 ms
+--- abertura 3 de 5
+[FALHOU] abertura 3: as duas fontes so na Sala, e o programa fechou sozinho (4 | 3,4,5,6)
+    [BW saidas] Sala: a fonte 'Par D' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: a fonte 'Par E' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: atraso da saida de 60 a 62 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+  abertura 3: Par D contra Par E: comeco +1 amostras = +0.021 ms; fim (46 s depois) +1 amostras = +0.021 ms (semelhanca 1.00 e 1.00)
+[PASSOU] abertura 3: a medida e firme (os dois lados sao o mesmo som: semelhanca acima de 0,9) (1.00 e 1.00)
+[PASSOU] abertura 3: o mesmo som por duas fontes na Sala fica a ate 15 ms um do outro (comeco +0.021 ms, fim +0.021 ms)
+[PASSOU] abertura 3: a diferenca fica parada dentro da rodada (ate 1 ms entre o comeco e o fim) (0 amostras = 0.000 ms)
+NUMERO abertura 3: +0.021 ms
+--- abertura 4 de 5
+[FALHOU] abertura 4: as duas fontes so na Sala, e o programa fechou sozinho (3,4,5,6 | 3,4,5,6)
+    [BW saidas] Sala: a fonte 'Par E' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: a fonte 'Par D' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: atraso da saida de 60 a 61 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+  abertura 4: Par D contra Par E: comeco +1 amostras = +0.021 ms; fim (46 s depois) +1 amostras = +0.021 ms (semelhanca 1.00 e 1.00)
+[PASSOU] abertura 4: a medida e firme (os dois lados sao o mesmo som: semelhanca acima de 0,9) (1.00 e 1.00)
+[PASSOU] abertura 4: o mesmo som por duas fontes na Sala fica a ate 15 ms um do outro (comeco +0.021 ms, fim +0.021 ms)
+[PASSOU] abertura 4: a diferenca fica parada dentro da rodada (ate 1 ms entre o comeco e o fim) (0 amostras = 0.000 ms)
+NUMERO abertura 4: +0.021 ms
+--- abertura 5 de 5
+[FALHOU] abertura 5: as duas fontes so na Sala, e o programa fechou sozinho (3,4,5,6 | 4)
+    [BW saidas] Sala: a fonte 'Par E' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: a fonte 'Par D' entrega o som em blocos de 85 ms; a fila guarda o bloco e o som toca 60 ms depois da hora dele
+    [BW saidas] Sala: atraso da saida de 60 a 62 ms (alvo 60 na fila, subiu 0 vezes por som chegando aos trancos; + ate 0 no aparelho); a mistura chega 0 ms depois do som entrar; 0 ajustes de uma vez; 0 buracos; relogio do aparelho igual ao do programa, som entregue sem mexer (reamostragem de +0.0000% a +0.0000%)
+  abertura 5: Par D contra Par E: comeco +0 amostras = +0.000 ms; fim (46 s depois) +0 amostras = +0.000 ms (semelhanca 1.00 e 1.00)
+[PASSOU] abertura 5: a medida e firme (os dois lados sao o mesmo som: semelhanca acima de 0,9) (1.00 e 1.00)
+[PASSOU] abertura 5: o mesmo som por duas fontes na Sala fica a ate 15 ms um do outro (comeco +0.000 ms, fim +0.000 ms)
+[PASSOU] abertura 5: a diferenca fica parada dentro da rodada (ate 1 ms entre o comeco e o fim) (0 amostras = 0.000 ms)
+NUMERO abertura 5: +0.000 ms
+[PASSOU] as cinco aberturas deram numero (5)
+OS CINCO NUMEROS (Par D contra Par E, na Sala): +0.021 ms | +0.000 ms | +0.021 ms | +0.021 ms | +0.000 ms
+=== FIM: 5 falha(s) ===
+  falhou: abertura 1: as duas fontes so na Sala, e o programa fechou sozinho
+  falhou: abertura 2: as duas fontes so na Sala, e o programa fechou sozinho
+  falhou: abertura 3: as duas fontes so na Sala, e o programa fechou sozinho
+  falhou: abertura 4: as duas fontes so na Sala, e o programa fechou sozinho
+  falhou: abertura 5: as duas fontes so na Sala, e o programa fechou sozinho
