@@ -1,0 +1,72 @@
+﻿=== PROVA D2 (controle da midia na mesa) em 2026-12-27 04:06:34Z ===
+[PASSOU] controle remoto da prova ligou 
+--- A. a barra so aparece para video ou som
+[PASSOU] com camera na PREVIA e no ar, nenhuma barra de midia aparece 
+[PASSOU] com um video na PREVIA, a barra aparece na PREVIA e nao no NO AR 
+[PASSOU] a barra tem 44 de altura e fica dentro do quadro da PREVIA, embaixo da imagem (barra 458x44 em 32,511; quadro 466x286 em 28,273)
+[FALHOU] a barra tem: voltar ao inicio, tocar, ponto, tempo e Repetir 
+--- B. PREVIA: tocar, parar num ponto (marca), ir a um ponto; nada vai ao ar
+[PASSOU] Tocar na PREVIA: a midia toca (PLAYING, 4366 ms)
+[PASSOU] e o programa continua o mesmo (Plateia): nada foi ao ar 
+[PASSOU] Pausar na PREVIA: a midia para no ponto (PAUSED, 6400 ms)
+[PASSOU] a PREVIA diz de onde entra (Entra a partir de ...) 
+[PASSOU] tocar no trilho da PREVIA em 62,5%: a midia vai para perto de 25 s e continua parada (PAUSED, 25033 ms)
+[PASSOU] a marca acompanha: Entra a partir de 0:24 ou 0:25 (Text|Entra a partir de 0:25)
+--- C. CORTAR com marca: entra no ar do ponto marcado; a barra passa para o NO AR
+[PASSOU] depois do CORTAR: Clipe no ar, tocando a partir do ponto marcado (nao do comeco) (Clipe, PLAYING, 28466 ms)
+[PASSOU] o registro diz que entrou pela marca da previa 
+[PASSOU] a barra aparece no NO AR, com 44 de altura, dentro do quadro 
+[PASSOU] a barra do NO AR diz quanto falta 
+[PASSOU] a marca foi usada e sumiu da PREVIA 
+--- D. pausar no ar: segura o quadro e cala o som; voltar a tocar continua do mesmo ponto
+[PASSOU] Pausar no ar: a midia para e continua NO AR (PAUSED, 39733 ms)
+[FALHOU] Tocar de novo: continua do ponto em que parou (nao recomeca) (39733 -> 0 ms)
+--- E. Repetir liga na hora, sem reiniciar; voltar ao inicio; ir a um ponto no ar
+[PASSOU] Repetir ligado: o botao e o ajuste da midia mudam 
+[PASSOU] ligar o Repetir NAO reinicia o video (0 -> 633 ms)
+[PASSOU] Voltar ao inicio no ar: toca do comeco (PLAYING, 3300 ms)
+[PASSOU] tocar no trilho do NO AR em 87,5%: vai para perto de 35 s, tocando (PLAYING, 36933 ms)
+[PASSOU] com Repetir ligado, ao chegar no fim volta ao comeco sozinho (PLAYING, 5933 ms)
+[PASSOU] o quadro da fonte mostra quanto falta e o sinal de repetir (Text|↻ faltam 0:31)
+[PASSOU] Repetir desligado de novo 
+--- F. a mesma fonte na PREVIA e NO AR: a barra da PREVIA some e diz Ja esta no ar
+[PASSOU] mesma fonte na PREVIA e NO AR: a PREVIA diz Ja esta no ar e nao tem botoes 
+--- G. teclas: Espaco toca e pausa a PREVIA e nunca corta; Home volta ao inicio; R liga o Repetir da selecionada
+[PASSOU] Espaco: a midia da PREVIA toca (PLAYING, 3033 ms)
+[PASSOU] Espaco NAO corta: o programa continua o mesmo (Clipe)
+[PASSOU] Espaco de novo: pausa, e a marca aparece (PAUSED, 3100 ms)
+[PASSOU] Home: volta ao inicio e apaga a marca (STOPPED)
+[PASSOU] R: liga o Repetir da fonte selecionada 
+[PASSOU] R de novo: desliga 
+[PASSOU] as teclas nao mudaram o que esta no ar 
+--- H. NA GRAVACAO (o que saiu de verdade)
+  gravacao: 111.7 s de imagem, 111.7 s de som
+  [PASSOU] NA GRAVACAO: tocar a midia na PREVIA nao muda a imagem do programa (antes -; durante -)
+  [PASSOU] NA GRAVACAO: o som da PREVIA nao vai para a gravacao (abaixo de -60 dB) (-120.0 dB)
+  [FALHOU] NA GRAVACAO: o CORTAR com marca entra no ponto marcado (azul, de 20 a 30 s), sem passar pelo comeco (azul aos ? s da gravacao; corte pedido aos 22.2)
+  [FALHOU] NA GRAVACAO: do ponto marcado (25 s) ate o branco (30 s) passam perto de 5 s de video tocando, descontada a pausa (? s)
+  [FALHOU] NA GRAVACAO: no ar, o som do video esta na gravacao (-120.0 dB)
+  [PASSOU] NA GRAVACAO: pausado no ar, o quadro fica parado na tela (mesma cor o tempo todo) (W)
+  [FALHOU] NA GRAVACAO: pausado no ar, o som fica calado (abaixo de -60 dB) (-15.8 dB)
+  [PASSOU] NA GRAVACAO: pausar no ar nao da estalo (maior salto entre amostras ate 1,5 vez o do tom tocando) (1.00 vez)
+  [PASSOU] NA GRAVACAO: voltar a tocar nao da estalo (0.00 vez)
+  [PASSOU] NA GRAVACAO: Voltar ao inicio no ar mostra o comeco do video (vermelho) (0.00 s depois)
+  [FALHOU] NA GRAVACAO: ir para 35 s no ar mostra o trecho branco (30 a 40 s) (? s depois)
+  [FALHOU] NA GRAVACAO: com Repetir, o video volta ao comeco perto de 5 s depois de ir para 35 s (2.00 s)
+  FIM DA LEITURA
+[PASSOU] o analisador da gravacao rodou ate o fim 
+--- I. guardado no evento: a marca volta depois de fechar e abrir
+[PASSOU] marca de 25 s feita em Clipe 2 antes de fechar 
+[PASSOU] controle remoto ligou de novo 
+[PASSOU] reaberto: a marca de Clipe 2 continua (Entra a partir de ...) 
+[PASSOU] reaberto: o Repetir de Clipe 2 continua ligado 
+[PASSOU] reaberto: CORTAR entra pela marca guardada (nao do comeco) (Clipe 2, PLAYING, 29233 ms)
+=== FIM: 8 falha(s) ===
+  falhou: a barra tem: voltar ao inicio, tocar, ponto, tempo e Repetir
+  falhou: Tocar de novo: continua do ponto em que parou (nao recomeca)
+  falhou: NA GRAVACAO: o CORTAR com marca entra no ponto marcado (azul, de 20 a 30 s), sem passar pelo comeco (azul aos ? s da gravacao; corte pedido aos 22.2)
+  falhou: NA GRAVACAO: do ponto marcado (25 s) ate o branco (30 s) passam perto de 5 s de video tocando, descontada a pausa (? s)
+  falhou: NA GRAVACAO: no ar, o som do video esta na gravacao (-120.0 dB)
+  falhou: NA GRAVACAO: pausado no ar, o som fica calado (abaixo de -60 dB) (-15.8 dB)
+  falhou: NA GRAVACAO: ir para 35 s no ar mostra o trecho branco (30 a 40 s) (? s depois)
+  falhou: NA GRAVACAO: com Repetir, o video volta ao comeco perto de 5 s depois de ir para 35 s (2.00 s)
