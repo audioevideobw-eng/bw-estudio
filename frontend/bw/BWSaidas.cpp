@@ -785,6 +785,15 @@ public:
 		misturadores[mistura] = nullptr;
 	}
 
+	/* B2: a fonte particular da conferência e para onde ela toca */
+	void DefinirEscuta(obs_source_t *fonte, int mistura, float volume)
+	{
+		std::lock_guard<std::mutex> guarda(trava);
+		escuta = OBSGetWeakRef(fonte);
+		escutaEm = fonte ? mistura : -1;
+		escutaVolume = volume < 0.0f ? 0.0f : (volume > 1.0f ? 1.0f : volume);
+	}
+
 	/* fim do programa: tira as tomadas das fontes que ainda existem */
 	void Encerrar()
 	{
@@ -809,6 +818,7 @@ public:
 		}
 		tomadas.clear();
 		cemiterio.clear();
+		escuta = nullptr;
 	}
 
 private:
@@ -1033,6 +1043,10 @@ private:
 			for (auto &uma : noAr.lista) {
 				Garantir(uma.fonte.Get());
 			}
+			OBSSource daEscuta = OBSGetStrongRef(escuta);
+			if (daEscuta) {
+				Garantir(daEscuta);
+			}
 
 			for (size_t i = 0; i < cemiterio.size();) {
 				if (agora - cemiterio[i]->mortaEm > 2000000000ULL) {
@@ -1103,7 +1117,10 @@ private:
 					const int64_t taxaDoPrograma = somDoPrograma ? int64_t(audio_output_get_sample_rate(somDoPrograma)) : 48000LL;
 					tomada->atrasoEmQuadros.store(int(limitado * (taxaDoPrograma ? taxaDoPrograma : 48000LL) / 1000000000LL));
 				}
-				const uint32_t chaves = obs_source_get_audio_mixers(fonte);
+				/* a fonte da conferência não segue as chaves nem o NO AR: toca só no aparelho escolhido */
+				const bool eEscuta = daEscuta && fonte.Get() == daEscuta.Get();
+				const uint32_t chaves = eEscuta ? (escutaEm >= 0 ? 1u << escutaEm : 0u) : obs_source_get_audio_mixers(fonte);
+				const float ganhoDela = eEscuta ? escutaVolume : (muda ? 0.0f : noArAgora * volume);
 
 				for (int m = 0; m < 6; m++) {
 					BWMisturador *misturador = misturadores[m];
@@ -1120,7 +1137,7 @@ private:
 					if (!entrada) {
 						continue;
 					}
-					entrada->alvoDoGanho.store(ligada && !muda ? noArAgora * volume : 0.0f);
+					entrada->alvoDoGanho.store(ligada ? ganhoDela : 0.0f);
 					if (ligada) {
 						tomada->semRotaDesde[m] = 0;
 					} else if (!tomada->semRotaDesde[m]) {
@@ -1144,6 +1161,9 @@ private:
 	BWMisturador *misturadores[6] = {};
 	std::unordered_map<obs_source_t *, std::unique_ptr<Tomada>> tomadas;
 	std::vector<std::unique_ptr<Tomada>> cemiterio;
+	OBSWeakSource escuta;
+	int escutaEm = -1;
+	float escutaVolume = 1.0f;
 	std::thread fio;
 	std::atomic<bool> parar{false};
 	bool rodando = false;
@@ -2062,6 +2082,17 @@ void BWSaidas::DefinirAparelho(int mistura, const std::string &id)
 BWSaidas::Estado BWSaidas::EstadoDa(int mistura) const
 {
 	return (TemSaida(mistura) && saidas[mistura]) ? saidas[mistura]->Estado() : Desligada;
+}
+
+bool BWSaidas::DefinirEscuta(obs_source_t *fonte, int mistura, float volume)
+{
+	/* a trava: só fonte particular (fora do evento) e só nas saídas de aparelho */
+	if (fonte && (!obs_obj_is_private(fonte) || (mistura >= 0 && !TemSaida(mistura)))) {
+		blog(LOG_WARNING, "[BW saidas] escuta recusada: fonte do evento ou mistura que nao e saida de aparelho");
+		return false;
+	}
+	BWTomadas::Unica().DefinirEscuta(fonte, mistura, volume);
+	return true;
 }
 
 int BWSaidas::AtrasoMs(int mistura) const

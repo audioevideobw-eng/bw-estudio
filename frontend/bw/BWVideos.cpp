@@ -3,7 +3,6 @@
 ******************************************************************************/
 #include "BWVideos.hpp"
 #include "BWAbertura.hpp"
-#include "BWMesa.hpp"
 
 #include <obs-frontend-api.h>
 #include <util/config-file.h>
@@ -12,16 +11,10 @@
 #include <QApplication>
 #include <QPointer>
 #include <QDateTime>
-#include <QFileDialog>
 #include <QFileInfo>
-#include <QHBoxLayout>
-#include <QItemSelectionModel>
-#include <QLabel>
-#include <QListWidget>
-#include <QPushButton>
 #include <QTimer>
-#include <QVBoxLayout>
 
+#include <algorithm>
 #include <cstring>
 #include <thread>
 
@@ -34,24 +27,8 @@ inline QString T(const char *utf8)
 BWVideos *motorDosVideos = nullptr;
 const char *const kTipo = "videos";
 
-QString Relogio(int64_t ms)
-{
-	if (ms < 0) {
-		ms = 0;
-	}
-	const int64_t segundos = ms / 1000;
-	return QString("%1:%2").arg(segundos / 60, 2, 10, QChar('0')).arg(segundos % 60, 2, 10, QChar('0'));
-}
-
-const char *const kEstilo = R"(
-QDialog#bwVideos { background: #11141B; }
-#bwVideos QLabel#bwVideosTitulo { font-size: 16px; font-weight: 600; }
-#bwVideos QLabel#bwVideosNota { color: #B4B8C2; font-size: 13px; }
-#bwVideos QLabel#bwVideosTempo { font-size: 30px; font-weight: 700; }
-#bwVideos QLabel#bwVideosEstado { color: #B4B8C2; font-size: 14px; }
-#bwVideos QListWidget { background: #06080D; border: 1px solid #2A2F3A; font-size: 14px; }
-#bwVideos QPushButton:checked { color: #0B0D12; background: #F3EEE6; border-color: #F3EEE6; }
-)";
+const char *const kNoItem[] = {"entrar", "acabar", "som"};
+const char *const kNaLista[] = {"bw_videos_entrar", "bw_videos_acabar", "bw_videos_som"};
 } // namespace
 
 /* ------------------------------------------------------------------------- */
@@ -102,6 +79,14 @@ void BWVideos::Evento(enum obs_frontend_event evento, void *dados)
 		eu->AoSairDoAr();
 		emit eu->Mudou();
 	} else if (evento == OBS_FRONTEND_EVENT_PREVIEW_SCENE_CHANGED || evento == OBS_FRONTEND_EVENT_SCENE_CHANGED) {
+		if (evento == OBS_FRONTEND_EVENT_SCENE_CHANGED) {
+			/* quem estava no ar antes dos vídeos: é para lá que "Voltar para a câmera" volta */
+			OBSSourceAutoRelease noArAgora = obs_frontend_get_current_scene();
+			OBSSource dosVideos = eu->Cena();
+			if (noArAgora && noArAgora.Get() != dosVideos.Get()) {
+				eu->antesDosVideos = OBSGetWeakRef(noArAgora);
+			}
+		}
 		/* antes de entrar no ar: a fonte foi para a prévia (ou acabou de ir para o ar) */
 		if (!eu->Lista().isEmpty()) {
 			eu->Conferir(nullptr);
@@ -109,13 +94,21 @@ void BWVideos::Evento(enum obs_frontend_event evento, void *dados)
 	} else if (evento == OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP || evento == OBS_FRONTEND_EVENT_EXIT) {
 		OBSSource antiga = OBSGetStrongRef(eu->ligada);
 		if (antiga) {
-			signal_handler_t *avisos = obs_source_get_signal_handler(antiga);
-			signal_handler_disconnect(avisos, "media_ended", BWVideos::Acabou, eu);
-			signal_handler_disconnect(avisos, "media_started", BWVideos::Comecou, eu);
-			signal_handler_disconnect(avisos, "deactivate", BWVideos::SaiuDoAr, eu);
+			eu->Soltar(antiga);
 		}
 		eu->ligada = nullptr;
+		eu->antesDosVideos = nullptr;
 	}
+}
+
+void BWVideos::Soltar(obs_source_t *entrada)
+{
+	signal_handler_t *avisos = obs_source_get_signal_handler(entrada);
+	signal_handler_disconnect(avisos, "media_ended", BWVideos::Acabou, this);
+	signal_handler_disconnect(avisos, "media_started", BWVideos::Comecou, this);
+	signal_handler_disconnect(avisos, "deactivate", BWVideos::SaiuDoAr, this);
+	signal_handler_disconnect(avisos, "activate", BWVideos::EntrouNoAr, this);
+	obs_source_dec_showing(entrada);
 }
 
 OBSSource BWVideos::Cena() const
@@ -154,16 +147,16 @@ void BWVideos::Religar()
 		return;
 	}
 	if (antiga) {
-		signal_handler_t *avisos = obs_source_get_signal_handler(antiga);
-		signal_handler_disconnect(avisos, "media_ended", BWVideos::Acabou, this);
-		signal_handler_disconnect(avisos, "media_started", BWVideos::Comecou, this);
-		signal_handler_disconnect(avisos, "deactivate", BWVideos::SaiuDoAr, this);
+		Soltar(antiga);
 	}
 	if (nova) {
 		signal_handler_t *avisos = obs_source_get_signal_handler(nova);
 		signal_handler_connect(avisos, "media_ended", BWVideos::Acabou, this);
 		signal_handler_connect(avisos, "media_started", BWVideos::Comecou, this);
 		signal_handler_connect(avisos, "deactivate", BWVideos::SaiuDoAr, this);
+		signal_handler_connect(avisos, "activate", BWVideos::EntrouNoAr, this);
+		/* a mídia só abre e para num ponto se estiver "à mostra": com outra tela na frente da mesa ela não estaria */
+		obs_source_inc_showing(nova);
 	}
 	if (nova) {
 		/* Sincronia (medida na prova 3.6): tocado pela fonte de mídia, o som sai de 12 a 62 ms ADIANTADO em relação
@@ -207,6 +200,105 @@ void BWVideos::SaiuDoAr(void *dados, calldata_t *)
 	QMetaObject::invokeMethod(eu, [eu]() { eu->AoSairDoAr(); }, Qt::QueuedConnection);
 }
 
+void BWVideos::EntrouNoAr(void *dados, calldata_t *)
+{
+	BWVideos *eu = static_cast<BWVideos *>(dados);
+	QMetaObject::invokeMethod(eu, [eu]() { eu->AoEntrarNoAr(); }, Qt::QueuedConnection);
+}
+
+/* "Tocar do começo" é a própria fonte que faz, no instante do corte. As outras duas são daqui: a mídia já está
+ * parada no ponto certo (Preparar), e entra parada ou continua. */
+void BWVideos::AoEntrarNoAr()
+{
+	OBSSource entrada = Entrada();
+	const int entrar = Regra(Atual(), AoEntrar);
+	if (!entrada || !NoAr() || entrar == TocarDoComeco || BWAbertura::Abrindo()) {
+		return;
+	}
+	preparo++; /* um preparo no meio do caminho não pode mais pausar nada */
+	const enum obs_media_state situacao = Estado();
+	const qint64 ponto = entrar == ContinuarDeOndeParou ? Ponto(Atual()) : 0;
+	if (entrar == EsperarToque) {
+		if (situacao == OBS_MEDIA_STATE_PLAYING) {
+			PararEm(0, true);
+		} else if (situacao != OBS_MEDIA_STATE_PAUSED) {
+			pausarAoComecar = true;
+			AplicarSom(true);
+			obs_source_media_restart(entrada);
+		}
+		blog(LOG_INFO, "[BW videos] no ar esperando o toque do operador");
+	} else if (situacao == OBS_MEDIA_STATE_PAUSED) {
+		obs_source_media_play_pause(entrada, false);
+		blog(LOG_INFO, "[BW videos] no ar continuando de %lld ms", (long long)ponto);
+	} else if (situacao != OBS_MEDIA_STATE_PLAYING) {
+		irAoComecar = ponto;
+		obs_source_media_restart(entrada);
+	}
+	emit Mudou();
+}
+
+/* Pausar e ir ao ponto, nesta ordem e com um respiro: pedidos no mesmo quadro, o leitor de mídia perde o segundo
+ * (medido na bancada: o vídeo ficava em 33 ms em vez de 1.237, ou com a imagem do vídeo anterior). */
+void BWVideos::PararEm(qint64 ms, bool devolverSom)
+{
+	OBSSource entrada = Entrada();
+	if (!entrada) {
+		return;
+	}
+	const quint64 vez = ++preparo;
+	obs_source_media_play_pause(entrada, true);
+	QTimer::singleShot(80, this, [this, vez, ms]() {
+		OBSSource e = Entrada();
+		if (vez == preparo && e && Estado() == OBS_MEDIA_STATE_PAUSED) {
+			obs_source_media_set_time(e, ms);
+		}
+	});
+	QTimer::singleShot(250, this, [this, vez, devolverSom]() {
+		if (vez == preparo) {
+			if (devolverSom) {
+				AplicarSom();
+			}
+			emit Mudou();
+		}
+	});
+}
+
+bool BWVideos::Esperando() const
+{
+	return NoAr() && Regra(Atual(), AoEntrar) == EsperarToque && Estado() == OBS_MEDIA_STATE_PAUSED &&
+	       TempoMs() < 500;
+}
+
+void BWVideos::Preparar()
+{
+	const QStringList lista = Lista();
+	const int atual = Atual();
+	OBSSource entrada = Entrada();
+	const quint64 vez = ++preparo;
+	pausarAoComecar = false;
+	irAoComecar = 0;
+	if (!entrada || NoAr() || atual < 0 || atual >= lista.size()) {
+		return;
+	}
+	Carregar(lista.at(atual));
+	const int entrar = Regra(atual, AoEntrar);
+	if (entrar == TocarDoComeco) {
+		/* parar faz a fonte guardar de novo o primeiro quadro do vídeo, que é o que aparece no próximo corte */
+		obs_source_media_stop(entrada);
+		return;
+	}
+	const qint64 ponto = entrar == ContinuarDeOndeParou ? Ponto(atual) : 0;
+	obs_source_media_restart(entrada);
+	/* as ações de mídia andam uma por quadro: o ponto é pedido um instante depois de abrir. Fora do ar, sem som. */
+	QTimer::singleShot(220, this, [this, vez, ponto]() {
+		OBSSource e = Entrada();
+		if (vez != preparo || !e || NoAr()) {
+			return;
+		}
+		PararEm(ponto, false);
+	});
+}
+
 /* Só muda o que a fonte faz com a imagem; o arquivo é o mesmo, então a fonte NÃO recomeça.
  * NO AR: ao (re)começar ela não mexe na imagem (bw_segurar_quadro) e, quando o vídeo acaba, o último quadro fica
  * (segurarNoFim) ou a tela vai para preto.
@@ -220,7 +312,9 @@ void BWVideos::Segurar(bool segurarNoFim)
 	const bool noAr = NoAr();
 	OBSDataAutoRelease ajustes = obs_data_create();
 	obs_data_set_bool(ajustes, "bw_segurar_quadro", noAr);
-	obs_data_set_bool(ajustes, "clear_on_media_end", noAr ? !segurarNoFim : true);
+	obs_data_set_bool(ajustes, "clear_on_media_end",
+			  noAr ? !segurarNoFim : Regra(Atual(), AoEntrar) == TocarDoComeco);
+	obs_data_set_bool(ajustes, "looping", noAr && Regra(Atual(), AoAcabar_) == RepetirEste);
 	obs_source_update(entrada, ajustes);
 }
 
@@ -238,14 +332,38 @@ void BWVideos::AoComecar()
 		if (entrada && obs_source_media_get_state(entrada) == OBS_MEDIA_STATE_PLAYING) {
 			obs_source_media_play_pause(entrada, true);
 			obs_source_media_set_time(entrada, 0);
-			blog(LOG_INFO, "[BW videos] evento abrindo com a fonte no ar: a lista fica pronta no primeiro quadro, sem tocar");
+			blog(LOG_INFO,
+			     "[BW videos] evento abrindo com a fonte no ar: a lista fica pronta no primeiro quadro, sem tocar");
 			emit Mudou();
 		}
 		return;
 	}
+	OBSSource tocando = Entrada();
+	if (pausarAoComecar && tocando) {
+		/* espera 4 quadros, muda, antes de parar: com menos, sobra na fila de imagem um quadro do vídeo anterior, e é
+		 * ele que ficaria na tela (medido na bancada) */
+		const quint64 vez = ++preparo;
+		QTimer::singleShot(130, this, [this, vez]() {
+			pausarAoComecar = false;
+			if (vez == preparo) {
+				PararEm(0, true);
+			}
+		});
+	} else if (irAoComecar > 0 && tocando) {
+		const qint64 ponto = irAoComecar;
+		const quint64 vez = ++preparo;
+		QTimer::singleShot(80, this, [this, vez, ponto]() {
+			OBSSource e = Entrada();
+			if (vez == preparo && e) {
+				obs_source_media_set_time(e, ponto);
+			}
+		});
+	}
+	irAoComecar = 0;
 	const int atual = Atual();
-	const bool entraOutro = EmSequencia() && (Proximo_() >= 0 || SeguinteQueExiste(atual) >= 0);
-	Segurar(entraOutro || !FimPreto());
+	const int acabar = Regra(atual, AoAcabar_);
+	const bool entraOutro = acabar == IrParaOProximo && (Proximo_() >= 0 || SeguinteQueExiste(atual) >= 0);
+	Segurar(entraOutro || !(acabar == TelaPreta || (acabar == IrParaOProximo && FimPreto())));
 }
 
 /* A fonte saiu do ar: o vídeo marcado como próximo já pode ser posto (fora do ar ninguém vê a troca), e a fonte
@@ -255,20 +373,36 @@ void BWVideos::AoSairDoAr()
 	if (NoAr()) {
 		return;
 	}
+	/* quem não recomeça sozinho continuaria tocando fora do ar: para já, e lembra o ponto de quem continua */
+	bool noPonto = false;
+	{
+		const enum obs_media_state situacao = Estado();
+		OBSSource deixou = Entrada();
+		if (deixou && (situacao == OBS_MEDIA_STATE_PLAYING || situacao == OBS_MEDIA_STATE_PAUSED ||
+			       situacao == OBS_MEDIA_STATE_ENDED)) {
+			if (Regra(Atual(), AoEntrar) == ContinuarDeOndeParou) {
+				GuardarPonto(situacao == OBS_MEDIA_STATE_ENDED ? 0 : qint64(TempoMs()));
+				noPonto = situacao != OBS_MEDIA_STATE_ENDED;
+			}
+			if (situacao == OBS_MEDIA_STATE_PLAYING) {
+				preparo++;
+				obs_source_media_play_pause(deixou, true);
+			}
+		}
+	}
 	const int marcado = Proximo_();
 	const QStringList lista = Lista();
 	if (marcado >= 0 && marcado < lista.size() && Existe(marcado)) {
 		Guardar(lista, marcado);
 		MarcarProximo(-1);
-		blog(LOG_INFO, "[BW videos] a fonte saiu do ar: video %d de %d, que estava marcado, ficou pronto", marcado + 1,
-		     int(lista.size()));
+		blog(LOG_INFO, "[BW videos] a fonte saiu do ar: video %d de %d, que estava marcado, ficou pronto",
+		     marcado + 1, int(lista.size()));
 	}
-	const int atual = Atual();
-	OBSSource entrada = Entrada();
-	if (entrada && atual >= 0 && atual < lista.size()) {
-		Carregar(lista.at(atual));
-		/* parar faz a fonte guardar de novo o primeiro quadro do vídeo, que é o que aparece no próximo corte */
-		obs_source_media_stop(entrada);
+	/* quem continua de onde parou, e segue sendo o mesmo vídeo, fica parado exatamente no quadro em que saiu */
+	if (marcado >= 0 || !noPonto) {
+		Preparar();
+	} else {
+		Segurar(true);
 	}
 	emit Mudou();
 }
@@ -393,18 +527,19 @@ void BWVideos::ConferirArquivos()
 		for (int i = 0; i < lista.size(); i++) {
 			if (!ExisteArquivo(lista.at(i))) {
 				faltam++;
-				blog(LOG_WARNING, "[BW videos] video %d de %d nao encontrado: '%s'", i + 1, int(lista.size()),
-				     QT_TO_UTF8(QFileInfo(lista.at(i)).fileName()));
+				blog(LOG_WARNING, "[BW videos] video %d de %d nao encontrado: '%s'", i + 1,
+				     int(lista.size()), QT_TO_UTF8(QFileInfo(lista.at(i)).fileName()));
 			}
 		}
 		if (faltam > 0) {
-			emit Aviso(faltam == 1
-					   ? T("Vídeos: 1 arquivo da lista não foi encontrado. Abra Vídeos para ver qual.")
-					   : T("Vídeos: %1 arquivos da lista não foram encontrados. Abra Vídeos para ver quais.").arg(faltam));
+			emit Aviso(
+				faltam == 1
+					? T("Vídeos: 1 arquivo da lista não foi encontrado. Abra Vídeos para ver qual.")
+					: T("Vídeos: %1 arquivos da lista não foram encontrados. Abra Vídeos para ver quais.")
+						  .arg(faltam));
 		}
 	});
 }
-
 
 void BWVideos::AoAcabar()
 {
@@ -435,7 +570,8 @@ void BWVideos::AoAcabar()
 	QTimer::singleShot(300, this, [this, esteFim]() {
 		if (fimEmCurso == esteFim && !fimResolvido) {
 			fimResolvido = true;
-			blog(LOG_WARNING, "[BW videos] a conferencia dos arquivos passou de 300 ms: seguindo com o ultimo resultado");
+			blog(LOG_WARNING,
+			     "[BW videos] a conferencia dos arquivos passou de 300 ms: seguindo com o ultimo resultado");
 			DepoisDoFim();
 		}
 	});
@@ -450,25 +586,48 @@ void BWVideos::DepoisDoFim()
 	const QStringList lista = Lista();
 	const int atual = Atual();
 
+	const int acabar = Regra(atual, AoAcabar_);
+	if (acabar == VoltarParaACamera) {
+		OBSSource volta = OBSGetStrongRef(antesDosVideos);
+		if (volta && !obs_source_removed(volta)) {
+			blog(LOG_INFO, "[BW videos] acabou: volta para '%s'", obs_source_get_name(volta));
+			emit VoltarPara(volta);
+		} else {
+			emit Aviso(T("O vídeo acabou e não há câmera para voltar. O último quadro ficou no ar."));
+		}
+		emit Mudou();
+		return;
+	}
+	if (acabar == RepetirEste) {
+		OBSSource entrada = Entrada();
+		if (entrada) {
+			obs_source_media_restart(entrada);
+		}
+		return;
+	}
+	const bool segue = acabar == IrParaOProximo;
+
 	/* o vídeo marcado pelo operador ("Deixar pronto" com a fonte no ar) entra agora */
 	const int marcado = Proximo_();
 	if (marcado >= 0 && marcado < lista.size()) {
 		MarcarProximo(-1);
 		if (Existe(marcado)) {
-			if (EmSequencia()) {
-				Escolher(marcado, true);
+			if (segue) {
+				Escolher(marcado, true, true);
 				return;
 			}
 			/* fora da sequência ele fica marcado de novo e entra quando a fonte sair do ar ou no Tocar */
 			MarcarProximo(marcado);
 		}
-	} else if (EmSequencia() && !lista.isEmpty()) {
+	} else if (segue && !lista.isEmpty()) {
 		const int proximo = SeguinteQueExiste(atual);
 		if (proximo >= 0) {
 			if (proximo != atual + 1 && !(proximo == 0 && atual == lista.size() - 1)) {
-				blog(LOG_WARNING, "[BW videos] arquivo nao encontrado na sequencia: pulado ate o video %d", proximo + 1);
+				blog(LOG_WARNING,
+				     "[BW videos] arquivo nao encontrado na sequencia: pulado ate o video %d",
+				     proximo + 1);
 			}
-			Escolher(proximo, true);
+			Escolher(proximo, true, true);
 			return;
 		}
 	}
@@ -509,10 +668,32 @@ void BWVideos::Guardar(const QStringList &lista, int atual)
 		return;
 	}
 	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
+	/* cada vídeo leva a regra própria e o ponto em que parou: quem continua na lista continua com os dele */
+	OBSDataArrayAutoRelease antigos = obs_data_get_array(guardado, "bw_videos");
+	std::vector<OBSData> livres;
+	for (size_t i = 0; antigos && i < obs_data_array_count(antigos); i++) {
+		OBSDataAutoRelease item = obs_data_array_item(antigos, i);
+		livres.push_back(item.Get());
+	}
 	OBSDataArrayAutoRelease itens = obs_data_array_create();
-	for (const QString &arquivo : lista) {
-		OBSDataAutoRelease item = obs_data_create();
-		obs_data_set_string(item, "arquivo", QT_TO_UTF8(arquivo));
+	for (int i = 0; i < lista.size(); i++) {
+		const QByteArray arquivo = lista.at(i).toUtf8();
+		const auto igual = [&](const OBSData &d) {
+			return d && arquivo == obs_data_get_string(d, "arquivo");
+		};
+		/* o mesmo arquivo pode estar duas vezes na lista: primeiro o do mesmo lugar */
+		auto dele = size_t(i) < livres.size() && igual(livres[size_t(i)])
+				    ? livres.begin() + i
+				    : std::find_if(livres.begin(), livres.end(), igual);
+		OBSData item;
+		if (dele != livres.end()) {
+			item = *dele;
+			*dele = nullptr;
+		} else {
+			OBSDataAutoRelease novo = obs_data_create();
+			obs_data_set_string(novo, "arquivo", arquivo.constData());
+			item = novo.Get();
+		}
 		obs_data_array_push_back(itens, item);
 	}
 	obs_data_set_array(guardado, "bw_videos", itens);
@@ -535,14 +716,16 @@ bool BWVideos::Carregar(const QString &arquivo)
 	obs_data_set_string(ajustes, "local_file", QT_TO_UTF8(arquivo));
 	obs_data_set_bool(ajustes, "looping", false);
 	/* cortar para a fonte começa o vídeo do começo */
-	obs_data_set_bool(ajustes, "restart_on_activate", true);
+	const bool tocaSozinho = Regra(Atual(), AoEntrar) == TocarDoComeco;
+	obs_data_set_bool(ajustes, "restart_on_activate", tocaSozinho);
 	obs_data_set_bool(ajustes, "close_when_inactive", false);
 	/* NO AR a troca não pode dar preto nem mostrar quadro de outro vídeo: a fonte não mexe na imagem ao começar e o
 	 * quadro que está na tela fica até chegar o primeiro do vídeo novo. O fim deste vídeo é decidido em AoComecar.
 	 * FORA DO AR fica o jeito de fábrica: o primeiro quadro aparece na hora do corte. */
 	obs_data_set_bool(ajustes, "bw_segurar_quadro", noAr);
-	obs_data_set_bool(ajustes, "clear_on_media_end", !noAr);
+	obs_data_set_bool(ajustes, "clear_on_media_end", !noAr && tocaSozinho);
 	obs_source_update(entrada, ajustes);
+	AplicarSom();
 	return noAr && mudou && !arquivo.isEmpty();
 }
 
@@ -615,7 +798,7 @@ void BWVideos::Adicionar(const QStringList &arquivos)
 			/* a fonte (vazia) está no ar: pôr o arquivo agora faria o vídeo começar para o público */
 			MarcarProximo(0);
 		} else {
-			Carregar(lista.first());
+			Preparar();
 		}
 	}
 	emit Mudou();
@@ -647,7 +830,11 @@ void BWVideos::Tirar(int indice)
 		atual = lista.isEmpty() ? 0 : qMin(atual, int(lista.size()) - 1);
 		Guardar(lista, atual);
 		MarcarProximo(marcado);
-		Carregar(lista.isEmpty() ? QString() : lista.at(atual));
+		if (lista.isEmpty()) {
+			Carregar(QString());
+		} else {
+			Preparar();
+		}
 		emit Mudou();
 		return;
 	}
@@ -681,14 +868,157 @@ void BWVideos::Mover(int indice, int passo)
 	emit Mudou();
 }
 
-void BWVideos::Escolher(int indice, bool tocar)
+void BWVideos::MoverPara(int indice, int destino)
+{
+	const int total = int(Lista().size());
+	if (indice < 0 || indice >= total || destino < 0 || destino >= total) {
+		return;
+	}
+	while (indice != destino) {
+		const int passo = destino > indice ? 1 : -1;
+		Mover(indice, passo);
+		indice += passo;
+	}
+}
+
+int BWVideos::RegraPropria(int indice, Qual qual) const
+{
+	OBSSource cena = Cena();
+	if (!cena || indice < 0) {
+		return -1;
+	}
+	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
+	OBSDataArrayAutoRelease itens = obs_data_get_array(guardado, "bw_videos");
+	if (!itens || size_t(indice) >= obs_data_array_count(itens)) {
+		return -1;
+	}
+	OBSDataAutoRelease item = obs_data_array_item(itens, size_t(indice));
+	return obs_data_has_user_value(item, kNoItem[qual]) ? int(obs_data_get_int(item, kNoItem[qual])) : -1;
+}
+
+int BWVideos::Regra(int indice, Qual qual) const
+{
+	static const int maior[] = {ContinuarDeOndeParou, TelaPreta, SemSom};
+	const int propria = RegraPropria(indice, qual);
+	if (propria >= 0 && propria <= maior[qual]) {
+		return propria;
+	}
+	OBSSource cena = Cena();
+	if (!cena) {
+		return 0;
+	}
+	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
+	if (obs_data_has_user_value(guardado, kNaLista[qual])) {
+		const int geral = int(obs_data_get_int(guardado, kNaLista[qual]));
+		return geral >= 0 && geral <= maior[qual] ? geral : 0;
+	}
+	/* evento de antes das regras: "Em sequência" desligado é segurar (ou tela preta) */
+	if (qual == AoAcabar_ && obs_data_has_user_value(guardado, "bw_videos_sequencia") &&
+	    !obs_data_get_bool(guardado, "bw_videos_sequencia")) {
+		return obs_data_get_bool(guardado, "bw_videos_fim_preto") ? TelaPreta : SegurarOUltimo;
+	}
+	return 0;
+}
+
+void BWVideos::DefinirRegra(int indice, Qual qual, int valor)
+{
+	OBSSource cena = Cena();
+	if (!cena) {
+		return;
+	}
+	const int antes = Regra(Atual(), AoEntrar);
+	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
+	if (indice < 0) {
+		obs_data_set_int(guardado, kNaLista[qual], valor < 0 ? 0 : valor);
+	} else {
+		OBSDataArrayAutoRelease itens = obs_data_get_array(guardado, "bw_videos");
+		if (!itens || size_t(indice) >= obs_data_array_count(itens)) {
+			return;
+		}
+		OBSDataAutoRelease item = obs_data_array_item(itens, size_t(indice));
+		if (valor < 0) {
+			obs_data_erase(item, kNoItem[qual]);
+		} else {
+			obs_data_set_int(item, kNoItem[qual], valor);
+		}
+	}
+	blog(LOG_INFO, "[BW videos] regra %s de %s: %d", kNoItem[qual],
+	     indice < 0 ? "todos" : QT_TO_UTF8(QString::number(indice + 1)), valor);
+	AplicarSom();
+	if (!NoAr()) {
+		if (qual == AoEntrar && antes != Regra(Atual(), AoEntrar)) {
+			Preparar();
+		}
+	} else {
+		/* no ar: o vídeo continua como está; muda só o que ele fará no fim e na próxima entrada */
+		OBSSource entrada = Entrada();
+		OBSDataAutoRelease ajustes = obs_data_create();
+		obs_data_set_bool(ajustes, "restart_on_activate", Regra(Atual(), AoEntrar) == TocarDoComeco);
+		obs_source_update(entrada, ajustes);
+		AoComecar();
+	}
+	emit Mudou();
+}
+
+/* "Sem som" cala a fonte e lembra que foi a regra: só ela tira esse mudo; o Mudo do operador fica como está */
+void BWVideos::AplicarSom(bool calarJa)
+{
+	OBSSource entrada = Entrada();
+	if (!entrada) {
+		return;
+	}
+	const bool calar = calarJa || pausarAoComecar || Regra(Atual(), SomNoAr) == SemSom;
+	OBSDataAutoRelease marcas = obs_source_get_private_settings(entrada);
+	const bool nosso = obs_data_get_bool(marcas, "bw_mudo_da_lista");
+	if (calar && !obs_source_muted(entrada)) {
+		obs_data_set_bool(marcas, "bw_mudo_da_lista", true);
+		obs_source_set_muted(entrada, true);
+	} else if (!calar && nosso) {
+		obs_data_set_bool(marcas, "bw_mudo_da_lista", false);
+		obs_source_set_muted(entrada, false);
+	}
+}
+
+qint64 BWVideos::Ponto(int indice) const
+{
+	OBSSource cena = Cena();
+	if (!cena || indice < 0) {
+		return 0;
+	}
+	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
+	OBSDataArrayAutoRelease itens = obs_data_get_array(guardado, "bw_videos");
+	if (!itens || size_t(indice) >= obs_data_array_count(itens)) {
+		return 0;
+	}
+	OBSDataAutoRelease item = obs_data_array_item(itens, size_t(indice));
+	return obs_data_get_int(item, "parou_ms");
+}
+
+void BWVideos::GuardarPonto(qint64 ms)
+{
+	OBSSource cena = Cena();
+	const int indice = Atual();
+	if (!cena || indice < 0) {
+		return;
+	}
+	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
+	OBSDataArrayAutoRelease itens = obs_data_get_array(guardado, "bw_videos");
+	if (itens && size_t(indice) < obs_data_array_count(itens)) {
+		OBSDataAutoRelease item = obs_data_array_item(itens, size_t(indice));
+		obs_data_set_int(item, "parou_ms", ms);
+		blog(LOG_INFO, "[BW videos] video %d parou em %lld ms", indice + 1, (long long)ms);
+	}
+}
+
+void BWVideos::Escolher(int indice, bool tocar, bool pelaRegra)
 {
 	const QStringList lista = Lista();
 	if (indice < 0 || indice >= lista.size()) {
 		return;
 	}
 	if (!ExisteArquivo(lista.at(indice))) {
-		blog(LOG_WARNING, "[BW videos] video %d de %d nao encontrado: nao foi escolhido", indice + 1, int(lista.size()));
+		blog(LOG_WARNING, "[BW videos] video %d de %d nao encontrado: nao foi escolhido", indice + 1,
+		     int(lista.size()));
 		emit Aviso(T("Arquivo não encontrado: %1").arg(QFileInfo(lista.at(indice)).fileName()));
 		emit Mudou();
 		return;
@@ -698,8 +1028,8 @@ void BWVideos::Escolher(int indice, bool tocar)
 	 * público. O marcado entra quando o atual acabar, no Próximo, no Tocar ou quando a fonte sair do ar. */
 	if (!tocar && NoAr()) {
 		MarcarProximo(indice == Atual() ? -1 : indice);
-		blog(LOG_INFO, "[BW videos] video %d de %d marcado como proximo (a fonte esta no ar: nada muda agora)", indice + 1,
-		     int(lista.size()));
+		blog(LOG_INFO, "[BW videos] video %d de %d marcado como proximo (a fonte esta no ar: nada muda agora)",
+		     indice + 1, int(lista.size()));
 		AoComecar(); /* o fim do vídeo atual passa a segurar o último quadro, porque agora entra outro depois */
 		emit Mudou();
 		return;
@@ -707,9 +1037,16 @@ void BWVideos::Escolher(int indice, bool tocar)
 
 	MarcarProximo(-1);
 	Guardar(lista, indice);
+	preparo++;
+	const int entrar = Regra(indice, AoEntrar);
+	pausarAoComecar = tocar && pelaRegra && NoAr() && entrar == EsperarToque;
+	irAoComecar = tocar && pelaRegra && entrar == ContinuarDeOndeParou ? Ponto(indice) : 0;
 	const bool jaComecou = Carregar(lista.at(indice));
-	blog(LOG_INFO, "[BW videos] video %d de %d escolhido%s%s", indice + 1, int(lista.size()), tocar ? ", tocando do comeco" : "",
-	     NoAr() ? " (a fonte esta no ar)" : "");
+	if (!tocar && entrar != TocarDoComeco) {
+		Preparar();
+	}
+	blog(LOG_INFO, "[BW videos] video %d de %d escolhido%s%s", indice + 1, int(lista.size()),
+	     tocar ? ", tocando do comeco" : "", NoAr() ? " (a fonte esta no ar)" : "");
 	if (tocar && !jaComecou) {
 		OBSSource entrada = Entrada();
 		if (entrada) {
@@ -727,14 +1064,18 @@ void BWVideos::Escolher(int indice, bool tocar)
 				return;
 			}
 			const enum obs_media_state situacao = Estado();
-			if (situacao == OBS_MEDIA_STATE_PLAYING || situacao == OBS_MEDIA_STATE_PAUSED || situacao == OBS_MEDIA_STATE_ENDED) {
+			if (situacao == OBS_MEDIA_STATE_PLAYING || situacao == OBS_MEDIA_STATE_PAUSED ||
+			    situacao == OBS_MEDIA_STATE_ENDED) {
 				return;
 			}
 			Conferir([this, arquivo]() {
-				blog(LOG_WARNING, "[BW videos] o video nao comecou a tocar: '%s'%s", QT_TO_UTF8(QFileInfo(arquivo).fileName()),
+				blog(LOG_WARNING, "[BW videos] o video nao comecou a tocar: '%s'%s",
+				     QT_TO_UTF8(QFileInfo(arquivo).fileName()),
 				     ExisteArquivo(arquivo) ? "" : " (arquivo nao encontrado)");
-				emit Aviso(ExisteArquivo(arquivo) ? T("O vídeo não começou a tocar: %1").arg(QFileInfo(arquivo).fileName())
-								  : T("Arquivo não encontrado: %1").arg(QFileInfo(arquivo).fileName()));
+				emit Aviso(
+					ExisteArquivo(arquivo)
+						? T("O vídeo não começou a tocar: %1").arg(QFileInfo(arquivo).fileName())
+						: T("Arquivo não encontrado: %1").arg(QFileInfo(arquivo).fileName()));
 			});
 		});
 	}
@@ -750,6 +1091,10 @@ void BWVideos::Tocar()
 	}
 	OBSSource entrada = Entrada();
 	if (entrada) {
+		preparo++;
+		pausarAoComecar = false;
+		irAoComecar = 0;
+		AplicarSom();
 		obs_source_media_restart(entrada);
 		blog(LOG_INFO, "[BW videos] tocar do comeco%s", NoAr() ? " (a fonte esta no ar)" : "");
 		emit Mudou();
@@ -760,6 +1105,8 @@ void BWVideos::Pausar(bool pausar)
 {
 	OBSSource entrada = Entrada();
 	if (entrada) {
+		preparo++;
+		AplicarSom();
 		obs_source_media_play_pause(entrada, pausar);
 		blog(LOG_INFO, "[BW videos] %s", pausar ? "pausado" : "continuando");
 		emit Mudou();
@@ -782,7 +1129,6 @@ void BWVideos::Proximo()
 	if (lista.isEmpty()) {
 		return;
 	}
-	const bool tocando = Estado() == OBS_MEDIA_STATE_PLAYING;
 	const int marcado = Proximo_();
 	int proximo = marcado;
 	if (proximo < 0 || !Existe(proximo)) {
@@ -799,38 +1145,20 @@ void BWVideos::Proximo()
 	if (proximo < 0) {
 		return;
 	}
-	/* Próximo é uma ordem do operador: com um vídeo tocando, troca agora e continua tocando */
-	if (tocando || !NoAr()) {
-		Escolher(proximo, tocando);
-	} else {
-		MarcarProximo(proximo);
-		emit Mudou();
-	}
+	/* Próximo é uma ordem do operador: no ar, troca agora e já toca (ou espera, se for a regra do vídeo).
+	 * Fora do ar, deixa pronto. */
+	const bool noAr = NoAr();
+	Escolher(proximo, noAr, noAr);
 }
 
 bool BWVideos::EmSequencia() const
 {
-	OBSSource cena = Cena();
-	if (!cena) {
-		return true;
-	}
-	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
-	obs_data_set_default_bool(guardado, "bw_videos_sequencia", true);
-	return obs_data_get_bool(guardado, "bw_videos_sequencia");
+	return Regra(-1, AoAcabar_) == IrParaOProximo;
 }
 
 void BWVideos::DefinirEmSequencia(bool sim)
 {
-	OBSSource cena = Cena();
-	if (cena) {
-		OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
-		obs_data_set_bool(guardado, "bw_videos_sequencia", sim);
-		blog(LOG_INFO, "[BW videos] em sequencia: %s", sim ? "sim" : "nao");
-		if (Estado() == OBS_MEDIA_STATE_PLAYING || Estado() == OBS_MEDIA_STATE_PAUSED) {
-			AoComecar();
-		}
-		emit Mudou();
-	}
+	DefinirRegra(-1, AoAcabar_, sim ? IrParaOProximo : SegurarOUltimo);
 }
 
 bool BWVideos::Repetir() const
@@ -903,278 +1231,4 @@ int64_t BWVideos::DuracaoMs() const
 {
 	OBSSource entrada = Entrada();
 	return entrada ? obs_source_media_get_duration(entrada) : 0;
-}
-
-/* ------------------------------------------------------------------------- */
-
-BWVideosPainel::BWVideosPainel(QWidget *parent) : QDialog(parent)
-{
-	setObjectName("bwVideos");
-	setWindowTitle(T("Vídeos"));
-	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
-	setStyleSheet(QString::fromUtf8(kEstilo));
-	setMinimumSize(760, 460);
-	resize(860, 520);
-
-	QVBoxLayout *coluna = new QVBoxLayout(this);
-	coluna->setContentsMargins(18, 16, 18, 16);
-	coluna->setSpacing(10);
-
-	QLabel *titulo = new QLabel(T("Vídeos"), this);
-	titulo->setObjectName("bwVideosTitulo");
-	coluna->addWidget(titulo);
-	QLabel *nota = new QLabel(
-		T("A lista toca pela fonte Vídeos da mesa. Cortar para ela põe no ar o vídeo escolhido, do começo. Fica salva com o evento."),
-		this);
-	nota->setObjectName("bwVideosNota");
-	nota->setWordWrap(true);
-	coluna->addWidget(nota);
-
-	QHBoxLayout *meio = new QHBoxLayout();
-	meio->setSpacing(12);
-	lista = new QListWidget(this);
-	lista->setAccessibleName(T("Lista de vídeos"));
-	connect(lista, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *) {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Escolher(Marcada(), false);
-		}
-	});
-	meio->addWidget(lista, 1);
-
-	QVBoxLayout *lado = new QVBoxLayout();
-	lado->setSpacing(8);
-	const auto botao = [this, lado](const char *texto, const char *dica) {
-		QPushButton *b = new QPushButton(T(texto), this);
-		b->setToolTip(T(dica));
-		b->setMinimumWidth(170);
-		lado->addWidget(b);
-		return b;
-	};
-	QPushButton *adicionar = botao("Adicionar vídeos", "Escolhe um ou mais arquivos de vídeo para o fim da lista");
-	QPushButton *escolher = botao("Deixar pronto", "Deixa o vídeo marcado pronto. Não começa a tocar. Com a fonte no ar, ele entra depois do vídeo atual.");
-	QPushButton *subir = botao("Subir", "Sobe o vídeo marcado na lista");
-	QPushButton *descer = botao("Descer", "Desce o vídeo marcado na lista");
-	QPushButton *tirar = botao("Tirar da lista", "Tira o vídeo marcado da lista. O arquivo continua no computador.");
-	lado->addStretch(1);
-	sequencia = botao("Em sequência", "Quando um vídeo acaba, entra o próximo da lista");
-	sequencia->setCheckable(true);
-	repetir = botao("Repetir a lista", "Depois do último vídeo, volta ao primeiro");
-	repetir->setCheckable(true);
-	fimPreto = botao("Tela preta no fim", "Desligado, o último quadro do último vídeo fica na tela. Ligado, a tela fica preta.");
-	fimPreto->setCheckable(true);
-	meio->addLayout(lado);
-	coluna->addLayout(meio, 1);
-
-	connect(adicionar, &QPushButton::clicked, this, [this]() {
-		const QStringList arquivos = QFileDialog::getOpenFileNames(
-			this, T("Escolher vídeos"), QString(), T("Vídeos (*.mp4 *.mov *.mkv *.avi *.webm *.ts *.m4v *.mpg *.wmv);;Todos (*.*)"));
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Adicionar(arquivos);
-		}
-	});
-	connect(escolher, &QPushButton::clicked, this, [this]() {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Escolher(Marcada(), false);
-		}
-	});
-	connect(subir, &QPushButton::clicked, this, [this]() {
-		const int linha = Marcada();
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Mover(linha, -1);
-			lista->setCurrentRow(qMax(0, linha - 1));
-		}
-	});
-	connect(descer, &QPushButton::clicked, this, [this]() {
-		const int linha = Marcada();
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Mover(linha, 1);
-			lista->setCurrentRow(qMin(lista->count() - 1, linha + 1));
-		}
-	});
-	connect(tirar, &QPushButton::clicked, this, [this]() {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Tirar(Marcada());
-		}
-	});
-	connect(sequencia, &QPushButton::clicked, this, [](bool marcado) {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->DefinirEmSequencia(marcado);
-		}
-	});
-	connect(fimPreto, &QPushButton::clicked, this, [](bool marcado) {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->DefinirFimPreto(marcado);
-		}
-	});
-	connect(repetir, &QPushButton::clicked, this, [](bool marcado) {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->DefinirRepetir(marcado);
-		}
-	});
-
-	/* ---- embaixo: quanto falta, bem grande, e os comandos */
-	QHBoxLayout *pe = new QHBoxLayout();
-	pe->setSpacing(10);
-	QVBoxLayout *textos = new QVBoxLayout();
-	tempo = new QLabel(T("Faltam 00:00"), this);
-	tempo->setObjectName("bwVideosTempo");
-	estado = new QLabel(this);
-	estado->setObjectName("bwVideosEstado");
-	textos->addWidget(tempo);
-	textos->addWidget(estado);
-	pe->addLayout(textos, 1);
-
-	const auto comando = [this, pe](const char *texto, const char *dica) {
-		QPushButton *b = new QPushButton(T(texto), this);
-		b->setToolTip(T(dica));
-		b->setMinimumHeight(40);
-		pe->addWidget(b);
-		return b;
-	};
-	QPushButton *tocar = comando("Tocar do começo", "Começa o vídeo pronto do começo. Se a fonte Vídeos está no ar, o público vê.");
-	pausar = comando("Pausar", "Pausa ou continua o vídeo");
-	QPushButton *parar = comando("Parar", "Para o vídeo");
-	QPushButton *proximo = comando("Próximo", "Passa para o próximo vídeo da lista");
-	coluna->addLayout(pe);
-
-	connect(tocar, &QPushButton::clicked, this, []() {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Tocar();
-		}
-	});
-	connect(pausar, &QPushButton::clicked, this, []() {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Pausar(motor->Estado() == OBS_MEDIA_STATE_PLAYING);
-		}
-	});
-	connect(parar, &QPushButton::clicked, this, []() {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Parar();
-		}
-	});
-	connect(proximo, &QPushButton::clicked, this, []() {
-		if (BWVideos *motor = BWVideos::Motor()) {
-			motor->Proximo();
-		}
-	});
-
-	relogio = new QTimer(this);
-	relogio->setInterval(250);
-	connect(relogio, &QTimer::timeout, this, &BWVideosPainel::Atualizar);
-	if (BWVideos *motor = BWVideos::Motor()) {
-		connect(motor, &BWVideos::Mudou, this, [this]() {
-			if (isVisible()) {
-				Atualizar();
-			}
-		});
-	}
-}
-
-void BWVideosPainel::showEvent(QShowEvent *evento)
-{
-	QDialog::showEvent(evento);
-	retrato.clear();
-	Atualizar();
-	relogio->start();
-}
-
-void BWVideosPainel::hideEvent(QHideEvent *evento)
-{
-	relogio->stop();
-	QDialog::hideEvent(evento);
-}
-
-/* A linha marcada na lista. Vale a SELEÇÃO (é o que o leitor de tela e outras ajudas de acessibilidade mudam,
- * sem mexer na linha corrente); sem seleção, a linha corrente. Com o mouse e o teclado as duas andam juntas. */
-int BWVideosPainel::Marcada() const
-{
-	const QModelIndexList escolhidas = lista->selectionModel() ? lista->selectionModel()->selectedRows() : QModelIndexList();
-	return escolhidas.isEmpty() ? lista->currentRow() : escolhidas.first().row();
-}
-
-void BWVideosPainel::Atualizar()
-{
-	BWVideos *motor = BWVideos::Motor();
-	if (!motor) {
-		return;
-	}
-
-	const QStringList arquivos = motor->Lista();
-	const int atual = motor->Atual();
-	const int marcado = motor->Proximo_();
-	QString existem;
-	for (int i = 0; i < arquivos.size(); i++) {
-		existem += motor->Existe(i) ? '1' : '0';
-	}
-	const QString agora = arquivos.join('\n') + QString("|%1|%2|").arg(atual).arg(marcado) + existem;
-	if (agora != retrato) {
-		retrato = agora;
-		const int marcada = Marcada();
-		lista->clear();
-		for (int i = 0; i < arquivos.size(); i++) {
-			const QString nome = QFileInfo(arquivos.at(i)).fileName();
-			QString marca;
-			if (existem.at(i) == '0') {
-				marca = T("   (não encontrado)");
-			} else if (i == marcado) {
-				marca = T("   ← próximo");
-			} else if (i == atual) {
-				marca = T("   ← pronto");
-			}
-			lista->addItem(T("%1  %2%3").arg(i + 1).arg(nome, marca));
-		}
-		lista->setCurrentRow(marcada >= 0 && marcada < arquivos.size() ? marcada : atual);
-	}
-
-	if (sequencia->isChecked() != motor->EmSequencia()) {
-		sequencia->setChecked(motor->EmSequencia());
-	}
-	if (repetir->isChecked() != motor->Repetir()) {
-		repetir->setChecked(motor->Repetir());
-	}
-	if (fimPreto->isChecked() != motor->FimPreto()) {
-		fimPreto->setChecked(motor->FimPreto());
-	}
-
-	const enum obs_media_state situacao = motor->Estado();
-	const int64_t duracao = motor->DuracaoMs();
-	const int64_t passou = motor->TempoMs();
-	const bool tocando = situacao == OBS_MEDIA_STATE_PLAYING;
-	const bool pausado = situacao == OBS_MEDIA_STATE_PAUSED;
-
-	const QString falta = (tocando || pausado) && duracao > 0 ? T("Faltam %1").arg(Relogio(duracao - passou))
-								   : (duracao > 0 ? T("Duração %1").arg(Relogio(duracao)) : T("Sem vídeo"));
-	/* faltando 10 s do vídeo que está NO AR, o tempo fica âmbar: é a hora de o operador cortar */
-	const bool acabando = tocando && duracao > 0 && duracao - passou <= 10000 && motor->NoAr();
-	const QString nomeDoTempo = acabando ? falta + T(" (menos de 10 segundos)") : falta;
-	if (tempo->text() != falta || tempo->accessibleName() != nomeDoTempo) {
-		tempo->setText(falta);
-		tempo->setAccessibleName(nomeDoTempo);
-		tempo->setStyleSheet(acabando ? "color: #FFB547;" : QString());
-	}
-	const QString palavra = pausado ? T("Continuar") : T("Pausar");
-	if (pausar->text() != palavra) {
-		pausar->setText(palavra);
-	}
-
-	QString frase;
-	if (arquivos.isEmpty()) {
-		frase = T("Lista vazia. Toque em Adicionar vídeos.");
-	} else {
-		const QString nome = atual >= 0 && atual < arquivos.size() ? QFileInfo(arquivos.at(atual)).fileName() : QString();
-		const QString oQue = tocando ? T("Tocando") : (pausado ? T("Pausado") : T("Pronto"));
-		frase = T("%1: %2 (%3 de %4) · %5")
-				.arg(oQue, nome)
-				.arg(atual + 1)
-				.arg(arquivos.size())
-				.arg(motor->NoAr() ? T("NO AR") : T("fora do ar"));
-		const int faltando = motor->Faltando();
-		if (faltando > 0) {
-			frase += T(" · ATENÇÃO: %1 não encontrado(s)").arg(faltando);
-		}
-	}
-	if (estado->text() != frase) {
-		estado->setText(frase);
-		estado->setAccessibleName(frase);
-	}
 }

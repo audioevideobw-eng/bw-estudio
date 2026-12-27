@@ -19,6 +19,7 @@
 #include "BWControle.hpp"
 #include "BWPip.hpp"
 #include "BWVideos.hpp"
+#include "BWVideosTela.hpp"
 #include "BWVinheta.hpp"
 
 #include <bw/bw-marca.hpp>
@@ -1148,14 +1149,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	botaoVideos = new QPushButton(T("Vídeos"), this);
 	botaoVideos->setObjectName("bwPainelBotao");
 	botaoVideos->setToolTip(T("Abre a lista de vídeos"));
-	connect(botaoVideos, &QPushButton::clicked, this, [this]() {
-		if (!videos) {
-			videos = new BWVideosPainel(window());
-		}
-		videos->show();
-		videos->raise();
-		videos->activateWindow();
-	});
+	connect(botaoVideos, &QPushButton::clicked, this, &BWMesa::MostrarVideos);
 	linhaFormatos->addWidget(botaoVideos);
 	/* PIP: uma fonte pequena por cima do que está no ar */
 	botaoPip = new QPushButton(T("PIP"), this);
@@ -1216,6 +1210,17 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 				if (mesaVisivel) {
 					RefazerFontes();
 				}
+			});
+			/* o vídeo acabou e a regra é voltar: entra com fusão o que estava no ar antes dos vídeos */
+			connect(motor, &BWVideos::VoltarPara, this, [this](OBSSource cena) {
+				if (!cena || obs_source_removed(cena)) {
+					return;
+				}
+				if (!DefinirTransicao("fade_transition")) {
+					DefinirTransicao("cut_transition");
+				}
+				obs_frontend_set_current_scene(cena);
+				blog(LOG_INFO, "[BW mesa] fim do video: volta para '%s'", obs_source_get_name(cena));
 			});
 			connect(motor, &BWVideos::Aviso, this, [this](const QString &texto) { Avisar(texto); });
 		}
@@ -1864,7 +1869,10 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 	}
 
 	if (mostrar) {
-		if (noProjeto) {
+		if (nosVideos) {
+			pilha->setCurrentWidget(videos);
+			videos->Abrir();
+		} else if (noProjeto) {
 			pilha->setCurrentWidget(projeto);
 			projeto->Abrir();
 		} else if (montandoCena) {
@@ -1876,7 +1884,10 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 			adicionar->Abrir();
 		}
 	} else {
-		if (noProjeto) {
+		if (nosVideos) {
+			nosVideos = false;
+			videos->Fechar();
+		} else if (noProjeto) {
 			noProjeto = false;
 			projeto->Fechar();
 		} else if (montandoCena) {
@@ -1889,7 +1900,21 @@ void BWMesa::MostrarAdicionarFonte(bool mostrar)
 		setFocus();
 	}
 
-	blog(LOG_INFO, "[BW mesa] %s", mostrar ? (noProjeto ? "tela Projeto" : montandoCena ? "tela Montar cena" : "tela Adicionar fonte") : "de volta para a mesa");
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? (nosVideos ? "tela Videos" : noProjeto ? "tela Projeto" : montandoCena ? "tela Montar cena" : "tela Adicionar fonte") : "de volta para a mesa");
+}
+
+void BWMesa::MostrarVideos()
+{
+	if (ajustando || adicionando || !mesaVisivel) {
+		return;
+	}
+	if (!videos) {
+		videos = new BWVideosTela(this);
+		pilha->addWidget(videos);
+		connect(videos, &BWVideosTela::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+	}
+	nosVideos = true;
+	MostrarAdicionarFonte(true);
 }
 
 void BWMesa::MostrarProjeto()

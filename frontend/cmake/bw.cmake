@@ -40,6 +40,8 @@ target_sources(
     bw/BWSom.hpp
     bw/BWVideos.cpp
     bw/BWVideos.hpp
+    bw/BWVideosTela.cpp
+    bw/BWVideosTela.hpp
     bw/BWOverlay.cpp
     bw/BWOverlay.hpp
     bw/BWTocador.cpp

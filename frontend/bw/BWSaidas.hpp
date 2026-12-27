@@ -47,6 +47,10 @@ public:
 	/* escolhe (ou, com id vazio, desliga) o aparelho da mistura; fica guardado neste PC */
 	void DefinirAparelho(int mistura, const std::string &id);
 	Estado EstadoDa(int mistura) const;
+	/* B2 · Escuta da conferência: toca UMA fonte particular direto no aparelho de uma saída (Sala, Fone ou Telão), sem
+	 * passar por mistura nenhuma. Como ela não está em cena nem em canal, não há caminho para Gravação, Transmissão
+	 * ou Reunião. mistura < 0, ou fonte vazia = calada. Fonte que não seja particular é recusada. */
+	static bool DefinirEscuta(obs_source_t *fonte, int mistura, float volume);
 	/* atraso medido da saída, da mistura até o aparelho, em milissegundos; -1 se não está tocando */
 	int AtrasoMs(int mistura) const;
 
