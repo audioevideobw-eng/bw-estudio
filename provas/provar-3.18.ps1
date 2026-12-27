@@ -330,7 +330,7 @@ $r3 = Retrato $cenaNova 'cena-pc-2-reaberta'
 $ruim = Join-Path $pasta 'metade.bwprojeto'; [IO.File]::WriteAllBytes($ruim, $bytes[0..([int]($bytes.Length * 0.7))])
 Toca 'Projeto' 3000 | Out-Null; Toca 'Abrir projeto' 1500 | Out-Null
 ArquivoNaJanela $ruim
-$avisou = EsperaFrase 'a cópia parou no meio' 30
+$avisou = (EsperaFrase 'veio pela metade' 30) -or (Frase $id 'a cópia parou no meio')
 Foto '5-metade'
 Confere 'projeto copiado pela metade: avisa e nao abre' $avisou
 try { $script:ws.Dispose() } catch {}
