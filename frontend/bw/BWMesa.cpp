@@ -6,6 +6,7 @@
 #include "BWMesa.hpp"
 #include "BWTelaPreta.hpp"
 #include "BWTocador.hpp"
+#include "BWGC.hpp"
 #include "BWMedidor.hpp"
 #include "BWOverlay.hpp"
 #include "BWFontes.hpp"
@@ -1184,6 +1185,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		camadas->activateWindow();
 	});
 	linhaFormatos->addWidget(botaoCamadas);
+	/* 3.16: GC, a tela dos oito números (nomes e artes por cima) */
+	QPushButton *botaoGC = new QPushButton(T("GC"), this);
+	botaoGC->setObjectName("bwPainelBotao");
+	botaoGC->setToolTip(T("Nomes e artes por cima: pessoas do evento, modelo, entrada e saída, e os oito números"));
+	connect(botaoGC, &QPushButton::clicked, this, [this]() { MostrarGC(true); });
+	linhaFormatos->addWidget(botaoGC);
 	/* Vinheta: vídeo curto que passa por cima na troca da prévia para o ar */
 	botaoVinheta = new QPushButton(T("Vinheta"), this);
 	botaoVinheta->setObjectName("bwPainelBotao");
@@ -1862,7 +1869,7 @@ void BWMesa::MostrarMesa(bool mostrar)
 /* Com a tela Adicionar fonte na frente, os quadros da mesa param de ser desenhados; o que está no ar segue igual */
 void BWMesa::MostrarAdicionarFonte(bool mostrar)
 {
-	if (ajustando || mostrar == adicionando || (mostrar && !mesaVisivel)) {
+	if (ajustando || noGC || mostrar == adicionando || (mostrar && !mesaVisivel)) {
 		return;
 	}
 
@@ -1952,7 +1959,7 @@ void BWMesa::MostrarMontarCena(obs_source_t *cena)
  * Enquanto está aberta, as teclas e os botões da mesa não agem (mesma trava do Adicionar fonte). */
 void BWMesa::MostrarAjustar(bool mostrar, obs_source_t *cena)
 {
-	if (mostrar == ajustando || (mostrar && (!mesaVisivel || adicionando))) {
+	if (noGC || mostrar == ajustando || (mostrar && (!mesaVisivel || adicionando))) {
 		return;
 	}
 	if (mostrar && !ajustar) {
@@ -1988,6 +1995,47 @@ void BWMesa::MostrarAjustar(bool mostrar, obs_source_t *cena)
 		setFocus();
 	}
 	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Ajustar imagem" : "de volta para a mesa (do Ajustar)");
+}
+
+/* 3.16: a tela do GC, no lugar das telas da mesa. Os números aqui são os mesmos da barra OVERLAY. */
+void BWMesa::MostrarGC(bool mostrar)
+{
+	if (mostrar == noGC || (mostrar && (!mesaVisivel || adicionando))) {
+		return;
+	}
+	if (mostrar && !gc) {
+		gc = new BWGC(this);
+		gc->aoVoltar = [this]() { MostrarGC(false); };
+		gc->aoTocarNumero = [this](int numero) { TocarBarraDoOverlay(numero); };
+		pilha->addWidget(gc);
+	}
+	noGC = mostrar;
+	adicionando = mostrar; /* a mesma trava do Adicionar fonte: nada da mesa age por baixo */
+	FecharConfirmacao();
+	tempoDeVolta->stop();
+	filaDeVolta.clear();
+	noAr->Pausar(false);
+	previa->Pausar(false);
+	for (BWVideo *video : fontes) {
+		video->Pausar(false);
+	}
+	previa->LigarImagem(!mostrar);
+	noAr->LigarImagem(!mostrar);
+	for (BWVideo *video : fontes) {
+		video->LigarImagem(!mostrar);
+	}
+	if (mostrar) {
+		pilha->setCurrentWidget(gc);
+		gc->Abrir();
+	} else {
+		if (gc) {
+			gc->Fechar();
+		}
+		pilha->setCurrentWidget(conteudo);
+		setFocus();
+		AcertarOverlay();
+	}
+	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela GC" : "de volta para a mesa (do GC)");
 }
 
 void BWMesa::LigarPainelSom(bool ligar)
@@ -3317,12 +3365,17 @@ bool BWMesa::TeclaDaMidia(QKeyEvent *evento)
 	if (mods == Qt::ControlModifier) {
 		return evento->key() == Qt::Key_D || evento->key() == Qt::Key_Z;
 	}
+	if (mods == Qt::ShiftModifier) {
+		/* 3.16: Shift + número põe e tira o overlay. Com Shift a tecla "1" chega como "!", então vale a tecla física. */
+		const quint32 fisica = evento->nativeVirtualKey();
+		return fisica >= 0x31 && fisica <= 0x38;
+	}
 	return false;
 }
 
 bool BWMesa::event(QEvent *evento)
 {
-	if (evento->type() == QEvent::ShortcutOverride && mesaVisivel && !adicionando &&
+	if (evento->type() == QEvent::ShortcutOverride && mesaVisivel && (!adicionando || noGC) &&
 	    TeclaDaMidia(static_cast<QKeyEvent *>(evento))) {
 		evento->accept();
 		return true;
@@ -3332,6 +3385,17 @@ bool BWMesa::event(QEvent *evento)
 
 void BWMesa::keyPressEvent(QKeyEvent *evento)
 {
+	/* 3.16: Shift + número vale na mesa e na tela do GC (mas não enquanto se escreve: aí a tecla é da caixa de texto) */
+	if (mesaVisivel && (!adicionando || noGC) && !evento->isAutoRepeat() &&
+	    (evento->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier)) == Qt::ShiftModifier) {
+		const quint32 fisica = evento->nativeVirtualKey();
+		if (fisica >= 0x31 && fisica <= 0x38) {
+			const int numero = int(fisica - 0x30);
+			blog(LOG_INFO, "[BW mesa] Shift + %d: overlay %d", numero, numero);
+			TocarBarraDoOverlay(numero);
+			return;
+		}
+	}
 	if (!mesaVisivel || adicionando || !TeclaDaMidia(evento)) {
 		QWidget::keyPressEvent(evento);
 		return;

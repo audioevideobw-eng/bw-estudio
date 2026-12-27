@@ -121,6 +121,18 @@ BWCamadas::BWCamadas(QObject *dono) : QObject(dono)
 		}
 		Escrever();
 	});
+	/* 3.16: entrada e saída animadas do nome (300 ms), e o prazo do "tempo no ar" */
+	animacao = new QTimer(this);
+	animacao->setInterval(16);
+	connect(animacao, &QTimer::timeout, this, [this]() { PassoDaAnimacao(); });
+	prazo = new QTimer(this);
+	prazo->setSingleShot(true);
+	connect(prazo, &QTimer::timeout, this, [this]() {
+		if (nomeNoAr) {
+			blog(LOG_INFO, "[BW camadas] tempo no ar do nome acabou (%d s): sai sozinho", tempoNoAr);
+			PorNome(false);
+		}
+	});
 	obs_frontend_add_event_callback(BWCamadas::Evento, this);
 	obs_frontend_add_save_callback(BWCamadas::Guardar, this);
 }
@@ -177,6 +189,9 @@ void BWCamadas::Guardar(obs_data_t *dados, bool salvando, void *ponteiro)
 		obs_data_set_int(meu, "canto_do_logo", eu->cantoDoLogo);
 		obs_data_set_int(meu, "tamanho_do_logo", eu->tamanhoDoLogo);
 		obs_data_set_int(meu, "minutos", eu->minutos);
+		obs_data_set_int(meu, "modelo", eu->modelo);
+		obs_data_set_int(meu, "entrada", eu->entrada);
+		obs_data_set_int(meu, "tempo_no_ar", eu->tempoNoAr);
 		obs_data_set_obj(dados, "bw_camadas", meu);
 		return;
 	}
@@ -188,6 +203,9 @@ void BWCamadas::Guardar(obs_data_t *dados, bool salvando, void *ponteiro)
 	eu->cantoDoLogo = 1;
 	eu->tamanhoDoLogo = 15;
 	eu->minutos = 5;
+	eu->modelo = 0;
+	eu->entrada = 0;
+	eu->tempoNoAr = 0;
 	OBSDataAutoRelease meu = obs_data_get_obj(dados, "bw_camadas");
 	if (meu) {
 		OBSDataArrayAutoRelease lista = obs_data_get_array(meu, "pessoas");
@@ -205,6 +223,10 @@ void BWCamadas::Guardar(obs_data_t *dados, bool salvando, void *ponteiro)
 		eu->tamanhoDoLogo = (t == 10 || t == 20) ? t : 15;
 		const int m = int(obs_data_get_int(meu, "minutos"));
 		eu->minutos = m >= 1 && m <= 180 ? m : 5;
+		eu->modelo = std::clamp(int(obs_data_get_int(meu, "modelo")), 0, 1);
+		eu->entrada = std::clamp(int(obs_data_get_int(meu, "entrada")), 0, 2);
+		const int tempo = int(obs_data_get_int(meu, "tempo_no_ar"));
+		eu->tempoNoAr = (tempo == 8 || tempo == 15 || tempo == 30) ? tempo : 0;
 	}
 	eu->contando = false;
 	eu->restavam = qint64(eu->minutos) * 60000;
@@ -274,6 +296,11 @@ void BWCamadas::Desmontar()
 	nomeNoAr = logoNoAr = cronoNoAr = false;
 	contando = false;
 	relogio->stop();
+	animacao->stop();
+	prazo->stop();
+	fora = 0.0f;
+	saindo = false;
+	filtroDaFusao = nullptr;
 	itemBarra = itemFaixa = itemNome = itemCargo = itemLogo = itemFundo = itemCrono = nullptr;
 	barra = faixa = textoNome = textoCargo = imagemDoLogo = fundoDoCrono = textoDoCrono = nullptr;
 	{
@@ -295,11 +322,16 @@ void BWCamadas::Arrumar()
 	}
 	const float L = float(tela.base_width), A = float(tela.base_height);
 
-	const float bx = L * 0.05f, by = A * 0.78f, bl = L * 0.46f, ba = A * 0.15f;
+	/* 3.16: dois modelos. Barra: 46% da largura, a 5% da esquerda. Faixa inteira: de um lado ao outro da tela.
+	 * Na entrada e na saída por Deslizar, tudo desce junto ("fora" de 0 a 1 leva a barra para baixo da tela). */
+	const bool inteira = modelo == 1;
+	const float ba = A * (inteira ? 0.14f : 0.15f);
+	const float desce = (entrada == 0) ? fora * (A * 0.22f + ba) : 0.0f;
+	const float bx = inteira ? 0.0f : L * 0.05f, by = A * (inteira ? 0.80f : 0.78f) + desce, bl = inteira ? L : L * 0.46f;
 	Lugar(itemBarra, bx, by, bl, ba, true);
-	Lugar(itemFaixa, bx, by, L * 0.008f, ba, true);
+	Lugar(itemFaixa, bx, by, L * (inteira ? 0.012f : 0.008f), ba, true);
 	const bool temCargo = atual >= 0 && atual < pessoas.size() && !pessoas.at(atual).cargo.trimmed().isEmpty();
-	const float tx = bx + L * 0.022f, tl = bl - L * 0.034f;
+	const float tx = bx + L * (inteira ? 0.05f : 0.022f), tl = bl - L * (inteira ? 0.10f : 0.034f);
 	if (temCargo) {
 		Lugar(itemNome, tx, by + ba * 0.08f, tl, ba * 0.50f, false);
 		Lugar(itemCargo, tx, by + ba * 0.58f, tl, ba * 0.34f, false);
@@ -402,8 +434,10 @@ void BWCamadas::Escrever()
 void BWCamadas::Canais()
 {
 	Arrumar();
-	obs_set_output_source(CANAL_DO_NOME, nomeNoAr ? cenaNome.Get() : nullptr);
-	camada21NoAr = nomeNoAr;
+	/* 3.16: enquanto o nome está saindo com animação, o canal continua ligado até ela terminar */
+	const bool nomeNoCanal = nomeNoAr || (saindo && animacao->isActive());
+	obs_set_output_source(CANAL_DO_NOME, nomeNoCanal ? cenaNome.Get() : nullptr);
+	camada21NoAr = nomeNoCanal;
 	const bool c22 = logoNoAr || cronoNoAr;
 	obs_set_output_source(CANAL_DO_LOGO, c22 ? cenaLogo.Get() : nullptr);
 	camada22NoAr = c22;
@@ -450,6 +484,23 @@ void BWCamadas::Escolher(int indice)
 		return;
 	}
 	atual = indice;
+	if (nomeNoAr && itemNome && itemCargo) {
+		/* 3.16: com o GC no ar, a troca não pode mostrar o nome novo com o cargo velho. Os dois textos somem, são
+		 * escritos, e voltam juntos uns quadros depois (a barra continua no ar o tempo todo). */
+		obs_sceneitem_set_visible(itemNome, false);
+		obs_sceneitem_set_visible(itemCargo, false);
+		Escrever();
+		QTimer::singleShot(90, this, [this]() {
+			if (itemNome) {
+				obs_sceneitem_set_visible(itemNome, true);
+			}
+			Arrumar(); /* o cargo volta visível só se a pessoa tem cargo */
+		});
+		blog(LOG_INFO, "[BW camadas] nome trocado com o nome no ar: pessoa %d de %d (os dois textos trocados juntos)", atual + 1,
+		     int(pessoas.size()));
+		emit Mudou();
+		return;
+	}
 	Arrumar();
 	Escrever();
 	if (nomeNoAr) {
@@ -475,11 +526,182 @@ bool BWCamadas::PorNome(bool sim)
 	}
 	nomeNoAr = sim;
 	Escrever();
-	Canais();
+	/* 3.16: entrada e saída. Seco: liga e desliga o canal de uma vez. Deslizar e Fusão: 300 ms; na saída o canal só é
+	 * desligado quando a animação termina. O estado "no ar" muda já: é o que os botões mostram. */
+	prazo->stop();
+	if (entrada == 2) {
+		animacao->stop();
+		fora = 0.0f;
+		saindo = false;
+		PorOpacidade(1.0f);
+		Canais();
+	} else {
+		Animar(sim);
+	}
+	if (sim && tempoNoAr > 0) {
+		prazo->start(tempoNoAr * 1000);
+	}
 	blog(LOG_INFO, "[BW camadas] nome e cargo %s%s", sim ? "NO AR" : "fora do ar",
 	     sim ? QT_TO_UTF8(T(": pessoa %1 de %2").arg(atual + 1).arg(pessoas.size())) : "");
 	emit Mudou();
 	return true;
+}
+
+/* ---- 3.16: animação do nome ---- */
+
+void BWCamadas::PorOpacidade(float quanto)
+{
+	if (!cenaNome) {
+		return;
+	}
+	if (!filtroDaFusao) {
+		if (quanto >= 1.0f) {
+			return; /* sem fusão pedida, a cena nem ganha o filtro */
+		}
+		OBSDataAutoRelease ajustes = obs_data_create();
+		obs_data_set_double(ajustes, "opacity", double(quanto));
+		OBSSourceAutoRelease novo = obs_source_create_private(obs_get_latest_input_type_id("color_filter"), "BW fusao do nome", ajustes);
+		if (!novo) {
+			return;
+		}
+		obs_source_filter_add(cenaNome, novo);
+		filtroDaFusao = novo.Get();
+		return;
+	}
+	OBSDataAutoRelease ajustes = obs_data_create();
+	obs_data_set_double(ajustes, "opacity", double(std::clamp(quanto, 0.0f, 1.0f)));
+	obs_source_update(filtroDaFusao, ajustes);
+}
+
+void BWCamadas::Animar(bool entrando)
+{
+	saindo = !entrando;
+	animacaoComecou = QDateTime::currentMSecsSinceEpoch();
+	if (entrando) {
+		/* começa todo fora, e só então o canal é ligado: nunca aparece um quadro no lugar final antes de entrar */
+		fora = 1.0f;
+		if (entrada == 1) {
+			PorOpacidade(0.0f);
+		} else {
+			PorOpacidade(1.0f);
+		}
+		Arrumar();
+		obs_set_output_source(CANAL_DO_NOME, cenaNome.Get());
+		camada21NoAr = true;
+	}
+	animacao->start();
+}
+
+void BWCamadas::PassoDaAnimacao()
+{
+	const double parte = std::clamp(double(QDateTime::currentMSecsSinceEpoch() - animacaoComecou) / 300.0, 0.0, 1.0);
+	/* desacelera no fim (entrada) e acelera no começo (saída): o olho lê melhor */
+	const double curva = 1.0 - (1.0 - parte) * (1.0 - parte);
+	fora = float(saindo ? curva : 1.0 - curva);
+	if (entrada == 1) {
+		PorOpacidade(1.0f - fora);
+	} else {
+		Arrumar();
+	}
+	if (parte >= 1.0) {
+		animacao->stop();
+		if (saindo) {
+			obs_set_output_source(CANAL_DO_NOME, nullptr);
+			camada21NoAr = false;
+			fora = 0.0f;
+			PorOpacidade(1.0f);
+			Arrumar();
+		}
+		saindo = false;
+		blog(LOG_INFO, "[BW camadas] nome: %s terminou (%s)", nomeNoAr ? "entrada" : "saida", entrada == 1 ? "fusao" : "deslizar");
+	}
+}
+
+void BWCamadas::DefinirModelo(int novo)
+{
+	novo = std::clamp(novo, 0, 1);
+	if (novo == modelo) {
+		return;
+	}
+	modelo = novo;
+	Arrumar();
+	blog(LOG_INFO, "[BW camadas] modelo do nome: %s", modelo == 1 ? "faixa inteira" : "barra");
+	emit Mudou();
+}
+
+void BWCamadas::DefinirEntrada(int nova)
+{
+	nova = std::clamp(nova, 0, 2);
+	if (nova == entrada || animacao->isActive()) {
+		return;
+	}
+	entrada = nova;
+	blog(LOG_INFO, "[BW camadas] entrada e saida do nome: %s", entrada == 0 ? "deslizar" : (entrada == 1 ? "fusao" : "seco"));
+	emit Mudou();
+}
+
+void BWCamadas::DefinirTempoNoAr(int segundos)
+{
+	if (segundos != 8 && segundos != 15 && segundos != 30) {
+		segundos = 0;
+	}
+	if (segundos == tempoNoAr) {
+		return;
+	}
+	tempoNoAr = segundos;
+	if (nomeNoAr) {
+		prazo->stop();
+		if (tempoNoAr > 0) {
+			prazo->start(tempoNoAr * 1000);
+		}
+	}
+	blog(LOG_INFO, "[BW camadas] tempo no ar do nome: %d s (0 = ate eu tirar)", tempoNoAr);
+	emit Mudou();
+}
+
+OBSSource BWCamadas::CenaDoNome()
+{
+	Montar();
+	return cenaNome;
+}
+
+/* Lista colada de planilha: uma pessoa por linha; nome e cargo separados por TAB, ponto e vírgula ou " - ".
+ * A lista é dado de cliente: não vai para o registro (só a quantidade). */
+int BWCamadas::TrazerLista(const QString &texto)
+{
+	QList<Pessoa> novas;
+	for (QString linha : texto.split('\n')) {
+		linha = linha.trimmed();
+		if (linha.isEmpty()) {
+			continue;
+		}
+		QString nome = linha, cargo;
+		for (const QString &separador : {QString("\t"), QString(";"), QString(" - ")}) {
+			const int onde = int(linha.indexOf(separador));
+			if (onde > 0) {
+				nome = linha.left(onde).trimmed();
+				cargo = linha.mid(onde + separador.size()).trimmed();
+				break;
+			}
+		}
+		if (!nome.isEmpty() && novas.size() < 200) {
+			novas.append(Pessoa{nome.left(80), cargo.left(80)});
+		}
+	}
+	if (novas.isEmpty()) {
+		return 0;
+	}
+	for (const Pessoa &p : novas) {
+		pessoas.append(p);
+	}
+	if (atual < 0) {
+		atual = 0;
+		Arrumar();
+		Escrever();
+	}
+	blog(LOG_INFO, "[BW camadas] lista de nomes trazida: %d pessoas a mais (%d na lista)", int(novas.size()), int(pessoas.size()));
+	emit Mudou();
+	return int(novas.size());
 }
 
 void BWCamadas::DefinirLogo(const QString &arquivo)

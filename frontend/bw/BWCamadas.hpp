@@ -52,6 +52,18 @@ public:
 	void Escolher(int indice);
 	bool NomeNoAr() const { return nomeNoAr; }
 	bool PorNome(bool sim);
+	/* 3.16 (GC): modelo do nome (0 Barra, 1 Faixa inteira), entrada e saída (0 Deslizar, 1 Fusão, 2 Seco) e tempo no ar
+	 * em segundos (0 = até eu tirar). Guardados com o evento. */
+	int Modelo() const { return modelo; }
+	void DefinirModelo(int novo);
+	int Entrada() const { return entrada; }
+	void DefinirEntrada(int nova);
+	int TempoNoAr() const { return tempoNoAr; }
+	void DefinirTempoNoAr(int segundos);
+	/* a cena particular do nome, para a tela do GC mostrar "como vai ficar" (monta se preciso) */
+	OBSSource CenaDoNome();
+	/* troca a lista inteira (lista colada de planilha) */
+	int TrazerLista(const QString &texto);
 
 	/* logo: canto 0 a 3 (em cima à esquerda, em cima à direita, embaixo à esquerda, embaixo à direita); tamanho em % da largura */
 	QString Logo() const { return logo; }
@@ -107,6 +119,19 @@ private:
 	QList<Pessoa> pessoas;
 	int atual = -1;
 	bool nomeNoAr = false;
+	int modelo = 0;
+	int entrada = 0;
+	int tempoNoAr = 0;
+	/* animação de entrada e saída do nome: 0 = no lugar; 1 = todo fora (embaixo da tela, ou transparente) */
+	float fora = 0.0f;
+	bool saindo = false;
+	QTimer *animacao = nullptr;
+	QTimer *prazo = nullptr;
+	qint64 animacaoComecou = 0;
+	OBSSource filtroDaFusao;
+	void Animar(bool entrando);
+	void PassoDaAnimacao();
+	void PorOpacidade(float quanto);
 
 	QString logo;
 	int cantoDoLogo = 1;
