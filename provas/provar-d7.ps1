@@ -384,7 +384,7 @@ Confere 'com o segundo toque, passa a gravar o Switcher, sem parar a gravacao' (
 Start-Sleep 6
 $vmS = Medidor $id 'MASTER'
 Confere 'trocar o som do REC nao mexe no Master (continua em -12 dB)' ($null -ne $vmS -and [Math]::Abs($vmS + 12.04) -le 0.5) "($(Dito $id 'MASTER'))"
-Escolhe-Rec $id 'Interface' | Out-Null
+Escolhe-Rec $id 'Interface: Tom da interface' | Out-Null
 $bc = @(Elementos $id | Where-Object { try { $_.Current.Name -like 'Confirmar: gravar*' } catch { $false } })[0]
 $tr['interface'] = Seg; Clica $bc 600 | Out-Null; Start-Sleep 7
 Escolhe-Rec $id 'Mistura própria' | Out-Null
@@ -402,7 +402,7 @@ Confere 'a Transmissao nao mudou com as trocas do REC (as chaves de Transmissao 
 Confere 'de volta a Mistura propria, as chaves de Gravacao sao as que o operador tinha deixado (1 kHz e 400 Hz)' ((Trilhas 'Tom da prova') -match '(^|,)1(,|$)' -and (Trilhas 'Tom do switcher') -match '(^|,)1(,|$)' -and (Trilhas 'Tom da interface') -notmatch '(^|,)1(,|$)')
 
 Diz "--- H. alarmes: a gravacao esta sem som; a gravacao esta estourando"
-Escolhe-Rec $id 'Interface' | Out-Null; Start-Sleep 1
+Escolhe-Rec $id 'Interface: Tom da interface' | Out-Null; Start-Sleep 1
 Grava
 Start-Sleep 3
 Confere 'gravando com som, nenhum alarme' (-not (Frase $id 'A gravação está sem som') -and -not (Frase $id 'estourando'))
