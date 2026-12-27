@@ -788,7 +788,19 @@ void BWProjetoPainel::Terminar(const QMap<QString, QString> &midias)
 		}
 	}
 	QMainWindow *janela = static_cast<QMainWindow *>(obs_frontend_get_main_window());
-	QMetaObject::invokeMethod(janela, "RefreshSceneCollections", Q_ARG(bool, true));
+	const bool listou = QMetaObject::invokeMethod(janela, "RefreshSceneCollections", Qt::DirectConnection, Q_ARG(bool, true));
+	bool achou = false;
+	char **depois = obs_frontend_get_scene_collections();
+	for (char **n = depois; n && *n; n++) {
+		achou = achou || novo == QT_UTF8(*n);
+	}
+	bfree(depois);
+	if (!listou || !achou) {
+		QFile::remove(arquivo);
+		blog(LOG_ERROR, "[BW projeto] o evento gravado nao entrou na lista (%d %d)", int(listou), int(achou));
+		Dizer(T("Não consegui abrir o evento. O que estava na mesa continua igual."));
+		return;
+	}
 	int faltam = 0;
 	for (const BWPapel &p : aberto.papeis) {
 		faltam += p.aparelho.isEmpty() ? 1 : 0;
@@ -808,6 +820,12 @@ void BWProjetoPainel::Terminar(const QMap<QString, QString> &midias)
 	const QByteArray nomeNovo = novo.toUtf8();
 	QTimer::singleShot(0, this, [this, nomeNovo, recado]() {
 		obs_frontend_set_current_scene_collection(nomeNovo.constData());
+		BPtr<char> atual = obs_frontend_get_current_scene_collection();
+		if (nomeNovo != static_cast<const char *>(atual)) {
+			blog(LOG_ERROR, "[BW projeto] a mesa nao trocou para o evento aberto");
+			emit Mudou(T("O evento foi copiado, mas a mesa não trocou para ele."));
+			return;
+		}
 		emit Mudou(recado);
 	});
 }

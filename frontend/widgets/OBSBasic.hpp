@@ -1104,7 +1104,8 @@ private:
 
 	void RefreshSceneCollectionCache();
 
-	void RefreshSceneCollections(bool refreshCache = false);
+	/* BW: chamada também pela tela Projeto (BWProjeto) */
+	Q_INVOKABLE void RefreshSceneCollections(bool refreshCache = false);
 	void ActivateSceneCollection(SceneCollection &collection);
 
 public slots:
