@@ -1705,6 +1705,28 @@ void BWCenaPainel::Fechar()
 	blog(LOG_INFO, "[BW cena] tela Montar cena fechada");
 }
 
+void BWCenaPainel::TrocarPara(obs_source_t *cena)
+{
+	OBSSource atual = OBSGetStrongRef(editando);
+	if (!aberta || !cena || atual.Get() == cena) {
+		return;
+	}
+	if (alterada) {
+		Dizer(T("Guarde ou desfaça esta cena antes de abrir %1.").arg(QT_UTF8(obs_source_get_name(cena))));
+		return;
+	}
+	Fechar();
+	Abrir(cena);
+}
+
+void BWCenaPainel::MesaMudou()
+{
+	if (aberta) {
+		MontarEntradas();
+		Mostrar();
+	}
+}
+
 BWCamada *BWCenaPainel::Escolhida()
 {
 	return escolhida >= 0 && escolhida < int(doc.camadas.size()) ? &doc.camadas[size_t(escolhida)] : nullptr;

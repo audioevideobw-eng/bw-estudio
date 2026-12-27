@@ -55,6 +55,7 @@ private:
 	QLabel *recado = nullptr;
 	QTimer *relogio = nullptr;
 	OBSScene moldura;
+	OBSWeakSource noArDaPrevia; /* com a janela solta, o que está no ar muda enquanto ela está aberta */
 	QString retratoDasPessoas;
 	QList<QPushButton *> botoesDasPessoas;
 	int escolhido = 1;

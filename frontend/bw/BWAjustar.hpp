@@ -65,6 +65,10 @@ public:
 	void Abrir(obs_source_t *cenaDaFonte);
 	/* sai da tela: o que não foi aplicado é jogado fora */
 	void Fechar();
+	/* já aberta: passa a ajustar outra fonte, se não há ajuste fora do ar */
+	void TrocarPara(obs_source_t *cenaDaFonte);
+	/* uma fonte entrou ou saiu da mesa com a janela aberta */
+	void MesaMudou();
 	/* a mesa diz o que fazer quando o operador toca em Voltar para a mesa */
 	std::function<void()> aoVoltar;
 	/* confere se a prévia está sendo desenhada, anota no registro e DIZ NA TELA quando não está */

@@ -336,6 +336,18 @@ void BWAdicionarFonte::Fechar()
 	hide();
 }
 
+void BWAdicionarFonte::MesaMudou()
+{
+	if (!aberta) {
+		return;
+	}
+	for (auto &linha : linhas) {
+		if (linha->botao->property("naMesa").toBool() != NaMesa(linha->item)) {
+			Marcar(*linha);
+		}
+	}
+}
+
 void BWAdicionarFonte::Dizer(const QString &texto, bool comDesfazer)
 {
 	recado->setText(texto);

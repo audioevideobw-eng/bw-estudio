@@ -363,6 +363,7 @@ void BWGC::MontarPrevia()
 		return;
 	}
 	OBSSourceAutoRelease noAr = obs_frontend_get_current_scene();
+	noArDaPrevia = OBSGetWeakRef(noAr);
 	if (noAr) {
 		obs_scene_add(moldura, noAr);
 	}
@@ -429,6 +430,13 @@ void BWGC::Atualizar()
 	}
 	BWCamadas *camadas = BWCamadas::Motor();
 	RefazerPessoas();
+	{
+		OBSSourceAutoRelease agora = obs_frontend_get_current_scene();
+		OBSSource antes = OBSGetStrongRef(noArDaPrevia);
+		if (agora.Get() != antes.Get()) {
+			MontarPrevia();
+		}
+	}
 
 	for (int n = 1; n <= 8; n++) {
 		QString rotulo;

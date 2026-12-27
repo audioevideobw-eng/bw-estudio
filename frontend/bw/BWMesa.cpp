@@ -7,6 +7,7 @@
 #include "BWTelaPreta.hpp"
 #include "BWTocador.hpp"
 #include "BWGC.hpp"
+#include "BWJanela.hpp"
 #include "BWMedidor.hpp"
 #include "BWOverlay.hpp"
 #include "BWFontes.hpp"
@@ -1061,11 +1062,11 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	setStyleSheet(kEstilo);
 	setFocusPolicy(Qt::StrongFocus);
 
-	/* a mesa e a tela Adicionar fonte ficam uma atrás da outra; só uma aparece por vez */
-	pilha = new QStackedLayout(this);
-	pilha->setContentsMargins(0, 0, 0, 0);
+	/* as telas de trabalho abrem em janelas soltas (BWJanela): a mesa nunca sai da frente do operador */
+	QVBoxLayout *inteira = new QVBoxLayout(this);
+	inteira->setContentsMargins(0, 0, 0, 0);
 	conteudo = new QWidget(this);
-	pilha->addWidget(conteudo);
+	inteira->addWidget(conteudo);
 
 	QVBoxLayout *coluna = new QVBoxLayout(conteudo);
 	coluna->setContentsMargins(16, 10, 16, 14);
@@ -1098,7 +1099,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	QPushButton *maisFonte = new QPushButton(T("Adicionar fonte"), this);
 	maisFonte->setToolTip(T("Câmeras e placas, tela e janelas, vídeos e imagens"));
-	connect(maisFonte, &QPushButton::clicked, this, [this]() { MostrarAdicionarFonte(true); });
+	connect(maisFonte, &QPushButton::clicked, this, [this]() { MostrarAdicionarFonte(); });
 
 	QPushButton *botaoCena = new QPushButton(T("Montar cena"), this);
 	botaoCena->setToolTip(T("Junta câmeras, tela, Libras, logo e fundo numa cena só. Nada vai para o ar enquanto monta."));
@@ -1198,7 +1199,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	botaoRotas->setObjectName("bwPainelBotao");
 	botaoRotas->setToolTip(T("Abre as rotas de som: que som vai para cada saída"));
 	connect(botaoRotas, &QPushButton::clicked, this, [this]() {
-		MostrarRotas(true);
+		MostrarRotas();
 	});
 	linhaFormatos->addWidget(botaoRotas);
 	/* Ajustar imagem: corte, zoom, cor e recorte de fundo da fonte que está na prévia */
@@ -1207,7 +1208,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	botaoAjustar->setToolTip(T("Corte, zoom, cor e recorte de fundo. Só vai para o ar em Aplicar no ar."));
 	connect(botaoAjustar, &QPushButton::clicked, this, [this]() {
 		OBSSourceAutoRelease naPrevia = obs_frontend_get_current_preview_scene();
-		MostrarAjustar(true, naPrevia);
+		MostrarAjustar(naPrevia);
 	});
 	linhaFormatos->addWidget(botaoAjustar);
 	/* Vídeos: a lista que toca pela fonte Vídeos da mesa */
@@ -1248,7 +1249,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	QPushButton *botaoGC = new QPushButton(T("GC"), this);
 	botaoGC->setObjectName("bwPainelBotao");
 	botaoGC->setToolTip(T("Nomes e artes por cima: pessoas do evento, modelo, entrada e saída, e os oito números"));
-	connect(botaoGC, &QPushButton::clicked, this, [this]() { MostrarGC(true); });
+	connect(botaoGC, &QPushButton::clicked, this, [this]() { MostrarGC(); });
 	linhaFormatos->addWidget(botaoGC);
 	/* Vinheta: vídeo curto que passa por cima na troca da prévia para o ar */
 	botaoVinheta = new QPushButton(T("Vinheta"), this);
@@ -1567,9 +1568,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	coluna->insertWidget(coluna->count() - 1, suporteDaBarra);
 
 	adicionar = new BWAdicionarFonte(this);
-	pilha->addWidget(adicionar);
-	pilha->setCurrentWidget(conteudo);
-	connect(adicionar, &BWAdicionarFonte::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+	Soltar(JanelaAdicionar, "adicionar", T("Adicionar fonte"), adicionar);
+	connect(adicionar, &BWAdicionarFonte::Voltar, this, [this]() { FecharJanela(JanelaAdicionar); });
 	/* o programa avisa da cena nova ANTES de a tela Adicionar fonte guardar a ordem nela: refaz depois também */
 	connect(adicionar, &BWAdicionarFonte::Mudou, this, [this]() {
 		if (mesaVisivel) {
@@ -1823,6 +1823,11 @@ void BWMesa::SoltarTelas()
 	if (rec) {
 		rec->Fechar();
 	}
+	for (BWJanela *solta : soltas) {
+		if (solta) {
+			solta->Esconder();
+		}
+	}
 	blog(LOG_INFO, "[BW mesa] fechando: telas soltas");
 }
 
@@ -1851,6 +1856,16 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 		if (mesaVisivel) {
 			RefazerFontes();
 		}
+		/* uma fonte entrou ou saiu com a janela aberta: ela acerta a lista e não segura a que saiu */
+		if (JanelaAberta(JanelaAdicionar)) {
+			adicionar->MesaMudou();
+		}
+		if (JanelaAberta(JanelaCena)) {
+			montarCena->MesaMudou();
+		}
+		if (JanelaAberta(JanelaAjustar)) {
+			ajustar->MesaMudou();
+		}
 		break;
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP:
 	case OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN:
@@ -1858,6 +1873,9 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 		if (evento != OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP && !fechando) {
 			fechando = true;
 			SoltarTelas();
+		} else if (evento == OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP) {
+			/* o evento está sendo trocado: as janelas mostram fontes que vão deixar de existir */
+			FecharJanelas();
 		}
 		/* soltar todas as fontes antes de o programa trocar de coleção ou fechar */
 		LimparFontes();
@@ -1931,9 +1949,7 @@ void BWMesa::MostrarMesa(bool mostrar)
 		relogio->start();
 		setFocus();
 	} else {
-		MostrarGC(false);
-		MostrarRotas(false);
-		MostrarAdicionarFonte(false);
+		FecharJanelas();
 		mesaVisivel = false;
 		relogio->stop();
 		som->Ligar(false);
@@ -1981,288 +1997,220 @@ void BWMesa::MostrarMesa(bool mostrar)
 	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "mesa na tela" : "tela de montagem");
 }
 
-/* Com a tela Adicionar fonte na frente, os quadros da mesa param de ser desenhados; o que está no ar segue igual */
-void BWMesa::MostrarAdicionarFonte(bool mostrar)
+/* ---- janelas soltas (pedido do dono, 27/12) --------------------------------
+ * Cada tela de trabalho abre na sua janela, com tamanho livre, e pode ir para outro monitor. A mesa continua viva:
+ * imagem, cortes e teclas valem com qualquer uma aberta. */
+void BWMesa::Soltar(Qual qual, const char *chave, const QString &titulo, QWidget *painel)
 {
-	if (ajustando || noGC || nasRotas || mostrar == adicionando || (mostrar && !mesaVisivel)) {
+	BWJanela *solta = new BWJanela(chave, titulo, painel, this);
+	solta->aoFechar = [this, qual]() { FecharJanela(qual); };
+	solta->aoTeclar = [this](QKeyEvent *evento, bool agir) { return TeclaDoOverlay(evento, agir); };
+	soltas[qual] = solta;
+}
+
+/* devolve se ela acabou de abrir; já aberta, só vem para a frente */
+bool BWMesa::AbrirJanela(Qual qual)
+{
+	BWJanela *solta = soltas[qual];
+	if (!solta || !mesaVisivel || fechando) {
+		return false;
+	}
+	const bool estava = !solta->isHidden();
+	solta->Mostrar();
+	return !estava;
+}
+
+bool BWMesa::JanelaAberta(Qual qual) const
+{
+	return soltas[qual] && !soltas[qual]->isHidden();
+}
+
+void BWMesa::FecharJanela(Qual qual)
+{
+	if (!JanelaAberta(qual)) {
 		return;
 	}
-
-	adicionando = mostrar;
-	FecharConfirmacao();
-
-	/* se uma troca de formato ainda estava devolvendo os quadros, devolve todos já */
-	tempoDeVolta->stop();
-	filaDeVolta.clear();
-	noAr->Pausar(false);
-	previa->Pausar(false);
-	for (BWVideo *video : fontes) {
-		video->Pausar(false);
-	}
-
-	previa->LigarImagem(!mostrar);
-	noAr->LigarImagem(!mostrar);
-	for (BWVideo *video : fontes) {
-		video->LigarImagem(!mostrar);
-	}
-
-	if (mostrar) {
-		if (nasTelas) {
-			pilha->setCurrentWidget(telas);
-			telas->Abrir();
-		} else if (noRec) {
-			pilha->setCurrentWidget(rec);
-			rec->Abrir();
-		} else if (nosVideos) {
-			pilha->setCurrentWidget(videos);
-			videos->Abrir();
-		} else if (noProjeto) {
-			pilha->setCurrentWidget(projeto);
-			projeto->Abrir();
-		} else if (montandoCena) {
-			OBSSource cena = OBSGetStrongRef(cenaParaEditar);
-			pilha->setCurrentWidget(montarCena);
-			montarCena->Abrir(cena);
-		} else {
-			pilha->setCurrentWidget(adicionar);
-			adicionar->Abrir();
+	switch (qual) {
+	case JanelaAdicionar:
+		adicionar->Fechar();
+		break;
+	case JanelaVideos:
+		videos->Fechar();
+		break;
+	case JanelaRec:
+		rec->Fechar();
+		break;
+	case JanelaTelas:
+		telas->Fechar();
+		break;
+	case JanelaProjeto:
+		if (!projeto->Fechar()) {
+			return; /* no meio de uma cópia: a própria tela diz por quê */
 		}
-	} else {
-		if (nasTelas) {
-			nasTelas = false;
-			telas->Fechar();
-		} else if (noRec) {
-			noRec = false;
-			rec->Fechar();
-		} else if (nosVideos) {
-			nosVideos = false;
-			videos->Fechar();
-		} else if (noProjeto) {
-			noProjeto = false;
-			projeto->Fechar();
-		} else if (montandoCena) {
-			montandoCena = false;
-			montarCena->Fechar();
-		} else {
-			adicionar->Fechar();
-		}
-		pilha->setCurrentWidget(conteudo);
+		break;
+	case JanelaCena:
+		montarCena->Fechar();
+		break;
+	case JanelaAjustar:
+		ajustar->Fechar();
+		break;
+	case JanelaRotas:
+		rotas->Fechar();
+		break;
+	case JanelaGC:
+		gc->Fechar();
+		AcertarOverlay();
+		break;
+	default:
+		break;
+	}
+	soltas[qual]->Esconder();
+	blog(LOG_INFO, "[BW mesa] janela fechada: %s", soltas[qual]->windowTitle().toUtf8().constData());
+	if (mesaVisivel && !fechando) {
+		window()->activateWindow();
 		setFocus();
 	}
+}
 
-	blog(LOG_INFO, "[BW mesa] %s", mostrar ? (nasTelas ? "tela Saidas de video" : noRec ? "tela REC" : nosVideos ? "tela Videos" : noProjeto ? "tela Projeto" : montandoCena ? "tela Montar cena" : "tela Adicionar fonte") : "de volta para a mesa");
+void BWMesa::FecharJanelas()
+{
+	for (int i = 0; i < TotalDeJanelas; i++) {
+		FecharJanela(Qual(i));
+	}
+}
+
+void BWMesa::MostrarAdicionarFonte()
+{
+	if (AbrirJanela(JanelaAdicionar)) {
+		adicionar->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela Adicionar fonte");
+	}
 }
 
 void BWMesa::MostrarVideos()
 {
-	if (ajustando || adicionando || !mesaVisivel) {
-		return;
-	}
 	if (!videos) {
 		videos = new BWVideosTela(this);
-		pilha->addWidget(videos);
-		connect(videos, &BWVideosTela::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+		Soltar(JanelaVideos, "videos", T("Vídeos"), videos);
+		connect(videos, &BWVideosTela::Voltar, this, [this]() { FecharJanela(JanelaVideos); });
 	}
-	nosVideos = true;
-	MostrarAdicionarFonte(true);
+	if (AbrirJanela(JanelaVideos)) {
+		videos->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela Videos");
+	}
 }
 
 void BWMesa::MostrarRec()
 {
-	if (ajustando || adicionando || !mesaVisivel) {
-		return;
-	}
 	if (!rec) {
 		rec = new BWRecTela(this);
-		pilha->addWidget(rec);
-		connect(rec, &BWRecTela::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+		Soltar(JanelaRec, "rec", T("REC"), rec);
+		connect(rec, &BWRecTela::Voltar, this, [this]() { FecharJanela(JanelaRec); });
 		/* começar, começa daqui mesmo; parar volta para a mesa, onde fica a pergunta */
 		connect(rec, &BWRecTela::Gravar, this, [this]() {
 			if (obs_frontend_recording_active()) {
-				MostrarAdicionarFonte(false);
+				FecharJanela(JanelaRec);
 			}
 			AlternarGravacao();
 		});
 	}
-	noRec = true;
-	MostrarAdicionarFonte(true);
+	if (AbrirJanela(JanelaRec)) {
+		rec->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela REC");
+	}
 }
 
 void BWMesa::MostrarTelas()
 {
-	if (ajustando || adicionando || !mesaVisivel) {
-		return;
-	}
 	if (!telas) {
 		telas = new BWTelasTela(this);
-		pilha->addWidget(telas);
-		connect(telas, &BWTelasTela::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+		Soltar(JanelaTelas, "saidas", T("Saídas de vídeo"), telas);
+		connect(telas, &BWTelasTela::Voltar, this, [this]() { FecharJanela(JanelaTelas); });
 	}
-	nasTelas = true;
-	MostrarAdicionarFonte(true);
+	if (AbrirJanela(JanelaTelas)) {
+		telas->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela Saidas de video");
+	}
 }
 
 void BWMesa::MostrarProjeto()
 {
-	if (adicionando || !mesaVisivel) {
-		return;
-	}
 	if (!projeto) {
 		projeto = new BWProjetoPainel(this);
-		pilha->addWidget(projeto);
-		connect(projeto, &BWProjetoPainel::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+		Soltar(JanelaProjeto, "projeto", T("Projeto"), projeto);
+		connect(projeto, &BWProjetoPainel::Voltar, this, [this]() { FecharJanela(JanelaProjeto); });
 		connect(projeto, &BWProjetoPainel::Mudou, this, [this](const QString &recado) { Avisar(recado); });
 	}
-	noProjeto = true;
-	MostrarAdicionarFonte(true);
+	if (AbrirJanela(JanelaProjeto)) {
+		projeto->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela Projeto");
+	}
 }
 
-/* 3.13b (líder, 27/12): entra e sai pelo mesmo caminho da tela Adicionar fonte */
+/* 3.13b: com uma cena, é para editar aquela */
 void BWMesa::MostrarMontarCena(obs_source_t *cena)
 {
-	if (adicionando || !mesaVisivel) {
-		return;
-	}
 	if (!montarCena) {
 		montarCena = new BWCenaPainel(this);
-		pilha->addWidget(montarCena);
-		connect(montarCena, &BWCenaPainel::Voltar, this, [this]() { MostrarAdicionarFonte(false); });
+		Soltar(JanelaCena, "cena", T("Montar cena"), montarCena);
+		connect(montarCena, &BWCenaPainel::Voltar, this, [this]() { FecharJanela(JanelaCena); });
 		connect(montarCena, &BWCenaPainel::Mudou, this, [this](const QString &recado) {
 			RefazerFontes();
 			Avisar(recado);
 		});
 	}
-	cenaParaEditar = OBSGetWeakRef(cena);
-	montandoCena = true;
-	MostrarAdicionarFonte(true);
+	if (AbrirJanela(JanelaCena)) {
+		montarCena->Abrir(cena);
+		blog(LOG_INFO, "[BW mesa] tela Montar cena");
+	} else if (cena && JanelaAberta(JanelaCena)) {
+		montarCena->TrocarPara(cena);
+	}
 }
 
-/* D4: Ajustar imagem (e o chroma-key) abre DENTRO da janela da mesa, no lugar das telas, como Adicionar fonte.
- * Enquanto está aberta, as teclas e os botões da mesa não agem (mesma trava do Adicionar fonte). */
-void BWMesa::MostrarAjustar(bool mostrar, obs_source_t *cena)
+/* D4: Ajustar imagem (e o chroma-key) */
+void BWMesa::MostrarAjustar(obs_source_t *cena)
 {
-	if (noGC || nasRotas || mostrar == ajustando || (mostrar && (!mesaVisivel || adicionando))) {
-		return;
-	}
-	if (mostrar && !ajustar) {
+	if (!ajustar) {
 		ajustar = new BWAjustar(this);
-		ajustar->aoVoltar = [this]() { MostrarAjustar(false, nullptr); };
-		pilha->addWidget(ajustar);
+		ajustar->aoVoltar = [this]() { FecharJanela(JanelaAjustar); };
+		Soltar(JanelaAjustar, "ajustar", T("Ajustar imagem"), ajustar);
 	}
-	ajustando = mostrar;
-	adicionando = mostrar; /* a mesma trava: nada da mesa age por baixo */
-	FecharConfirmacao();
-
-	tempoDeVolta->stop();
-	filaDeVolta.clear();
-	noAr->Pausar(false);
-	previa->Pausar(false);
-	for (BWVideo *video : fontes) {
-		video->Pausar(false);
-	}
-	previa->LigarImagem(!mostrar);
-	noAr->LigarImagem(!mostrar);
-	for (BWVideo *video : fontes) {
-		video->LigarImagem(!mostrar);
-	}
-
-	if (mostrar) {
-		pilha->setCurrentWidget(ajustar);
+	if (AbrirJanela(JanelaAjustar)) {
 		ajustar->Abrir(cena);
-	} else {
-		if (ajustar) {
-			ajustar->Fechar();
-		}
-		pilha->setCurrentWidget(conteudo);
-		setFocus();
+		blog(LOG_INFO, "[BW mesa] tela Ajustar imagem");
+	} else if (cena && JanelaAberta(JanelaAjustar)) {
+		ajustar->TrocarPara(cena);
 	}
-	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Ajustar imagem" : "de volta para a mesa (do Ajustar)");
 }
 
-/* 3.14: a tela Som e rotas, no lugar das telas da mesa (antes era uma janela solta). */
-void BWMesa::MostrarRotas(bool mostrar)
+/* 3.14: Som e rotas */
+void BWMesa::MostrarRotas()
 {
-	if (mostrar == nasRotas || (mostrar && (!mesaVisivel || adicionando))) {
-		return;
-	}
-	if (mostrar && !rotas) {
+	if (!rotas) {
 		rotas = new BWRotasPainel(this);
-		rotas->aoVoltar = [this]() { MostrarRotas(false); };
-		pilha->addWidget(rotas);
+		rotas->aoVoltar = [this]() { FecharJanela(JanelaRotas); };
+		Soltar(JanelaRotas, "rotas", T("Som e rotas"), rotas);
 	}
-	nasRotas = mostrar;
-	adicionando = mostrar; /* a mesma trava do Adicionar fonte: nada da mesa age por baixo */
-	FecharConfirmacao();
-	tempoDeVolta->stop();
-	filaDeVolta.clear();
-	noAr->Pausar(false);
-	previa->Pausar(false);
-	for (BWVideo *video : fontes) {
-		video->Pausar(false);
-	}
-	previa->LigarImagem(!mostrar);
-	noAr->LigarImagem(!mostrar);
-	for (BWVideo *video : fontes) {
-		video->LigarImagem(!mostrar);
-	}
-	if (mostrar) {
-		pilha->setCurrentWidget(rotas);
+	if (AbrirJanela(JanelaRotas)) {
 		rotas->Abrir();
-	} else {
-		if (rotas) {
-			rotas->Fechar();
-		}
-		pilha->setCurrentWidget(conteudo);
-		setFocus();
-	}
-	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela Som e rotas" : "de volta para a mesa (de Som e rotas)");
-	if (mostrar) {
-		QTimer::singleShot(1500, this, [this]() { BWMedirMinimos(this, "Som e rotas"); });
+		blog(LOG_INFO, "[BW mesa] tela Som e rotas");
+		QTimer::singleShot(1500, this, [this]() { BWMedirMinimos(rotas, "Som e rotas"); });
 	}
 }
 
-/* 3.16: a tela do GC, no lugar das telas da mesa. Os números aqui são os mesmos da barra OVERLAY. */
-void BWMesa::MostrarGC(bool mostrar)
+/* 3.16: o GC. Os números aqui são os mesmos da barra OVERLAY. */
+void BWMesa::MostrarGC()
 {
-	if (mostrar == noGC || (mostrar && (!mesaVisivel || adicionando))) {
-		return;
-	}
-	if (mostrar && !gc) {
+	if (!gc) {
 		gc = new BWGC(this);
-		gc->aoVoltar = [this]() { MostrarGC(false); };
+		gc->aoVoltar = [this]() { FecharJanela(JanelaGC); };
 		gc->aoTocarNumero = [this](int numero) { TocarBarraDoOverlay(numero); };
-		pilha->addWidget(gc);
+		Soltar(JanelaGC, "gc", T("GC"), gc);
 	}
-	noGC = mostrar;
-	adicionando = mostrar; /* a mesma trava do Adicionar fonte: nada da mesa age por baixo */
-	FecharConfirmacao();
-	tempoDeVolta->stop();
-	filaDeVolta.clear();
-	noAr->Pausar(false);
-	previa->Pausar(false);
-	for (BWVideo *video : fontes) {
-		video->Pausar(false);
-	}
-	previa->LigarImagem(!mostrar);
-	noAr->LigarImagem(!mostrar);
-	for (BWVideo *video : fontes) {
-		video->LigarImagem(!mostrar);
-	}
-	if (mostrar) {
-		pilha->setCurrentWidget(gc);
+	if (AbrirJanela(JanelaGC)) {
 		gc->Abrir();
-		setFocus(); /* Shift + número continua valendo aqui, fora das caixas de texto */
-	} else {
-		if (gc) {
-			gc->Fechar();
-		}
-		pilha->setCurrentWidget(conteudo);
-		setFocus();
-		AcertarOverlay();
-	}
-	blog(LOG_INFO, "[BW mesa] %s", mostrar ? "tela GC" : "de volta para a mesa (do GC)");
-	if (mostrar) {
-		QTimer::singleShot(1500, this, [this]() { BWMedirMinimos(this, "GC"); });
+		blog(LOG_INFO, "[BW mesa] tela GC");
+		QTimer::singleShot(1500, this, [this]() { BWMedirMinimos(gc, "GC"); });
 	}
 }
 
@@ -2294,7 +2242,7 @@ void BWMesa::DefinirFormato(Formato novo)
 	 * de ser desenhados, a tela é arrumada e eles voltam um por vez, um a cada quadro de vídeo.
 	 * O que está no ar não passa por aqui. "TrocaDeUmaVez=true" no arquivo de configuração volta ao jeito antigo,
 	 * só para medir a diferença. */
-	const bool aosPoucos = mesaVisivel && !adicionando && !config_get_bool(config, "BWEstudio", "TrocaDeUmaVez");
+	const bool aosPoucos = mesaVisivel && !config_get_bool(config, "BWEstudio", "TrocaDeUmaVez");
 
 	if (aosPoucos) {
 		tempoDeVolta->stop();
@@ -2825,7 +2773,7 @@ void BWMesa::RefazerFontes()
 		BWVideo *video = new BWVideo(BWVideo::Tipo::Fonte, quadroFontes);
 		video->DefinirFonte(cena);
 		video->DefinirTextos(QString::number(i + 1), QT_UTF8(obs_source_get_name(cena)));
-		video->LigarImagem(mesaVisivel && !adicionando);
+		video->LigarImagem(mesaVisivel);
 		const int indice = int(i);
 		midias.push_back(BWMidia::Ler(cena));
 		/* fora do Corte direto o toque vale ao soltar o botão: dá para arrastar um quadro sobre o outro */
@@ -2936,7 +2884,7 @@ void BWMesa::MarcarFontes()
 
 void BWMesa::TocarFonte(int indice)
 {
-	if (!mesaVisivel || adicionando || indice < 0 || indice >= int(fontes.size())) {
+	if (!mesaVisivel || indice < 0 || indice >= int(fontes.size())) {
 		return;
 	}
 
@@ -2963,7 +2911,7 @@ void BWMesa::TocarFonte(int indice)
 
 void BWMesa::Cortar(const char *transicao)
 {
-	if (!mesaVisivel || adicionando || formato == CorteDireto || !obs_frontend_preview_program_mode_active()) {
+	if (!mesaVisivel || formato == CorteDireto || !obs_frontend_preview_program_mode_active()) {
 		return;
 	}
 
@@ -3106,7 +3054,7 @@ void BWMesa::PintarMarcadas()
  * nem no ar (no Corte direto um toque comum corta: marcar não pode cortar). */
 void BWMesa::MarcarComTecla(int indice, bool intervalo)
 {
-	if (!mesaVisivel || adicionando || indice < 0 || indice >= int(fontes.size())) {
+	if (!mesaVisivel || indice < 0 || indice >= int(fontes.size())) {
 		return;
 	}
 	OBSSource cena = fontes[size_t(indice)]->Fonte();
@@ -3245,7 +3193,7 @@ int BWMesa::IndiceDaSelecionada()
 /* Botão direito: só o que se aplica ao tipo. Abrir o menu seleciona a fonte e NUNCA muda o ar nem a prévia. */
 void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 {
-	if (!mesaVisivel || adicionando || indice < 0 || indice >= int(fontes.size())) {
+	if (!mesaVisivel || indice < 0 || indice >= int(fontes.size())) {
 		return;
 	}
 	OBSSource cena = fontes[size_t(indice)]->Fonte();
@@ -3272,7 +3220,7 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 		connect(menu->addAction(T("Editar cena")), &QAction::triggered, this, [this, cena]() { MostrarMontarCena(cena); });
 	} else if (temImagem) {
 		connect(menu->addAction(T("Ajustar imagem")), &QAction::triggered, this, [this, cena]() {
-			MostrarAjustar(true, cena);
+			MostrarAjustar(cena);
 		});
 	}
 	if (temSom) {
@@ -3415,7 +3363,7 @@ void BWMesa::RemoverMarcadas(bool confirmado)
 void BWMesa::RemoverSelecionada(bool confirmado)
 {
 	OBSSource cena = OBSGetStrongRef(selecionada);
-	if (!mesaVisivel || adicionando) {
+	if (!mesaVisivel) {
 		return;
 	}
 	if (!excluindoVarias && Marcadas().size() > 1) {
@@ -3698,7 +3646,7 @@ void BWMesa::FecharPerguntaNoAr()
 
 void BWMesa::DesfazerRemocao()
 {
-	if (!mesaVisivel || adicionando) {
+	if (!mesaVisivel) {
 		return;
 	}
 	if (removidas.empty()) {
@@ -3742,7 +3690,7 @@ void BWMesa::DesfazerRemocao()
 void BWMesa::DuplicarSelecionada()
 {
 	OBSSource cena = OBSGetStrongRef(selecionada);
-	if (!mesaVisivel || adicionando || !cena || IndiceDaSelecionada() < 0) {
+	if (!mesaVisivel || !cena || IndiceDaSelecionada() < 0) {
 		return;
 	}
 	QString erro;
@@ -3759,7 +3707,7 @@ void BWMesa::DuplicarSelecionada()
 void BWMesa::RenomearSelecionada()
 {
 	const int indice = IndiceDaSelecionada();
-	if (mesaVisivel && !adicionando && indice >= 0) {
+	if (mesaVisivel && indice >= 0) {
 		fontes[size_t(indice)]->Renomear();
 	}
 }
@@ -3860,7 +3808,7 @@ bool BWMesa::TeclaDaMidia(QKeyEvent *evento)
 
 bool BWMesa::event(QEvent *evento)
 {
-	if (evento->type() == QEvent::ShortcutOverride && mesaVisivel && (!adicionando || noGC) &&
+	if (evento->type() == QEvent::ShortcutOverride && mesaVisivel &&
 	    TeclaDaMidia(static_cast<QKeyEvent *>(evento))) {
 		evento->accept();
 		return true;
@@ -3868,20 +3816,32 @@ bool BWMesa::event(QEvent *evento)
 	return QWidget::event(evento);
 }
 
+/* 3.16: Shift + número põe e tira o overlay, na mesa e em qualquer janela solta (mas não enquanto se escreve: aí a tecla é da
+ * caixa de texto). Com Shift a tecla "1" chega como "!", então vale a tecla física. */
+bool BWMesa::TeclaDoOverlay(QKeyEvent *evento, bool agir)
+{
+	if (!mesaVisivel || evento->isAutoRepeat() ||
+	    (evento->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier)) != Qt::ShiftModifier) {
+		return false;
+	}
+	const quint32 fisica = evento->nativeVirtualKey();
+	if (fisica < 0x31 || fisica > 0x38) {
+		return false;
+	}
+	if (agir) {
+		const int numero = int(fisica - 0x30);
+		blog(LOG_INFO, "[BW mesa] Shift + %d: overlay %d", numero, numero);
+		TocarBarraDoOverlay(numero);
+	}
+	return true;
+}
+
 void BWMesa::keyPressEvent(QKeyEvent *evento)
 {
-	/* 3.16: Shift + número vale na mesa e na tela do GC (mas não enquanto se escreve: aí a tecla é da caixa de texto) */
-	if (mesaVisivel && (!adicionando || noGC) && !evento->isAutoRepeat() &&
-	    (evento->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier)) == Qt::ShiftModifier) {
-		const quint32 fisica = evento->nativeVirtualKey();
-		if (fisica >= 0x31 && fisica <= 0x38) {
-			const int numero = int(fisica - 0x30);
-			blog(LOG_INFO, "[BW mesa] Shift + %d: overlay %d", numero, numero);
-			TocarBarraDoOverlay(numero);
-			return;
-		}
+	if (TeclaDoOverlay(evento, true)) {
+		return;
 	}
-	if (!mesaVisivel || adicionando || !TeclaDaMidia(evento)) {
+	if (!mesaVisivel || !TeclaDaMidia(evento)) {
 		QWidget::keyPressEvent(evento);
 		return;
 	}

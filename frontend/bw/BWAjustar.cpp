@@ -1001,6 +1001,44 @@ void BWAjustar::Abrir(obs_source_t *cenaDaFonte)
 	EncherFontes(cenaDaFonte);
 }
 
+void BWAjustar::TrocarPara(obs_source_t *cenaDaFonte)
+{
+	OBSSource agora = OBSGetStrongRef(cena);
+	if (!aberta || !cenaDaFonte || agora.Get() == cenaDaFonte || (copia && atual != noAr)) {
+		return; /* há ajuste que ainda não foi para o ar: não joga fora */
+	}
+	EncherFontes(cenaDaFonte);
+}
+
+void BWAjustar::MesaMudou()
+{
+	if (!aberta) {
+		return;
+	}
+	OBSSource agora = OBSGetStrongRef(cena);
+	if (!agora || obs_source_removed(agora)) {
+		/* a fonte que estava sendo ajustada saiu da mesa: solta a cópia dela e mostra a primeira que houver */
+		agora = nullptr;
+		Soltar();
+		EncherFontes(nullptr);
+		return;
+	}
+	/* só a lista muda; o que está sendo ajustado fica como está */
+	QSignalBlocker quieto(fontes);
+	const QString dela = QString::fromUtf8(obs_source_get_uuid(agora));
+	fontes->clear();
+	obs_frontend_source_list cenas = {};
+	obs_frontend_get_scenes(&cenas);
+	for (size_t i = 0; i < cenas.sources.num; i++) {
+		obs_source_t *uma = cenas.sources.array[i];
+		if (PodeAjustar(uma)) {
+			fontes->addItem(QString::fromUtf8(obs_source_get_name(uma)), QString::fromUtf8(obs_source_get_uuid(uma)));
+		}
+	}
+	obs_frontend_source_list_free(&cenas);
+	fontes->setCurrentIndex(fontes->findData(dela));
+}
+
 void BWAjustar::EncherFontes(obs_source_t *preferida)
 {
 	QSignalBlocker quieto(fontes);

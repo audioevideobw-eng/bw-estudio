@@ -41,6 +41,7 @@ class BWCamadasPainel;
 class BWControlePainel;
 class BWBarraMidia;
 class BWGC;
+class BWJanela;
 class BWLinhaDaMidia;
 class BWVinhetaPainel;
 class OBSQTDisplay;
@@ -256,16 +257,30 @@ private:
 	void RemoverSelecionada(bool confirmado);
 	void DesfazerRemocao();
 	void FecharPerguntaNoAr();
-	/* D4: Ajustar imagem é uma tela dentro da janela da mesa */
-	void MostrarAjustar(bool mostrar, obs_source_t *cena);
-	/* 3.16: o GC é uma tela dentro da janela da mesa */
-	void MostrarGC(bool mostrar);
-	/* 3.14: Som e rotas é uma tela dentro da janela da mesa */
-	void MostrarRotas(bool mostrar);
-	bool nasRotas = false;
+	/* as telas de trabalho, cada uma na sua janela solta */
+	enum Qual {
+		JanelaAdicionar = 0,
+		JanelaVideos,
+		JanelaRec,
+		JanelaTelas,
+		JanelaProjeto,
+		JanelaCena,
+		JanelaAjustar,
+		JanelaRotas,
+		JanelaGC,
+		TotalDeJanelas
+	};
+	BWJanela *soltas[TotalDeJanelas] = {};
+	void Soltar(Qual qual, const char *chave, const QString &titulo, QWidget *painel);
+	bool AbrirJanela(Qual qual);
+	bool JanelaAberta(Qual qual) const;
+	void FecharJanela(Qual qual);
+	void FecharJanelas();
+	bool TeclaDoOverlay(QKeyEvent *evento, bool agir);
+	void MostrarAjustar(obs_source_t *cena);
+	void MostrarGC();
+	void MostrarRotas();
 	BWGC *gc = nullptr;
-	bool noGC = false;
-	bool ajustando = false;
 	void RolarAte(obs_source_t *cena);
 	QLabel *rotuloDoTamanho = nullptr;
 	/* D2: controle da mídia na mesa */
@@ -282,7 +297,7 @@ private:
 	static bool TeclaDaMidia(QKeyEvent *evento);
 	void FecharConfirmacao();
 	void EsconderForaDaPrimeiraVersao();
-	void MostrarAdicionarFonte(bool mostrar);
+	void MostrarAdicionarFonte();
 	/* 3.13b: abre a tela Montar cena; com uma cena, é para editar aquela */
 	void MostrarMontarCena(obs_source_t *cena = nullptr);
 	/* 3.18: Projeto do evento */
@@ -342,16 +357,10 @@ private:
 	QPushButton *transmitir = nullptr;
 	QPushButton *botoesFormato[TotalDeFormatos] = {};
 
-	QStackedLayout *pilha = nullptr;
 	QWidget *conteudo = nullptr;
 	BWAdicionarFonte *adicionar = nullptr;
-	/* vale também para a tela Montar cena: a mesa está atrás e não responde a teclas */
-	bool adicionando = false;
 	BWCenaPainel *montarCena = nullptr;
-	bool montandoCena = false;
 	BWProjetoPainel *projeto = nullptr;
-	bool noProjeto = false;
-	OBSWeakSource cenaParaEditar;
 	BWSom *som = nullptr;
 	QPushButton *botaoSom = nullptr;
 	QPushButton *botaoRotas = nullptr;
@@ -364,11 +373,8 @@ private:
 	QPushButton *botaoControle = nullptr;
 	QPushButton *botaoVinheta = nullptr;
 	BWVideosTela *videos = nullptr;
-	bool nosVideos = false;
 	BWRecTela *rec = nullptr;
-	bool noRec = false;
 	BWTelasTela *telas = nullptr;
-	bool nasTelas = false;
 	BWPipPainel *pip = nullptr;
 	BWCamadasPainel *camadas = nullptr;
 	BWControlePainel *controle = nullptr;

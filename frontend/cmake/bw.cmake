@@ -60,6 +60,8 @@ target_sources(
     bw/BWTocador.hpp
     bw/BWTelaPreta.cpp
     bw/BWTelaPreta.hpp
+    bw/BWJanela.cpp
+    bw/BWJanela.hpp
     bw/BWVinheta.cpp
     bw/BWVinheta.hpp
     bw/bw-marca.hpp

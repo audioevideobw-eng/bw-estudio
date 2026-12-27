@@ -44,6 +44,8 @@ public:
 
 	void Abrir();
 	void Fechar();
+	/* uma fonte entrou ou saiu da mesa por outro caminho */
+	void MesaMudou();
 	QSize minimumSizeHint() const override { return QSize(1000, 540); }
 
 	/* A1 (26/12): o som de uma janela é o som do PROGRAMA INTEIRO dela. Se outra fonte de janela do mesmo programa

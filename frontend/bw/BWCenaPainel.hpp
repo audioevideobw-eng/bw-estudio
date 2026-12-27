@@ -110,6 +110,10 @@ public:
 	/* cena = nullptr: cena nova (ou o rascunho que ficou). Com cena: editar aquela. */
 	void Abrir(obs_source_t *cena = nullptr);
 	void Fechar();
+	/* já aberta: passa a editar outra cena, se nada ficou por guardar */
+	void TrocarPara(obs_source_t *cena);
+	/* uma fonte entrou ou saiu da mesa com a janela aberta */
+	void MesaMudou();
 	/* pasta dos modelos do usuário e das imagens que vieram em arquivos de cena */
 	static QString Pasta();
 
