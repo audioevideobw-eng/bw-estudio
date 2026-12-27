@@ -1,0 +1,21 @@
+﻿CADA VIRADA (s desde o 1o bip: som menos imagem em ms): 11:+2 23:+13 35:-10 47:+1 59:+11 71:-11 83:-1 95:+10 107:-13 119:-2
+VIRADAS casadas: 10; som menos imagem nelas: menor=-12.6 maior=13.4 ms
+RESULTADO pares=115 minutos=2.07 menor=-21.2 maior=13.6 media=-0.7 mediana=-0.4 tendencia_ms_por_minuto=-2.086
+IMAGEM intervalos entre claroes: fora do passo de 1 s, em ms: menor=-3.6 maior=34.0; acima de 5 ms: 4 de 114
+SOM    intervalos entre bips:    fora do passo de 1 s, em ms: menor=0.0 maior=10.7; acima de 5 ms: 10 de 114
+SALTOS da diferenca (mais de 5 ms de um par para o seguinte): 11
+  aos 10.0 s: diferenca -8.3 -> +2.0 ms; o clarao veio +0.4 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 22.0 s: diferenca +2.0 -> +13.4 ms; o clarao veio -0.7 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 34.0 s: diferenca +13.2 -> -10.2 ms; o clarao veio +34.0 ms fora do passo, o bip +10.7 ms -> quem saltou: IMAGEM
+  aos 46.0 s: diferenca -10.2 -> +1.4 ms; o clarao veio -0.9 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 58.1 s: diferenca +1.0 -> +11.2 ms; o clarao veio +0.5 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 70.1 s: diferenca +11.8 -> -11.1 ms; o clarao veio +33.6 ms fora do passo, o bip +10.7 ms -> quem saltou: IMAGEM
+  aos 82.1 s: diferenca -11.2 -> -0.6 ms; o clarao veio +0.1 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 94.1 s: diferenca +0.3 -> +9.9 ms; o clarao veio +1.1 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 106.1 s: diferenca +10.3 -> -12.6 ms; o clarao veio +33.5 ms fora do passo, o bip +10.7 ms -> quem saltou: IMAGEM
+  aos 118.1 s: diferenca -12.0 -> -2.0 ms; o clarao veio +0.7 ms fora do passo, o bip +10.7 ms -> quem saltou: SOM
+  aos 124.1 s: diferenca -2.0 -> -21.2 ms; o clarao veio +19.2 ms fora do passo, o bip +0.0 ms -> quem saltou: IMAGEM
+QUEM saltos_da_imagem=4 saltos_do_som=7
+PATAMARES (ms: quantos pares): -22:1 -12:21 -10:14 -8:7 -2:6 +0:19 +2:14 +10:12 +12:15 +14:6
+POR MINUTO (menor..maior): 1:-12..+14 2:-13..+12 3:-21..-2
+TRANCO nenhum (maior degrau para cima: 11.6 ms)
