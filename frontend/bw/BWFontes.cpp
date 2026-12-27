@@ -2,27 +2,40 @@
     BW Estúdio ao vivo: tela Adicionar fonte. Veja BWFontes.hpp.
 ******************************************************************************/
 #include "BWFontes.hpp"
+#include "BWCena.hpp"
 #include "BWMesa.hpp"
+#include "BWMidia.hpp"
+#include "BWSom.hpp"
 
 #include <obs-frontend-api.h>
 #include <graphics/vec2.h>
 #include <qt-wrappers.hpp>
 
+#include <util/config-file.h>
+#include <util/platform.h>
+
 #include <QDateTime>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QLabel>
+#include <QMimeData>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStandardPaths>
 #include <QRegularExpression>
 #include <QStyle>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace {
@@ -31,19 +44,9 @@ inline QString T(const char *utf8)
 	return QString::fromUtf8(utf8);
 }
 
-const int kMaximoDeCartoes = 12;
-const char *const kExtensoesDeImagem[] = {"png", "jpg", "jpeg", "bmp", "gif", "webp", "tga"};
-
-bool EhImagem(const QString &arquivo)
-{
-	const QString fim = QFileInfo(arquivo).suffix().toLower();
-	for (const char *extensao : kExtensoesDeImagem) {
-		if (fim == QLatin1String(extensao)) {
-			return true;
-		}
-	}
-	return false;
-}
+const int kMaximoDeLinhas = 24;
+/* cada linha de janela abre uma captura para mostrar a imagem: de início, só as primeiras */
+const int kJanelasDeInicio = 6;
 
 /* A lista vem da propriedade da própria fonte do programa (a mesma da tela de montagem) */
 std::vector<std::pair<QString, std::string>> ListaDaPropriedade(const char *tipo, const char *propriedade)
@@ -101,91 +104,197 @@ QString NomeLivre(const QString &base)
 
 /* ------------------------------------------------------------------------- */
 
+const char *const kEstiloDosBlocos = R"(
+#bwAdicionar { background: #06080D; }
+#bwAdicionar QLabel#fonteTitulo { font-size: 24px; font-weight: 600; }
+#bwAdicionar QLabel#fonteApoio { color: #B4B8C2; font-size: 13px; }
+#bwAdicionar #fonteBloco { background: #11141B; border-radius: 6px; }
+#bwAdicionar #fonteBloco[qual="0"] { border-top: 3px solid #FFB547; }
+#bwAdicionar #fonteBloco[qual="1"] { border-top: 3px solid #3FD0E0; }
+#bwAdicionar #fonteBloco[qual="2"] { border-top: 3px solid #7FE0B0; }
+#bwAdicionar #fonteBloco[qual="3"] { border-top: 3px solid #F5F1EA; }
+#bwAdicionar QLabel#fonteBlocoNome { font-size: 18px; font-weight: 600; }
+#bwAdicionar QLabel#fonteNome { font-size: 14px; font-weight: 600; }
+#bwAdicionar QLabel#fonteDetalhe { color: #B4B8C2; font-size: 12px; }
+#bwAdicionar QScrollArea, #bwAdicionar #fonteMiolo { background: transparent; border: none; }
+#bwAdicionar #fonteQuadroDoSom { background: #06080D; border-radius: 4px; }
+#bwAdicionar QPushButton { margin: 0; }
+#bwAdicionar QPushButton#fonteMais { background: transparent; border: 1px solid #4A5060; min-height: 34px; max-height: 34px; padding: 0 14px; }
+#bwAdicionar QPushButton#fonteVoltar { background: transparent; border: 1px solid #4A5060; min-height: 40px; max-height: 40px; padding: 0 18px; font-size: 14px; }
+#bwAdicionar QPushButton#fonteBotao {
+	background: transparent; color: #FFB547; border: 1px solid #FFB547; padding: 0; font-size: 13px; font-weight: 700;
+	min-height: 38px; max-height: 38px; min-width: 102px; max-width: 102px;
+}
+#bwAdicionar QPushButton#fonteBotao[naMesa="true"] { background: #FFB547; color: #06080D; }
+#bwAdicionar QPushButton#fonteSom {
+	background: transparent; border: 1px solid #4A5060; padding: 0; min-height: 38px; max-height: 38px; min-width: 96px; max-width: 96px;
+}
+#bwAdicionar QPushButton#fonteSom:checked { background: #F5F1EA; color: #06080D; border-color: #F5F1EA; }
+#bwAdicionar QPushButton:focus { border-color: #3FD0E0; }
+#bwAdicionar #fonteRodape { background: #11141B; border-radius: 6px; }
+#bwAdicionar QLabel#fonteRecado { font-size: 15px; font-weight: 500; }
+#bwAdicionar QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
+#bwAdicionar QScrollBar::handle:vertical { background: #3A404D; border-radius: 4px; min-height: 28px; }
+#bwAdicionar QScrollBar::add-line:vertical, #bwAdicionar QScrollBar::sub-line:vertical { height: 0; }
+)";
+
+const char *const kFrase = "Tocar em Adicionar põe a fonte na mesa. Nada vai para o ar sozinho.";
+
+/* O programa tem seis canais de som geral: 1 e 2 são o som do computador, 3 a 6 são entradas. São eles que o
+ * evento guarda sozinho, com volume, mudo e rotas. */
+const int kPrimeiroCanalDeEntrada = 3;
+const int kUltimoCanalDeEntrada = 6;
+
 BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("bwAdicionar");
 	setAttribute(Qt::WA_StyledBackground, true);
+	setStyleSheet(kEstiloDosBlocos);
+	setAcceptDrops(true);
 
 	QVBoxLayout *coluna = new QVBoxLayout(this);
-	coluna->setContentsMargins(40, 24, 40, 24);
-	coluna->setSpacing(20);
+	coluna->setContentsMargins(24, 14, 24, 16);
+	coluna->setSpacing(14);
 
 	QHBoxLayout *topo = new QHBoxLayout();
+	topo->setSpacing(14);
 	QLabel *titulo = new QLabel(T("Adicionar fonte"), this);
-	titulo->setObjectName("bwTitulo");
+	titulo->setObjectName("fonteTitulo");
+	QLabel *apoio = new QLabel(T("Arraste arquivos para qualquer lugar desta tela"), this);
+	apoio->setObjectName("fonteApoio");
 	QPushButton *voltar = new QPushButton(T("Voltar para a mesa"), this);
-	voltar->setObjectName("bwVoltar");
+	voltar->setObjectName("fonteVoltar");
 	connect(voltar, &QPushButton::clicked, this, [this]() { emit Voltar(); });
 	topo->addWidget(titulo);
+	topo->addWidget(apoio);
 	topo->addStretch(1);
 	topo->addWidget(voltar);
 	coluna->addLayout(topo);
 
-	QHBoxLayout *corpo = new QHBoxLayout();
-	corpo->setSpacing(32);
+	QGridLayout *grade = new QGridLayout();
+	grade->setSpacing(16);
+	static const struct {
+		const char *nome;
+		const char *apoio;
+		const char *vazio;
+		const char *mais;
+	} textos[TotalDeBlocos] = {
+		{"Câmeras e placas", "Ligadas neste computador",
+		 "Nenhuma câmera ou placa encontrada. Confira o cabo e abra esta tela de novo.", ""},
+		{"Telas e programas", "Com o som do programa, se você quiser", "Nenhuma tela ou janela encontrada.",
+		 ""},
+		{"Áudio", "Microfones, interfaces e mesas",
+		 "Nenhuma entrada de som encontrada. Confira o cabo e abra esta tela de novo.", ""},
+		{"Mídia", "Vídeos, imagens e músicas",
+		 "Nenhum arquivo ainda. Arraste para cá ou escolha no computador.", "Escolher arquivos do computador"},
+	};
+	for (int i = 0; i < TotalDeBlocos; i++) {
+		QWidget *bloco = new QWidget(this);
+		bloco->setObjectName("fonteBloco");
+		bloco->setProperty("qual", QString::number(i));
+		bloco->setAttribute(Qt::WA_StyledBackground, true);
+		QVBoxLayout *dentro = new QVBoxLayout(bloco);
+		dentro->setContentsMargins(16, 12, 10, 14);
+		dentro->setSpacing(10);
+		QHBoxLayout *cabeca = new QHBoxLayout();
+		cabeca->setSpacing(12);
+		QLabel *nome = new QLabel(T(textos[i].nome), bloco);
+		nome->setObjectName("fonteBlocoNome");
+		QLabel *explica = new QLabel(T(textos[i].apoio), bloco);
+		explica->setObjectName("fonteApoio");
+		cabeca->addWidget(nome);
+		cabeca->addWidget(explica);
+		cabeca->addStretch(1);
+		dentro->addLayout(cabeca);
 
-	QVBoxLayout *tipos = new QVBoxLayout();
-	tipos->setSpacing(8);
-	const char *const nomes[TotalDeAbas] = {"Câmeras e placas", "Tela e janelas", "Vídeos e imagens"};
-	for (int i = 0; i < TotalDeAbas; i++) {
-		QPushButton *botao = new QPushButton(T(nomes[i]), this);
-		botao->setObjectName("bwTipo");
-		botao->setCheckable(true);
-		botao->setAutoExclusive(true);
-		botao->setFixedSize(260, 56);
-		botao->setMinimumHeight(56);
-		connect(botao, &QPushButton::clicked, this, [this, i]() { AbrirAba(Aba(i)); });
-		botoesAba[i] = botao;
-		tipos->addWidget(botao);
+		Parte &parte = partes[i];
+		QScrollArea *rolagem = new QScrollArea(bloco);
+		rolagem->setFrameShape(QFrame::NoFrame);
+		rolagem->setWidgetResizable(true);
+		rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+		parte.miolo = new QWidget(rolagem);
+		parte.miolo->setObjectName("fonteMiolo");
+		parte.linhas = new QVBoxLayout(parte.miolo);
+		parte.linhas->setContentsMargins(0, 0, 6, 0);
+		parte.linhas->setSpacing(12);
+		parte.vazio = new QLabel(T(textos[i].vazio), parte.miolo);
+		parte.vazio->setObjectName("fonteApoio");
+		parte.vazio->setWordWrap(true);
+		parte.linhas->addWidget(parte.vazio);
+		parte.linhas->addStretch(1);
+		rolagem->setWidget(parte.miolo);
+		dentro->addWidget(rolagem, 1);
+
+		QHBoxLayout *pe = new QHBoxLayout();
+		parte.mais = new QPushButton(T(textos[i].mais), bloco);
+		parte.mais->setObjectName("fonteMais");
+		parte.mais->setVisible(i == Midia);
+		pe->addWidget(parte.mais);
+		pe->addStretch(1);
+		dentro->addLayout(pe);
+		grade->addWidget(bloco, i / 2, i % 2);
 	}
-	tipos->addStretch(1);
-	corpo->addLayout(tipos);
+	for (int i = 0; i < 2; i++) {
+		grade->setRowStretch(i, 1);
+		grade->setColumnStretch(i, 1);
+	}
+	coluna->addLayout(grade, 1);
+	connect(partes[Cameras].mais, &QPushButton::clicked, this, [this]() {
+		mostrarVirtuais = !mostrarVirtuais;
+		Refazer(Cameras);
+	});
+	connect(partes[Telas].mais, &QPushButton::clicked, this, [this]() {
+		todasAsJanelas = !todasAsJanelas;
+		Refazer(Telas);
+	});
+	connect(partes[Midia].mais, &QPushButton::clicked, this, &BWAdicionarFonte::EscolherArquivo);
 
-	QVBoxLayout *direita = new QVBoxLayout();
-	direita->setSpacing(14);
-
-	dica = new QLabel(this);
-	dica->setObjectName("bwDica");
-	dica->setWordWrap(true);
-	direita->addWidget(dica);
-
-	QHBoxLayout *linhaEscolher = new QHBoxLayout();
-	escolher = new QPushButton(T("Escolher vídeo ou imagem do computador"), this);
-	escolher->setObjectName("bwEscolher");
-	connect(escolher, &QPushButton::clicked, this, &BWAdicionarFonte::EscolherArquivo);
-	linhaEscolher->addWidget(escolher);
-	linhaEscolher->addStretch(1);
-	direita->addLayout(linhaEscolher);
-
-	recado = new QLabel(this);
-	recado->setObjectName("bwRecado");
+	QWidget *rodape = new QWidget(this);
+	rodape->setObjectName("fonteRodape");
+	rodape->setAttribute(Qt::WA_StyledBackground, true);
+	rodape->setMinimumHeight(46);
+	QHBoxLayout *linhaDoPe = new QHBoxLayout(rodape);
+	linhaDoPe->setContentsMargins(16, 4, 10, 4);
+	recado = new QLabel(T(kFrase), rodape);
+	recado->setObjectName("fonteRecado");
 	recado->setWordWrap(true);
-	recado->hide();
-	direita->addWidget(recado);
+	desfazer = new QPushButton(T("Desfazer"), rodape);
+	desfazer->setObjectName("fonteMais");
+	desfazer->hide();
+	connect(desfazer, &QPushButton::clicked, this, &BWAdicionarFonte::Desfazer);
+	linhaDoPe->addWidget(recado, 1);
+	linhaDoPe->addWidget(desfazer);
+	coluna->addWidget(rodape);
 
-	rolagem = new QScrollArea(this);
-	rolagem->setObjectName("bwRolagem");
-	rolagem->setFrameShape(QFrame::NoFrame);
-	rolagem->setWidgetResizable(true);
-	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	miolo = new QWidget(rolagem);
-	miolo->setObjectName("bwMiolo");
-	grade = new QGridLayout(miolo);
-	grade->setContentsMargins(0, 0, 0, 0);
-	grade->setSpacing(20);
-	for (int c = 0; c < 3; c++) {
-		grade->setColumnStretch(c, 1);
-	}
-	rolagem->setWidget(miolo);
-	direita->addWidget(rolagem, 1);
+	tempoDeDesfazer = new QTimer(this);
+	tempoDeDesfazer->setSingleShot(true);
+	tempoDeDesfazer->setInterval(8000);
+	connect(tempoDeDesfazer, &QTimer::timeout, this, [this]() {
+		desfazer->hide();
+		saiu = nullptr;
+		somQueSaiu = nullptr;
+	});
 
-	corpo->addLayout(direita, 1);
-	coluna->addLayout(corpo, 1);
+	tempoDosNiveis = new QTimer(this);
+	tempoDosNiveis->setInterval(60);
+	connect(tempoDosNiveis, &QTimer::timeout, this, [this]() {
+		for (auto &linha : linhas) {
+			if (linha->medicao) {
+				for (int c = 0; c < 2; c++) {
+					linha->niveis[c]->Definir(linha->medicao->pico[c].exchange(-96.0f));
+				}
+			}
+		}
+	});
 
-	tempoDeTirar = new QTimer(this);
-	tempoDeTirar->setSingleShot(true);
-	tempoDeTirar->setInterval(5000);
-	connect(tempoDeTirar, &QTimer::timeout, this, &BWAdicionarFonte::DesistirDeTirar);
+	/* capa de vídeo fica pronta depois: acerta só a linha dela */
+	connect(BWCapas::Motor(), &BWCapas::Pronta, this, [this](const QString &caminho) {
+		for (auto &linha : linhas) {
+			if (linha->capa && QT_UTF8(linha->item.chave.c_str()) == caminho) {
+				Marcar(*linha);
+			}
+		}
+	});
 
 	ultimaPasta = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
 	hide();
@@ -193,115 +302,200 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 
 BWAdicionarFonte::~BWAdicionarFonte()
 {
-	Limpar();
+	for (int i = 0; i < TotalDeBlocos; i++) {
+		Limpar(Bloco(i));
+	}
 }
 
 void BWAdicionarFonte::Abrir()
 {
+	aberta = true;
+	mostrarVirtuais = false;
+	todasAsJanelas = false;
 	show();
 	raise();
-	AbrirAba(aba);
+	Dizer(T(kFrase));
+	for (int i = 0; i < TotalDeBlocos; i++) {
+		Refazer(Bloco(i));
+	}
+	tempoDosNiveis->start();
 }
 
-/* Ao sair, as miniaturas soltam câmeras, telas e janelas que abriram só para mostrar */
+/* Ao sair, as miniaturas soltam câmeras, telas, janelas e microfones que abriram só para mostrar */
 void BWAdicionarFonte::Fechar()
 {
-	Limpar();
+	aberta = false;
+	tempoDosNiveis->stop();
+	tempoDeDesfazer->stop();
+	desfazer->hide();
+	saiu = nullptr;
+	somQueSaiu = nullptr;
+	for (int i = 0; i < TotalDeBlocos; i++) {
+		Limpar(Bloco(i));
+	}
 	hide();
 }
 
-void BWAdicionarFonte::Dizer(const QString &texto)
+void BWAdicionarFonte::Dizer(const QString &texto, bool comDesfazer)
 {
 	recado->setText(texto);
-	recado->setVisible(!texto.isEmpty());
-}
-
-/* Sem o segundo toque em 5 s, o botão volta para "Na mesa" e nada sai */
-void BWAdicionarFonte::DesistirDeTirar()
-{
-	tempoDeTirar->stop();
-	const int indice = pedidoDeTirar;
-	pedidoDeTirar = -1;
-	if (indice >= 0 && indice < int(cartoes.size())) {
-		Marcar(cartoes[size_t(indice)]);
+	desfazer->setVisible(comDesfazer);
+	if (comDesfazer) {
+		tempoDeDesfazer->start();
+	} else {
+		tempoDeDesfazer->stop();
+		saiu = nullptr;
+		somQueSaiu = nullptr;
 	}
 }
 
-void BWAdicionarFonte::Limpar()
+void BWAdicionarFonte::Limpar(Bloco qual)
 {
-	tempoDeTirar->stop();
-	pedidoDeTirar = -1;
-	for (Cartao &cartao : cartoes) {
-		grade->removeWidget(cartao.quadro);
-		delete cartao.quadro;
+	for (auto it = linhas.begin(); it != linhas.end();) {
+		Linha &linha = **it;
+		if (linha.bloco != qual) {
+			++it;
+			continue;
+		}
+		if (linha.medidor) {
+			obs_volmeter_remove_callback(linha.medidor, BWAdicionarFonte::Medido, linha.medicao.get());
+			obs_volmeter_destroy(linha.medidor);
+		}
+		linha.ouvindo = nullptr;
+		partes[qual].linhas->removeWidget(linha.quadro);
+		linha.quadro->hide();
+		linha.quadro->deleteLater();
+		if (linha.video) {
+			linha.video->DefinirFonteDona(nullptr);
+		}
+		it = linhas.erase(it);
 	}
-	cartoes.clear();
 }
 
-std::vector<BWAdicionarFonte::Item> BWAdicionarFonte::Listar(Aba qual)
+bool BWAdicionarFonte::CameraVirtual(const QString &nome, const QString &caminho)
+{
+	/* placa de verdade com nome de programa: a marca manda */
+	static const QRegularExpression placas(
+		"blackmagic|decklink|intensity|ultrastudio|magewell|avermedia|elgato (hd|4k|cam|game)|aja ",
+		QRegularExpression::CaseInsensitiveOption);
+	static const QRegularExpression virtuais(
+		"virtual|\\bndi\\b|newtek|\\bobs\\b|vmix|manycam|xsplit|snap camera|droidcam|iriun|epoccam|"
+		"ivcam|camo|streamlabs|unity video|nvidia broadcast|mmhmm",
+		QRegularExpression::CaseInsensitiveOption);
+	if (placas.match(nome).hasMatch()) {
+		return false;
+	}
+	return virtuais.match(nome).hasMatch() || caminho.contains("@device:sw:", Qt::CaseInsensitive) ||
+	       caminho.contains("root#", Qt::CaseInsensitive);
+}
+
+std::vector<BWAdicionarFonte::Item> BWAdicionarFonte::Listar(Bloco qual, int &escondidos)
 {
 	std::vector<Item> itens;
+	escondidos = 0;
 
 	if (qual == Cameras) {
 		for (auto &par : ListaDaPropriedade("dshow_input", "video_device_id")) {
-			itens.push_back({par.first, T("Câmera ou placa de captura"), "dshow_input", par.second,
-					 "video_device_id"});
+			const Item item = {par.first, T("Câmera ou placa de captura"), "dshow_input", par.second,
+					   "video_device_id"};
+			if (CameraVirtual(par.first, QT_UTF8(par.second.c_str()))) {
+				escondidos++;
+				/* a que já está na mesa aparece sempre: escondida, pareceria que sumiu */
+				if (!mostrarVirtuais && !CenaDaMesa(item)) {
+					continue;
+				}
+				itens.push_back(item);
+				itens.back().detalhe = T("Câmera virtual, de outro programa");
+			} else {
+				itens.push_back(item);
+			}
 		}
 	} else if (qual == Telas) {
 		/* Nomes de operador, não os do sistema: "Tela 1 (principal)" e o nome do programa da janela.
-		 * O nome comprido do sistema vai para a linha de baixo e para a dica do cartão. */
+		 * O nome comprido do sistema vai para a linha de baixo e para a dica. */
 		int numeroDaTela = 0;
 		for (auto &par : ListaDaPropriedade("monitor_capture", "monitor_id")) {
 			numeroDaTela++;
 			/* a tela principal do Windows é sempre a que começa no ponto 0,0 */
 			const bool principal = par.first.contains(QStringLiteral("@ 0,0"));
-			const QRegularExpressionMatch tamanho = QRegularExpression(QStringLiteral("(\\d+)x(\\d+)")).match(par.first);
-			const QString nome = principal ? T("Tela %1 (principal)").arg(numeroDaTela) : T("Tela %1").arg(numeroDaTela);
-			const QString detalhe = tamanho.hasMatch() ? T("Tela inteira, %1").arg(tamanho.captured(0)) : T("Tela inteira");
+			const QRegularExpressionMatch tamanho =
+				QRegularExpression(QStringLiteral("(\\d+)x(\\d+)")).match(par.first);
+			const QString nome = principal ? T("Tela %1 (principal)").arg(numeroDaTela)
+						       : T("Tela %1").arg(numeroDaTela);
+			const QString detalhe = tamanho.hasMatch() ? T("Tela inteira, %1").arg(tamanho.captured(0))
+								   : T("Tela inteira");
 			itens.push_back({nome, detalhe, "monitor_capture", par.second, "monitor_id"});
 		}
+		int janelas = 0;
 		for (auto &par : ListaDaPropriedade("window_capture", "window")) {
 			/* a janela do próprio programa não entra: daria imagem dentro da imagem */
 			if (par.second.find("bw-estudio.exe") != std::string::npos) {
 				continue;
 			}
 			/* a lista vem como "[programa.exe]: título da janela" */
-			const QRegularExpressionMatch partes =
-				QRegularExpression(QStringLiteral("^\\[(.+?)(\\.exe)?\\]:\\s*(.*)$"), QRegularExpression::CaseInsensitiveOption)
+			const QRegularExpressionMatch partesDoNome =
+				QRegularExpression(QStringLiteral("^\\[(.+?)(\\.exe)?\\]:\\s*(.*)$"),
+						   QRegularExpression::CaseInsensitiveOption)
 					.match(par.first);
 			QString nome = par.first;
 			QString detalhe = T("Só a janela");
-			if (partes.hasMatch() && !partes.captured(1).isEmpty()) {
-				nome = partes.captured(1);
+			if (partesDoNome.hasMatch() && !partesDoNome.captured(1).isEmpty()) {
+				nome = partesDoNome.captured(1);
 				nome[0] = nome[0].toUpper();
-				if (!partes.captured(3).isEmpty()) {
-					detalhe = T("Janela: %1").arg(partes.captured(3));
+				if (!partesDoNome.captured(3).isEmpty()) {
+					detalhe = T("Janela: %1").arg(partesDoNome.captured(3));
 				}
 			}
-			itens.push_back({nome, detalhe, "window_capture", par.second, "window"});
+			const Item item = {nome, detalhe, "window_capture", par.second, "window"};
+			janelas++;
+			if (!todasAsJanelas && janelas > kJanelasDeInicio && !CenaDaMesa(item)) {
+				escondidos++;
+				continue;
+			}
+			itens.push_back(item);
+		}
+	} else if (qual == Audio) {
+		for (auto &par : ListaDaPropriedade("wasapi_input_capture", "device_id")) {
+			const bool padrao = par.second == "default";
+			itens.push_back(
+				{padrao ? T("Entrada padrão do Windows") : par.first,
+				 padrao ? T("A que estiver escolhida no Windows") : T("Entra aberta em qualquer cena"),
+				 "wasapi_input_capture", par.second, "device_id"});
 		}
 	} else {
-		/* vídeos e imagens que já estão na mesa; os novos entram pelo botão de escolher */
+		/* o que já está na mesa vem primeiro; depois, os últimos arquivos usados neste computador */
+		QStringList vistos;
+		const auto por = [&](const QString &arquivo) {
+			const BWMidia::Tipo tipo = BWMidia::TipoDoArquivo(arquivo);
+			if (tipo == BWMidia::Nenhum || vistos.contains(arquivo, Qt::CaseInsensitive)) {
+				return;
+			}
+			vistos << arquivo;
+			const bool imagem = tipo == BWMidia::Imagem;
+			itens.push_back({QFileInfo(arquivo).completeBaseName(), BWMidia::NomeDoTipo(tipo),
+					 imagem ? "image_source" : "ffmpeg_source", std::string(QT_TO_UTF8(arquivo)),
+					 imagem ? "file" : "local_file"});
+		};
 		obs_frontend_source_list cenas = {};
 		obs_frontend_get_scenes(&cenas);
 		for (size_t i = 0; i < cenas.sources.num; i++) {
 			OBSDataAutoRelease guardado = obs_source_get_private_settings(cenas.sources.array[i]);
 			const std::string tipo = obs_data_get_string(guardado, "bw_fonte_tipo");
-			const std::string chave = obs_data_get_string(guardado, "bw_fonte_chave");
-			if (chave.empty() || (tipo != "ffmpeg_source" && tipo != "image_source")) {
-				continue;
+			if (tipo == "ffmpeg_source" || tipo == "image_source") {
+				por(QT_UTF8(obs_data_get_string(guardado, "bw_fonte_chave")));
 			}
-			const bool imagem = tipo == "image_source";
-			itens.push_back({QFileInfo(QT_UTF8(chave.c_str())).fileName(), imagem ? T("Imagem") : T("Vídeo"),
-					 tipo, chave, imagem ? "file" : "local_file"});
 		}
 		obs_frontend_source_list_free(&cenas);
+		for (const QString &arquivo : Recentes()) {
+			if (QFileInfo::exists(arquivo)) {
+				por(arquivo);
+			}
+		}
 	}
 
-	if (int(itens.size()) > kMaximoDeCartoes) {
-		itens.resize(size_t(kMaximoDeCartoes));
+	if (int(itens.size()) > kMaximoDeLinhas) {
+		itens.resize(size_t(kMaximoDeLinhas));
 	}
-
 	return itens;
 }
 
@@ -333,7 +527,8 @@ QString BWAdicionarFonte::SomDoProgramaJaEntraPor(obs_source_t *menosEsta, const
 		[](void *dados, obs_source_t *fonte) {
 			Procura *p = static_cast<Procura *>(dados);
 			const char *tipo = obs_source_get_unversioned_id(fonte);
-			if (fonte == p->menosEsta || !tipo || strcmp(tipo, "window_capture") != 0) {
+			if (fonte == p->menosEsta || obs_source_removed(fonte) || !tipo ||
+			    strcmp(tipo, "window_capture") != 0) {
 				return true;
 			}
 			OBSDataAutoRelease ajustes = obs_source_get_settings(fonte);
@@ -382,160 +577,497 @@ OBSSource BWAdicionarFonte::CenaDaMesa(const Item &item)
 	return achada;
 }
 
-void BWAdicionarFonte::AbrirAba(Aba nova)
+void BWAdicionarFonte::Refazer(Bloco qual)
 {
-	aba = nova;
-	botoesAba[aba]->setChecked(true);
-	Limpar();
-	Dizer(QString());
-
-	const char *const dicas[TotalDeAbas] = {
-		"Tudo que está ligado neste computador.",
-		"Escolha uma tela inteira ou só uma janela.",
-		"Tocam do começo na hora em que entram no ar.",
-	};
-	dica->setText(T(dicas[aba]));
-	escolher->setVisible(aba == Arquivos);
-
-	const std::vector<Item> itens = Listar(aba);
+	Limpar(qual);
+	int escondidos = 0;
+	const std::vector<Item> itens = Listar(qual, escondidos);
 	for (const Item &item : itens) {
-		CriarCartao(item);
+		CriarLinha(qual, item);
 	}
-
-	if (itens.empty()) {
-		const char *const vazios[TotalDeAbas] = {
-			"Nenhuma câmera ou placa de captura encontrada. Confira o cabo e abra esta tela de novo.",
-			"Nenhuma tela ou janela encontrada.",
-			"Nenhum vídeo ou imagem na mesa ainda.",
-		};
-		Dizer(T(vazios[aba]));
+	Parte &parte = partes[qual];
+	parte.vazio->setVisible(itens.empty());
+	if (qual == Cameras) {
+		parte.mais->setVisible(escondidos > 0);
+		parte.mais->setText(mostrarVirtuais ? T("Esconder as câmeras virtuais")
+						    : T("Mostrar câmeras virtuais (%1)").arg(escondidos));
+	} else if (qual == Telas) {
+		parte.mais->setVisible(escondidos > 0 || todasAsJanelas);
+		parte.mais->setText(todasAsJanelas ? T("Mostrar menos")
+						   : T("Ver todas as janelas (mais %1)").arg(escondidos));
 	}
-
-	blog(LOG_INFO, "[BW fontes] aba %d: %d itens", int(aba), int(itens.size()));
+	blog(LOG_INFO, "[BW fontes] bloco %d: %d itens, %d recolhidos", int(qual), int(itens.size()), escondidos);
 }
 
-void BWAdicionarFonte::CriarCartao(const Item &item)
+BWAdicionarFonte::Linha *BWAdicionarFonte::Achar(const std::string &tipo, const std::string &chave)
 {
-	Cartao cartao;
-	cartao.item = item;
+	for (auto &linha : linhas) {
+		if (linha->item.tipo == tipo && linha->item.chave == chave) {
+			return linha.get();
+		}
+	}
+	return nullptr;
+}
 
-	cartao.quadro = new QWidget(miolo);
-	cartao.quadro->setObjectName("bwCartao");
-	cartao.quadro->setAttribute(Qt::WA_StyledBackground, true);
+void BWAdicionarFonte::CriarLinha(Bloco bloco, const Item &item)
+{
+	auto nova = std::make_unique<Linha>();
+	Linha &linha = *nova;
+	linha.item = item;
+	linha.bloco = bloco;
+	linha.quadro = new QWidget(partes[bloco].miolo);
+	QHBoxLayout *caixa = new QHBoxLayout(linha.quadro);
+	caixa->setContentsMargins(0, 0, 0, 0);
+	caixa->setSpacing(12);
 
-	QVBoxLayout *coluna = new QVBoxLayout(cartao.quadro);
-	coluna->setContentsMargins(0, 0, 0, 0);
-	coluna->setSpacing(0);
-
-	cartao.video = new BWVideo(BWVideo::Tipo::Miniatura, cartao.quadro);
-	cartao.video->setFixedHeight(170);
-	coluna->addWidget(cartao.video);
-
-	QHBoxLayout *baixo = new QHBoxLayout();
-	baixo->setContentsMargins(14, 12, 14, 12);
-	baixo->setSpacing(12);
+	if (bloco == Audio) {
+		QWidget *quadro = new QWidget(linha.quadro);
+		quadro->setObjectName("fonteQuadroDoSom");
+		quadro->setAttribute(Qt::WA_StyledBackground, true);
+		quadro->setFixedSize(100, 56);
+		QVBoxLayout *barras = new QVBoxLayout(quadro);
+		barras->setContentsMargins(10, 16, 10, 16);
+		barras->setSpacing(7);
+		for (BWNivel *&nivel : linha.niveis) {
+			nivel = new BWNivel(quadro);
+			nivel->setAccessibleName(T("Nível de %1").arg(item.nome));
+			barras->addWidget(nivel);
+		}
+		caixa->addWidget(quadro);
+		linha.medicao = std::make_unique<Medicao>();
+	} else if (bloco == Midia) {
+		linha.capa = new BWCapa(linha.quadro);
+		linha.capa->setFixedSize(100, 56);
+		caixa->addWidget(linha.capa);
+	} else {
+		linha.video = new BWVideo(BWVideo::Tipo::Miniatura, linha.quadro);
+		linha.video->setFixedSize(100, 56);
+		caixa->addWidget(linha.video);
+	}
 
 	QVBoxLayout *textos = new QVBoxLayout();
-	textos->setSpacing(2);
-	QLabel *nome = new QLabel(item.nome, cartao.quadro);
-	nome->setObjectName("bwCartaoNome");
+	textos->setSpacing(1);
+	QLabel *nome = new QLabel(item.nome, linha.quadro);
+	nome->setObjectName("fonteNome");
 	nome->setToolTip(item.nome);
 	nome->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-	QLabel *detalhe = new QLabel(item.detalhe, cartao.quadro);
+	QLabel *detalhe = new QLabel(item.detalhe, linha.quadro);
+	detalhe->setObjectName("fonteDetalhe");
 	detalhe->setToolTip(item.detalhe);
-	detalhe->setObjectName("bwCartaoDetalhe");
 	detalhe->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+	textos->addStretch(1);
 	textos->addWidget(nome);
 	textos->addWidget(detalhe);
+	textos->addStretch(1);
+	caixa->addLayout(textos, 1);
 
-	cartao.botao = new QPushButton(cartao.quadro);
-	cartao.botao->setObjectName("bwCartaoBotao");
-	cartao.botao->setFixedSize(112, 44);
-	const size_t indice = cartoes.size();
-	connect(cartao.botao, &QPushButton::clicked, this, [this, indice]() { Alternar(indice); });
+	if (item.tipo == "window_capture") {
+		linha.som = new QPushButton(linha.quadro);
+		linha.som->setObjectName("fonteSom");
+		linha.som->setCheckable(true);
+		/* duas janelas do mesmo programa trariam o mesmo som duas vezes: a segunda nasce sem */
+		const QString outra = SomDoProgramaJaEntraPor(nullptr, item.chave.c_str());
+		linha.som->setChecked(outra.isEmpty());
+		linha.presoPorOutra = !outra.isEmpty();
+		const auto acertar = [botao = linha.som, nome = item.nome]() {
+			botao->setText(botao->isChecked() ? T("Com som") : T("Sem som"));
+			botao->setAccessibleName((botao->isChecked() ? T("%1: com som") : T("%1: sem som")).arg(nome));
+		};
+		acertar();
+		linha.som->setToolTip(T("O som é do programa inteiro: todas as janelas e abas dele"));
+		connect(linha.som, &QPushButton::toggled, this, [acertar](bool) { acertar(); });
+		connect(linha.som, &QPushButton::clicked, this,
+			[this, botao = linha.som, nome = item.nome, janela = item.chave](bool sim) {
+				const QString outra = SomDoProgramaJaEntraPor(nullptr, janela.c_str());
+				if (sim && !outra.isEmpty()) {
+					botao->setChecked(false);
+					Dizer(T("O som desse programa já entra por %1. Duas vezes daria eco.")
+						      .arg(outra));
+					return;
+				}
+				Dizer(sim ? T("%1 entra com o som do programa inteiro.").arg(nome)
+					  : T("%1 entra só com a imagem.").arg(nome));
+			});
+		caixa->addWidget(linha.som);
+	}
 
-	baixo->addLayout(textos, 1);
-	baixo->addWidget(cartao.botao);
-	coluna->addLayout(baixo);
+	linha.botao = new QPushButton(linha.quadro);
+	linha.botao->setObjectName("fonteBotao");
+	const std::string tipo = item.tipo, chave = item.chave;
+	/* pela chave, e não pela posição: a lista muda quando algo entra ou sai */
+	connect(
+		linha.botao, &QPushButton::clicked, this, [this, tipo, chave]() { Alternar(tipo, chave); },
+		Qt::QueuedConnection);
+	caixa->addWidget(linha.botao);
 
-	grade->addWidget(cartao.quadro, int(indice) / 3, int(indice) % 3, Qt::AlignTop);
-
-	cartoes.push_back(cartao);
-	Marcar(cartoes.back());
+	QVBoxLayout *onde = partes[bloco].linhas;
+	onde->insertWidget(onde->count() - 1, linha.quadro);
+	linha.quadro->show();
+	Marcar(linha);
+	linhas.push_back(std::move(nova));
 }
 
-/* Acerta o botão e a miniatura: a cena da mesa, se já está lá; senão, uma fonte só para mostrar */
-void BWAdicionarFonte::Marcar(Cartao &cartao)
+int BWAdicionarFonte::CanalDoSom(const Item &item)
 {
-	OBSSource cena = CenaDaMesa(cartao.item);
-	const bool naMesa = cena.Get() != nullptr;
+	for (int canal = kPrimeiroCanalDeEntrada; canal <= kUltimoCanalDeEntrada; canal++) {
+		OBSSourceAutoRelease fonte = obs_get_output_source(uint32_t(canal));
+		if (!fonte) {
+			continue;
+		}
+		const char *tipo = obs_source_get_unversioned_id(fonte);
+		OBSDataAutoRelease ajustes = obs_source_get_settings(fonte);
+		if (tipo && item.tipo == tipo && item.chave == obs_data_get_string(ajustes, item.campo.c_str())) {
+			return canal;
+		}
+	}
+	return 0;
+}
 
-	cartao.botao->setText(naMesa ? T("Na mesa") : T("Adicionar"));
-	cartao.botao->setAccessibleName((naMesa ? T("Tirar %1") : T("Adicionar %1")).arg(cartao.item.nome));
-	cartao.botao->setToolTip(naMesa ? T("Já está na mesa. Tocar tira da mesa.") : T("Põe na mesa como fonte nova"));
-	cartao.botao->setProperty("naMesa", naMesa);
-	cartao.botao->setProperty("tirar", false);
-	cartao.botao->style()->unpolish(cartao.botao);
-	cartao.botao->style()->polish(cartao.botao);
+bool BWAdicionarFonte::NaMesa(const Item &item) const
+{
+	return item.tipo == "wasapi_input_capture" ? CanalDoSom(item) > 0 : CenaDaMesa(item).Get() != nullptr;
+}
 
+void BWAdicionarFonte::Medido(void *dados, const float[MAX_AUDIO_CHANNELS], const float pico[MAX_AUDIO_CHANNELS],
+			      const float[MAX_AUDIO_CHANNELS])
+{
+	Medicao *m = static_cast<Medicao *>(dados);
+	for (int c = 0; c < 2; c++) {
+		const float v = std::isfinite(pico[c]) ? pico[c] : -96.0f;
+		float antes = m->pico[c].load();
+		while (v > antes && !m->pico[c].compare_exchange_weak(antes, v)) {
+		}
+	}
+}
+
+/* Acerta o botão e o que se vê: a fonte da mesa, se já está lá; senão, uma só para mostrar */
+void BWAdicionarFonte::Marcar(Linha &linha)
+{
+	const Item &item = linha.item;
+	OBSSource cena = item.tipo == "wasapi_input_capture" ? OBSSource() : CenaDaMesa(item);
+	const bool naMesa = NaMesa(item);
+
+	linha.botao->setText(naMesa ? T("Na mesa") : T("Adicionar"));
+	linha.botao->setAccessibleName((naMesa ? T("Tirar %1") : T("Adicionar %1")).arg(item.nome));
+	linha.botao->setToolTip(naMesa ? T("Já está na mesa. Tocar tira da mesa.") : T("Põe na mesa como fonte nova"));
+	if (linha.botao->property("naMesa").toBool() != naMesa) {
+		linha.botao->setProperty("naMesa", naMesa);
+		linha.botao->style()->unpolish(linha.botao);
+		linha.botao->style()->polish(linha.botao);
+	}
+	if (linha.som) {
+		linha.som->setVisible(!naMesa);
+	}
+
+	if (linha.capa) {
+		const QString arquivo = QT_UTF8(item.chave.c_str());
+		const BWMidia::Tipo tipo = BWMidia::TipoDoArquivo(arquivo);
+		linha.capa->Definir(tipo, BWCapas::Motor()->Pedir(arquivo, tipo), QFileInfo(arquivo).fileName());
+		return;
+	}
+	if (linha.medicao) {
+		if (!linha.medidor) {
+			linha.medidor = obs_volmeter_create(OBS_FADER_LOG);
+			obs_volmeter_add_callback(linha.medidor, BWAdicionarFonte::Medido, linha.medicao.get());
+		}
+		const int canal = CanalDoSom(item);
+		OBSSourceAutoRelease daMesa = canal ? obs_get_output_source(uint32_t(canal)) : nullptr;
+		if (daMesa) {
+			linha.ouvindo = daMesa.Get();
+		} else {
+			/* particular e fora de qualquer saída: mede, mas não toca em lugar nenhum */
+			const char *id = obs_get_latest_input_type_id(item.tipo.c_str());
+			OBSData ajustes = Ajustes(item);
+			OBSSourceAutoRelease escuta = id ? obs_source_create_private(id, "bw-nivel", ajustes) : nullptr;
+			linha.ouvindo = escuta.Get();
+		}
+		if (linha.ouvindo) {
+			obs_volmeter_attach_source(linha.medidor, linha.ouvindo);
+		}
+		return;
+	}
 	if (naMesa) {
-		cartao.video->DefinirFonteDona(cena);
+		linha.video->DefinirFonteDona(cena);
 		return;
 	}
-
-	const char *id = obs_get_latest_input_type_id(cartao.item.tipo.c_str());
-	OBSData ajustes = Ajustes(cartao.item);
+	const char *id = obs_get_latest_input_type_id(item.tipo.c_str());
+	OBSData ajustes = Ajustes(item);
 	OBSSourceAutoRelease mostra = id ? obs_source_create_private(id, "bw-miniatura", ajustes) : nullptr;
-	cartao.video->DefinirFonteDona(mostra.Get());
+	linha.video->DefinirFonteDona(mostra.Get());
 }
 
-void BWAdicionarFonte::Alternar(size_t indice)
+void BWAdicionarFonte::Alternar(const std::string &tipo, const std::string &chave)
 {
-	if (indice >= cartoes.size()) {
+	Linha *linha = Achar(tipo, chave);
+	if (!linha || !aberta) {
 		return;
 	}
+	const Item item = linha->item;
+	const Bloco bloco = linha->bloco;
 
-	Cartao &cartao = cartoes[indice];
-	Dizer(QString());
-
-	if (pedidoDeTirar >= 0 && pedidoDeTirar != int(indice)) {
-		DesistirDeTirar();
-	}
-
-	if (CenaDaMesa(cartao.item)) {
-		/* primeiro toque: só pergunta. O botão vira "Tirar?" por 5 s; o segundo toque tira. */
-		if (pedidoDeTirar != int(indice)) {
-			pedidoDeTirar = int(indice);
-			cartao.botao->setText(T("Tirar?"));
-			cartao.botao->setAccessibleName(T("Confirmar: tirar %1").arg(cartao.item.nome));
-			cartao.botao->setToolTip(T("Toque de novo para tirar da mesa. Some sozinho em 5 segundos."));
-			cartao.botao->setProperty("tirar", true);
-			cartao.botao->style()->unpolish(cartao.botao);
-			cartao.botao->style()->polish(cartao.botao);
-			tempoDeTirar->start();
-			return;
-		}
-		tempoDeTirar->stop();
-		pedidoDeTirar = -1;
-
-		if (aba == Arquivos) {
-			if (Tirar(cartao.item)) {
-				AbrirAba(aba);
-			}
-			return;
-		}
-		Tirar(cartao.item);
+	if (NaMesa(item)) {
+		Tirar(item);
+	} else if (bloco == Audio) {
+		linha->ouvindo = nullptr;
+		obs_volmeter_detach_source(linha->medidor);
+		AdicionarSom(item);
+	} else if (bloco == Midia) {
+		PorArquivos({QT_UTF8(item.chave.c_str())});
+		return;
 	} else {
 		/* solta a miniatura ANTES de criar a fonte de verdade: placa de captura só abre uma vez */
-		cartao.video->DefinirFonteDona(nullptr);
+		linha->video->DefinirFonteDona(nullptr);
 		obs_wait_for_destroy_queue();
-		Adicionar(cartao.item);
+		Adicionar(item, !linha->som || linha->som->isChecked());
 	}
-
-	Marcar(cartao);
+	if (Linha *depois = Achar(tipo, chave)) {
+		Marcar(*depois);
+	}
+	AcertarSomDasJanelas();
 }
 
-bool BWAdicionarFonte::Adicionar(const Item &item)
+/* O som é do programa inteiro: entrou uma janela com som, as outras do mesmo programa passam a Sem som na hora */
+void BWAdicionarFonte::AcertarSomDasJanelas()
+{
+	for (auto &linha : linhas) {
+		if (linha->som && !NaMesa(linha->item)) {
+			const bool livre = SomDoProgramaJaEntraPor(nullptr, linha->item.chave.c_str()).isEmpty();
+			if (!livre) {
+				linha->som->setChecked(false);
+				linha->presoPorOutra = true;
+			} else if (linha->presoPorOutra) {
+				linha->som->setChecked(true);
+				linha->presoPorOutra = false;
+			}
+		}
+	}
+}
+
+/* Entrada de som nova: som geral do evento, aberta em qualquer cena. Nas saídas de caixa ela nasce fora, pela trava
+ * de microfonia das rotas. */
+bool BWAdicionarFonte::AdicionarSom(const Item &item)
+{
+	int livre = 0;
+	for (int canal = kPrimeiroCanalDeEntrada; canal <= kUltimoCanalDeEntrada && !livre; canal++) {
+		OBSSourceAutoRelease fonte = obs_get_output_source(uint32_t(canal));
+		livre = fonte ? 0 : canal;
+	}
+	if (!livre) {
+		Dizer(T("Já há 4 entradas de som na mesa, que é o máximo. Tire uma para pôr %1.").arg(item.nome));
+		return false;
+	}
+	const char *id = obs_get_latest_input_type_id(item.tipo.c_str());
+	OBSData ajustes = Ajustes(item);
+	OBSSourceAutoRelease fonte = id ? obs_source_create(id, QT_TO_UTF8(NomeLivre(item.nome)), ajustes, nullptr)
+					: nullptr;
+	if (!fonte) {
+		Dizer(T("Não consegui abrir %1.").arg(item.nome));
+		return false;
+	}
+	obs_set_output_source(uint32_t(livre), fonte);
+	obs_frontend_save();
+	blog(LOG_INFO, "[BW fontes] entrada de som na mesa: canal %d", livre);
+	Dizer(T("%1 na mesa. Nasce desligado nas caixas, para não dar microfonia.").arg(item.nome));
+	emit Mudou();
+	return true;
+}
+
+/* Sai na hora, com Desfazer por 8 s. O que está no ar não sai daqui: a pergunta é na mesa, onde se vê o ar. */
+void BWAdicionarFonte::Tirar(const Item &item)
+{
+	if (item.tipo == "wasapi_input_capture") {
+		const int canal = CanalDoSom(item);
+		OBSSourceAutoRelease fonte = canal ? obs_get_output_source(uint32_t(canal)) : nullptr;
+		if (!fonte) {
+			return;
+		}
+		if (obs_frontend_recording_active() || obs_frontend_streaming_active()) {
+			Dizer(T("Está gravando ou transmitindo com %1. Deixe em Mudo na mesa, ou pare antes de tirar.")
+				      .arg(item.nome));
+			return;
+		}
+		obs_set_output_source(uint32_t(canal), nullptr);
+		obs_frontend_save();
+		blog(LOG_INFO, "[BW fontes] entrada de som tirada da mesa: canal %d", canal);
+		Dizer(T("%1 saiu da mesa.").arg(item.nome), true);
+		somQueSaiu = fonte.Get();
+		canalQueSaiu = canal;
+		saiu = nullptr;
+		nomeDoQueSaiu = item.nome;
+		emit Mudou();
+		return;
+	}
+
+	OBSSource cena = CenaDaMesa(item);
+	if (!cena) {
+		return;
+	}
+	const QString nome = QT_UTF8(obs_source_get_name(cena));
+	OBSSourceAutoRelease noAr = obs_frontend_get_current_scene();
+	if (noAr && BWCena::FariaVolta(cena, noAr)) {
+		Dizer(T("%1 está NO AR. Corte para outra fonte antes de tirar.").arg(nome));
+		return;
+	}
+	const std::vector<OBSSource> mesa = BWCena::FontesDaMesa();
+	if (mesa.size() <= 1) {
+		Dizer(T("É a única fonte da mesa: não dá para tirar."));
+		return;
+	}
+	/* estava na prévia: a prévia passa para outra */
+	OBSSourceAutoRelease previa =
+		obs_frontend_preview_program_mode_active() ? obs_frontend_get_current_preview_scene() : nullptr;
+	if (previa && previa.Get() == cena.Get()) {
+		for (const OBSSource &outra : mesa) {
+			if (outra.Get() != cena.Get()) {
+				obs_frontend_set_current_preview_scene(outra);
+				break;
+			}
+		}
+	}
+	OBSData guardado = BWMidia::Guardar(cena);
+	BWMidia::Remover(cena);
+	Dizer(T("%1 saiu da mesa.").arg(nome), true);
+	saiu = guardado;
+	somQueSaiu = nullptr;
+	nomeDoQueSaiu = nome;
+	emit Mudou();
+}
+
+void BWAdicionarFonte::Desfazer()
+{
+	bool voltou = false;
+	const QString nome = nomeDoQueSaiu;
+	if (somQueSaiu) {
+		OBSSourceAutoRelease ocupado = obs_get_output_source(uint32_t(canalQueSaiu));
+		if (!ocupado) {
+			obs_set_output_source(uint32_t(canalQueSaiu), somQueSaiu);
+			obs_frontend_save();
+			voltou = true;
+		}
+	} else if (saiu) {
+		voltou = BWMidia::Devolver(saiu).Get() != nullptr;
+	}
+	Dizer(voltou ? T("%1 voltou para a mesa.").arg(nome) : T("Não consegui devolver %1.").arg(nome));
+	emit Mudou();
+	for (auto &linha : linhas) {
+		Marcar(*linha);
+	}
+	AcertarSomDasJanelas();
+}
+
+/* ----- arquivos ----- */
+
+void BWAdicionarFonte::dragEnterEvent(QDragEnterEvent *evento)
+{
+	for (const QUrl &url : evento->mimeData()->urls()) {
+		if (url.isLocalFile() && BWMidia::TipoDoArquivo(url.toLocalFile()) != BWMidia::Nenhum) {
+			evento->acceptProposedAction();
+			return;
+		}
+	}
+}
+
+void BWAdicionarFonte::dropEvent(QDropEvent *evento)
+{
+	QStringList arquivos;
+	for (const QUrl &url : evento->mimeData()->urls()) {
+		if (url.isLocalFile()) {
+			arquivos << url.toLocalFile();
+		}
+	}
+	evento->acceptProposedAction();
+	PorArquivos(arquivos);
+}
+
+void BWAdicionarFonte::PorArquivos(const QStringList &arquivos)
+{
+	int entraram = 0;
+	QString ultimo;
+	QStringList problemas;
+	for (const QString &arquivo : arquivos) {
+		const QFileInfo arq(arquivo);
+		const BWMidia::Tipo tipo = BWMidia::TipoDoArquivo(arquivo);
+		if (tipo == BWMidia::Nenhum) {
+			problemas << T("%1: formato não aceito.").arg(arq.fileName());
+			continue;
+		}
+		Item item;
+		item.tipo = tipo == BWMidia::Imagem ? "image_source" : "ffmpeg_source";
+		item.chave = QT_TO_UTF8(arquivo);
+		if (CenaDaMesa(item)) {
+			problemas << T("%1 já está na mesa.").arg(arq.completeBaseName());
+			continue;
+		}
+		QString erro;
+		OBSSource cena = BWMidia::Criar(arquivo, &erro);
+		if (!cena) {
+			problemas << (erro.isEmpty() ? T("Não consegui abrir %1.").arg(arq.fileName()) : erro);
+			continue;
+		}
+		entraram++;
+		ultimo = QT_UTF8(obs_source_get_name(cena));
+		Lembrar(arquivo);
+	}
+	QString texto = entraram == 1 ? T("%1 na mesa.").arg(ultimo)
+				      : (entraram ? T("%1 arquivos na mesa.").arg(entraram) : QString());
+	if (!problemas.isEmpty()) {
+		texto += (texto.isEmpty() ? "" : " ") + problemas.mid(0, 3).join(" ");
+	}
+	if (entraram) {
+		emit Mudou();
+	}
+	if (aberta) {
+		Refazer(Midia);
+	}
+	Dizer(texto.isEmpty() ? T(kFrase) : texto);
+}
+
+/* Janela de escolher arquivo SEM travar o programa: a mesa continua funcionando por trás */
+void BWAdicionarFonte::EscolherArquivo()
+{
+	QFileDialog *janela = new QFileDialog(window(), T("Escolher vídeos, imagens e músicas"), ultimaPasta);
+	janela->setAttribute(Qt::WA_DeleteOnClose);
+	janela->setFileMode(QFileDialog::ExistingFiles);
+	janela->setNameFilters(
+		{T("Vídeos, imagens e músicas (*.mp4 *.mov *.mkv *.avi *.webm *.ts *.m4v *.mpg *.wmv *.png *.jpg *.jpeg *.bmp "
+		   "*.gif *.webp *.tga *.mp3 *.wav *.m4a *.aac *.ogg *.flac)"),
+		 T("Todos os arquivos (*)")});
+	janela->setModal(false);
+	connect(janela, &QFileDialog::filesSelected, this, [this](const QStringList &arquivos) {
+		if (!arquivos.isEmpty()) {
+			ultimaPasta = QFileInfo(arquivos.first()).absolutePath();
+			PorArquivos(arquivos);
+		}
+	});
+	janela->show();
+}
+
+QStringList BWAdicionarFonte::Recentes()
+{
+	const char *texto = config_get_string(obs_frontend_get_user_config(), "BWEstudio", "MidiasRecentes");
+	QStringList lista;
+	for (const QJsonValue &v : QJsonDocument::fromJson(QByteArray(texto ? texto : "")).array()) {
+		lista << v.toString();
+	}
+	return lista;
+}
+
+void BWAdicionarFonte::Lembrar(const QString &arquivo)
+{
+	QStringList lista = Recentes();
+	lista.removeAll(arquivo);
+	lista.prepend(arquivo);
+	QJsonArray json;
+	for (const QString &um : lista.mid(0, 12)) {
+		json.append(um);
+	}
+	config_t *config = obs_frontend_get_user_config();
+	config_set_string(config, "BWEstudio", "MidiasRecentes",
+			  QJsonDocument(json).toJson(QJsonDocument::Compact).constData());
+	config_save_safe(config, "tmp", nullptr);
+}
+
+bool BWAdicionarFonte::Adicionar(const Item &item, bool comSom)
 {
 	const char *id = obs_get_latest_input_type_id(item.tipo.c_str());
 	if (!id) {
@@ -552,10 +1084,14 @@ bool BWAdicionarFonte::Adicionar(const Item &item)
 	QString recadoDoSom;
 	if (item.tipo == "window_capture") {
 		const QString outra = SomDoProgramaJaEntraPor(nullptr, item.chave.c_str());
-		obs_data_set_bool(ajustes, "capture_audio", outra.isEmpty());
-		recadoDoSom = outra.isEmpty()
-				      ? T("%1 entrou com o som do PROGRAMA INTEIRO (todas as janelas e abas dele). Para tirar: painel Som.").arg(item.nome)
-				      : T("%1 entrou SEM som: o som desse programa já entra por \"%2\".").arg(item.nome, outra);
+		obs_data_set_bool(ajustes, "capture_audio", comSom && outra.isEmpty());
+		recadoDoSom =
+			!outra.isEmpty()
+				? T("%1 entrou SEM som: o som desse programa já entra por \"%2\".").arg(item.nome, outra)
+			: comSom
+				? T("%1 entrou com o som do PROGRAMA INTEIRO (todas as janelas e abas dele). Para tirar: painel Som.")
+					  .arg(item.nome)
+				: T("%1 entrou só com a imagem. Para ligar o som depois: painel Som.").arg(item.nome);
 	}
 	OBSSourceAutoRelease entrada = obs_source_create(id, QT_TO_UTF8(nomeEntrada), ajustes, nullptr);
 	if (!entrada) {
@@ -596,89 +1132,6 @@ bool BWAdicionarFonte::Adicionar(const Item &item)
 		     obs_data_get_bool(postos, "capture_audio") ? "LIGADO" : "desligado (ja entra por outra fonte)");
 	}
 	emit Mudou();
-	if (!recadoDoSom.isEmpty()) {
-		Dizer(recadoDoSom);
-	}
+	Dizer(recadoDoSom.isEmpty() ? T("%1 na mesa.").arg(nomeCena) : recadoDoSom);
 	return true;
-}
-
-/* Só tira o que a própria mesa criou, e nunca o que está no ar ou na prévia */
-bool BWAdicionarFonte::Tirar(const Item &item)
-{
-	OBSSource cena = CenaDaMesa(item);
-	if (!cena) {
-		return false;
-	}
-
-	OBSSourceAutoRelease noAr = obs_frontend_get_current_scene();
-	OBSSourceAutoRelease previa = obs_frontend_preview_program_mode_active() ? obs_frontend_get_current_preview_scene()
-										  : nullptr;
-	if (cena.Get() == noAr.Get()) {
-		Dizer(T("%1 está NO AR. Corte para outra fonte antes de tirar.").arg(QT_UTF8(obs_source_get_name(cena))));
-		return false;
-	}
-	if (cena.Get() == previa.Get()) {
-		Dizer(T("%1 está na PRÉVIA. Escolha outra fonte na mesa antes de tirar.")
-			      .arg(QT_UTF8(obs_source_get_name(cena))));
-		return false;
-	}
-
-	obs_frontend_source_list cenas = {};
-	obs_frontend_get_scenes(&cenas);
-	const size_t total = cenas.sources.num;
-	obs_frontend_source_list_free(&cenas);
-	if (total <= 1) {
-		Dizer(T("É a única fonte da mesa: não dá para tirar."));
-		return false;
-	}
-
-	OBSDataAutoRelease guardado = obs_source_get_private_settings(cena);
-	OBSSourceAutoRelease entrada = obs_get_source_by_name(obs_data_get_string(guardado, "bw_fonte_entrada"));
-
-	blog(LOG_INFO, "[BW fontes] tirada da mesa: '%s'", obs_source_get_name(cena));
-	obs_source_remove(cena);
-	if (entrada) {
-		obs_source_remove(entrada);
-	}
-
-	emit Mudou();
-	return true;
-}
-
-/* Janela de escolher arquivo SEM travar o programa: a mesa continua funcionando por trás */
-void BWAdicionarFonte::EscolherArquivo()
-{
-	QFileDialog *janela = new QFileDialog(this, T("Escolher vídeo ou imagem"), ultimaPasta);
-	janela->setAttribute(Qt::WA_DeleteOnClose);
-	janela->setFileMode(QFileDialog::ExistingFile);
-	janela->setNameFilters({T("Vídeos e imagens (*.mp4 *.mov *.mkv *.avi *.webm *.ts *.m4v *.png *.jpg *.jpeg *.bmp *.gif "
-				 "*.webp *.tga)"),
-				T("Todos os arquivos (*)")});
-	janela->setModal(false);
-
-	connect(janela, &QFileDialog::fileSelected, this, [this](const QString &arquivo) {
-		if (arquivo.isEmpty()) {
-			return;
-		}
-
-		ultimaPasta = QFileInfo(arquivo).absolutePath();
-
-		const bool imagem = EhImagem(arquivo);
-		Item item;
-		item.nome = QFileInfo(arquivo).completeBaseName();
-		item.detalhe = imagem ? T("Imagem") : T("Vídeo");
-		item.tipo = imagem ? "image_source" : "ffmpeg_source";
-		item.chave = QT_TO_UTF8(arquivo);
-		item.campo = imagem ? "file" : "local_file";
-
-		if (CenaDaMesa(item)) {
-			Dizer(T("%1 já está na mesa.").arg(item.nome));
-			return;
-		}
-		if (Adicionar(item) && isVisible() && aba == Arquivos) {
-			AbrirAba(aba);
-		}
-	});
-
-	janela->show();
 }
