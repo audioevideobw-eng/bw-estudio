@@ -213,6 +213,7 @@ private:
 	QLineEdit *textoCargo = nullptr;
 	bool escrevendo = false;
 
+	QScrollArea *rolagemCamadas = nullptr;
 	QWidget *mioloCamadas = nullptr;
 	QVBoxLayout *linhasDasCamadas = nullptr;
 	int levando = -1;
