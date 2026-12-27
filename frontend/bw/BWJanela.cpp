@@ -48,9 +48,10 @@ void BWJanela::PrimeiroLugar()
 	const QWidget *mesa = parentWidget() ? parentWidget()->window() : nullptr;
 	QScreen *tela = mesa ? mesa->screen() : screen();
 	const QRect livre = tela ? tela->availableGeometry() : QRect(0, 0, 1366, 728);
-	const QSize pede = painel->minimumSizeHint().expandedTo(painel->sizeHint()).expandedTo(QSize(900, 480));
-	const int l = std::min(std::max(pede.width() + 40, livre.width() * 7 / 10), livre.width() - 20);
-	const int a = std::min(std::max(pede.height(), livre.height() * 6 / 10), livre.height() - 60);
+	const QSize minimo = painel->minimumSizeHint(), pede = minimo.expandedTo(painel->sizeHint());
+	/* o que o painel pede, sem tomar a tela: até 8 décimos da largura e 7 da altura */
+	const int l = std::min(std::clamp(pede.width() + 20, 900, std::max(900, livre.width() * 8 / 10)), livre.width() - 20);
+	const int a = std::min(std::clamp(pede.height(), 480, std::max(480, livre.height() * 7 / 10)), livre.height() - 60);
 	resize(l, a);
 	move(livre.left() + (livre.width() - l) / 2, livre.bottom() - a - 12);
 }
