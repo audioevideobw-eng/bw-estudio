@@ -1,22 +1,32 @@
 /******************************************************************************
-    BW Estúdio ao vivo: painel Rotas de som. Veja BWRotasPainel.hpp.
+    BW Estúdio ao vivo: tela Som e rotas. Veja BWRotasPainel.hpp.
 ******************************************************************************/
 #include "BWRotasPainel.hpp"
+#include "BWMedidor.hpp"
 #include "BWMesa.hpp"
 #include "BWRotas.hpp"
 #include "BWSaidas.hpp"
+#include "BWSom.hpp"
 
+#include <media-io/audio-io.h>
 #include <qt-wrappers.hpp>
 
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QDateTime>
+#include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSlider>
 #include <QTimer>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <cmath>
 
 namespace {
 inline QString T(const char *utf8)
@@ -24,156 +34,434 @@ inline QString T(const char *utf8)
 	return QString::fromUtf8(utf8);
 }
 
-const int kPrimeiraLinhaDeSom = 3;
-const int kLarguraDaChave = 104;
-/* as colunas com aparelho são mais largas: o nome do aparelho precisa caber para ser lido */
-const int kLarguraComAparelho = 176;
+const int kPrimeiraLinhaDeSom = 1;
+/* ordem das colunas no desenho: Gravação, Ao vivo, Reunião, e as de aparelho com o Fone por último */
+const int kOrdem[6] = {BWRotas::Gravacao, BWRotas::Transmissao, BWRotas::Reuniao, BWRotas::Sala, BWRotas::Telao, BWRotas::Fone};
+/* título e linha de baixo de cada coluna (o nome de operador da saída aparece sempre, para não haver dúvida) */
+const char *const kTitulos[6] = {"Gravação", "Ao vivo", "Reunião", "", "", ""};
+const char *const kLinhaDeBaixo[6] = {"Arquivo", "Transmissão", "", "", "", ""};
+/* cor do risco em cima de cada coluna: claro (arquivo e reunião), vermelho (ao vivo), âmbar (aparelhos) */
+const char *const kRisco[6] = {"#F3EEE6", "#C4262E", "#F3EEE6", "#FFB547", "#FFB547", "#FFB547"};
 
+/* o tema define a altura de todo botão: aqui vão as três medidas escritas */
 const char *const kEstilo = R"(
-QDialog#bwRotas { background: #11141B; }
-#bwRotas QLabel#bwRotasTitulo { font-size: 16px; font-weight: 600; }
-#bwRotas QLabel#bwRotasNota { color: #B4B8C2; font-size: 13px; }
-#bwRotas QLabel#bwRotasCabeca { font-size: 14px; font-weight: 600; }
+QWidget#bwRotas { background: #06080D; }
+#bwRotas QLabel { color: #F5F1EA; }
+#bwRotas QLabel#bwRotasTitulo { font-size: 26px; font-weight: 700; }
+#bwRotas QLabel#bwRotasNota { color: #B4B8C2; font-size: 14px; }
+#bwRotas QLabel#bwRotasCabeca { font-size: 14px; font-weight: 700; }
 #bwRotas QLabel#bwRotasEstado { color: #B4B8C2; font-size: 12px; }
-#bwRotas QLabel#bwRotasNome { font-size: 13px; font-weight: 500; }
+#bwRotas QLabel#bwRotasTipo { color: #B4B8C2; font-size: 12px; }
+#bwRotas QLabel#bwRotasDb { font-size: 13px; }
+#bwRotas QLabel#bwRotasParte { font-size: 16px; font-weight: 600; }
+#bwRotas QFrame#bwRotasCaixa, #bwRotas QFrame#bwRotasFonte, #bwRotas QFrame#bwRotasPe { background: #0E1118; border-radius: 6px; }
 #bwRotas QScrollArea, #bwRotas QWidget#bwRotasMiolo { background: transparent; border: none; }
+#bwRotas QPushButton { margin: 0; height: 36px; min-height: 36px; max-height: 36px; padding: 0 12px; border: 1px solid #3A404D;
+	border-radius: 6px; background: #0B0E15; color: #F5F1EA; font-weight: 600; }
+#bwRotas QPushButton#bwRotasSegue { height: 22px; min-height: 22px; max-height: 22px; padding: 0 6px; font-size: 11px; font-weight: 500;
+	color: #B4B8C2; border-color: #2A2F3A; }
+#bwRotas QPushButton#bwRotasSegue:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
+#bwRotas QComboBox { height: 24px; min-height: 24px; max-height: 24px; font-size: 13px; font-weight: 700; }
+#bwRotas QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: #3A404D; }
+#bwRotas QSlider::sub-page:horizontal { height: 6px; border-radius: 3px; background: #FFB547; }
+#bwRotas QSlider::handle:horizontal { width: 14px; height: 14px; margin: -4px 0; border-radius: 7px; background: #FFB547; }
 )";
+
+QString TextoDoDb(float db)
+{
+	if (db <= -59.9f) {
+		return T("-\xE2\x88\x9E dB");
+	}
+	const int inteiro = int(std::lround(db));
+	return (inteiro > 0 ? QString("+%1 dB") : QString("%1 dB")).arg(inteiro);
+}
+
+QString TipoDaFonte(obs_source_t *fonte)
+{
+	const char *id = obs_source_get_unversioned_id(fonte);
+	const QString tipo = id ? QString::fromUtf8(id) : QString();
+	if (tipo == "ffmpeg_source" || tipo == "vlc_source") {
+		return T("Mídia");
+	}
+	if (tipo == "wasapi_input_capture") {
+		return T("Entrada de som");
+	}
+	if (tipo == "wasapi_output_capture") {
+		return T("Som do computador");
+	}
+	if (tipo == "wasapi_process_output_capture") {
+		return T("Programa, só ele");
+	}
+	if (tipo == "dshow_input") {
+		return T("Placa de captura ou câmera");
+	}
+	if (tipo == "window_capture") {
+		return T("Janela, com o som do programa");
+	}
+	if (tipo == "browser_source") {
+		return T("Página");
+	}
+	const char *nome = obs_source_get_display_name(obs_source_get_id(fonte));
+	return nome ? QString::fromUtf8(nome) : QString();
+}
 } // namespace
 
-BWRotasPainel::BWRotasPainel(QWidget *parent) : QDialog(parent)
+BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("bwRotas");
-	setWindowTitle(T("Rotas de som"));
-	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
+	setAttribute(Qt::WA_StyledBackground, true);
 	setStyleSheet(QString::fromUtf8(kEstilo));
-	setMinimumSize(1100, 440);
-	resize(1190, 560);
 
 	QVBoxLayout *coluna = new QVBoxLayout(this);
-	coluna->setContentsMargins(18, 16, 18, 16);
+	coluna->setContentsMargins(28, 18, 28, 16);
 	coluna->setSpacing(10);
 
-	QLabel *titulo = new QLabel(T("Rotas de som"), this);
+	QHBoxLayout *topo = new QHBoxLayout();
+	topo->setSpacing(18);
+	QLabel *titulo = new QLabel(T("Som e rotas"), this);
 	titulo->setObjectName("bwRotasTitulo");
-	coluna->addWidget(titulo);
-
-	QLabel *nota = new QLabel(
-		T("Cada som liga ou desliga em cada saída. Mudar um não mexe nos outros. Fica salvo com o evento."), this);
+	topo->addWidget(titulo);
+	QLabel *nota = new QLabel(T("Cada fonte vai só para onde você ligar"), this);
 	nota->setObjectName("bwRotasNota");
-	nota->setWordWrap(true);
-	coluna->addWidget(nota);
-
-	/* o risco, em texto curto e sempre à vista */
-	QLabel *risco = new QLabel(
-		T("Microfonia: microfone e mesa não voltam para a Sala. Se a fonte não é microfone (o notebook do "
-		  "palestrante, por exemplo), toque em Microfonia duas vezes para liberar. Daria eco: quem está na "
-		  "reunião ouviria a própria voz; não se libera."),
-		this);
-	risco->setObjectName("bwRotasNota");
-	risco->setWordWrap(true);
-	coluna->addWidget(risco);
+	topo->addWidget(nota);
+	topo->addStretch(1);
+	QPushButton *voltar = new QPushButton(T("Voltar para a mesa"), this);
+	voltar->setFocusPolicy(Qt::NoFocus);
+	connect(voltar, &QPushButton::clicked, this, [this]() {
+		if (aoVoltar) {
+			aoVoltar();
+		}
+	});
+	topo->addWidget(voltar);
+	coluna->addLayout(topo);
 
 	QScrollArea *rolagem = new QScrollArea(this);
 	rolagem->setWidgetResizable(true);
 	rolagem->setFrameShape(QFrame::NoFrame);
+	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	rolagem->setAccessibleName(T("Tabela de som e rotas"));
 	QWidget *miolo = new QWidget(rolagem);
 	miolo->setObjectName("bwRotasMiolo");
 	rolagem->setWidget(miolo);
 	coluna->addWidget(rolagem, 1);
 
 	grade = new QGridLayout(miolo);
-	grade->setContentsMargins(0, 4, 0, 4);
-	grade->setHorizontalSpacing(10);
-	grade->setVerticalSpacing(8);
-	grade->setColumnStretch(0, 1);
+	grade->setContentsMargins(0, 0, 6, 4);
+	grade->setHorizontalSpacing(8);
+	grade->setVerticalSpacing(6);
+	grade->setColumnStretch(0, 30);
+	grade->setColumnMinimumWidth(0, 372);
 
-	QLabel *som = new QLabel(T("Som"), miolo);
-	som->setObjectName("bwRotasCabeca");
-	grade->addWidget(som, 0, 0);
+	QLabel *dica = new QLabel(T("Toque no nome da fonte para ajustar o volume dela em cada saída, lá embaixo."), miolo);
+	dica->setObjectName("bwRotasNota");
+	dica->setStyleSheet("font-size: 13px;");
+	dica->setWordWrap(true);
+	grade->addWidget(dica, 0, 0, Qt::AlignBottom);
 
-	for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
+	for (int posicao = 0; posicao < 6; posicao++) {
+		const int mistura = kOrdem[posicao];
 		const QString nome = T(BWRotas::Nome(mistura));
+		const bool deAparelho = BWSaidas::TemSaida(mistura);
+		grade->setColumnStretch(posicao + 1, 10);
+		grade->setColumnMinimumWidth(posicao + 1, 122);
 
-		QLabel *cabeca = new QLabel(nome, miolo);
-		cabeca->setObjectName("bwRotasCabeca");
-		cabeca->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-		const int largura = BWSaidas::TemSaida(mistura) ? kLarguraComAparelho : kLarguraDaChave;
-		cabeca->setFixedWidth(largura);
-		grade->addWidget(cabeca, 0, mistura + 1, Qt::AlignHCenter);
+		QFrame *caixa = new QFrame(miolo);
+		caixa->setObjectName("bwRotasCaixa");
+		caixa->setStyleSheet(QString("QFrame#bwRotasCaixa { border-top: 3px solid %1; }").arg(kRisco[posicao]));
+		QVBoxLayout *dentro = new QVBoxLayout(caixa);
+		dentro->setContentsMargins(10, 8, 10, 8);
+		dentro->setSpacing(5);
 
-		if (BWSaidas::TemSaida(mistura)) {
-			QComboBox *caixa = new QComboBox(miolo);
-			caixa->setFixedWidth(kLarguraComAparelho);
-			caixa->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-			/* a lista aberta mostra o nome inteiro, mesmo que a caixa fechada corte */
-			caixa->view()->setMinimumWidth(360);
-			caixa->setAccessibleName(T("Aparelho de %1").arg(nome));
-			caixa->setToolTip(T("Aparelho de som em que a saída %1 toca").arg(nome));
-			connect(caixa, &QComboBox::activated, this, [this, caixa, mistura](int indice) {
-				BWSaidas *saidas = BWSaidas::Motor();
-				if (saidas && indice >= 0) {
-					saidas->DefinirAparelho(mistura, caixa->itemData(indice).toString().toStdString());
+		if (deAparelho) {
+			/* o título da coluna é o próprio aparelho, e é nele que se escolhe */
+			QComboBox *aparelho = new QComboBox(caixa);
+			aparelho->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+			aparelho->setMinimumContentsLength(6);
+			aparelho->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+			aparelho->view()->setMinimumWidth(360);
+			aparelho->setAccessibleName(T("Aparelho de %1").arg(nome));
+			aparelho->setToolTip(T("Aparelho de som em que a saída %1 toca").arg(nome));
+			connect(aparelho, &QComboBox::activated, this, [this, aparelho, mistura](int indice) {
+				BWSaidas *motor = BWSaidas::Motor();
+				if (motor && indice >= 0) {
+					motor->DefinirAparelho(mistura, aparelho->itemData(indice).toString().toStdString());
 					AcertarSaidas();
 				}
 			});
-			aparelhos[mistura] = caixa;
-			grade->addWidget(caixa, 1, mistura + 1, Qt::AlignHCenter);
-
-			estados[mistura] = new QLabel(miolo);
-			estados[mistura]->setObjectName("bwRotasEstado");
-			estados[mistura]->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-			estados[mistura]->setFixedWidth(kLarguraComAparelho);
-			estados[mistura]->setWordWrap(true);
-			grade->addWidget(estados[mistura], 2, mistura + 1, Qt::AlignHCenter);
-		} else if (!BWRotas::Envia(mistura)) {
-			/* a coluna não finge que envia: diz por onde o som chega de verdade */
-			QLabel *aviso = new QLabel(T(BWRotas::Aviso(mistura)), miolo);
-			aviso->setObjectName("bwRotasEstado");
-			aviso->setAccessibleName(T("%1: %2").arg(nome, T(BWRotas::Aviso(mistura))));
-			aviso->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-			aviso->setFixedWidth(kLarguraDaChave);
-			aviso->setWordWrap(true);
-			grade->addWidget(aviso, 1, mistura + 1, 2, 1, Qt::AlignHCenter | Qt::AlignTop);
+			aparelhos[mistura] = aparelho;
+			dentro->addWidget(aparelho);
+			QLabel *papel = new QLabel(nome, caixa);
+			papel->setObjectName("bwRotasEstado");
+			dentro->addWidget(papel);
+		} else {
+			QLabel *cabeca = new QLabel(T(kTitulos[mistura]), caixa);
+			cabeca->setObjectName("bwRotasCabeca");
+			dentro->addWidget(cabeca);
+			if (!BWRotas::Envia(mistura)) {
+				/* a coluna não finge que envia: diz por onde o som chega de verdade */
+				QLabel *aviso = new QLabel(T(BWRotas::Aviso(mistura)), caixa);
+				aviso->setObjectName("bwRotasEstado");
+				aviso->setAccessibleName(T("%1: %2").arg(nome, T(BWRotas::Aviso(mistura))));
+				aviso->setToolTip(T(BWRotas::Aviso(mistura)));
+				aviso->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+				dentro->addWidget(aviso);
+			} else {
+				QLabel *papel = new QLabel(T(kLinhaDeBaixo[mistura]), caixa);
+				papel->setObjectName("bwRotasEstado");
+				dentro->addWidget(papel);
+			}
 		}
+
+		Saida &saida = saidas[mistura];
+		saida.dona = this;
+		saida.mistura = mistura;
+		saida.barra = new BWNivel(caixa);
+		saida.barra->setAccessibleName(T("Nível da saída %1").arg(nome));
+		dentro->addWidget(saida.barra);
+		saida.volume = new QSlider(Qt::Horizontal, caixa);
+		saida.volume->setRange(0, 100);
+		saida.volume->setPageStep(5);
+		saida.volume->setFocusPolicy(Qt::NoFocus);
+		saida.volume->setAccessibleName(T("Volume da saída %1").arg(nome));
+		connect(saida.volume, &QSlider::valueChanged, this, [this, mistura](int valor) {
+			BWMaster::DefinirVolumeDaSaida(mistura, float(valor) / 100.0f);
+			AcertarSaidas();
+		});
+		connect(saida.volume, &QSlider::sliderReleased, this, [mistura]() {
+			blog(LOG_INFO, "[BW rotas] volume da saida %s: %d%%", BWRotas::Nome(mistura),
+			     int(std::lround(BWMaster::VolumeDaSaida(mistura) * 100.0f)));
+		});
+		dentro->addWidget(saida.volume);
+		QHBoxLayout *embaixo = new QHBoxLayout();
+		embaixo->setSpacing(4);
+		saida.porcento = new QLabel(caixa);
+		saida.porcento->setObjectName("bwRotasEstado");
+		embaixo->addWidget(saida.porcento);
+		embaixo->addStretch(1);
+		if (deAparelho) {
+			estados[mistura] = new QLabel(caixa);
+			estados[mistura]->setObjectName("bwRotasEstado");
+			embaixo->addWidget(estados[mistura]);
+		}
+		dentro->addLayout(embaixo);
+		/* D7: quem segue o volume e o Mudo do MASTER. A Gravação segue pela escolha do REC; a Reunião nunca. */
+		if (mistura != BWRotas::Gravacao && mistura != BWRotas::Reuniao) {
+			saida.segue = new QPushButton(T("Segue o Master"), caixa);
+			saida.segue->setObjectName("bwRotasSegue");
+			saida.segue->setCheckable(true);
+			saida.segue->setFocusPolicy(Qt::NoFocus);
+			saida.segue->setToolTip(T("Ligado: o volume e o Mudo do MASTER comandam esta saída."));
+			connect(saida.segue, &QPushButton::clicked, this, [this, mistura](bool marcado) {
+				BWMaster::DefinirSegue(mistura, marcado);
+				AcertarSaidas();
+			});
+			dentro->addWidget(saida.segue);
+		} else {
+			dentro->addSpacing(22 + 5);
+		}
+		grade->addWidget(caixa, 0, posicao + 1);
 	}
 
 	vazio = new QLabel(T("Nenhuma fonte com som neste evento."), miolo);
 	vazio->setObjectName("bwRotasNota");
-	grade->addWidget(vazio, kPrimeiraLinhaDeSom, 0, 1, BWRotas::TotalDeMisturas + 1);
+	grade->addWidget(vazio, kPrimeiraLinhaDeSom, 0, 1, 7);
 	grade->setRowStretch(1000, 1);
+
+	/* embaixo: a fonte escolhida, os três modelos e o volume dela em cada saída de aparelho */
+	QFrame *pe = new QFrame(this);
+	pe->setObjectName("bwRotasPe");
+	QHBoxLayout *linhaDoPe = new QHBoxLayout(pe);
+	linhaDoPe->setContentsMargins(14, 10, 14, 10);
+	linhaDoPe->setSpacing(18);
+	QVBoxLayout *esquerdaDoPe = new QVBoxLayout();
+	esquerdaDoPe->setSpacing(8);
+	tituloDaEscolhida = new QLabel(pe);
+	tituloDaEscolhida->setObjectName("bwRotasParte");
+	esquerdaDoPe->addWidget(tituloDaEscolhida);
+	QHBoxLayout *linhaDosModelos = new QHBoxLayout();
+	linhaDosModelos->setSpacing(6);
+	const char *const nomes[3] = {"Todos ouvem", "Só no fone", "Só gravação e ao vivo"};
+	for (int i = 0; i < 3; i++) {
+		modelos[i] = new QPushButton(T(nomes[i]), pe);
+		modelos[i]->setFocusPolicy(Qt::NoFocus);
+		modelos[i]->setAccessibleName(T("Modelo: %1").arg(T(nomes[i])));
+		connect(modelos[i], &QPushButton::clicked, this, [this, i]() { Modelo(i); });
+		linhaDosModelos->addWidget(modelos[i]);
+	}
+	linhaDosModelos->addStretch(1);
+	esquerdaDoPe->addLayout(linhaDosModelos);
+	linhaDoPe->addLayout(esquerdaDoPe, 30);
+	for (int mistura : {int(BWRotas::Sala), int(BWRotas::Telao), int(BWRotas::Fone)}) {
+		const QString nome = T(BWRotas::Nome(mistura));
+		QVBoxLayout *uma = new QVBoxLayout();
+		uma->setSpacing(4);
+		QLabel *rotulo = new QLabel(nome, pe);
+		rotulo->setObjectName("bwRotasEstado");
+		uma->addWidget(rotulo);
+		Saida &saida = saidas[mistura];
+		saida.daFonte = new QSlider(Qt::Horizontal, pe);
+		saida.daFonte->setRange(0, 100);
+		saida.daFonte->setPageStep(5);
+		saida.daFonte->setFocusPolicy(Qt::NoFocus);
+		connect(saida.daFonte, &QSlider::valueChanged, this, [this, mistura](int valor) {
+			OBSSource fonte = Escolhida();
+			if (fonte) {
+				BWSaidas::DefinirVolumeDaFonte(fonte, mistura, float(valor) / 100.0f);
+				AcertarEscolhida();
+			}
+		});
+		uma->addWidget(saida.daFonte);
+		saida.daFontePorcento = new QLabel(pe);
+		saida.daFontePorcento->setObjectName("bwRotasDb");
+		uma->addWidget(saida.daFontePorcento);
+		linhaDoPe->addLayout(uma, 10);
+	}
+	notaDaEscolhida = new QLabel(T("Na Gravação, no Ao vivo e na Reunião vale o volume da própria fonte."), pe);
+	notaDaEscolhida->setObjectName("bwRotasEstado");
+	notaDaEscolhida->setWordWrap(true);
+	linhaDoPe->addWidget(notaDaEscolhida, 12);
+	coluna->addWidget(pe);
+
+	recado = new QLabel(this);
+	recado->setStyleSheet("background: #0E1118; border-radius: 6px; padding: 12px 16px; font-size: 15px;");
+	recado->setWordWrap(true);
+	coluna->addWidget(recado);
 
 	relogio = new QTimer(this);
 	relogio->setInterval(1000);
 	connect(relogio, &QTimer::timeout, this, &BWRotasPainel::Atualizar);
+	rapido = new QTimer(this);
+	rapido->setInterval(50);
+	connect(rapido, &QTimer::timeout, this, [this]() { Niveis(); });
 
 	if (BWRotas *motor = BWRotas::Motor()) {
 		connect(motor, &BWRotas::Mudou, this, [this]() {
-			if (isVisible()) {
+			if (aberta) {
 				Atualizar();
 			}
 		});
 	}
 }
 
-void BWRotasPainel::showEvent(QShowEvent *evento)
+BWRotasPainel::~BWRotasPainel()
 {
-	QDialog::showEvent(evento);
+	Fechar();
+	Limpar();
+}
+
+void BWRotasPainel::Abrir()
+{
+	if (aberta) {
+		return;
+	}
+	aberta = true;
+	/* nível de cada saída: a mistura pronta (o que de fato sai). Só mede. */
+	audio_t *som = obs_get_audio();
+	struct audio_convert_info pedido = {};
+	pedido.samples_per_sec = som ? audio_output_get_sample_rate(som) : 48000;
+	pedido.format = AUDIO_FORMAT_FLOAT_PLANAR;
+	pedido.speakers = SPEAKERS_STEREO;
+	for (Saida &saida : saidas) {
+		saida.pico.store(0.0f);
+		saida.ligada = som && audio_output_connect(som, size_t(saida.mistura), &pedido, SomDaMistura, &saida);
+	}
 	EncherAparelhos(true);
+	retrato.clear();
 	Atualizar();
 	relogio->start();
+	rapido->start();
 	blog(LOG_INFO, "[BW rotas] painel aberto");
 }
 
-void BWRotasPainel::hideEvent(QHideEvent *evento)
+void BWRotasPainel::Fechar()
 {
+	if (!aberta) {
+		return;
+	}
+	aberta = false;
 	relogio->stop();
-	QDialog::hideEvent(evento);
+	rapido->stop();
+	audio_t *som = obs_get_audio();
+	for (Saida &saida : saidas) {
+		if (saida.ligada && som) {
+			audio_output_disconnect(som, size_t(saida.mistura), SomDaMistura, &saida);
+		}
+		saida.ligada = false;
+	}
+	blog(LOG_INFO, "[BW rotas] painel fechado");
+}
+
+/* linha do som do programa: só guarda o maior pico; nunca espera */
+void BWRotasPainel::SomDaMistura(void *param, size_t, struct audio_data *dados)
+{
+	Saida *saida = static_cast<Saida *>(param);
+	if (!dados || !dados->frames) {
+		return;
+	}
+	float maior = 0.0f;
+	for (int lado = 0; lado < 2; lado++) {
+		const float *amostras = reinterpret_cast<const float *>(dados->data[lado]);
+		if (!amostras) {
+			continue;
+		}
+		for (uint32_t i = 0; i < dados->frames; i++) {
+			const float valor = std::fabs(amostras[i]);
+			if (valor > maior) {
+				maior = valor;
+			}
+		}
+	}
+	float atual = saida->pico.load();
+	while (maior > atual && !saida->pico.compare_exchange_weak(atual, maior)) {
+	}
+}
+
+void BWRotasPainel::Medido(void *dados, const float[MAX_AUDIO_CHANNELS], const float pico[MAX_AUDIO_CHANNELS],
+			   const float[MAX_AUDIO_CHANNELS])
+{
+	Linha *linha = static_cast<Linha *>(dados);
+	float maior = -96.0f;
+	for (int canal = 0; canal < MAX_AUDIO_CHANNELS; canal++) {
+		if (pico[canal] > maior) {
+			maior = pico[canal];
+		}
+	}
+	float atual = linha->pico.load();
+	while (maior > atual && !linha->pico.compare_exchange_weak(atual, maior)) {
+	}
+}
+
+void BWRotasPainel::Niveis()
+{
+	for (Linha *linha : linhas) {
+		const float novo = linha->pico.exchange(-96.0f);
+		linha->mostrado = std::max(novo, linha->mostrado - 1.5f);
+		linha->barra->Definir(linha->mostrado);
+	}
+	for (Saida &saida : saidas) {
+		const float pico = saida.pico.exchange(0.0f);
+		float db = pico > 0.000001f ? 20.0f * std::log10(pico) : -96.0f;
+		/* nas saídas de aparelho o volume da saída entra depois da mistura: a barra mostra o que o aparelho recebe */
+		if (BWSaidas::TemSaida(saida.mistura)) {
+			const float volume = BWMaster::VolumeDaSaida(saida.mistura);
+			db = volume > 0.000001f ? db + 20.0f * std::log10(volume) : -96.0f;
+		}
+		saida.mostrado = std::max(db, saida.mostrado - 1.5f);
+		if (saida.barra) {
+			saida.barra->Definir(saida.mostrado);
+		}
+	}
+}
+
+OBSSource BWRotasPainel::Escolhida() const
+{
+	return OBSGetStrongRef(escolhida);
 }
 
 void BWRotasPainel::Atualizar()
 {
 	BWRotas *motor = BWRotas::Motor();
-	if (!motor) {
+	if (!motor || !aberta) {
 		return;
 	}
 
@@ -187,9 +475,13 @@ void BWRotasPainel::Atualizar()
 		retrato = agora;
 		Refazer(lista);
 	}
+	if (!Escolhida() && !lista.empty()) {
+		escolhida = OBSGetWeakRef(lista.front());
+	}
 
 	AcertarChaves();
 	AcertarSaidas();
+	AcertarEscolhida();
 
 	/* a lista de aparelhos é conferida a cada 3 s, e só é refeita se mudou e nenhuma caixa está aberta */
 	if (++voltas % 3 == 0) {
@@ -197,54 +489,121 @@ void BWRotasPainel::Atualizar()
 	}
 }
 
-void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
+void BWRotasPainel::Limpar()
 {
-	for (Linha &linha : linhas) {
-		delete linha.quadro; /* leva o nome e o botão de travar de novo */
-		for (BWBotao *chave : linha.chaves) {
+	for (Linha *linha : linhas) {
+		if (linha->medidor) {
+			obs_volmeter_remove_callback(linha->medidor, BWRotasPainel::Medido, linha);
+			obs_volmeter_destroy(linha->medidor);
+		}
+		delete linha->quadro; /* leva o nome, o nível, o volume, o Aberto/Mudo e o botão de travar de novo */
+		for (BWBotao *chave : linha->chaves) {
 			delete chave;
 		}
+		delete linha;
 	}
 	linhas.clear();
+}
+
+void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
+{
+	Limpar();
 
 	QWidget *miolo = grade->parentWidget();
 	int fila = kPrimeiraLinhaDeSom;
 
 	for (const OBSSource &fonte : lista) {
-		Linha linha;
-		linha.fonte = OBSGetWeakRef(fonte);
+		Linha *linha = new Linha();
+		linha->fonte = OBSGetWeakRef(fonte);
+		OBSWeakSource fraca = linha->fonte;
 
-		linha.quadro = new QWidget(miolo);
-		linha.quadro->setMinimumHeight(36);
-		QHBoxLayout *deitado = new QHBoxLayout(linha.quadro);
-		deitado->setContentsMargins(0, 0, 0, 0);
-		deitado->setSpacing(8);
-		linha.nome = new QLabel(linha.quadro);
-		linha.nome->setObjectName("bwRotasNome");
-		deitado->addWidget(linha.nome, 1);
+		QFrame *quadro = new QFrame(miolo);
+		quadro->setObjectName("bwRotasFonte");
+		quadro->setFixedHeight(58);
+		linha->quadro = quadro;
+		QHBoxLayout *deitado = new QHBoxLayout(quadro);
+		deitado->setContentsMargins(10, 6, 10, 6);
+		deitado->setSpacing(10);
+
+		QVBoxLayout *nomes = new QVBoxLayout();
+		nomes->setContentsMargins(0, 0, 0, 0);
+		nomes->setSpacing(1);
+		/* o nome é um botão: tocar escolhe a fonte para os volumes lá de baixo */
+		linha->nome = new BWBotao(QString(), false, quadro);
+		linha->nome->setFixedHeight(22);
+		linha->nome->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+		linha->nome->setCursor(Qt::PointingHandCursor);
+		connect(linha->nome, &QAbstractButton::clicked, this, [this, fraca]() {
+			escolhida = fraca;
+			AcertarChaves();
+			AcertarEscolhida();
+		});
+		nomes->addWidget(linha->nome);
+		linha->tipo = new QLabel(TipoDaFonte(fonte), quadro);
+		linha->tipo->setObjectName("bwRotasTipo");
+		linha->tipo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+		nomes->addWidget(linha->tipo);
+		deitado->addLayout(nomes, 10);
+
 		/* só aparece na fonte que teve a trava da Sala liberada: um toque trava de novo */
-		linha.travar = new BWBotao(T("Travar a Sala"), false, linha.quadro);
-		linha.travar->setFixedSize(112, 28);
-		linha.travar->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0xB4, 0xB8, 0xC2), 12);
-		linha.travar->setVisible(false);
-		{
-			OBSWeakSource fraca = linha.fonte;
-			connect(linha.travar, &QAbstractButton::clicked, this, [this, fraca]() {
-				BWRotas *motor = BWRotas::Motor();
-				OBSSource alvo = OBSGetStrongRef(fraca);
-				if (motor && alvo) {
-					motor->Liberar(alvo, false);
-					AcertarChaves();
-				}
-			});
-		}
-		deitado->addWidget(linha.travar);
-		grade->addWidget(linha.quadro, fila, 0);
+		linha->travar = new BWBotao(T("Travar a Sala"), false, quadro);
+		linha->travar->setFixedSize(98, 28);
+		linha->travar->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0xB4, 0xB8, 0xC2), 12);
+		linha->travar->setVisible(false);
+		connect(linha->travar, &QAbstractButton::clicked, this, [this, fraca]() {
+			BWRotas *motor = BWRotas::Motor();
+			OBSSource alvo = OBSGetStrongRef(fraca);
+			if (motor && alvo) {
+				motor->Liberar(alvo, false);
+				AcertarChaves();
+			}
+		});
+		deitado->addWidget(linha->travar);
 
-		for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
+		QVBoxLayout *nivel = new QVBoxLayout();
+		nivel->setContentsMargins(0, 0, 0, 0);
+		nivel->setSpacing(4);
+		linha->barra = new BWNivel(quadro);
+		linha->volume = new QSlider(Qt::Horizontal, quadro);
+		linha->volume->setRange(-120, 12); /* de meio em meio dB: -60 a +6 */
+		linha->volume->setPageStep(6);
+		linha->volume->setFocusPolicy(Qt::NoFocus);
+		connect(linha->volume, &QSlider::valueChanged, this, [this, fraca](int valor) {
+			OBSSource alvo = OBSGetStrongRef(fraca);
+			if (alvo) {
+				obs_source_set_volume(alvo, valor <= -120 ? 0.0f : obs_db_to_mul(float(valor) / 2.0f));
+				AcertarChaves();
+			}
+		});
+		nivel->addWidget(linha->barra);
+		nivel->addWidget(linha->volume);
+		deitado->addLayout(nivel, 9);
+
+		linha->db = new QLabel(quadro);
+		linha->db->setObjectName("bwRotasDb");
+		linha->db->setFixedWidth(44);
+		linha->db->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+		deitado->addWidget(linha->db);
+
+		linha->mudo = new BWBotao(QString(), false, quadro);
+		linha->mudo->setFixedSize(66, 40);
+		connect(linha->mudo, &QAbstractButton::clicked, this, [this, fraca]() {
+			OBSSource alvo = OBSGetStrongRef(fraca);
+			if (alvo) {
+				const bool mudo = !obs_source_muted(alvo);
+				obs_source_set_muted(alvo, mudo);
+				blog(LOG_INFO, "[BW som] '%s': %s (Som e rotas)", obs_source_get_name(alvo), mudo ? "mudo" : "aberto");
+				AcertarChaves();
+			}
+		});
+		deitado->addWidget(linha->mudo);
+		grade->addWidget(quadro, fila, 0);
+
+		for (int posicao = 0; posicao < 6; posicao++) {
+			const int mistura = kOrdem[posicao];
 			BWBotao *chave = new BWBotao(QString(), false, miolo);
-			chave->setFixedSize(kLarguraDaChave, 34);
-			OBSWeakSource fraca = linha.fonte;
+			chave->setFixedHeight(58);
+			chave->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
 			connect(chave, &QAbstractButton::clicked, this, [this, fraca, mistura]() {
 				BWRotas *motor = BWRotas::Motor();
 				OBSSource alvo = OBSGetStrongRef(fraca);
@@ -270,10 +629,15 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 				}
 				motor->Ligar(alvo, mistura, !motor->Ligada(alvo, mistura));
 				AcertarChaves();
+				AcertarEscolhida();
 			});
-			linha.chaves[mistura] = chave;
-			grade->addWidget(chave, fila, mistura + 1, Qt::AlignHCenter);
+			linha->chaves[mistura] = chave;
+			grade->addWidget(chave, fila, posicao + 1);
 		}
+
+		linha->medidor = obs_volmeter_create(OBS_FADER_LOG);
+		obs_volmeter_add_callback(linha->medidor, BWRotasPainel::Medido, linha);
+		obs_volmeter_attach_source(linha->medidor, fonte);
 
 		linhas.push_back(linha);
 		fila++;
@@ -288,32 +652,68 @@ void BWRotasPainel::AcertarChaves()
 	if (!motor) {
 		return;
 	}
+	OBSSource marcada = Escolhida();
 
-	for (Linha &linha : linhas) {
-		OBSSource fonte = OBSGetStrongRef(linha.fonte);
+	for (Linha *linha : linhas) {
+		OBSSource fonte = OBSGetStrongRef(linha->fonte);
 		if (!fonte) {
 			continue;
 		}
 
 		const QString nome = QString::fromUtf8(obs_source_get_name(fonte));
-		if (linha.nome->text() != nome) {
-			linha.nome->setText(nome);
+		const bool eEscolhida = marcada.Get() == fonte.Get();
+		const QString nomeDoBotao = T("Fonte de som: %1%2").arg(nome, eEscolhida ? T(" (escolhida)") : QString());
+		if (linha->nome->text() != nome || linha->nome->accessibleName() != nomeDoBotao) {
+			linha->nome->setText(nome);
+			linha->nome->setToolTip(T("Tocar para ajustar o volume de %1 em cada saída, lá embaixo").arg(nome));
+			linha->nome->setAccessibleName(nomeDoBotao);
+			/* a escolhida fica em âmbar, como no desenho; sem moldura, alinhada à esquerda pela própria letra */
+			linha->nome->DefinirCores(QColor(0x0E, 0x11, 0x18), QColor(0x0E, 0x11, 0x18),
+						  eEscolhida ? QColor(0xFF, 0xB5, 0x47) : QColor(0xF5, 0xF1, 0xEA), 14);
 		}
 
 		const bool liberada = BWRotas::Liberada(fonte);
-		if (linha.travar->isHidden() == liberada) {
-			linha.travar->setVisible(liberada);
-			linha.travar->setAccessibleName(T("Travar %1 na Sala de novo").arg(nome));
-			linha.travar->setToolTip(T("A Sala volta a ficar travada para %1").arg(nome));
+		if (linha->travar->isHidden() == liberada) {
+			linha->travar->setVisible(liberada);
+			linha->travar->setAccessibleName(T("Travar %1 na Sala de novo").arg(nome));
+			linha->travar->setToolTip(T("A Sala volta a ficar travada para %1").arg(nome));
+		}
+
+		/* volume e Aberto/Mudo da fonte */
+		const float multiplicador = obs_source_get_volume(fonte);
+		const float db = multiplicador > 0.0f ? obs_mul_to_db(multiplicador) : -60.0f;
+		const int noCursor = int(std::lround(std::clamp(db, -60.0f, 6.0f) * 2.0f));
+		if (!linha->volume->isSliderDown() && linha->volume->value() != noCursor) {
+			QSignalBlocker quieto(linha->volume);
+			linha->volume->setValue(noCursor);
+		}
+		const QString textoDoDb = TextoDoDb(db);
+		if (linha->db->text() != textoDoDb || linha->volume->accessibleName().isEmpty()) {
+			linha->db->setText(textoDoDb);
+			linha->db->setAccessibleName(T("Volume de %1: %2").arg(nome, textoDoDb));
+			linha->volume->setAccessibleName(T("Volume de %1").arg(nome));
+			linha->barra->setAccessibleName(T("Nível de %1").arg(nome));
+		}
+		const bool mudo = obs_source_muted(fonte);
+		const QString estadoDoSom = mudo ? T("Mudo") : T("Aberto");
+		if (linha->mudo->text() != estadoDoSom) {
+			linha->mudo->setText(estadoDoSom);
+			linha->mudo->setToolTip(mudo ? T("Ligar o som de %1").arg(nome) : T("Deixar %1 mudo").arg(nome));
+			linha->mudo->setAccessibleName(T("%1: %2").arg(nome, estadoDoSom));
+			if (mudo) {
+				linha->mudo->DefinirCores(QColor(0x2B, 0x10, 0x12), QColor(0xE0, 0x3A, 0x3A), QColor(0xFF, 0xD0, 0xD0), 13);
+			} else {
+				linha->mudo->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0xF5, 0xF1, 0xEA), 13);
+			}
 		}
 
 		const qint64 agora = QDateTime::currentMSecsSinceEpoch();
 		for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
-			BWBotao *chave = linha.chaves[mistura];
+			BWBotao *chave = linha->chaves[mistura];
 			const QString saida = T(BWRotas::Nome(mistura));
 			const char *trava = BWRotas::Trava(fonte, mistura);
 			const bool libera = trava && BWRotas::PodeLiberar(fonte, mistura);
-			const bool perguntando = libera && pedindo == linha.fonte && agora < pedindoAte;
+			const bool perguntando = libera && pedindo == linha->fonte && agora < pedindoAte;
 			const bool ligada = !trava && motor->Ligada(fonte, mistura);
 
 			/* As palavras do desenho aprovado: "Envia" e "Não"; a trava diz o motivo ("Microfonia", "Daria eco").
@@ -335,13 +735,13 @@ void BWRotasPainel::AcertarChaves()
 			chave->setToolTip(trava ? T(trava) : QString());
 			chave->setAccessibleName(nomeDaChave);
 			if (perguntando) {
-				chave->DefinirCores(QColor(0x2B, 0x21, 0x10), QColor(0xFF, 0xB5, 0x47), QColor(0xFF, 0xB5, 0x47), 12);
+				chave->DefinirCores(QColor(0x2B, 0x21, 0x10), QColor(0xFF, 0xB5, 0x47), QColor(0xFF, 0xB5, 0x47), 13);
 			} else if (trava) {
-				chave->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x2A, 0x2F, 0x3A), QColor(0x6B, 0x72, 0x80), 13);
+				chave->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x2A, 0x2F, 0x3A), QColor(0xB4, 0xB8, 0xC2), 14);
 			} else if (ligada) {
-				chave->DefinirCores(QColor(0xF3, 0xEE, 0xE6), QColor(0xF3, 0xEE, 0xE6), QColor(0x0B, 0x0D, 0x12), 13);
+				chave->DefinirCores(QColor(0xF3, 0xEE, 0xE6), QColor(0xF3, 0xEE, 0xE6), QColor(0x0B, 0x0D, 0x12), 14);
 			} else {
-				chave->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0xB4, 0xB8, 0xC2), 13);
+				chave->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x2A, 0x2F, 0x3A), QColor(0xB4, 0xB8, 0xC2), 14);
 			}
 		}
 	}
@@ -349,42 +749,158 @@ void BWRotasPainel::AcertarChaves()
 
 void BWRotasPainel::AcertarSaidas()
 {
-	BWSaidas *saidas = BWSaidas::Motor();
-	if (!saidas) {
-		return;
-	}
+	BWSaidas *motor = BWSaidas::Motor();
 
 	for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
-		if (!estados[mistura]) {
-			continue;
+		Saida &saida = saidas[mistura];
+		const QString nome = T(BWRotas::Nome(mistura));
+		const int porcento = int(std::lround(BWMaster::VolumeDaSaida(mistura) * 100.0f));
+		if (saida.volume && !saida.volume->isSliderDown() && saida.volume->value() != porcento) {
+			QSignalBlocker quieto(saida.volume);
+			saida.volume->setValue(porcento);
+		}
+		const QString texto = QString("%1%").arg(porcento);
+		if (saida.porcento && saida.porcento->text() != texto) {
+			saida.porcento->setText(texto);
+			saida.porcento->setAccessibleName(T("Volume da saída %1: %2").arg(nome, texto));
+		}
+		if (saida.segue) {
+			const bool segue = BWMaster::Segue(mistura);
+			const QString nomeDoBotao = T("%1 segue o Master: %2").arg(nome, segue ? T("sim") : T("não"));
+			if (saida.segue->isChecked() != segue || saida.segue->accessibleName() != nomeDoBotao) {
+				saida.segue->setChecked(segue);
+				saida.segue->setAccessibleName(nomeDoBotao);
+			}
 		}
 
-		QString texto;
-		switch (saidas->EstadoDa(mistura)) {
+		if (!estados[mistura] || !motor) {
+			continue;
+		}
+		QString curto, comprido;
+		switch (motor->EstadoDa(mistura)) {
 		case BWSaidas::Tocando: {
-			const int atraso = saidas->AtrasoMs(mistura);
-			texto = atraso > 0 ? T("tocando · %1 ms").arg(atraso) : T("tocando");
+			const int atraso = motor->AtrasoMs(mistura);
+			curto = atraso > 0 ? T("%1 ms").arg(atraso) : T("tocando");
+			comprido = atraso > 0 ? T("tocando · %1 ms").arg(atraso) : T("tocando");
 			break;
 		}
 		case BWSaidas::Procurando:
-			texto = T("procurando o aparelho");
+			curto = T("procurando");
+			comprido = T("procurando o aparelho");
 			break;
 		default:
-			texto = T("sem aparelho");
+			curto = T("sem aparelho");
+			comprido = T("sem aparelho");
 			break;
 		}
-
-		if (estados[mistura]->text() != texto) {
-			estados[mistura]->setText(texto);
-			estados[mistura]->setAccessibleName(T("%1: %2").arg(T(BWRotas::Nome(mistura)), texto));
+		if (estados[mistura]->text() != curto) {
+			estados[mistura]->setText(curto);
+			estados[mistura]->setToolTip(comprido);
+			estados[mistura]->setAccessibleName(T("%1: %2").arg(nome, comprido));
 		}
 	}
 }
 
+/* a fonte escolhida: título, volume dela em cada saída de aparelho e a frase que diz para onde ela vai */
+void BWRotasPainel::AcertarEscolhida()
+{
+	BWRotas *motor = BWRotas::Motor();
+	OBSSource fonte = Escolhida();
+	const QString nome = fonte ? QString::fromUtf8(obs_source_get_name(fonte)) : QString();
+	const QString titulo = fonte ? T("%1: volume em cada saída").arg(nome) : T("Nenhuma fonte escolhida");
+	if (tituloDaEscolhida->text() != titulo) {
+		tituloDaEscolhida->setText(titulo);
+	}
+	for (QPushButton *modelo : modelos) {
+		modelo->setEnabled(bool(fonte));
+	}
+	for (int mistura : {int(BWRotas::Sala), int(BWRotas::Telao), int(BWRotas::Fone)}) {
+		Saida &saida = saidas[mistura];
+		const int porcento = fonte ? int(std::lround(BWSaidas::VolumeDaFonte(fonte, mistura) * 100.0f)) : 100;
+		saida.daFonte->setEnabled(bool(fonte));
+		if (!saida.daFonte->isSliderDown() && saida.daFonte->value() != porcento) {
+			QSignalBlocker quieto(saida.daFonte);
+			saida.daFonte->setValue(porcento);
+		}
+		const QString texto = QString("%1%").arg(porcento);
+		const QString nomeDoCursor = T("Volume de %1 em %2").arg(nome, T(BWRotas::Nome(mistura)));
+		if (saida.daFontePorcento->text() != texto || saida.daFonte->accessibleName() != nomeDoCursor) {
+			saida.daFontePorcento->setText(texto);
+			saida.daFontePorcento->setAccessibleName(T("%1: %2").arg(nomeDoCursor, texto));
+			saida.daFonte->setAccessibleName(nomeDoCursor);
+		}
+	}
+
+	QString frase = T("Toque no nome de uma fonte para ver para onde ela vai.");
+	if (fonte && motor) {
+		QStringList vai, naoVai;
+		for (int posicao = 0; posicao < 6; posicao++) {
+			const int mistura = kOrdem[posicao];
+			const QString saida = mistura == BWRotas::Transmissao ? T("Ao vivo") : T(BWRotas::Nome(mistura));
+			if (!BWRotas::Trava(fonte, mistura) && motor->Ligada(fonte, mistura)) {
+				vai << saida;
+			} else {
+				naoVai << saida;
+			}
+		}
+		const auto junta = [](const QStringList &lista) {
+			if (lista.size() <= 1) {
+				return lista.join(QString());
+			}
+			return lista.mid(0, lista.size() - 1).join(", ") + QString::fromUtf8(" e ") + lista.last();
+		};
+		if (vai.isEmpty()) {
+			frase = T("%1 não vai para nenhuma saída.").arg(nome);
+		} else if (naoVai.isEmpty()) {
+			frase = T("%1 vai para todas as saídas.").arg(nome);
+		} else if (vai.size() == 1) {
+			frase = T("%1 toca só em: %2. Não entra em: %3.").arg(nome, vai.first(), junta(naoVai));
+		} else {
+			frase = T("%1 vai para: %2. Não entra em: %3.").arg(nome, junta(vai), junta(naoVai));
+		}
+	}
+	if (recado->text() != frase) {
+		recado->setText(frase);
+	}
+}
+
+/* Os três modelos prontos, para a fonte escolhida. Viram só as chaves que precisam mudar, uma a uma, pelo mesmo
+ * caminho do toque (com rampa e com as travas): a chave travada continua travada. */
+void BWRotasPainel::Modelo(int qual)
+{
+	BWRotas *motor = BWRotas::Motor();
+	OBSSource fonte = Escolhida();
+	if (!motor || !fonte) {
+		return;
+	}
+	int mudadas = 0;
+	for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
+		bool quer = false;
+		if (qual == 0) {
+			quer = true;
+		} else if (qual == 1) {
+			quer = mistura == BWRotas::Fone;
+		} else {
+			quer = mistura == BWRotas::Gravacao || mistura == BWRotas::Transmissao;
+		}
+		if (BWRotas::Trava(fonte, mistura)) {
+			continue;
+		}
+		if (motor->Ligada(fonte, mistura) != quer) {
+			motor->Ligar(fonte, mistura, quer);
+			mudadas++;
+		}
+	}
+	static const char *const nomes[3] = {"Todos ouvem", "So no fone", "So gravacao e ao vivo"};
+	blog(LOG_INFO, "[BW rotas] modelo '%s' numa fonte: %d chaves mudaram", nomes[qual < 0 || qual > 2 ? 0 : qual], mudadas);
+	AcertarChaves();
+	AcertarEscolhida();
+}
+
 void BWRotasPainel::EncherAparelhos(bool forcar)
 {
-	BWSaidas *saidas = BWSaidas::Motor();
-	if (!saidas) {
+	BWSaidas *motor = BWSaidas::Motor();
+	if (!motor) {
 		return;
 	}
 
@@ -396,7 +912,7 @@ void BWRotasPainel::EncherAparelhos(bool forcar)
 	}
 	for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
 		if (aparelhos[mistura]) {
-			agora += saidas->AparelhoDa(mistura);
+			agora += motor->AparelhoDa(mistura);
 			agora += '\n';
 			/* com uma caixa aberta, não mexe: a lista sumiria debaixo do dedo */
 			if (!forcar && aparelhos[mistura]->view() && aparelhos[mistura]->view()->isVisible()) {
@@ -415,7 +931,7 @@ void BWRotasPainel::EncherAparelhos(bool forcar)
 			continue;
 		}
 
-		const QString escolhido = QString::fromStdString(saidas->AparelhoDa(mistura));
+		const QString escolhido = QString::fromStdString(motor->AparelhoDa(mistura));
 		QSignalBlocker quieto(caixa);
 		caixa->clear();
 		caixa->addItem(T("Sem aparelho"), QString());

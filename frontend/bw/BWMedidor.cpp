@@ -30,17 +30,22 @@ bool gMudo = false;
 /* quem segue o Master, por mistura (ordem do BWRotas): Gravação, Transmissão, Reunião, Sala, Fone, Telão */
 bool gSegue[6] = {false, true, false, true, false, true};
 bool gInstalado = false;
+/* 3.14: volume de cada saída (1 = 100%, não mexe), por cima do Master. Na ordem do BWRotas. */
+float gVolumeDaSaida[6] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 
 void AplicarMaster()
 {
 	const float ganho = gMudo ? 0.0f : std::pow(10.0f, std::clamp(gVolumeDb, -60.0f, 6.0f) / 20.0f);
-	/* Transmissão sai pelo codificador: o ganho é o da mistura, no núcleo. Sala e Telão saem por aparelho. */
-	obs_bw_set_mix_gain(size_t(BWRotas::Transmissao), gSegue[BWRotas::Transmissao] ? ganho : 1.0f);
-	/* a Gravação só segue o Master quando o REC grava "Master" */
-	obs_bw_set_mix_gain(size_t(BWRotas::Gravacao), BWRecSom::SegueOMaster() ? ganho : 1.0f);
-	BWSaidas::GanhoDaSaida(BWRotas::Sala, gSegue[BWRotas::Sala] ? ganho : 1.0f);
-	BWSaidas::GanhoDaSaida(BWRotas::Telao, gSegue[BWRotas::Telao] ? ganho : 1.0f);
-	BWSaidas::GanhoDaSaida(BWRotas::Fone, gSegue[BWRotas::Fone] ? ganho : 1.0f);
+	/* Gravação, Transmissão e Reunião saem pela mistura do programa: o ganho é o da mistura, no núcleo.
+	 * Sala, Telão e Fone saem por aparelho: o ganho é o da soma daquela saída. Tudo em 1 = nada é tocado.
+	 * A Gravação só segue o Master quando o REC grava "Master". O volume da saída (3.14) multiplica por cima. */
+	obs_bw_set_mix_gain(size_t(BWRotas::Transmissao),
+			    gVolumeDaSaida[BWRotas::Transmissao] * (gSegue[BWRotas::Transmissao] ? ganho : 1.0f));
+	obs_bw_set_mix_gain(size_t(BWRotas::Gravacao), gVolumeDaSaida[BWRotas::Gravacao] * (BWRecSom::SegueOMaster() ? ganho : 1.0f));
+	obs_bw_set_mix_gain(size_t(BWRotas::Reuniao), gVolumeDaSaida[BWRotas::Reuniao]);
+	BWSaidas::GanhoDaSaida(BWRotas::Sala, gVolumeDaSaida[BWRotas::Sala] * (gSegue[BWRotas::Sala] ? ganho : 1.0f));
+	BWSaidas::GanhoDaSaida(BWRotas::Telao, gVolumeDaSaida[BWRotas::Telao] * (gSegue[BWRotas::Telao] ? ganho : 1.0f));
+	BWSaidas::GanhoDaSaida(BWRotas::Fone, gVolumeDaSaida[BWRotas::Fone] * (gSegue[BWRotas::Fone] ? ganho : 1.0f));
 }
 
 void GuardarOuCarregar(obs_data_t *modulos, bool guardando, void *)
@@ -53,6 +58,9 @@ void GuardarOuCarregar(obs_data_t *modulos, bool guardando, void *)
 		obs_data_set_bool(dados, "segue_sala", gSegue[BWRotas::Sala]);
 		obs_data_set_bool(dados, "segue_telao", gSegue[BWRotas::Telao]);
 		obs_data_set_bool(dados, "segue_fone", gSegue[BWRotas::Fone]);
+		for (int m = 0; m < 6; m++) {
+			obs_data_set_double(dados, QString("volume_saida_%1").arg(m).toUtf8().constData(), gVolumeDaSaida[m]);
+		}
 		obs_data_set_obj(modulos, "bw_master", dados);
 		return;
 	}
@@ -63,8 +71,17 @@ void GuardarOuCarregar(obs_data_t *modulos, bool guardando, void *)
 	gSegue[BWRotas::Sala] = true;
 	gSegue[BWRotas::Telao] = true;
 	gSegue[BWRotas::Fone] = false;
+	for (float &volume : gVolumeDaSaida) {
+		volume = 1.0f;
+	}
 	OBSDataAutoRelease dados = obs_data_get_obj(modulos, "bw_master");
 	if (dados) {
+		for (int m = 0; m < 6; m++) {
+			const QByteArray chave = QString("volume_saida_%1").arg(m).toUtf8();
+			if (obs_data_has_user_value(dados, chave.constData())) {
+				gVolumeDaSaida[m] = std::clamp(float(obs_data_get_double(dados, chave.constData())), 0.0f, 1.0f);
+			}
+		}
 		gVolumeDb = std::clamp(float(obs_data_get_double(dados, "volume_db")), -60.0f, 6.0f);
 		gMudo = obs_data_get_bool(dados, "mudo");
 		if (obs_data_has_user_value(dados, "segue_transmissao")) {
@@ -132,6 +149,22 @@ void DefinirSegue(int mistura, bool segue)
 	gSegue[mistura] = segue;
 	AplicarMaster();
 	blog(LOG_INFO, "[BW master] %s %s o Master", BWRotas::Nome(mistura), segue ? "segue" : "nao segue");
+}
+float VolumeDaSaida(int mistura)
+{
+	return mistura >= 0 && mistura < 6 ? gVolumeDaSaida[mistura] : 1.0f;
+}
+void DefinirVolumeDaSaida(int mistura, float volume)
+{
+	if (mistura < 0 || mistura >= 6) {
+		return;
+	}
+	volume = std::clamp(volume, 0.0f, 1.0f);
+	if (volume == gVolumeDaSaida[mistura]) {
+		return;
+	}
+	gVolumeDaSaida[mistura] = volume;
+	AplicarMaster();
 }
 } // namespace BWMaster
 
