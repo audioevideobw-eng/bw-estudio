@@ -1,0 +1,27 @@
+﻿=== PROVA 3.17 (Saidas de video) em 2026-12-27 07:57:11Z ===
+  A maquina de prova tem uma tela so: um canto dela faz as vezes do telao. Cabo que solta e tela de verdade NAO sao provados aqui.
+[PASSOU] controle remoto da prova ligou 
+--- 1. Abrir e ligar
+[PASSOU] abre dentro da mesa, com a saida e a protecao 
+[PASSOU] ligada mostra o Master (antes outra(140,180,209), agora verde)
+[PASSOU] o Master acompanha o corte (vermelho)
+--- 2. O que aparece
+[PASSOU] Previa (vermelho)
+[PASSOU] Tela preta (preto)
+[PASSOU] uma fonte fixa (vermelho)
+[PASSOU] o corte nao muda a fonte fixa (vermelho)
+[PASSOU] Tudo no Master (verde)
+[PASSOU] Master sem GC mostra o que esta no ar (verde)
+--- 3. Fechar a tela, reabrir o programa
+[PASSOU] de volta na mesa, a saida continua (verde)
+[PASSOU] fechou sozinho 
+[PASSOU] fechou: a janela da saida foi junto (outra(140,180,209))
+[PASSOU] controle ligou de novo 
+[PASSOU] reabriu: a saida voltou ligada (verde)
+[PASSOU] desligar tira a imagem (outra(140,180,209))
+--- 4. Peso: ligar e desligar 10 vezes
+[PASSOU] dez vezes, e o programa segue de pe 
+[PASSOU] fechou sozinho de novo 
+  07:59:08.041: Number of memory leaks: 0
+=== FIM: 0 falha(s) ===
+  (controles que a prova nao achou: 0)
