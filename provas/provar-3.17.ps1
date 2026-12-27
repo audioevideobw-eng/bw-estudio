@@ -212,6 +212,17 @@ function Cena([string]$nome, [long]$cor) {
     Pede 'CreateInput' @{ sceneName = $nome; inputName = "$nome (cor)"; inputKind = 'color_source_v3'; inputSettings = @{ color = $cor; width = 1920; height = 1080 } } | Out-Null
 }
 
+# com a saida ligada ha duas janelas do programa: fecha a da mesa, como o X dela
+function Fecha($p) {
+    $raiz = [System.Windows.Automation.AutomationElement]::RootElement
+    $quem = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $p.Id
+    foreach ($j in $raiz.FindAll([System.Windows.Automation.TreeScope]::Children, $quem)) {
+        if ($j.Current.Name -match 'Cenas:') { $j.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }
+    }
+    if (-not $p.WaitForExit(25000)) { Diz '  (nao fechou sozinho em 25 s; encerrado a forca)'; try { Stop-Process -Id $p.Id -Force } catch {}; return $false }
+    return $true
+}
+
 Diz "=== PROVA 3.17 (Saidas de video) em $(Get-Date -Format u) ==="
 Diz "  A maquina de prova tem uma tela so: um canto dela faz as vezes do telao. Cabo que solta e tela de verdade NAO sao provados aqui."
 Prepara
