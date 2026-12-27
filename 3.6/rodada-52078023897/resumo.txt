@@ -1,0 +1,184 @@
+﻿=== PROVA 3.6 (videos e playlist) em 2026-12-27 07:56:58Z ===
+maquina do GitHub, sem placa de video: videos de cor lisa feitos na hora; o que foi para o ar e lido na gravacao
+[PASSOU] videos de prova criados (3 de cor lisa e 2 de sincronia) 
+--- A. a lista, do zero
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] o evento de exemplo ainda nao tem a fonte Videos 
+[PASSOU] a mesa tem o botao Videos 
+[FALHOU] o botao abre a janela Videos 
+[FALHOU] lista vazia avisa o que fazer 
+[FALHOU] tres videos escolhidos na janela de arquivos do Windows (campo: False; botao Abrir: False)
+[FALHOU] a lista mostra os tres, na ordem, com o primeiro pronto ()
+[FALHOU] a fonte Videos nasceu na mesa (uma so, para a lista inteira) 
+[FALHOU] antes do corte: pronto e fora do ar 
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Vídeos (entrada)` within the canvas `Main`.)
+[FALHOU] o som dos videos entra como fonte nova: so Gravacao e Transmissao (ERRO)
+[FALHOU] a janela Videos e lida sozinha (leitura rapida para agir no meio do video) 
+--- B. no ar: Deixar pronto so marca, troca sem preto, fim segurando o ultimo quadro ou em preto
+  (pedido SetCurrentProgramScene recusado: No source was found by the name of `Vídeos` within the canvas `Main`.)
+    na janela: Button|Deixar pronto
+[FALHOU] no ar: a janela diz Tocando, NO AR e quanto falta 
+  marcou o branco 3.0 s depois do corte (o vermelho tem 6 s)
+[FALHOU] Deixar pronto com a fonte NO AR so marca: a lista mostra o branco como proximo e o vermelho segue pronto ()
+[FALHOU] depois de marcar, a janela continua dizendo que o vermelho esta tocando no ar 
+[FALHOU] quando o vermelho acaba, entra o video marcado (o branco), e nao o seguinte da lista 
+[FALHOU] com mais de 10 s para acabar, o Faltam esta normal ()
+[FALHOU] faltando menos de 10 s do video no ar, o Faltam avisa ()
+[FALHOU] o Faltam fica ambar na tela nos ultimos 10 s (pontos na cor ambar na foto: 1627 antes, 1627 com o aviso)
+[FALHOU] depois do branco, sem repetir, a lista para nele 
+[FALHOU] com o video acabado mas a fonte no ar, Deixar pronto tambem so marca ()
+  (nao achei o botao 'Tocar do começo')
+[FALHOU] Tocar do comeco toca o video marcado (o vermelho) 
+[FALHOU] em sequencia, depois do vermelho entra o azul 
+  (nao achei o botao 'Tela preta no fim')
+[FALHOU] depois do azul entra o branco 
+  (nao achei o botao 'Tela preta no fim')
+--- C. comandos da janela
+  (nao achei o botao 'Tocar do começo')
+[FALHOU] Tocar do comeco toca o video que esta pronto (o terceiro) 
+  (nao achei o botao 'Parar')
+[FALHOU] Parar para, e parar NAO faz a lista andar sozinha 
+[FALHOU] o video da fonte que esta no ar, mesmo parado, nao sai da lista 
+[FALHOU] parado no ar, Deixar pronto marca, e marcar NAO faz a lista andar sozinha 
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Pausar')
+  (pedido GetMediaInputStatus recusado: No source was found by the name of `Vídeos (entrada)` within the canvas `Main`.)
+  (pedido GetMediaInputStatus recusado: No source was found by the name of `Vídeos (entrada)` within the canvas `Main`.)
+[FALHOU] Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado ( ms e  ms)
+[FALHOU] o video pausado no ar nao sai da lista 
+  (nao achei o botao 'Continuar')
+  (pedido GetMediaInputStatus recusado: No source was found by the name of `Vídeos (entrada)` within the canvas `Main`.)
+[FALHOU] Continuar segue de onde parou ( ms ->  ms)
+[FALHOU] Proximo, com um video tocando, passa para o seguinte e continua tocando 
+[FALHOU] o video que esta tocando no ar nao sai da lista 
+  (nao achei o botao 'Repetir a lista')
+  (nao achei o botao 'Tocar do começo')
+[FALHOU] tocando o azul, marcar o branco e Tocar do comeco: toca o branco 
+[FALHOU] com Repetir, depois do ultimo video volta ao primeiro sozinho 
+  (nao achei o botao 'Parar')
+[FALHOU] cortar para outra fonte nao faz a lista andar: o vermelho segue pronto, fora do ar 
+[FALHOU] Subir troca a ordem: o branco passa a ser o segundo ()
+[FALHOU] Tirar da lista tira so aquele ()
+[PASSOU] o arquivo tirado da lista continua no computador 
+[FALHOU] todos os botoes e linhas foram achados (20 nao achados; 0 pedidos recusados)
+[PASSOU] fechou sozinho 
+  gravacao a 60 quadros por segundo; 4934 quadros lidos; um quadro dura 16.7 ms
+[FALHOU] algum video foi para o ar
+--- D. abre de novo: a lista ficou salva com o evento; um arquivo e apagado com a lista no ar
+[PASSOU] controle remoto ligou (segunda abertura) 
+  ao abrir de novo, antes de tocar em qualquer coisa: no ar 'Plateia', previa 'Plateia' (fechou com Plateia no ar)
+[PASSOU] abrir a janela Videos pelo botao da mesa nao muda o que esta no ar (antes: Plateia; depois: Plateia)
+[FALHOU] fora do ar, Deixar pronto escolhe na hora: o vermelho e o pronto 
+[FALHOU] ao abrir de novo, a lista esta como ficou (2 videos) ()
+[PASSOU] a medida do arquivo apagado comeca com a fonte Videos fora do ar (Plateia)
+  (pedido SetCurrentProgramScene recusado: No source was found by the name of `Vídeos` within the canvas `Main`.)
+  o pedido de corte para Videos levou 11 ms para responder
+[PASSOU] o arquivo do segundo video foi apagado do computador com o primeiro tocando no ar 
+  a janela percebeu o arquivo apagado em 8.3 s (a conferencia roda a cada 5 s)
+[FALHOU] em ate 8 s a lista mostra que o arquivo nao foi encontrado ()
+[FALHOU] a janela avisa, antes do corte: ATENCAO, 1 nao encontrado 
+[FALHOU] arquivo que sumiu nao pode ser marcado como proximo ()
+[FALHOU] e o video que esta no ar continua tocando (espera ate 3 s, por causa do instante da virada) 
+[FALHOU] a sequencia pulou o arquivo que sumiu e nao travou: com Repetir, o vermelho esta tocando de novo (espera ate 3 s, por causa do instante da virada) 
+[PASSOU] fechou sozinho (segunda abertura) 
+[FALHOU] o registro diz que pulou o arquivo nao encontrado 
+  gravacao a 60 quadros por segundo; 1278 quadros lidos; um quadro dura 16.7 ms
+[FALHOU] algum video foi para o ar
+[FALHOU] ao abrir o evento com um arquivo sumido, a lista marca: nao encontrado ()
+[FALHOU] ao abrir o evento, o registro aponta qual arquivo nao foi encontrado 
+  (aviso na mesa ainda visivel 25 s depois de abrir: False; nao conta como prova, o aviso some sozinho)
+[PASSOU] fechou sozinho (terceira abertura) 
+--- S. sincronia som e imagem tocando pela lista de videos: sincronia-60.mkv, gravando a 60 quadros, 2 aberturas do programa x 5 vezes
+  (pedido GetInputAudioSyncOffset recusado: No source was found by the name of `Vídeos (entrada)` within the canvas `Main`.)
+[FALHOU] [sincronia-60.mkv] o som da fonte da lista esta atrasado em 35 ms (ajuste de sincronia da fonte) ( ms)
+  (pedido SetCurrentProgramScene recusado: No source was found by the name of `Vídeos` within the canvas `Main`.)
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  [sincronia-60.mkv, pela lista, abertura 1] durante a medida a maquina desenhou 5065 quadros e atrasou 8 (o quadro anterior e repetido); o codificador pulou 0
+  [sincronia-60.mkv, pela lista, abertura 1] gravacao a 60 quadros por segundo: 0 claroes e 0 bips achados
+[FALHOU] [sincronia-60.mkv, pela lista, abertura 1] claroes e bips suficientes para medir
+  (pedido GetInputAudioSyncOffset recusado: No source was found by the name of `Vídeos (entrada)` within the canvas `Main`.)
+  (pedido SetCurrentProgramScene recusado: No source was found by the name of `Vídeos` within the canvas `Main`.)
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  [sincronia-60.mkv, pela lista, abertura 2] durante a medida a maquina desenhou 4944 quadros e atrasou 1 (o quadro anterior e repetido); o codificador pulou 0
+  [sincronia-60.mkv, pela lista, abertura 2] gravacao a 60 quadros por segundo: 0 claroes e 0 bips achados
+[FALHOU] [sincronia-60.mkv, pela lista, abertura 2] claroes e bips suficientes para medir
+--- S. sincronia som e imagem tocando pela lista de videos: sincronia-30.mkv, gravando a 60 quadros, 2 aberturas do programa x 5 vezes
+  (pedido GetInputAudioSyncOffset recusado: No source was found by the name of `Vídeos (entrada)` within the canvas `Main`.)
+[FALHOU] [sincronia-30.mkv] o som da fonte da lista esta atrasado em 35 ms (ajuste de sincronia da fonte) ( ms)
+  (pedido SetCurrentProgramScene recusado: No source was found by the name of `Vídeos` within the canvas `Main`.)
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  [sincronia-30.mkv, pela lista, abertura 1] durante a medida a maquina desenhou 4968 quadros e atrasou 0 (o quadro anterior e repetido); o codificador pulou 0
+  [sincronia-30.mkv, pela lista, abertura 1] gravacao a 60 quadros por segundo: 0 claroes e 0 bips achados
+[FALHOU] [sincronia-30.mkv, pela lista, abertura 1] claroes e bips suficientes para medir
+  (pedido GetInputAudioSyncOffset recusado: No source was found by the name of `Vídeos (entrada)` within the canvas `Main`.)
+  (pedido SetCurrentProgramScene recusado: No source was found by the name of `Vídeos` within the canvas `Main`.)
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  (nao achei o botao 'Tocar do começo')
+  [sincronia-30.mkv, pela lista, abertura 2] durante a medida a maquina desenhou 4981 quadros e atrasou 0 (o quadro anterior e repetido); o codificador pulou 0
+  [sincronia-30.mkv, pela lista, abertura 2] gravacao a 60 quadros por segundo: 0 claroes e 0 bips achados
+[FALHOU] [sincronia-30.mkv, pela lista, abertura 2] claroes e bips suficientes para medir
+=== FIM: 53 falha(s) ===
+  falhou: o botao abre a janela Videos
+  falhou: lista vazia avisa o que fazer
+  falhou: tres videos escolhidos na janela de arquivos do Windows
+  falhou: a lista mostra os tres, na ordem, com o primeiro pronto
+  falhou: a fonte Videos nasceu na mesa (uma so, para a lista inteira)
+  falhou: antes do corte: pronto e fora do ar
+  falhou: o som dos videos entra como fonte nova: so Gravacao e Transmissao
+  falhou: a janela Videos e lida sozinha (leitura rapida para agir no meio do video)
+  falhou: no ar: a janela diz Tocando, NO AR e quanto falta
+  falhou: Deixar pronto com a fonte NO AR so marca: a lista mostra o branco como proximo e o vermelho segue pronto
+  falhou: depois de marcar, a janela continua dizendo que o vermelho esta tocando no ar
+  falhou: quando o vermelho acaba, entra o video marcado (o branco), e nao o seguinte da lista
+  falhou: com mais de 10 s para acabar, o Faltam esta normal
+  falhou: faltando menos de 10 s do video no ar, o Faltam avisa
+  falhou: o Faltam fica ambar na tela nos ultimos 10 s (pontos na cor ambar na foto: 1627 antes, 1627 com o aviso)
+  falhou: depois do branco, sem repetir, a lista para nele
+  falhou: com o video acabado mas a fonte no ar, Deixar pronto tambem so marca
+  falhou: Tocar do comeco toca o video marcado (o vermelho)
+  falhou: em sequencia, depois do vermelho entra o azul
+  falhou: depois do azul entra o branco
+  falhou: Tocar do comeco toca o video que esta pronto (o terceiro)
+  falhou: Parar para, e parar NAO faz a lista andar sozinha
+  falhou: o video da fonte que esta no ar, mesmo parado, nao sai da lista
+  falhou: parado no ar, Deixar pronto marca, e marcar NAO faz a lista andar sozinha
+  falhou: Pausar para o video de verdade (o tempo nao anda) e a janela diz Pausado
+  falhou: o video pausado no ar nao sai da lista
+  falhou: Continuar segue de onde parou
+  falhou: Proximo, com um video tocando, passa para o seguinte e continua tocando
+  falhou: o video que esta tocando no ar nao sai da lista
+  falhou: tocando o azul, marcar o branco e Tocar do comeco: toca o branco
+  falhou: com Repetir, depois do ultimo video volta ao primeiro sozinho
+  falhou: cortar para outra fonte nao faz a lista andar: o vermelho segue pronto, fora do ar
+  falhou: Subir troca a ordem: o branco passa a ser o segundo
+  falhou: Tirar da lista tira so aquele
+  falhou: todos os botoes e linhas foram achados
+  falhou: algum video foi para o ar
+  falhou: fora do ar, Deixar pronto escolhe na hora: o vermelho e o pronto
+  falhou: ao abrir de novo, a lista esta como ficou (2 videos)
+  falhou: em ate 8 s a lista mostra que o arquivo nao foi encontrado
+  falhou: a janela avisa, antes do corte: ATENCAO, 1 nao encontrado
+  falhou: arquivo que sumiu nao pode ser marcado como proximo
+  falhou: e o video que esta no ar continua tocando (espera ate 3 s, por causa do instante da virada)
+  falhou: a sequencia pulou o arquivo que sumiu e nao travou: com Repetir, o vermelho esta tocando de novo (espera ate 3 s, por causa do instante da virada)
+  falhou: o registro diz que pulou o arquivo nao encontrado
+  falhou: algum video foi para o ar
+  falhou: ao abrir o evento com um arquivo sumido, a lista marca: nao encontrado
+  falhou: ao abrir o evento, o registro aponta qual arquivo nao foi encontrado
+  falhou: [sincronia-60.mkv] o som da fonte da lista esta atrasado em 35 ms (ajuste de sincronia da fonte)
+  falhou: [sincronia-60.mkv, pela lista, abertura 1] claroes e bips suficientes para medir
+  falhou: [sincronia-60.mkv, pela lista, abertura 2] claroes e bips suficientes para medir
+  falhou: [sincronia-30.mkv] o som da fonte da lista esta atrasado em 35 ms (ajuste de sincronia da fonte)
+  falhou: [sincronia-30.mkv, pela lista, abertura 1] claroes e bips suficientes para medir
+  falhou: [sincronia-30.mkv, pela lista, abertura 2] claroes e bips suficientes para medir
