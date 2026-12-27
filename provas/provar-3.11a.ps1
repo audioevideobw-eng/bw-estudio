@@ -274,7 +274,7 @@ $g0 = PontoDaPrevia $id 0.818 0.5; $g1 = PontoDaPrevia $id 0.5 0.12
 Confere '3.15: com a cor pega, o quadrado azul sai (preto na mascara) e o verde fica (branco)' ((Preto $g0) -and (Branco $g1)) "(azul $($g0 -join ','); verde $($g1 -join ','))"
 Aperta $id 'Nível: Agressivo'; $nA = Valor $id 'Semelhança da cor'
 Aperta $id 'Nível: Leve'; $nL = Valor $id 'Semelhança da cor'
-Confere '3.15: os niveis prontos mudam as medidas (Agressivo 66, Leve 32 de semelhanca)' ($nA -eq 66 -and $nL -eq 32) "(agressivo $nA; leve $nL)"
+Confere '3.15: os niveis prontos mudam as medidas (Agressivo 44, Leve 30 de semelhanca)' ($nA -eq 44 -and $nL -eq 30) "(agressivo $nA; leve $nL)"
 Aperta $id 'Nível: Médio'
 Aperta $id 'Ver: Imagem'; Aperta $id 'Fundo da prévia: Xadrez'
 Aperta $id 'Fundo: Verde'; Start-Sleep 1

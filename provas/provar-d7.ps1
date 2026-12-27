@@ -292,16 +292,19 @@ Pede 'SetProfileParameter' @{ parameterCategory = 'AdvOut'; parameterName = 'Rec
 Pede 'SetProfileParameter' @{ parameterCategory = 'AdvOut'; parameterName = 'RecFormat2'; parameterValue = 'mkv' } | Out-Null
 $tm = @{}
 Grava
-$tm['zeroA'] = Seg; Start-Sleep 5
-$tm['menos6'] = Seg; $pos = PoeVolume $id -12; Start-Sleep 4
+# ler a tela leva segundos: cada trecho dura 9 s e a leitura do arquivo pula os 3 primeiros
+$tm['zeroA'] = Seg; Start-Sleep 6
+$tm['menos6'] = Seg; $pos = PoeVolume $id -12; Start-Sleep 9
 $vmM = Medidor $id 'MASTER'; $vrM = Medidor $id 'REC'
 Confere 'volume em -6 dB: o MASTER mede -18 e o REC continua em -12 (ate 0,5)' ($pos -and $null -ne $vmM -and [Math]::Abs($vmM + 18.04) -le 0.5 -and $null -ne $vrM -and [Math]::Abs($vrM + 12.04) -le 0.5) "($(Dito $id 'MASTER') ; $(Dito $id 'REC'))"
 Foto 'master-em-menos-6'
-$tm['zeroB'] = Seg; PoeVolume $id 0 | Out-Null; Start-Sleep 5
-$tm['mudo'] = Seg; Clica (Acha $id 'Mudo do MASTER: desligado') 400 | Out-Null; Start-Sleep 4
+$tm['zeroB'] = Seg; PoeVolume $id 0 | Out-Null; Start-Sleep 9
+$bm = Acha $id 'Mudo do MASTER: desligado'
+$tm['mudo'] = Seg; Clica $bm 400 | Out-Null; Start-Sleep 8
 Confere 'Mudo: o botao mostra LIGADO, o MASTER fica sem som e o REC continua' ([bool](Acha $id 'Mudo do MASTER: LIGADO') -and (Dito $id 'MASTER') -match 'sem som' -and $null -ne (Medidor $id 'REC')) "($(Dito $id 'MASTER') ; $(Dito $id 'REC'))"
 Foto 'master-mudo'
-$tm['semMudo'] = Seg; Clica (Acha $id 'Mudo do MASTER: LIGADO') 400 | Out-Null; Start-Sleep 5
+$bm = Acha $id 'Mudo do MASTER: LIGADO'
+$tm['semMudo'] = Seg; Clica $bm 400 | Out-Null; Start-Sleep 8
 $tm['fim'] = Seg
 $grav2 = ParaDeGravar
 $antesEAP = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -324,7 +327,10 @@ $ok = Fecha $pb; Confere 'fechou sozinho (segunda abertura)' $ok
 # ---------- o que o REC grava
 Diz "--- G. o que o REC grava: Master, Switcher, Interface, Mistura propria (a maquina de prova nao tem placa nem interface: dois tons fazem o papel)"
 $ini = Join-Path $appBW 'user.ini'
-Add-Content -Path $ini -Value "RecSomDeBancada=switcher:Tom do switcher;interface:Tom da interface" -Encoding UTF8
+# a linha tem de ficar dentro de [BWEstudio]: o programa reescreve o arquivo e a secao pode nao ser a ultima
+$textoIni = [System.IO.File]::ReadAllText($ini)
+[System.IO.File]::WriteAllText($ini, ($textoIni -replace 'ControleDeBancada=true', "ControleDeBancada=true`nRecSomDeBancada=switcher:Tom do switcher;interface:Tom da interface"), $utf8)
+Confere 'a bancada marcou os dois tons como switcher e interface (arquivo de ajustes)' ([System.IO.File]::ReadAllText($ini) -match 'RecSomDeBancada=switcher')
 foreach ($par in @(@('tom-400.wav', 400), @('tom-2500.wav', 2500))) {
     $pyT = "import numpy as np, wave, sys`nt = np.arange(48000 * 240) / 48000.0`nx = (0.25 * np.sin(2 * np.pi * $($par[1]).0 * t) * 32767.0).astype('<i2')`nw = wave.open(sys.argv[1], 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)`nw.writeframes(np.column_stack([x, x]).tobytes()); w.close()`n"
     [System.IO.File]::WriteAllText((Join-Path $pasta 'tomx.py'), $pyT, $utf8)
