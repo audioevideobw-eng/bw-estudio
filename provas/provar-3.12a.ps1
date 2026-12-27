@@ -285,6 +285,20 @@ $reg | Set-Content "$Saida\registro.txt" -Encoding UTF8
 Confere 'nenhum pedido recusado' ($script:recusados -eq 0) "($($script:recusados))"
 Confere 'nenhum botao procurado ficou sem achar' ($script:semControle -eq 0) "($($script:semControle))"
 
+# D3 (lider, 27/12 01h20): fora da bancada de provas, a tela de montagem do OBS fica fora do alcance do dono
+Diz "--- F. sem a chave da bancada: nem Mais > Montar cenas, nem F9 levam a montagem do OBS"
+$ini = Join-Path $appBW 'user.ini'
+$textoIni = [System.IO.File]::ReadAllText($ini)
+[System.IO.File]::WriteAllText($ini, ($textoIni -replace 'ControleDeBancada=true', 'ControleDeBancada=false'), $utf8)
+$pb = Abre; Start-Sleep 25; $id = $pb.Id
+Confere 'abriu na mesa' (NaMesa $id)
+Confere 'o botao Mais (que so tinha Montar cenas) nao aparece' (-not (Tem $id 'Mais'))
+[System.Windows.Forms.SendKeys]::SendWait('{F9}'); Start-Sleep 3
+Confere 'F9 nao leva a tela de montagem: continua na mesa' (NaMesa $id)
+Confere 'o registro diz que a montagem esta fora do alcance' ([bool](@(Registro | Where-Object { $_ -match 'tela de montagem do OBS: fora do alcance' }).Count))
+Foto 'sem-montagem-do-obs'
+$ok = Fecha $pb; Confere 'fechou sozinho (sem a chave da bancada)' $ok
+
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }
 exit 0
