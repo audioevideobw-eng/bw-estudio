@@ -18,6 +18,8 @@ target_sources(
     bw/BWControle.hpp
     bw/BWFontes.cpp
     bw/BWFontes.hpp
+    bw/BWMedidor.cpp
+    bw/BWMedidor.hpp
     bw/BWMesa.cpp
     bw/BWMidia.cpp
     bw/BWMidia.hpp

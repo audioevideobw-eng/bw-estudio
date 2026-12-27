@@ -5,6 +5,8 @@
 #include <cstring>
 #include "BWFontes.hpp"
 #include "BWMesa.hpp"
+#include "BWMedidor.hpp"
+#include "BWRotas.hpp"
 
 #include <obs-audio-controls.h>
 #include <qt-wrappers.hpp>
@@ -99,6 +101,12 @@ BWSom::BWSom(QWidget *parent) : QFrame(parent)
 	titulo->setObjectName("bwPainelTitulo");
 	coluna->addWidget(titulo);
 
+	/* D7: MASTER (o som que sai para o evento: mistura Transmissão) e REC (o que o gravador recebe: mistura Gravação) */
+	medidorMaster = new BWMedidorDeMistura(T("MASTER"), BWRotas::Transmissao, false, this);
+	medidorRec = new BWMedidorDeMistura(T("REC"), BWRotas::Gravacao, true, this);
+	coluna->addWidget(medidorMaster);
+	coluna->addWidget(medidorRec);
+
 	vazio = new QLabel(T("Nenhuma fonte com som."), this);
 	vazio->setObjectName("bwPainelVazio");
 	vazio->setWordWrap(true);
@@ -118,6 +126,10 @@ void BWSom::Ligar(bool ligar)
 {
 	ligado = ligar;
 
+	if (medidorMaster && medidorRec) {
+		medidorMaster->Ligar(ligar);
+		medidorRec->Ligar(ligar);
+	}
 	if (ligar) {
 		Atualizar();
 		relogio->start();

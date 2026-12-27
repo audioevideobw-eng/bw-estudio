@@ -15,6 +15,7 @@
 #include <vector>
 
 class BWBotao;
+class BWMedidorDeMistura;
 class QLabel;
 class QTimer;
 class QVBoxLayout;
@@ -67,6 +68,9 @@ private:
 	void Niveis();
 
 	QVBoxLayout *coluna = nullptr;
+	/* D7: medidores do MASTER e do REC, sempre no alto do painel */
+	BWMedidorDeMistura *medidorMaster = nullptr;
+	BWMedidorDeMistura *medidorRec = nullptr;
 	QLabel *vazio = nullptr;
 	QTimer *relogio = nullptr;
 	std::vector<Linha *> linhas;
