@@ -39,6 +39,7 @@ class BWPipPainel;
 class BWCamadasPainel;
 class BWControlePainel;
 class BWBarraMidia;
+class BWGC;
 class BWLinhaDaMidia;
 class BWVinhetaPainel;
 class OBSQTDisplay;
@@ -249,6 +250,10 @@ private:
 	void FecharPerguntaNoAr();
 	/* D4: Ajustar imagem é uma tela dentro da janela da mesa */
 	void MostrarAjustar(bool mostrar, obs_source_t *cena);
+	/* 3.16: o GC é uma tela dentro da janela da mesa */
+	void MostrarGC(bool mostrar);
+	BWGC *gc = nullptr;
+	bool noGC = false;
 	bool ajustando = false;
 	void RolarAte(obs_source_t *cena);
 	QLabel *rotuloDoTamanho = nullptr;
