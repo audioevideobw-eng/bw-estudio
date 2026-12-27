@@ -4,6 +4,7 @@
 #include "BWAjustar.hpp"
 #include "BWMesa.hpp"
 #include "BWTocador.hpp"
+#include "BWJanela.hpp"
 
 #include <obs-frontend-api.h>
 #include <qt-wrappers.hpp>
@@ -30,6 +31,7 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSplitter>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -719,6 +721,9 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	});
 	topo->addWidget(fontes);
 	topo->addStretch(1);
+	QHBoxLayout *lados = new QHBoxLayout();
+	lados->setSpacing(6);
+	topo->addLayout(lados);
 
 	verAntes = new QPushButton(T("Ver antes"), this);
 	verAntes->setCheckable(true);
@@ -745,10 +750,9 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	coluna->addLayout(topo);
 
 	/* ---- no meio: a imagem à esquerda (com a linha do Ver), os ajustes à direita */
-	QHBoxLayout *meio = new QHBoxLayout();
-	meio->setSpacing(20);
-
-	QVBoxLayout *esquerda = new QVBoxLayout();
+	QWidget *ladoDaImagem = new QWidget(this);
+	QVBoxLayout *esquerda = new QVBoxLayout(ladoDaImagem);
+	esquerda->setContentsMargins(0, 0, 0, 0);
 	esquerda->setSpacing(10);
 	QHBoxLayout *linhaVer = new QHBoxLayout();
 	linhaVer->setSpacing(8);
@@ -813,12 +817,11 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	relogioDoVideo = new QTimer(this);
 	relogioDoVideo->setInterval(250);
 	connect(relogioDoVideo, &QTimer::timeout, this, &BWAjustar::AcertarVideo);
-	meio->addLayout(esquerda, 1);
 
 	QWidget *painel = new QWidget(this);
 	painel->setObjectName("bwAjustarPainel");
 	painel->setAttribute(Qt::WA_StyledBackground, true);
-	painel->setFixedWidth(504);
+	painel->setMinimumWidth(430);
 	QVBoxLayout *colunaDoPainel = new QVBoxLayout(painel);
 	colunaDoPainel->setContentsMargins(16, 16, 16, 16);
 	colunaDoPainel->setSpacing(12);
@@ -973,8 +976,21 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		Mudou();
 	});
 	colunaDoPainel->addWidget(original, 0, Qt::AlignLeft);
-	meio->addWidget(painel);
-	coluna->addLayout(meio, 1);
+	QSplitter *meio = BWDivisorDeLados(ladoDaImagem, painel, this);
+	meio->setStretchFactor(0, 1);
+	meio->setStretchFactor(1, 0);
+	meio->setSizes({900, 504});
+	coluna->addWidget(meio, 1);
+	BWBotoesDosLados(T("Imagem"), T("Ajustes"), lados, this, [this, ladoDaImagem, painel, titulo, voltar](bool imagem, bool ajustes) {
+		ladoDaImagem->setVisible(imagem);
+		painel->setVisible(ajustes);
+		/* um lado só: o topo também encolhe, para a janela ficar estreita */
+		titulo->setVisible(imagem && ajustes);
+		voltar->setVisible(imagem && ajustes);
+		verAntes->setVisible(imagem);
+		fontes->setMinimumWidth(imagem && ajustes ? 240 : 120);
+		updateGeometry();
+	});
 
 	vazio = new QLabel(T("Nenhuma fonte para ajustar. Adicione uma câmera, tela ou vídeo em Adicionar fonte, na mesa."), this);
 	vazio->setObjectName("bwAjustarNota");

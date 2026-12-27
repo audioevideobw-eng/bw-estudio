@@ -106,5 +106,12 @@ private:
 	std::string retrato;
 	std::string retratoDosAparelhos;
 	int voltas = 0;
+	/* o que a janela mostra: as fontes (nome, nível, volume), as saídas (chaves) ou os dois */
+	bool verFontes = true, verSaidas = true;
+	QPushButton *botaoFontes = nullptr, *botaoSaidas = nullptr, *grava = nullptr, *voltar = nullptr;
+	QWidget *pe = nullptr;
+	QLabel *notaDoTopo = nullptr, *dica = nullptr;
+	std::vector<QWidget *> colunasDeSaida;
+	void AcertarVista();
 	bool aberta = false;
 };

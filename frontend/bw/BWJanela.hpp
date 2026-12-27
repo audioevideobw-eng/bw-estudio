@@ -12,9 +12,20 @@
 #include <QWidget>
 
 #include <functional>
+#include <utility>
 
 class QCloseEvent;
 class QKeyEvent;
+
+class QHBoxLayout;
+class QPushButton;
+class QSplitter;
+
+/* As telas de trabalho têm dois lados. Dois botões no topo mostram ou escondem cada um, e a divisória dosa a largura: assim a
+ * janela solta pode ficar pequena só com o que interessa (pedido do dono, 27/12 16h20). Nunca ficam os dois escondidos. */
+std::pair<QPushButton *, QPushButton *> BWBotoesDosLados(const QString &esquerda, const QString &direita, QHBoxLayout *topo, QWidget *dono,
+							 std::function<void(bool esquerda, bool direita)> aoMudar);
+QSplitter *BWDivisorDeLados(QWidget *esquerda, QWidget *direita, QWidget *dono);
 
 class BWJanela : public QWidget {
 public:

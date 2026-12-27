@@ -49,6 +49,9 @@ public:
 	/* D7: alarme do REC para a mesa mostrar mesmo com o painel Som fechado. 0 = nada, 1 = a gravação está sem som
 	 * (abaixo de -50 dB por 10 s, gravando), 2 = estourando (acima de -1 dB por 1 s) */
 	static std::function<void(int estado, const QString &texto)> aoAlarmeDoRec;
+	/* a mesma escolha do som do REC, aberta de outro lugar (coluna Gravação, em Rotas) */
+	static void EscolherSomDoRec(QWidget *perto);
+	static QString TextoDoSomDoRec();
 
 private:
 	static void Som(void *param, size_t mistura, struct audio_data *dados);
@@ -81,7 +84,8 @@ private:
 	QLabel *porCento = nullptr;
 	void AcertarVolumeDoRec();
 	QLabel *alarme = nullptr;
-	void AbrirEscolha();
+	void AbrirEscolha(QWidget *perto = nullptr);
+	static BWMedidorDeMistura *doRec;
 	void AcertarEscolha();
 	void ConferirAlarme(float dbAgora, qint64 agora);
 	int estadoDoAlarme = 0;

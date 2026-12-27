@@ -517,6 +517,37 @@ static void mp_media_calc_next_ns(mp_media_t *m)
 	m->next_pts_ns = min_next_ns;
 }
 
+/* BW Estudio: o arquivo so pula para um quadro completo, que pode estar segundos ANTES do ponto pedido (video de IA e de
+ * celular costuma ter um so, no comeco). Daqui ate o ponto, decodifica sem mostrar nem tocar. Para se vier outro pedido
+ * ou se passar de 5 s de trabalho: ai segue de onde chegou. pos em microssegundos. */
+static void bw_ir_ate(mp_media_t *m, int64_t pos)
+{
+	const int64_t alvo = av_rescale(pos, 1000LL * 100, m->speed > 0 ? m->speed : 100);
+	const uint64_t limite = os_gettime_ns() + 5000000000ULL;
+
+	while (os_gettime_ns() < limite) {
+		pthread_mutex_lock(&m->mutex);
+		const bool outro = m->kill || m->seek || m->reset || m->stopping;
+		pthread_mutex_unlock(&m->mutex);
+		if (outro || !mp_media_prepare_frames(m))
+			return;
+
+		/* o quadro que contem o ponto fica: so sai quem termina antes dele (com meio ms de folga) */
+		bool pulou = false;
+		if (m->has_video && m->v.frame_ready && m->v.next_pts <= alvo + 500000) {
+			m->v.frame_ready = false;
+			pulou = true;
+		}
+		if (m->has_audio && m->a.frame_ready && m->a.next_pts <= alvo + 500000) {
+			m->a.frame_ready = false;
+			pulou = true;
+		}
+		if (!pulou)
+			return;
+	}
+	blog(LOG_INFO, "MP: ponto pedido longe demais do quadro completo anterior; segue de onde chegou");
+}
+
 static void seek_to(mp_media_t *m, int64_t pos)
 {
 	AVStream *stream = m->fmt->streams[0];
@@ -539,13 +570,15 @@ static void seek_to(mp_media_t *m, int64_t pos)
 		}
 	}
 
+	if (m->has_audio && m->is_local_file)
+		mp_decode_flush(&m->a);
 	if (m->has_video && m->is_local_file) {
 		mp_decode_flush(&m->v);
+		if (seek_flags == AVSEEK_FLAG_BACKWARD && pos > 0)
+			bw_ir_ate(m, pos);
 		if (m->seek_next_ts && m->pause && m->v_preload_cb && mp_media_prepare_frames(m))
 			mp_media_next_video(m, true);
 	}
-	if (m->has_audio && m->is_local_file)
-		mp_decode_flush(&m->a);
 }
 
 bool mp_media_reset(mp_media_t *m)

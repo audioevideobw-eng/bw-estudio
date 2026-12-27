@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: tela Som e rotas. Veja BWRotasPainel.hpp.
 ******************************************************************************/
 #include "BWRotasPainel.hpp"
+#include "BWJanela.hpp"
 #include "BWMedidor.hpp"
 #include "BWMesa.hpp"
 #include "BWRotas.hpp"
@@ -128,7 +129,16 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 	QLabel *nota = new QLabel(T("Cada fonte vai só para onde você ligar"), this);
 	nota->setObjectName("bwRotasNota");
 	topo->addWidget(nota);
+	notaDoTopo = nota;
 	topo->addStretch(1);
+	/* pedido do dono (27/12 16h21): fechar um lado, para a janela caber num canto */
+	const auto dosLados = BWBotoesDosLados(T("Fontes"), T("Saídas"), topo, this, [this](bool deFontes, bool deSaidas) {
+		verFontes = deFontes;
+		verSaidas = deSaidas;
+		AcertarVista();
+	});
+	botaoFontes = dosLados.first;
+	botaoSaidas = dosLados.second;
 	QPushButton *voltar = new QPushButton(T("Voltar para a mesa"), this);
 	voltar->setFocusPolicy(Qt::NoFocus);
 	connect(voltar, &QPushButton::clicked, this, [this]() {
@@ -137,6 +147,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 		}
 	});
 	topo->addWidget(voltar);
+	this->voltar = voltar;
 	coluna->addLayout(topo);
 
 	QScrollArea *rolagem = new QScrollArea(this);
@@ -156,7 +167,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 	grade->setColumnStretch(0, 30);
 	grade->setColumnMinimumWidth(0, 372);
 
-	QLabel *dica = new QLabel(T("Toque no nome da fonte para ajustar o volume dela em cada saída, lá embaixo."), miolo);
+	dica = new QLabel(T("Toque no nome da fonte para ajustar o volume dela em cada saída, lá embaixo."), miolo);
 	dica->setObjectName("bwRotasNota");
 	dica->setStyleSheet("font-size: 13px;");
 	dica->setWordWrap(true);
@@ -260,9 +271,19 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 				AcertarSaidas();
 			});
 			dentro->addWidget(saida.segue);
+		} else if (mistura == BWRotas::Gravacao) {
+			/* o que o arquivo grava: mistura própria, Master, switcher ou interface (dono, 27/12 16h22) */
+			grava = new QPushButton(caixa);
+			grava->setObjectName("bwRotasSegue");
+			grava->setFocusPolicy(Qt::NoFocus);
+			grava->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+			grava->setToolTip(T("Escolha qual som vai para o arquivo: a mistura desta coluna, o Master, o som do switcher ou o da interface."));
+			connect(grava, &QPushButton::clicked, this, [this]() { BWMedidorDeMistura::EscolherSomDoRec(grava); });
+			dentro->addWidget(grava);
 		} else {
 			dentro->addSpacing(22 + 5);
 		}
+		colunasDeSaida.push_back(caixa);
 		grade->addWidget(caixa, 0, posicao + 1);
 	}
 
@@ -273,6 +294,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 
 	/* embaixo: a fonte escolhida, os três modelos e o volume dela em cada saída de aparelho */
 	QFrame *pe = new QFrame(this);
+	this->pe = pe;
 	pe->setObjectName("bwRotasPe");
 	QHBoxLayout *linhaDoPe = new QHBoxLayout(pe);
 	linhaDoPe->setContentsMargins(14, 10, 14, 10);
@@ -650,6 +672,36 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 	}
 
 	vazio->setVisible(linhas.empty());
+	AcertarVista();
+}
+
+void BWRotasPainel::AcertarVista()
+{
+	const bool tudo = verFontes && verSaidas;
+	botaoFontes->setChecked(verFontes);
+	botaoSaidas->setChecked(verSaidas);
+	for (Linha *linha : linhas) {
+		for (QWidget *peca : {static_cast<QWidget *>(linha->barra), static_cast<QWidget *>(linha->volume), static_cast<QWidget *>(linha->db),
+				      static_cast<QWidget *>(linha->mudo)}) {
+			peca->setVisible(verFontes);
+		}
+		for (BWBotao *chave : linha->chaves) {
+			chave->setVisible(verSaidas);
+		}
+	}
+	for (QWidget *coluna : colunasDeSaida) {
+		coluna->setVisible(verSaidas);
+	}
+	grade->setColumnMinimumWidth(0, verFontes ? 372 : 150);
+	for (int i = 1; i <= 6; i++) {
+		grade->setColumnMinimumWidth(i, verSaidas ? 122 : 0);
+		grade->setColumnStretch(i, verSaidas ? 10 : 0);
+	}
+	pe->setVisible(tudo);
+	notaDoTopo->setVisible(tudo);
+	dica->setVisible(tudo);
+	voltar->setVisible(tudo);
+	updateGeometry();
 }
 
 void BWRotasPainel::AcertarChaves()
@@ -756,6 +808,13 @@ void BWRotasPainel::AcertarChaves()
 
 void BWRotasPainel::AcertarSaidas()
 {
+	if (grava) {
+		const QString texto = BWMedidorDeMistura::TextoDoSomDoRec();
+		if (grava->text() != texto) {
+			grava->setText(texto);
+			grava->setAccessibleName(T("Som da gravação. %1").arg(texto));
+		}
+	}
 	BWSaidas *motor = BWSaidas::Motor();
 
 	for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {

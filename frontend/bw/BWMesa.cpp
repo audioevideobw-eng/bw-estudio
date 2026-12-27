@@ -1519,6 +1519,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	/* ----- área dos quadros ----- */
 	area = new QWidget(this);
+	/* Três formatos são postos à mão e deixam a grade vazia. Sem isto, com o painel Som desligado, a área ficava com altura
+	 * zero e a barra do OVERLAY ia para o meio da tela (gravação do dono, 27/12 17h20). */
+	area->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	area->setMinimumSize(1, 1);
 	grade = new QGridLayout(area);
 	grade->setContentsMargins(0, 0, 0, 0);
 	grade->setSpacing(12);
@@ -1620,13 +1624,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	BWTocador::Registrar();
 	barraPrevia = new BWBarraMidia(false, previa);
 	barraDoAr = new BWBarraMidia(true, previa);
-	barraNoAr = new BWBarraMidia(true, noAr, false);
 	previa->PorEmbaixo(barraPrevia);
 	previa->PorEmbaixo(barraDoAr);
 	barraDoAr->hide();
-	noAr->PorEmbaixo(barraNoAr);
 	barraPrevia->hide();
-	barraNoAr->hide();
 	barraPrevia->aoTocar = [this]() { BWTocador::TocarPausar(CenaDoControle()); AcertarMidia(); };
 	barraPrevia->aoInicio = [this]() {
 		if (ensaio) {
@@ -1682,19 +1683,19 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	cortar = new BWBotao(T("CORTAR"), true, quadroBotoes);
 	cortar->setObjectName("bwCortar");
 	cortar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	cortar->setMinimumSize(80, 40);
+	cortar->setMinimumSize(60, 32);
 	cortar->setToolTip(T("Põe a PRÉVIA no ar, com corte seco (Enter)"));
 	fusao = new BWBotao(T("FUSÃO"), false, quadroBotoes);
 	fusao->setObjectName("bwFusao");
 	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	fusao->setMinimumSize(80, 32);
+	fusao->setMinimumSize(40, 32);
 	fusao->setToolTip(T("Põe a PRÉVIA no ar, com fusão"));
 	/* MOVER (3.12c, desenho MesaNova): a fonte que está nas duas cenas desliza e muda de tamanho até o lugar novo;
 	 * a que só está numa delas entra ou sai em fusão. Motor: Move Transition (Exeldro, GPL v2), em plugins/. */
 	mover = new BWBotao(T("MOVER"), false, quadroBotoes);
 	mover->setObjectName("bwFusao");
 	mover->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	mover->setMinimumSize(60, 32);
+	mover->setMinimumSize(40, 32);
 	mover->setToolTip(T("Põe a PRÉVIA no ar movendo o que está nas duas cenas até o lugar novo"));
 	connect(mover, &QPushButton::clicked, this, [this]() { Cortar("move_transition"); });
 
@@ -1703,7 +1704,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	telaPreta->setObjectName("bwTelaPreta");
 	telaPreta->setCheckable(true);
 	telaPreta->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	telaPreta->setMinimumSize(80, 32);
+	telaPreta->setMinimumSize(40, 32);
 	telaPreta->setToolTip(T("Apaga a imagem do Master. O som continua. Aperte de novo para voltar."));
 	telaPreta->setAccessibleName(T("TELA PRETA: desligada"));
 	connect(telaPreta, &QPushButton::clicked, this, [this]() {
@@ -2387,8 +2388,10 @@ void BWMesa::Arrumar()
 	for (int i = 0; i < 8; i++) {
 		grade->setColumnStretch(i, 0);
 		grade->setRowStretch(i, 0);
-		gradeFontes->setColumnStretch(i, 0);
 		gradeFontes->setRowStretch(i, 0);
+	}
+	for (int i = 0; i < 16; i++) { /* até 12 colunas: a que sobrava de outro formato espremia os quadros */
+		gradeFontes->setColumnStretch(i, 0);
 	}
 
 	int colunas = 4;
@@ -2423,11 +2426,14 @@ void BWMesa::Arrumar()
 	divisoria->setVisible(noDesenho);
 	divisoriaDeitada->setVisible(formato == ProgramaGrande || formato == Mosaico);
 	divisoriaEmPe->setVisible(formato == ProgramaGrande || formato == CorteDireto);
-	/* A barra que comanda o que está no ar fica na PRÉVIA (pedido do dono). Só no Lado a lado cabe: nos outros a PRÉVIA é
-	 * pequena, ou não existe, e com duas barras a imagem dela sumia (gravação de 27/12 16h20). Neles, vai para o NO AR. */
-	if (BWVideo *casa = noDesenho ? previa : noAr; barraDoAr->parentWidget() != casa) {
+	/* O NO AR é tela limpa, sem barra nem tempo (dono, 27/12 16h26). A barra que comanda o que está no ar fica na PRÉVIA no
+	 * Lado a lado; nos outros formatos a PRÉVIA é pequena, ou não existe, e ela ganha lugar próprio (ArrumarLivre). */
+	if (noDesenho && barraDoAr->parentWidget() != previa) {
 		barraDoAr->hide();
-		casa->PorEmbaixo(barraDoAr);
+		previa->PorEmbaixo(barraDoAr);
+	} else if (!noDesenho && barraDoAr->parentWidget() != area) {
+		barraDoAr->hide();
+		barraDoAr->setParent(area);
 	}
 	suporteDaBarra->setVisible(!noDesenho);
 	if (!noDesenho) {
@@ -2563,33 +2569,38 @@ void BWMesa::ArrumarLivre()
 		return std::clamp(int(config_get_int(config, "BWEstudio", nome)), 50, 950);
 	};
 	/* põe o quadro com a imagem em 16 por 9, do maior tamanho que cabe em l x a, no meio desse lugar */
-	const auto por169 = [](BWVideo *video, int x, int y, int l, int a, bool noMeio) {
+	enum Encosto { NaEsquerda, NoMeio, NaDireita };
+	const auto por169 = [](BWVideo *video, int x, int y, int l, int a, Encosto onde, int larguraMinima = 0) {
 		const int fora = video->AlturaForaDaImagem();
 		int largura = l, altura = (l - 4) * 9 / 16 + fora;
 		if (altura > a) {
 			altura = a;
-			largura = std::min(l, std::max(48, (a - fora) * 16 / 9 + 4));
+			largura = std::min(l, std::max({48, larguraMinima, (a - fora) * 16 / 9 + 4}));
 		}
-		video->setGeometry(noMeio ? x + (l - largura) / 2 : x, y, largura, altura);
+		/* de uma vez só: posto num lugar e depois noutro, o quadro deixava um rastro no lugar de antes */
+		video->setGeometry(onde == NoMeio ? x + (l - largura) / 2 : (onde == NaDireita ? x + l - largura : x), y, largura, altura);
 		return QSize(largura, altura);
 	};
-	/* a fileira de baixo: PRÉVIA, botões e, no Mosaico, o NO AR */
+	const bool comBarra = !barraDoAr->isHidden();
+	const int daBarra = 44;
+	/* a fileira de baixo: PRÉVIA, botões (com a barra do que está no ar embaixo deles) e, no Mosaico, o NO AR */
 	const auto embaixo = [&](int x, int y, int l, int a, bool comNoAr) {
-		const int botoes = std::min(340, l * 2 / 5); /* os quatro inteiros */
+		const int botoes = std::min(comNoAr ? 330 : 420, l * 2 / 5);
 		const int cada = comNoAr ? (l - botoes - 24) / 2 : l - botoes - 12;
-		QSize da = por169(previa, x, y, std::max(120, cada), a, false);
-		if (da.width() < std::min(300, cada)) { /* largura para a barra de mídia ser usada; a imagem fica com faixas */
-			da.setWidth(std::min(300, cada));
-			previa->resize(da);
-		}
+		/* largura para a barra de mídia da PRÉVIA ser usada; a imagem, se preciso, fica com faixas */
+		const QSize da = por169(previa, x, y, std::max(120, cada), a, NaEsquerda, std::min(300, cada));
 		int fim = x + l;
 		if (comNoAr) {
-			const QSize doAr = por169(noAr, x, y, std::max(120, cada), a, false);
-			fim = x + l - doAr.width();
-			noAr->move(fim, y);
-			fim -= 12;
+			/* o NO AR não tem barra: com esse desconto, as duas imagens saem do mesmo tamanho e na mesma linha */
+			const int semBarra = std::max(0, previa->AlturaForaDaImagem() - noAr->AlturaForaDaImagem());
+			fim -= por169(noAr, x + l - std::max(120, cada), y, std::max(120, cada), a - semBarra, NaDireita).width() + 12;
 		}
-		quadroBotoes->setGeometry(x + da.width() + 12, y, std::max(60, fim - x - da.width() - 12), a);
+		const int xb = x + da.width() + 12, lb = std::max(60, fim - xb);
+		const int ab = a - (comBarra ? daBarra + 8 : 0);
+		quadroBotoes->setGeometry(xb, y, lb, ab);
+		if (comBarra) {
+			barraDoAr->setGeometry(xb, y + a - daBarra, lb, daBarra);
+		}
 	};
 
 	if (formato == ProgramaGrande) {
@@ -2598,7 +2609,7 @@ void BWMesa::ArrumarLivre()
 		const int x = lado + d, l = L - x;
 		rolagemFontes->setGeometry(0, 0, lado, A);
 		divisoriaEmPe->setGeometry(lado, 0, d, A);
-		por169(noAr, x, 0, l, A - baixo - d, true);
+		por169(noAr, x, 0, l, A - baixo - d, NoMeio);
 		divisoriaDeitada->setGeometry(x, A - baixo - d, l, d);
 		embaixo(x, A - baixo, l, baixo, false);
 	} else if (formato == Mosaico) {
@@ -2609,8 +2620,13 @@ void BWMesa::ArrumarLivre()
 	} else {
 		const int lado = std::clamp(L * parte("MesaDiretoLado", 640) / 1000, 240, std::max(240, L - 180));
 		const int doAviso = 40;
-		const QSize doAr = por169(noAr, 0, 0, lado, A - doAviso - 12, true);
-		avisoDireto->setGeometry(0, doAr.height() + 12, lado, doAviso);
+		const int reserva = doAviso + 12 + (comBarra ? daBarra + 8 : 0);
+		int y = por169(noAr, 0, 0, lado, A - reserva, NoMeio).height() + 8;
+		if (comBarra) {
+			barraDoAr->setGeometry(0, y, lado, daBarra);
+			y += daBarra + 4;
+		}
+		avisoDireto->setGeometry(0, y + 4, lado, doAviso);
 		divisoriaEmPe->setGeometry(lado, 0, d, A);
 		rolagemFontes->setGeometry(lado + d, 0, L - lado - d, A);
 	}
@@ -2897,24 +2913,32 @@ void BWMesa::AcertarBotoes()
 		}
 		return;
 	}
-	if (linhaBotoes->direction() == QBoxLayout::TopToBottom) {
-		const int parte = std::max(28, (altura - 3 * espaco) / 5);
-		cortar->setGeometry(0, 0, largura, parte * 2);
-		int y = parte * 2 + espaco;
-		for (QWidget *botao : outros) {
-			if (botao) {
-				botao->setGeometry(0, y, largura, parte);
-				y += parte + espaco;
+	/* Programa grande e Mosaico: tamanho de botão, e não do espaço que sobrou (esticados, ficavam tortos e um por cima do
+	 * outro). Cabendo, uma linha; estreito, duas de dois. */
+	{
+		const int vao = 8;
+		const bool umaLinha = largura >= 72 * 3 + 96 + 3 * vao;
+		const int linhas = umaLinha ? 1 : 2;
+		const int h = std::clamp((altura - (linhas - 1) * vao) / linhas, 32, umaLinha ? 64 : 56);
+		const int y0 = std::max(0, (altura - linhas * h - (linhas - 1) * vao) / 2);
+		if (umaLinha) {
+			const int total = std::min(largura, 620), x0 = (largura - total) / 2;
+			const int parte = (total - 3 * vao) / 9; /* CORTAR 3, os outros 2 */
+			cortar->setGeometry(x0, y0, total - 3 * vao - 6 * parte, h);
+			int x = x0 + total - 3 * vao - 6 * parte + vao;
+			for (QWidget *botao : outros) {
+				if (botao) {
+					botao->setGeometry(x, y0, 2 * parte, h);
+				}
+				x += 2 * parte + vao;
 			}
-		}
-	} else {
-		const int parte = std::max(48, (largura - 3 * espaco) / 5);
-		cortar->setGeometry(0, 0, parte * 2, altura);
-		int x = parte * 2 + espaco;
-		for (QWidget *botao : outros) {
-			if (botao) {
-				botao->setGeometry(x, 0, parte, altura);
-				x += parte + espaco;
+		} else {
+			const int cada = (largura - vao) / 2;
+			QWidget *todos[4] = {cortar, fusao, mover, telaPreta};
+			for (int i = 0; i < 4; i++) {
+				if (todos[i]) {
+					todos[i]->setGeometry((i % 2) * (cada + vao), y0 + (i / 2) * (h + vao), cada, h);
+				}
 			}
 		}
 	}
@@ -3841,7 +3865,7 @@ OBSSource BWMesa::CenaComMidiaNoAr()
 /* D2: a cada 250 ms, as duas barras, o recado da PRÉVIA e a linha de cada quadro de fonte */
 void BWMesa::AcertarMidia()
 {
-	if (!mesaVisivel || !barraPrevia || !barraNoAr) {
+	if (!mesaVisivel || !barraPrevia || !barraDoAr) {
 		return;
 	}
 	AcertarEnsaio();
@@ -3853,15 +3877,6 @@ void BWMesa::AcertarMidia()
 	}
 
 	bool mudouAltura = false;
-	const bool soTempo = doAr.midia && formato == LadoALado; /* nos outros a barra do NO AR é a que comanda */
-	if (barraNoAr->isHidden() == soTempo) {
-		barraNoAr->setVisible(soTempo);
-		mudouAltura = true;
-		blog(LOG_INFO, "[BW mesa] barra de midia do NO AR: %s", soTempo ? "na tela" : "fora da tela");
-	}
-	if (soTempo) {
-		barraNoAr->Mostrar(doAr, false);
-	}
 	if (barraDoAr->isHidden() == doAr.midia) {
 		barraDoAr->setVisible(doAr.midia);
 		mudouAltura = true;

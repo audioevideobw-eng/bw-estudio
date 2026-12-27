@@ -3,6 +3,7 @@
 ******************************************************************************/
 #include "BWVideosTela.hpp"
 #include "BWMesa.hpp"
+#include "BWJanela.hpp"
 #include "BWMidia.hpp"
 #include "BWRotas.hpp"
 #include "BWSaidas.hpp"
@@ -22,6 +23,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QStyle>
 #include <QTimer>
@@ -261,24 +263,41 @@ BWVideosTela::BWVideosTela(QWidget *parent) : QWidget(parent)
 	QHBoxLayout *topo = new QHBoxLayout();
 	topo->setSpacing(12);
 	topo->addWidget(rotulo("Vídeos", "vdTitulo"));
-	topo->addWidget(rotulo("Lista do evento: arraste para mudar a ordem", "vdApoio"));
+	QLabel *apoioDoTopo = rotulo("Lista do evento: arraste para mudar a ordem", "vdApoio");
+	topo->addWidget(apoioDoTopo);
 	topo->addStretch(1);
 	QPushButton *adicionar = botao("Adicionar vídeos", "vdAdicionar");
 	QPushButton *voltar = botao("Voltar para a mesa", "vdVoltar");
 	connect(adicionar, &QPushButton::clicked, this, &BWVideosTela::EscolherArquivos);
 	connect(voltar, &QPushButton::clicked, this, [this]() { emit Voltar(); });
 	topo->addWidget(adicionar);
+	QHBoxLayout *lados = new QHBoxLayout();
+	lados->setSpacing(6);
+	topo->addLayout(lados);
 	topo->addWidget(voltar);
 	coluna->addLayout(topo);
 
-	QHBoxLayout *corpo = new QHBoxLayout();
-	corpo->setSpacing(18);
-	coluna->addLayout(corpo, 1);
+	QWidget *ladoDaLista = new QWidget(this), *ladoDaConferencia = new QWidget(this);
+	ladoDaLista->setMinimumWidth(300);
+	QSplitter *corpo = BWDivisorDeLados(ladoDaLista, ladoDaConferencia, this);
+	corpo->setStretchFactor(0, 39);
+	corpo->setStretchFactor(1, 61);
+	corpo->setSizes({390, 610});
+	coluna->addWidget(corpo, 1);
+	BWBotoesDosLados(T("Lista"), T("Conferência"), lados, this, [this, ladoDaLista, ladoDaConferencia, apoioDoTopo, voltar](bool lista, bool conferencia) {
+		const bool tudo = lista && conferencia;
+		ladoDaLista->setVisible(lista);
+		ladoDaConferencia->setVisible(conferencia);
+		apoioDoTopo->setVisible(tudo);
+		voltar->setVisible(tudo);
+		menorLargura = tudo ? 1000 : (lista ? 480 : 740);
+		updateGeometry();
+	});
 
 	/* ----- esquerda: o que está no ar e a lista ----- */
-	QVBoxLayout *esquerda = new QVBoxLayout();
+	QVBoxLayout *esquerda = new QVBoxLayout(ladoDaLista);
+	esquerda->setContentsMargins(0, 0, 0, 0);
 	esquerda->setSpacing(8);
-	corpo->addLayout(esquerda, 39);
 
 	doAr = new QWidget(this);
 	doAr->setObjectName("vdDoAr");
@@ -389,9 +408,9 @@ BWVideosTela::BWVideosTela(QWidget *parent) : QWidget(parent)
 	});
 
 	/* ----- direita: conferência, escuta e comportamento ----- */
-	QVBoxLayout *direita = new QVBoxLayout();
+	QVBoxLayout *direita = new QVBoxLayout(ladoDaConferencia);
+	direita->setContentsMargins(0, 0, 0, 0);
 	direita->setSpacing(12);
-	corpo->addLayout(direita, 61);
 	QHBoxLayout *deCima = new QHBoxLayout();
 	deCima->setSpacing(18);
 	direita->addLayout(deCima, 1);

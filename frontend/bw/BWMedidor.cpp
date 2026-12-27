@@ -169,6 +169,20 @@ void DefinirVolumeDaSaida(int mistura, float volume)
 } // namespace BWMaster
 
 std::function<void(int, const QString &)> BWMedidorDeMistura::aoAlarmeDoRec;
+BWMedidorDeMistura *BWMedidorDeMistura::doRec = nullptr;
+
+void BWMedidorDeMistura::EscolherSomDoRec(QWidget *perto)
+{
+	if (doRec) {
+		doRec->AbrirEscolha(perto);
+	}
+}
+
+QString BWMedidorDeMistura::TextoDoSomDoRec()
+{
+	/* curto: a coluna da Gravação é estreita */
+	return doRec && doRec->pedidoPendente ? QString::fromUtf8("Tocar de novo") : BWRecSom::Titulo(BWRecSom::Atual()) + QString::fromUtf8("  \xE2\x96\xBE");
+}
 
 /* as duas barras (esquerda e direita), o risco do pico que segura e a régua de -60 a 0 */
 class BWBarrasDoMedidor : public QWidget {
@@ -338,6 +352,7 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 		coluna->addLayout(doVolume);
 		AcertarVolumeDoRec();
 		BWRecSom::Instalar();
+		doRec = this;
 		grava = new QPushButton(this);
 		grava->setFocusPolicy(Qt::NoFocus);
 		grava->setCursor(Qt::PointingHandCursor);
@@ -377,6 +392,9 @@ BWMedidorDeMistura::~BWMedidorDeMistura()
 {
 	obs_frontend_remove_event_callback(Evento, this);
 	Ligar(false);
+	if (doRec == this) {
+		doRec = nullptr;
+	}
 }
 
 void BWMedidorDeMistura::Evento(enum obs_frontend_event evento, void *dados)
@@ -468,7 +486,7 @@ void BWMedidorDeMistura::AcertarEscolha()
 	}
 }
 
-void BWMedidorDeMistura::AbrirEscolha()
+void BWMedidorDeMistura::AbrirEscolha(QWidget *perto)
 {
 	if (!grava) {
 		return;
@@ -483,7 +501,10 @@ void BWMedidorDeMistura::AbrirEscolha()
 		AcertarEscolha();
 		return;
 	}
-	QMenu *menu = new QMenu(grava);
+	if (!perto) {
+		perto = grava;
+	}
+	QMenu *menu = new QMenu(perto);
 	menu->setAttribute(Qt::WA_DeleteOnClose);
 	menu->setToolTipsVisible(true);
 	menu->setAccessibleName(QString::fromUtf8("O que o REC grava"));
@@ -514,7 +535,7 @@ void BWMedidorDeMistura::AbrirEscolha()
 			AcertarEscolha();
 		});
 	}
-	menu->popup(grava->mapToGlobal(QPoint(0, grava->height())));
+	menu->popup(perto->mapToGlobal(QPoint(0, perto->height())));
 }
 
 /* D7: gravando com o REC abaixo de -50 dB por 10 s, "A gravação está sem som"; acima de -1 dB por 1 s, estourando */

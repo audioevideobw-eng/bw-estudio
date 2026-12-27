@@ -9,10 +9,82 @@
 #include <QCloseEvent>
 #include <QKeyEvent>
 #include <QScreen>
+#include <QHBoxLayout>
+#include <QPainter>
+#include <QPushButton>
 #include <QScrollArea>
+#include <QSplitter>
+#include <QSplitterHandle>
 #include <QVBoxLayout>
 
 #include <algorithm>
+
+namespace {
+class Punho : public QSplitterHandle {
+public:
+	using QSplitterHandle::QSplitterHandle;
+
+protected:
+	void paintEvent(QPaintEvent *) override
+	{
+		QPainter p(this);
+		p.fillRect(width() / 2 - 1, 0, 2, height(), QColor(0x2A, 0x2F, 0x3A));
+		p.fillRect(width() / 2 - 2, height() / 2 - 30, 4, 60, underMouse() ? QColor(0xFF, 0xB5, 0x47) : QColor(0x8A, 0x90, 0xA0));
+	}
+	void enterEvent(QEnterEvent *) override { update(); }
+	void leaveEvent(QEvent *) override { update(); }
+};
+class Divisor : public QSplitter {
+public:
+	using QSplitter::QSplitter;
+
+protected:
+	QSplitterHandle *createHandle() override { return new Punho(orientation(), this); }
+};
+} // namespace
+
+std::pair<QPushButton *, QPushButton *> BWBotoesDosLados(const QString &esquerda, const QString &direita, QHBoxLayout *topo, QWidget *dono,
+							 std::function<void(bool, bool)> aoMudar)
+{
+	const auto botao = [&](const QString &nome) {
+		QPushButton *b = new QPushButton(nome, dono);
+		b->setCheckable(true);
+		b->setChecked(true);
+		b->setFocusPolicy(Qt::NoFocus);
+		b->setFixedHeight(36);
+		b->setToolTip(QString::fromUtf8("Mostra ou esconde esta parte, para a janela caber num canto"));
+		b->setAccessibleName(QString::fromUtf8("Mostrar: ") + nome);
+		b->setStyleSheet("QPushButton { background: transparent; color: #8A90A0; border: 1px solid #2A2F3A; border-radius: 6px; "
+				 "padding: 0 10px; font-size: 13px; }"
+				 "QPushButton:checked { background: #1B1F29; color: #F2F3F6; border-color: #8A90A0; }");
+		topo->addWidget(b);
+		return b;
+	};
+	QPushButton *um = botao(esquerda), *outro = botao(direita);
+	const auto ligar = [dono, aoMudar](QPushButton *este, QPushButton *aquele, bool daEsquerda) {
+		QObject::connect(este, &QPushButton::clicked, dono, [este, aquele, daEsquerda, aoMudar](bool sim) {
+			if (!sim && !aquele->isChecked()) {
+				aquele->setChecked(true);
+			}
+			aoMudar(daEsquerda ? este->isChecked() : aquele->isChecked(), daEsquerda ? aquele->isChecked() : este->isChecked());
+		});
+	};
+	ligar(um, outro, true);
+	ligar(outro, um, false);
+	return {um, outro};
+}
+
+QSplitter *BWDivisorDeLados(QWidget *esquerda, QWidget *direita, QWidget *dono)
+{
+	QSplitter *divisor = new Divisor(Qt::Horizontal, dono);
+	divisor->setHandleWidth(16);
+	divisor->setChildrenCollapsible(false);
+	divisor->addWidget(esquerda);
+	divisor->addWidget(direita);
+	divisor->handle(1)->setToolTip(QString::fromUtf8("Arraste para mudar a largura dos lados"));
+	divisor->handle(1)->setAccessibleName(QString::fromUtf8("Divisória entre os dois lados"));
+	return divisor;
+}
 
 BWJanela::BWJanela(const QByteArray &chave_, const QString &titulo, QWidget *painel_, QWidget *dona)
 	: QWidget(dona, Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint | Qt::WindowSystemMenuHint |
@@ -39,7 +111,7 @@ BWJanela::BWJanela(const QByteArray &chave_, const QString &titulo, QWidget *pai
 	rolagem->setFocusPolicy(Qt::NoFocus);
 	rolagem->setWidget(painel);
 	coluna->addWidget(rolagem);
-	setMinimumSize(420, 260);
+	setMinimumSize(320, 260);
 }
 
 /* na primeira vez: embaixo da tela da mesa, para a PRÉVIA e o NO AR continuarem à vista */

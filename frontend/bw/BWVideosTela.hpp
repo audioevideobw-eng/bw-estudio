@@ -77,7 +77,8 @@ public:
 
 	void Abrir();
 	void Fechar();
-	QSize minimumSizeHint() const override { return QSize(1000, 540); }
+	/* com um dos lados escondido pela divisória, a janela pode ficar estreita */
+	QSize minimumSizeHint() const override { return QSize(menorLargura, 540); }
 
 signals:
 	void Voltar();
@@ -87,6 +88,7 @@ protected:
 	void dropEvent(QDropEvent *evento) override;
 
 private:
+	int menorLargura = 1000;
 	void Refazer();   /* a lista mudou */
 	void Atualizar(); /* a cada volta do relógio */
 	void AcertarRegras();

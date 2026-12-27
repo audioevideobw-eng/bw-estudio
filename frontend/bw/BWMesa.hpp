@@ -300,8 +300,7 @@ private:
 	OBSWeakSource marcadaAntes;
 	qint64 marcaDeAntes = 0;
 	BWBarraMidia *barraPrevia = nullptr;
-	BWBarraMidia *barraNoAr = nullptr;
-	BWBarraMidia *barraDoAr = nullptr; /* a do NO AR que fica dentro da PRÉVIA, com os botões */
+	BWBarraMidia *barraDoAr = nullptr; /* a do que está no ar, com os botões: na PRÉVIA ou, nos formatos sem lugar nela, à parte */
 	QTimer *tempoDaMidia = nullptr;
 	QPointer<BWVideo> quadroPerguntando;
 	void DuplicarSelecionada();
