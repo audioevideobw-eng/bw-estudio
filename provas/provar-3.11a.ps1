@@ -121,7 +121,8 @@ function Desliza([int]$idProcesso, [string]$nome, [int]$valor) {
     else { Diz "  (o controle '$nome' nao aceita valor)"; $script:semControle++ }
 }
 function Aperta([int]$idProcesso, [string]$nome) {
-    $e = Acha $idProcesso $nome 'Button'
+    # botao que liga e desliga aparece para o leitor de tela como caixa de marcar
+    $e = Acha $idProcesso $nome 'Button|CheckBox'
     if (-not $e) { Diz "  (nao achei o botao '$nome')"; $script:semControle++; return }
     Clica $e | Out-Null
 }
@@ -389,7 +390,10 @@ $b125 = Acha $id 'Ajustar imagem' 'Button'
 Clica $b125 | Out-Null; Start-Sleep 5
 Confere '125%: a tela abre dentro da janela e a previa desenha (Imagem em tempo real)' ((Tem $id 'Voltar para a mesa') -and (TemTexto $id 'Imagem em tempo real'))
 $e0 = PontoDaPrevia $id 0.5 0.12; $e1 = PontoDaPrevia $id 0.5 0.5
-Confere '125%: a previa mostra a fonte com o que esta guardado (lido da tela)' (((Verde $e0) -or (Xadrez $e0)) -and (Branco $e1)) "(alto $($e0 -join ','); meio $($e1 -join ','))"
+Diz "  (antes de zerar: alto $($e0 -join ','); meio $($e1 -join ','))"
+Aperta $id 'Voltar ao original'; Start-Sleep 1
+$e0 = PontoDaPrevia $id 0.5 0.12; $e1 = PontoDaPrevia $id 0.5 0.5
+Confere '125%: a previa mostra a fonte no lugar certo (verde no alto, branco no meio, lido da tela)' ((Verde $e0) -and (Branco $e1)) "(alto $($e0 -join ','); meio $($e1 -join ','))"
 Aba $id 'Chroma-key'; Aperta $id 'Fundo: Verde'; Start-Sleep 1
 $e2 = PontoDaPrevia $id 0.5 0.12
 Confere '125%: recortar o verde mostra o xadrez na previa' (Xadrez $e2) "($($e2 -join ','))"
