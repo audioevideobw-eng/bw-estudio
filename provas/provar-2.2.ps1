@@ -284,7 +284,7 @@ try {
         } else { Diz '  NAO consegui abrir o Sobre'; Tecla '{ESC}' }
     }
     # Configurações, página por página
-    $cfgB = AchaPorNome $pb.Id '^(Configura..es|Settings)$' 'Button'
+    $cfgB = AchaPorNome $pb.Id '^(Configura..es|Settings|Ajustes)$' 'Button'
     if ($cfgB -and (Clica $cfgB)) {
         Start-Sleep 3; Foto '7-bw-configuracoes'
         $t0 = TextosDaTela $pb.Id
