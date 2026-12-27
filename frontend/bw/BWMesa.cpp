@@ -5,6 +5,7 @@
 ******************************************************************************/
 #include "BWMesa.hpp"
 #include "BWTelaPreta.hpp"
+#include "BWTocador.hpp"
 #include "BWOverlay.hpp"
 #include "BWFontes.hpp"
 #include "BWAjustar.hpp"
@@ -265,7 +266,20 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 	linha->addWidget(esquerda);
 	if (tipo == Tipo::Fonte) {
 		linha->addWidget(direita, 1);
+		/* D2: no canto da faixa, a duração, o "faltam" e o sinal de repetir da mídia */
+		canto = new QLabel(faixa);
+		canto->setObjectName("bwFonteCanto");
+		canto->setStyleSheet("color: #B8BEC9; font-size: 12px;");
+		canto->hide();
+		linha->addWidget(canto);
 	} else {
+		linha->addStretch(1);
+		/* D2: "Entra a partir de 0:35" */
+		meio = new QLabel(faixa);
+		meio->setObjectName("bwRecadoDoMeio");
+		meio->setStyleSheet("color: #06080D; font-size: 13px; font-weight: 700;");
+		meio->hide();
+		linha->addWidget(meio);
 		linha->addStretch(1);
 		linha->addWidget(direita);
 	}
@@ -344,6 +358,8 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 		setObjectName("bwMiniatura");
 	} else if (tipo == Tipo::Fonte) {
 		coluna->addWidget(imagem, 1);
+		linhaDaMidia = new BWLinhaDaMidia(this);
+		coluna->addWidget(linhaDaMidia);
 		coluna->addWidget(faixa);
 		/* 3.12c (desenho MesaNova): os números de 1 a 8 embaixo de cada fonte. O primeiro toque num número só
 		 * escolhe; tocar no número escolhido põe no ar por cima; tocar de novo tira. */
@@ -506,6 +522,52 @@ void BWVideo::MostrarCapa(bool mostrar)
 	} else {
 		pilhaDaImagem->setCurrentWidget(tela);
 		AcertarTela();
+	}
+}
+
+void BWVideo::PorEmbaixo(QWidget *barra)
+{
+	if (QBoxLayout *coluna = qobject_cast<QBoxLayout *>(layout())) {
+		barra->setParent(this);
+		coluna->addWidget(barra);
+	}
+}
+
+void BWVideo::DefinirRecadoDoMeio(const QString &texto)
+{
+	if (!meio || (meio->text() == texto && meio->isVisible() == !texto.isEmpty())) {
+		return;
+	}
+	meio->setText(texto);
+	meio->setVisible(!texto.isEmpty());
+}
+
+void BWVideo::DefinirProgresso(double parte)
+{
+	if (linhaDaMidia) {
+		linhaDaMidia->Definir(parte);
+	}
+}
+
+void BWVideo::DefinirCanto(const QString &texto, bool alerta)
+{
+	if (!canto) {
+		return;
+	}
+	if (canto->text() != texto) {
+		canto->setText(texto);
+	}
+	if (canto->isVisible() == texto.isEmpty()) {
+		canto->setVisible(!texto.isEmpty());
+	}
+	/* a faixa do quadro muda de cor com o estado (vermelha no ar, verde na prévia): o texto do canto acompanha, para
+	 * continuar legível. Nos últimos 10 s no ar fica em negrito. */
+	const QString estado = property("estado").toString();
+	const QString cor = estado == "ar" ? "#FFFFFF" : (estado == "previa" ? "#06080D" : "#B8BEC9");
+	const QString pintura = QString("color: %1; font-size: 12px; font-weight: %2;").arg(cor, QString(alerta ? "800" : "600"));
+	if (pintura != cantoPintado) {
+		cantoPintado = pintura;
+		canto->setStyleSheet(pintura);
 	}
 }
 
@@ -1305,6 +1367,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		});
 		lateral->addWidget(rotuloTamanho);
 		lateral->addWidget(tamanho);
+		rotuloDoTamanho = rotuloTamanho;
 	}
 	corpo->addLayout(lateral);
 	coluna->addLayout(corpo, 1);
@@ -1357,6 +1420,51 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	noAr = new BWVideo(BWVideo::Tipo::NoAr, area);
 	previa->setAccessibleName(T("Quadro da PRÉVIA"));
 	noAr->setAccessibleName(T("Quadro NO AR"));
+
+	/* D2 (desenho BarraMidia): barra de 44 embaixo da imagem, na PRÉVIA e no NO AR, só quando a fonte é vídeo ou som */
+	BWTocador::Registrar();
+	barraPrevia = new BWBarraMidia(false, previa);
+	barraNoAr = new BWBarraMidia(true, noAr);
+	previa->PorEmbaixo(barraPrevia);
+	noAr->PorEmbaixo(barraNoAr);
+	barraPrevia->hide();
+	barraNoAr->hide();
+	barraPrevia->aoTocar = [this]() { BWTocador::TocarPausar(CenaDaPrevia()); AcertarMidia(); };
+	barraPrevia->aoInicio = [this]() { BWTocador::Inicio(CenaDaPrevia()); AcertarMidia(); };
+	barraPrevia->aoRepetir = [this](bool sim) { BWTocador::Repetir(CenaDaPrevia(), sim); AcertarMidia(); };
+	barraPrevia->aoIr = [this](double parte) {
+		OBSSource cena = CenaDaPrevia();
+		const BWTocador::Estado e = BWTocador::Ler(cena);
+		if (e.midia && e.durMs > 0) {
+			BWTocador::IrPara(cena, qint64(parte * double(e.durMs)));
+		}
+	};
+	barraNoAr->aoTocar = [this]() {
+		OBSSourceAutoRelease cena = obs_frontend_get_current_scene();
+		BWTocador::TocarPausar(cena);
+		AcertarMidia();
+	};
+	barraNoAr->aoInicio = [this]() {
+		OBSSourceAutoRelease cena = obs_frontend_get_current_scene();
+		BWTocador::Inicio(cena);
+		AcertarMidia();
+	};
+	barraNoAr->aoRepetir = [this](bool sim) {
+		OBSSourceAutoRelease cena = obs_frontend_get_current_scene();
+		BWTocador::Repetir(cena, sim);
+		AcertarMidia();
+	};
+	barraNoAr->aoIr = [this](double parte) {
+		OBSSourceAutoRelease cena = obs_frontend_get_current_scene();
+		const BWTocador::Estado e = BWTocador::Ler(cena);
+		if (e.midia && e.durMs > 0) {
+			BWTocador::IrPara(cena, qint64(parte * double(e.durMs)));
+		}
+	};
+	tempoDaMidia = new QTimer(this);
+	tempoDaMidia->setInterval(250);
+	connect(tempoDaMidia, &QTimer::timeout, this, &BWMesa::AcertarMidia);
+	tempoDaMidia->start();
 
 	quadroBotoes = new QWidget(area);
 	linhaBotoes = new QBoxLayout(QBoxLayout::TopToBottom, quadroBotoes);
@@ -1506,6 +1614,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	config_set_default_bool(config, "BWEstudio", "PainelSom", true);
 	painelSom = config_get_bool(config, "BWEstudio", "PainelSom");
 	botaoSom->setChecked(painelSom);
+	if (tamanho && rotuloDoTamanho) {
+		tamanho->setVisible(painelSom);
+		rotuloDoTamanho->setVisible(painelSom);
+	}
 
 	Arrumar();
 	AtualizarEstado();
@@ -1741,6 +1853,12 @@ void BWMesa::LigarPainelSom(bool ligar)
 	botaoSom->setChecked(ligar);
 	som->setVisible(ligar && mesaVisivel);
 	som->Ligar(ligar && mesaVisivel);
+	/* o "Tamanho dos quadros" mora na coluna do Som (desenho): com o painel fechado a coluna inteira some e os quadros
+	 * ganham a largura dela */
+	if (tamanho && rotuloDoTamanho) {
+		tamanho->setVisible(ligar);
+		rotuloDoTamanho->setVisible(ligar);
+	}
 
 	config_t *config = obs_frontend_get_user_config();
 	config_set_bool(config, "BWEstudio", "PainelSom", ligar);
@@ -1905,9 +2023,20 @@ void BWMesa::Arrumar()
 		larguraDaGrade = std::max(150, formato == ProgramaGrande ? area->width() * 3 / 11 - 20 : area->width() - 20);
 	}
 	larguraUsadaNaGrade = larguraDaGrade;
-	const int colunasQueCabem = std::clamp((larguraDaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
-	const int larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
-	const int umaFileira = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
+	int colunasQueCabem = std::clamp((larguraDaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
+	int larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
+	int umaFileira = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
+	/* Tela baixa (1366 x 768 com os dois avisos abertos): no Lado a lado, com as telas de cima no mínimo (130), uma
+	 * fileira de fontes tem de caber INTEIRA. Se não cabe no tamanho pedido, os quadros encolhem (nunca abaixo de 150). */
+	const int minimoDasTelas = 130;
+	if (formato == LadoALado) {
+		const int sobra = area->height() - 60 - 14 - 3 * 12 - 4 - minimoDasTelas;
+		while (umaFileira > sobra && (larguraDaGrade - colunasQueCabem * 12 - 8) / (colunasQueCabem + 1) >= 150 && colunasQueCabem < 12) {
+			colunasQueCabem++;
+			larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
+			umaFileira = larguraDoQuadro * 9 / 16 + 30 + 31 + 6;
+		}
+	}
 
 	switch (formato) {
 	case ProgramaGrande:
@@ -1957,8 +2086,8 @@ void BWMesa::Arrumar()
 		/* primeiro as fontes: quantas colunas cabem e que altura tem uma fileira. As telas de cima ficam com a
 		 * altura da divisória, mas nunca tanto que não sobre uma fileira de fontes INTEIRA à vista. */
 		alturaDaAreaUsada = area->height();
-		const int tetoDasTelas = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
-		const int altura = std::clamp(alturaDasTelas, 160, tetoDasTelas);
+		const int tetoDasTelas = std::max(minimoDasTelas, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
+		const int altura = std::clamp(alturaDasTelas, minimoDasTelas, tetoDasTelas);
 		previa->setFixedHeight(altura);
 		noAr->setFixedHeight(altura);
 		/* "Fixed": com "Ignored" o arrumador da faixa dava largura zero aos botões e a barra caía por cima deles */
@@ -2016,8 +2145,8 @@ void BWMesa::MudarAlturaDasTelas(int quanto)
 	}
 	const int colunasAgora = std::clamp((larguraUsadaNaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
 	const int umaFileira = std::max(150, (larguraUsadaNaGrade - (colunasAgora - 1) * 12 - 8) / colunasAgora) * 9 / 16 + 30 + 31 + 6;
-	const int teto = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
-	const int nova = std::clamp(alturaDasTelas + quanto, 160, teto);
+	const int teto = std::max(130, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
+	const int nova = std::clamp(alturaDasTelas + quanto, 130, teto);
 	if (nova == alturaDasTelas) {
 		return;
 	}
@@ -2380,12 +2509,13 @@ void BWMesa::TocarFonte(int indice)
 			Avisar(T("Não achei o corte seco. Nada foi para o ar."));
 			return;
 		}
-		BWMidia::TocarDoComeco(origem); /* D1: vídeo que já está no ar (acabado ou tocando) recomeça */
+		BWTocador::AntesDeEntrar(origem); /* D1: vídeo que já está no ar (acabado ou tocando) recomeça */
 		obs_frontend_set_current_scene(origem);
 		blog(LOG_INFO, "[BW mesa] no ar por corte direto: '%s'", obs_source_get_name(origem));
 	} else {
 		obs_frontend_set_current_preview_scene(origem);
 	}
+	RolarAte(origem); /* escolhida pela tecla do número: a grade rola até ela aparecer */
 }
 
 void BWMesa::Cortar(const char *transicao)
@@ -2407,7 +2537,7 @@ void BWMesa::Cortar(const char *transicao)
 	/* D1: o vídeo da prévia que já está no ar (acabado ou tocando) recomeça do início com o corte */
 	{
 		OBSSourceAutoRelease daPrevia = obs_frontend_get_current_preview_scene();
-		BWMidia::TocarDoComeco(daPrevia);
+		BWTocador::AntesDeEntrar(daPrevia);
 	}
 	obs_frontend_preview_program_trigger_transition();
 	blog(LOG_INFO, "[BW mesa] corte pedido (%s)", transicao);
@@ -2507,6 +2637,24 @@ void BWMesa::Selecionar(obs_source_t *cena)
 
 /* 3.12c: com a grade rolando, a fonte selecionada (a que acabou de ser solta na mesa, por exemplo) pode nascer fora da
  * vista. Rola até ela, depois que a grade se arrumar. */
+void BWMesa::RolarAte(obs_source_t *cena)
+{
+	OBSWeakSource fraca = OBSGetWeakRef(cena);
+	QTimer::singleShot(80, this, [this, fraca]() {
+		OBSSource marcada = OBSGetStrongRef(fraca);
+		if (!marcada || !rolagemFontes) {
+			return;
+		}
+		for (BWVideo *video : fontes) {
+			OBSSource origem = video->Fonte();
+			if (origem.Get() == marcada.Get()) {
+				rolagemFontes->ensureWidgetVisible(video, 0, 10);
+				break;
+			}
+		}
+	});
+}
+
 void BWMesa::RolarAteASelecionada()
 {
 	QTimer::singleShot(80, this, [this]() {
@@ -2699,7 +2847,7 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 				previaServe = !daPrevia || !obs_scene_find_source_recursive(daPrevia, obs_source_get_name(cena));
 			}
 			if (previaServe && DefinirTransicao("cut_transition")) {
-				BWMidia::TocarDoComeco(cenaPrevia);
+				BWTocador::AntesDeEntrar(cenaPrevia);
 				obs_frontend_set_current_scene(cenaPrevia);
 				blog(LOG_INFO, "[BW mesa] excluir: '%s' saiu do ar por corte para a PREVIA '%s'", QT_TO_UTF8(nome),
 				     obs_source_get_name(cenaPrevia));
@@ -2776,6 +2924,65 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 	botaoNao->hide();
 	barraConfirma->show();
 	tempoConfirma->start(8000);
+}
+
+OBSSource BWMesa::CenaDaPrevia()
+{
+	if (!obs_frontend_preview_program_mode_active()) {
+		return nullptr;
+	}
+	OBSSourceAutoRelease cena = obs_frontend_get_current_preview_scene();
+	return OBSSource(cena.Get());
+}
+
+/* D2: a cada 250 ms, as duas barras, o recado da PRÉVIA e a linha de cada quadro de fonte */
+void BWMesa::AcertarMidia()
+{
+	if (!mesaVisivel || !barraPrevia || !barraNoAr) {
+		return;
+	}
+	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
+	OBSSource cenaPrevia = formato == CorteDireto ? OBSSource() : CenaDaPrevia();
+	const BWTocador::Estado doAr = BWTocador::Ler(cenaNoAr);
+	const BWTocador::Estado daPrevia = BWTocador::Ler(cenaPrevia);
+
+	if (barraNoAr->isVisible() != doAr.midia) {
+		barraNoAr->setVisible(doAr.midia);
+		blog(LOG_INFO, "[BW mesa] barra de midia do NO AR: %s", doAr.midia ? "na tela" : "fora da tela");
+	}
+	if (doAr.midia) {
+		barraNoAr->Mostrar(doAr, false);
+	}
+	if (barraPrevia->isVisible() != daPrevia.midia) {
+		barraPrevia->setVisible(daPrevia.midia);
+		blog(LOG_INFO, "[BW mesa] barra de midia da PREVIA: %s", daPrevia.midia ? "na tela" : "fora da tela");
+	}
+	if (daPrevia.midia) {
+		/* a mesma mídia na PRÉVIA e NO AR: mexer na barra da prévia mexeria no ar */
+		barraPrevia->Mostrar(daPrevia, daPrevia.noAr);
+	}
+	previa->DefinirRecadoDoMeio(daPrevia.midia && !daPrevia.noAr && daPrevia.entraMs > 0
+					    ? T("Entra a partir de %1").arg(BWTocador::Relogio(daPrevia.entraMs))
+					    : QString());
+
+	for (BWVideo *video : fontes) {
+		OBSSource origem = video->Fonte();
+		const BWTocador::Estado e = BWTocador::Ler(origem);
+		if (!e.midia) {
+			video->DefinirProgresso(-1.0);
+			video->DefinirCanto(QString(), false);
+			continue;
+		}
+		const bool andando = e.tocando || e.pausada;
+		video->DefinirProgresso(andando && e.durMs > 0 ? double(e.posMs) / double(e.durMs) : (e.acabou ? 1.0 : 0.0));
+		const qint64 faltam = std::max<qint64>(0, e.durMs - e.posMs);
+		QString texto = andando && e.durMs > 0 ? T("faltam %1").arg(BWTocador::Relogio(faltam))
+						       : (e.durMs > 0 ? BWTocador::Relogio(e.durMs) : QString());
+		if (e.repete) {
+			texto = QString::fromUtf8("\xE2\x86\xBB ") + texto; /* ↻ repetir ligado */
+		}
+		video->DefinirCanto(texto, andando && e.noAr && e.durMs > 0 && faltam <= 10000);
+	}
 }
 
 void BWMesa::FecharPerguntaNoAr()
@@ -2912,7 +3119,8 @@ bool BWMesa::TeclaDaMidia(QKeyEvent *evento)
 {
 	const Qt::KeyboardModifiers mods = evento->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier);
 	if (mods == Qt::NoModifier) {
-		return evento->key() == Qt::Key_Delete || evento->key() == Qt::Key_Backspace || evento->key() == Qt::Key_F2;
+		return evento->key() == Qt::Key_Delete || evento->key() == Qt::Key_Backspace || evento->key() == Qt::Key_F2 ||
+		       evento->key() == Qt::Key_Space || evento->key() == Qt::Key_Home || evento->key() == Qt::Key_R;
 	}
 	if (mods == Qt::ControlModifier) {
 		return evento->key() == Qt::Key_D || evento->key() == Qt::Key_Z;
@@ -2947,6 +3155,38 @@ void BWMesa::keyPressEvent(QKeyEvent *evento)
 	case Qt::Key_F2:
 		RenomearSelecionada();
 		break;
+	/* D2: Espaço toca e pausa a PRÉVIA (nunca corta); Home volta a prévia ao início; R liga e desliga o Repetir da
+	 * fonte selecionada */
+	case Qt::Key_Space: {
+		OBSSource cena = CenaDaPrevia();
+		const BWTocador::Estado e = BWTocador::Ler(cena);
+		if (e.midia && !e.noAr) {
+			BWTocador::TocarPausar(cena);
+		} else if (e.midia) {
+			Avisar(T("Esta mídia já está no ar: use a barra do NO AR."));
+		}
+		AcertarMidia();
+		break;
+	}
+	case Qt::Key_Home: {
+		OBSSource cena = CenaDaPrevia();
+		const BWTocador::Estado e = BWTocador::Ler(cena);
+		if (e.midia && !e.noAr) {
+			BWTocador::Inicio(cena);
+		}
+		AcertarMidia();
+		break;
+	}
+	case Qt::Key_R: {
+		OBSSource cena = OBSGetStrongRef(selecionada);
+		const BWTocador::Estado e = BWTocador::Ler(cena);
+		if (e.midia) {
+			BWTocador::Repetir(cena, !e.repete);
+			Avisar(!e.repete ? T("Repetir ligado: ao chegar no fim, volta ao começo.") : T("Repetir desligado: toca uma vez."));
+		}
+		AcertarMidia();
+		break;
+	}
 	case Qt::Key_D:
 		DuplicarSelecionada();
 		break;

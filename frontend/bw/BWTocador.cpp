@@ -1,0 +1,658 @@
+#include "BWTocador.hpp"
+#include "BWMidia.hpp"
+
+#include <util/platform.h>
+
+#include <QAbstractButton>
+#include <QApplication>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPushButton>
+#include <QTimer>
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+
+/* ------------------------------------------------------------------------- */
+/* a rampa de som: desce em 10 ms, fica calada 150 ms de relógio e volta a subir sozinha em 10 ms quando houver som.
+ * Como a mídia pausada não entrega som, a subida acontece na hora em que ela volta a tocar: sem estalo nas duas pontas.
+ * Passado o prazo ela nunca segura o som: não existe como a mídia ficar muda por esquecimento. */
+
+namespace {
+
+struct Rampa {
+	std::atomic<uint64_t> caladaAte{0};
+	float ganho = 1.0f;
+};
+
+const char *RampaNome(void *)
+{
+	return "BW rampa de pausa";
+}
+
+void *RampaCriar(obs_data_t *, obs_source_t *)
+{
+	return new Rampa();
+}
+
+void RampaDestruir(void *dados)
+{
+	delete static_cast<Rampa *>(dados);
+}
+
+struct obs_audio_data *RampaSom(void *dados, struct obs_audio_data *som)
+{
+	Rampa *rampa = static_cast<Rampa *>(dados);
+	if (!rampa || !som || !som->frames) {
+		return som;
+	}
+	const float alvo = os_gettime_ns() < rampa->caladaAte.load() ? 0.0f : 1.0f;
+	if (alvo == 1.0f && rampa->ganho >= 1.0f) {
+		return som;
+	}
+	const float passo = 1.0f / 480.0f; /* 10 ms em 48 kHz */
+	float ganho = rampa->ganho;
+	for (uint32_t i = 0; i < som->frames; i++) {
+		if (ganho < alvo) {
+			ganho = std::min(alvo, ganho + passo);
+		} else if (ganho > alvo) {
+			ganho = std::max(alvo, ganho - passo);
+		}
+		for (size_t plano = 0; plano < MAX_AV_PLANES; plano++) {
+			if (som->data[plano]) {
+				reinterpret_cast<float *>(som->data[plano])[i] *= ganho;
+			}
+		}
+	}
+	rampa->ganho = ganho;
+	return som;
+}
+
+const char *const NOME_DA_RAMPA = "BW rampa de pausa";
+
+/* pede a descida do som desta mídia; cria o filtro na primeira vez */
+void Calar(obs_source_t *entrada)
+{
+	if (!entrada) {
+		return;
+	}
+	OBSSourceAutoRelease filtro = obs_source_get_filter_by_name(entrada, NOME_DA_RAMPA);
+	if (!filtro) {
+		filtro = obs_source_create_private("bw_rampa", NOME_DA_RAMPA, nullptr);
+		if (!filtro) {
+			return;
+		}
+		obs_source_filter_add(entrada, filtro);
+	}
+	Rampa *rampa = static_cast<Rampa *>(obs_obj_get_data(filtro));
+	if (rampa) {
+		rampa->caladaAte.store(os_gettime_ns() + 150000000ULL);
+	}
+}
+
+/* soltar o som antes do prazo (voltou a tocar logo depois de pausar) */
+void Soltar(obs_source_t *entrada)
+{
+	if (!entrada) {
+		return;
+	}
+	OBSSourceAutoRelease filtro = obs_source_get_filter_by_name(entrada, NOME_DA_RAMPA);
+	if (filtro) {
+		Rampa *rampa = static_cast<Rampa *>(obs_obj_get_data(filtro));
+		if (rampa) {
+			rampa->caladaAte.store(0);
+		}
+	}
+}
+
+void Marcar(obs_source_t *cena, obs_source_t *entrada, qint64 ms)
+{
+	if (!cena || !entrada) {
+		return;
+	}
+	if (ms < 0) {
+		ms = 0;
+	}
+	OBSDataAutoRelease privado = obs_source_get_private_settings(cena);
+	const qint64 antes = obs_data_get_int(privado, "bw_entra_ms");
+	if (antes == ms) {
+		return;
+	}
+	obs_data_set_int(privado, "bw_entra_ms", ms);
+	/* com marca, a mídia NÃO recomeça ao entrar no ar: ela continua do ponto em que foi parada na prévia */
+	OBSDataAutoRelease ajustes = obs_data_create();
+	obs_data_set_bool(ajustes, "restart_on_activate", ms == 0);
+	obs_source_update(entrada, ajustes);
+	if (ms > 0) {
+		blog(LOG_INFO, "[BW tocador] '%s' entra a partir de %lld ms", obs_source_get_name(cena), (long long)ms);
+	} else {
+		blog(LOG_INFO, "[BW tocador] '%s' volta a entrar do comeco", obs_source_get_name(cena));
+	}
+}
+
+/* roda mais tarde, se a cena e a mídia ainda existirem */
+void Depois(int ms, obs_source_t *cena, obs_source_t *entrada, std::function<void(obs_source_t *, obs_source_t *)> acao)
+{
+	OBSWeakSource cenaFraca = OBSGetWeakRef(cena);
+	OBSWeakSource entradaFraca = OBSGetWeakRef(entrada);
+	QTimer::singleShot(ms, qApp, [cenaFraca, entradaFraca, acao]() {
+		OBSSource c = OBSGetStrongRef(cenaFraca);
+		OBSSource e = OBSGetStrongRef(entradaFraca);
+		if (c && e) {
+			acao(c, e);
+		}
+	});
+}
+
+bool Aberta(obs_media_state estado)
+{
+	return estado == OBS_MEDIA_STATE_PLAYING || estado == OBS_MEDIA_STATE_PAUSED;
+}
+
+} // namespace
+
+namespace BWTocador {
+
+void Registrar()
+{
+	static bool feito = false;
+	if (feito) {
+		return;
+	}
+	feito = true;
+
+	static struct obs_source_info info = {};
+	info.id = "bw_rampa";
+	info.type = OBS_SOURCE_TYPE_FILTER;
+	info.output_flags = OBS_SOURCE_AUDIO | OBS_SOURCE_CAP_DISABLED;
+	info.get_name = RampaNome;
+	info.create = RampaCriar;
+	info.destroy = RampaDestruir;
+	info.filter_audio = RampaSom;
+	obs_register_source(&info);
+}
+
+QString Relogio(qint64 ms)
+{
+	if (ms < 0) {
+		ms = 0;
+	}
+	const qint64 s = ms / 1000;
+	if (s >= 3600) {
+		return QString("%1:%2:%3").arg(s / 3600).arg((s / 60) % 60, 2, 10, QChar('0')).arg(s % 60, 2, 10, QChar('0'));
+	}
+	return QString("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QChar('0'));
+}
+
+Estado Ler(obs_source_t *cena)
+{
+	Estado e;
+	if (!cena) {
+		return e;
+	}
+	const BWMidia::DaCena lida = BWMidia::Ler(cena);
+	if (!lida.entrada || (lida.tipo != BWMidia::Video && lida.tipo != BWMidia::Audio)) {
+		return e;
+	}
+	e.midia = true;
+	e.noAr = obs_source_active(lida.entrada);
+	const obs_media_state estado = obs_source_media_get_state(lida.entrada);
+	e.tocando = estado == OBS_MEDIA_STATE_PLAYING || estado == OBS_MEDIA_STATE_OPENING || estado == OBS_MEDIA_STATE_BUFFERING;
+	e.pausada = estado == OBS_MEDIA_STATE_PAUSED;
+	e.acabou = estado == OBS_MEDIA_STATE_ENDED;
+	e.durMs = obs_source_media_get_duration(lida.entrada);
+	if (e.durMs <= 0 && BWCapas::Motor()) {
+		e.durMs = BWCapas::Motor()->Pedir(lida.caminho, lida.tipo).duracaoMs;
+	}
+	if (Aberta(estado)) {
+		e.posMs = obs_source_media_get_time(lida.entrada);
+	} else if (e.acabou) {
+		e.posMs = e.durMs;
+	}
+	if (e.durMs > 0 && e.posMs > e.durMs) {
+		e.posMs = e.durMs;
+	}
+	OBSDataAutoRelease ajustes = obs_source_get_settings(lida.entrada);
+	e.repete = obs_data_get_bool(ajustes, "looping");
+	OBSDataAutoRelease privado = obs_source_get_private_settings(cena);
+	e.entraMs = obs_data_get_int(privado, "bw_entra_ms");
+	return e;
+}
+
+void TocarPausar(obs_source_t *cena)
+{
+	const BWMidia::DaCena lida = BWMidia::Ler(cena);
+	if (!cena || !lida.entrada || (lida.tipo != BWMidia::Video && lida.tipo != BWMidia::Audio)) {
+		return;
+	}
+	obs_source_t *entrada = lida.entrada;
+	const bool noAr = obs_source_active(entrada);
+	const obs_media_state estado = obs_source_media_get_state(entrada);
+	const char *nome = obs_source_get_name(cena);
+
+	if (noAr) {
+		if (estado == OBS_MEDIA_STATE_PLAYING) {
+			/* o som desce primeiro (10 ms), a mídia para logo depois: o quadro fica parado no ar, sem estalo */
+			Calar(entrada);
+			Depois(45, cena, entrada, [](obs_source_t *, obs_source_t *e) { obs_source_media_play_pause(e, true); });
+			blog(LOG_INFO, "[BW tocador] NO AR: '%s' pausada (quadro parado, som calado com rampa)", nome);
+		} else if (estado == OBS_MEDIA_STATE_PAUSED) {
+			Soltar(entrada);
+			obs_source_media_play_pause(entrada, false);
+			blog(LOG_INFO, "[BW tocador] NO AR: '%s' voltou a tocar", nome);
+		} else {
+			Soltar(entrada);
+			obs_source_media_restart(entrada);
+			blog(LOG_INFO, "[BW tocador] NO AR: '%s' toca do comeco", nome);
+		}
+		return;
+	}
+
+	if (estado == OBS_MEDIA_STATE_PLAYING) {
+		const qint64 onde = obs_source_media_get_time(entrada);
+		obs_source_media_play_pause(entrada, true);
+		Marcar(cena, entrada, onde);
+		blog(LOG_INFO, "[BW tocador] PREVIA: '%s' parada em %lld ms", nome, (long long)onde);
+	} else if (estado == OBS_MEDIA_STATE_PAUSED) {
+		Marcar(cena, entrada, 0);
+		obs_source_media_play_pause(entrada, false);
+		blog(LOG_INFO, "[BW tocador] PREVIA: '%s' voltou a tocar", nome);
+	} else {
+		Marcar(cena, entrada, 0);
+		obs_source_media_restart(entrada);
+		blog(LOG_INFO, "[BW tocador] PREVIA: '%s' toca do comeco (nao vai ao ar nem para a gravacao)", nome);
+	}
+}
+
+void IrPara(obs_source_t *cena, qint64 ms)
+{
+	const BWMidia::DaCena lida = BWMidia::Ler(cena);
+	if (!cena || !lida.entrada || (lida.tipo != BWMidia::Video && lida.tipo != BWMidia::Audio)) {
+		return;
+	}
+	obs_source_t *entrada = lida.entrada;
+	const bool noAr = obs_source_active(entrada);
+	const obs_media_state estado = obs_source_media_get_state(entrada);
+	if (ms < 0) {
+		ms = 0;
+	}
+	blog(LOG_INFO, "[BW tocador] %s: '%s' vai para %lld ms", noAr ? "NO AR" : "PREVIA", obs_source_get_name(cena), (long long)ms);
+
+	if (Aberta(estado)) {
+		obs_source_media_set_time(entrada, ms);
+		if (!noAr && estado == OBS_MEDIA_STATE_PAUSED) {
+			Marcar(cena, entrada, ms);
+		}
+		return;
+	}
+	/* a mídia estava fechada (parada ou acabada): abre, e só depois vai ao ponto. As ações de mídia do OBS entram numa
+	 * fila que anda a cada quadro; por isso o ponto é pedido um instante depois. */
+	if (noAr) {
+		Soltar(entrada);
+		obs_source_media_restart(entrada);
+		Depois(220, cena, entrada, [ms](obs_source_t *, obs_source_t *e) { obs_source_media_set_time(e, ms); });
+		return;
+	}
+	obs_source_media_restart(entrada);
+	Depois(220, cena, entrada, [ms](obs_source_t *c, obs_source_t *e) {
+		if (obs_source_active(e)) {
+			return; /* foi para o ar nesse meio tempo: não se pausa o que está no ar */
+		}
+		obs_source_media_play_pause(e, true);
+		obs_source_media_set_time(e, ms);
+		Marcar(c, e, ms);
+	});
+}
+
+void Inicio(obs_source_t *cena)
+{
+	const BWMidia::DaCena lida = BWMidia::Ler(cena);
+	if (!cena || !lida.entrada || (lida.tipo != BWMidia::Video && lida.tipo != BWMidia::Audio)) {
+		return;
+	}
+	obs_source_t *entrada = lida.entrada;
+	if (obs_source_active(entrada)) {
+		Soltar(entrada);
+		obs_source_media_restart(entrada);
+		blog(LOG_INFO, "[BW tocador] NO AR: '%s' voltou ao inicio", obs_source_get_name(cena));
+		return;
+	}
+	Marcar(cena, entrada, 0);
+	if (Aberta(obs_source_media_get_state(entrada))) {
+		obs_source_media_stop(entrada);
+	}
+	blog(LOG_INFO, "[BW tocador] PREVIA: '%s' voltou ao inicio (marca apagada)", obs_source_get_name(cena));
+}
+
+void Repetir(obs_source_t *cena, bool repetir)
+{
+	BWMidia::DefinirRepetir(cena, repetir);
+}
+
+void AntesDeEntrar(obs_source_t *cena)
+{
+	if (!cena) {
+		return;
+	}
+	const BWMidia::DaCena lida = BWMidia::Ler(cena);
+	if (!lida.entrada || (lida.tipo != BWMidia::Video && lida.tipo != BWMidia::Audio)) {
+		return;
+	}
+	obs_source_t *entrada = lida.entrada;
+	if (obs_source_active(entrada)) {
+		/* D1: já está no ar (tocando ou acabada): recomeça */
+		Soltar(entrada);
+		BWMidia::TocarDoComeco(cena);
+		return;
+	}
+	OBSDataAutoRelease privado = obs_source_get_private_settings(cena);
+	const qint64 marca = obs_data_get_int(privado, "bw_entra_ms");
+	if (marca <= 0) {
+		return; /* entra do começo: a própria mídia recomeça ao entrar no ar */
+	}
+	/* com marca: a mídia está parada no ponto e NÃO recomeça ao entrar. Um instante depois de entrar, toca dali. */
+	Depois(30, cena, entrada, [marca](obs_source_t *c, obs_source_t *e) {
+		if (!obs_source_active(e)) {
+			return; /* o corte não aconteceu: a marca continua valendo */
+		}
+		Soltar(e);
+		if (obs_source_media_get_state(e) == OBS_MEDIA_STATE_PAUSED) {
+			obs_source_media_play_pause(e, false);
+		} else {
+			/* evento reaberto: a marca veio guardada, mas a mídia ainda não tinha sido aberta */
+			obs_source_media_restart(e);
+			Depois(220, c, e, [marca](obs_source_t *, obs_source_t *e2) { obs_source_media_set_time(e2, marca); });
+		}
+		blog(LOG_INFO, "[BW tocador] '%s' entrou no ar a partir de %lld ms (marca da previa)", obs_source_get_name(c),
+		     (long long)marca);
+		Marcar(c, e, 0); /* a marca vale para uma entrada */
+	});
+}
+
+} // namespace BWTocador
+
+/* ------------------------------------------------------------------------- */
+/* a barra                                                                   */
+
+/* botão de 36 x 32 com o desenho feito por nós (início, tocar, pausar): não depende de letra de símbolo */
+class BWIconeDaMidia : public QAbstractButton {
+public:
+	enum Desenho { Inicio, Tocar, Pausar };
+
+	explicit BWIconeDaMidia(Desenho desenho_, QWidget *parent = nullptr) : QAbstractButton(parent), desenho(desenho_)
+	{
+		setFixedSize(36, 32);
+		setCursor(Qt::PointingHandCursor);
+		setFocusPolicy(Qt::NoFocus); /* Espaço e Enter são da mesa, nunca de um botão */
+	}
+	void Definir(Desenho novo)
+	{
+		if (novo != desenho) {
+			desenho = novo;
+			update();
+		}
+	}
+
+protected:
+	void paintEvent(QPaintEvent *) override
+	{
+		QPainter p(this);
+		p.setRenderHint(QPainter::Antialiasing, true);
+		p.setPen(QPen(QColor(isDown() ? "#FFB547" : "#4A5060"), 1));
+		p.setBrush(QColor(underMouse() ? "#1A1F2A" : "#12151D"));
+		p.drawRoundedRect(QRectF(0.5, 0.5, width() - 1.0, height() - 1.0), 6, 6);
+		p.setPen(Qt::NoPen);
+		p.setBrush(QColor(isEnabled() ? "#F5F1EA" : "#5A6070"));
+		const double cx = width() / 2.0, cy = height() / 2.0;
+		if (desenho == Pausar) {
+			p.drawRect(QRectF(cx - 6, cy - 7, 4, 14));
+			p.drawRect(QRectF(cx + 2, cy - 7, 4, 14));
+		} else if (desenho == Tocar) {
+			QPainterPath seta;
+			seta.moveTo(cx - 5, cy - 7);
+			seta.lineTo(cx + 7, cy);
+			seta.lineTo(cx - 5, cy + 7);
+			seta.closeSubpath();
+			p.drawPath(seta);
+		} else {
+			p.drawRect(QRectF(cx - 7, cy - 7, 3, 14));
+			QPainterPath seta;
+			seta.moveTo(cx + 7, cy - 7);
+			seta.lineTo(cx - 3, cy);
+			seta.lineTo(cx + 7, cy + 7);
+			seta.closeSubpath();
+			p.drawPath(seta);
+		}
+	}
+
+private:
+	Desenho desenho;
+};
+
+/* o trilho: 6 de altura, cheio em âmbar até o ponto, bolinha de 16, risco azul na marca da prévia */
+class BWTrilhoDaMidia : public QWidget {
+public:
+	explicit BWTrilhoDaMidia(QWidget *parent = nullptr) : QWidget(parent)
+	{
+		setFixedHeight(24);
+		setMinimumWidth(40);
+		setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+		setCursor(Qt::PointingHandCursor);
+		setFocusPolicy(Qt::NoFocus);
+	}
+	void Definir(double parte_, double marca_)
+	{
+		if (arrastando) {
+			marca = marca_;
+			return; /* enquanto arrasta, a bolinha é de quem arrasta */
+		}
+		if (std::fabs(parte_ - parte) > 0.0005 || std::fabs(marca_ - marca) > 0.0005) {
+			parte = parte_;
+			marca = marca_;
+			update();
+		}
+	}
+	bool Arrastando() const { return arrastando; }
+	std::function<void(double)> aoSoltar;
+
+protected:
+	double DoPonto(const QPointF &ponto) const
+	{
+		const double util = std::max(1.0, width() - 16.0);
+		return std::clamp((ponto.x() - 8.0) / util, 0.0, 1.0);
+	}
+	void mousePressEvent(QMouseEvent *evento) override
+	{
+		if (evento->button() != Qt::LeftButton || !isEnabled()) {
+			return;
+		}
+		arrastando = true;
+		parte = DoPonto(evento->position());
+		update();
+	}
+	void mouseMoveEvent(QMouseEvent *evento) override
+	{
+		if (arrastando) {
+			parte = DoPonto(evento->position());
+			update();
+		}
+	}
+	void mouseReleaseEvent(QMouseEvent *evento) override
+	{
+		if (!arrastando || evento->button() != Qt::LeftButton) {
+			return;
+		}
+		arrastando = false;
+		parte = DoPonto(evento->position());
+		update();
+		if (aoSoltar) {
+			aoSoltar(parte);
+		}
+	}
+	void paintEvent(QPaintEvent *) override
+	{
+		QPainter p(this);
+		p.setRenderHint(QPainter::Antialiasing, true);
+		const double util = std::max(1.0, width() - 16.0);
+		const double cy = height() / 2.0;
+		p.setPen(Qt::NoPen);
+		p.setBrush(QColor("#3A404D"));
+		p.drawRoundedRect(QRectF(8, cy - 3, util, 6), 3, 3);
+		const double x = 8 + util * std::clamp(parte, 0.0, 1.0);
+		p.setBrush(QColor(isEnabled() ? "#FFB547" : "#5A6070"));
+		p.drawRoundedRect(QRectF(8, cy - 3, x - 8, 6), 3, 3);
+		if (marca > 0.0) {
+			p.setBrush(QColor("#3FD0E0"));
+			p.drawRect(QRectF(8 + util * std::clamp(marca, 0.0, 1.0) - 1.5, cy - 10, 3, 20));
+		}
+		if (isEnabled()) {
+			p.setBrush(QColor("#FFB547"));
+			p.drawEllipse(QPointF(x, cy), 8, 8);
+		}
+	}
+
+private:
+	double parte = 0.0;
+	double marca = 0.0;
+	bool arrastando = false;
+};
+
+BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent) : QWidget(parent), doAr(doAr_)
+{
+	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PRÉVIA");
+	setObjectName("bwBarraMidia");
+	setAttribute(Qt::WA_StyledBackground, true);
+	setFixedHeight(44);
+	setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+	setAccessibleName(QString::fromUtf8("Barra de mídia: %1").arg(onde));
+	setStyleSheet("#bwBarraMidia { background: #0B0E15; border-top: 1px solid #2A2F3A; }"
+		      "#bwBarraMidia QLabel { color: #F5F1EA; font-size: 13px; font-weight: 600; }"
+		      "#bwBarraMidia QPushButton { height: 32px; min-height: 0; padding: 0 10px; border: 1px solid #4A5060;"
+		      " border-radius: 6px; background: #12151D; color: #F5F1EA; font-size: 13px; font-weight: 600; }"
+		      "#bwBarraMidia QPushButton:checked { background: #7FE3B0; border-color: #7FE3B0; color: #06080D; }");
+
+	QHBoxLayout *linha = new QHBoxLayout(this);
+	linha->setContentsMargins(8, 0, 8, 0);
+	linha->setSpacing(8);
+
+	inicio = new BWIconeDaMidia(BWIconeDaMidia::Inicio, this);
+	inicio->setAccessibleName(QString::fromUtf8("Voltar ao início: %1").arg(onde));
+	tocar = new BWIconeDaMidia(BWIconeDaMidia::Tocar, this);
+	tocar->setAccessibleName(QString::fromUtf8("Tocar: %1").arg(onde));
+	trilho = new BWTrilhoDaMidia(this);
+	trilho->setAccessibleName(QString::fromUtf8("Ponto da mídia: %1").arg(onde));
+	tempo = new QLabel(this);
+	tempo->setTextFormat(Qt::RichText);
+	/* sem nome próprio: o que o leitor de tela (e a prova) lê é o próprio tempo */
+	repetir = new QPushButton(QString::fromUtf8("\xE2\x86\xBB Repetir"), this);
+	repetir->setCheckable(true);
+	repetir->setFocusPolicy(Qt::NoFocus);
+	repetir->setCursor(Qt::PointingHandCursor);
+	repetir->setFixedHeight(32);
+	repetir->setAccessibleName(QString::fromUtf8("Repetir: %1: desligado").arg(onde));
+	recado = new QLabel(QString::fromUtf8("Já está no ar"), this);
+	recado->setAccessibleName(QString::fromUtf8("Já está no ar: use a barra do NO AR"));
+	recado->hide();
+
+	linha->addWidget(inicio);
+	linha->addWidget(tocar);
+	linha->addWidget(trilho, 1);
+	linha->addWidget(tempo);
+	linha->addWidget(repetir);
+	linha->addWidget(recado, 1);
+
+	QObject::connect(inicio, &QAbstractButton::clicked, this, [this]() {
+		if (aoInicio) {
+			aoInicio();
+		}
+	});
+	QObject::connect(tocar, &QAbstractButton::clicked, this, [this]() {
+		if (aoTocar) {
+			aoTocar();
+		}
+	});
+	QObject::connect(repetir, &QPushButton::clicked, this, [this](bool marcado) {
+		if (aoRepetir) {
+			aoRepetir(marcado);
+		}
+	});
+	trilho->aoSoltar = [this](double parte) {
+		if (aoIr) {
+			aoIr(parte);
+		}
+	};
+}
+
+void BWBarraMidia::Mostrar(const BWTocador::Estado &e, bool jaNoAr)
+{
+	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PRÉVIA");
+	const bool controles = !jaNoAr;
+	inicio->setVisible(controles);
+	tocar->setVisible(controles);
+	trilho->setVisible(controles);
+	tempo->setVisible(controles);
+	repetir->setVisible(controles);
+	recado->setVisible(!controles);
+	if (!controles) {
+		return;
+	}
+
+	tocar->Definir(e.tocando ? BWIconeDaMidia::Pausar : BWIconeDaMidia::Tocar);
+	const QString nomeDoTocar = QString::fromUtf8(e.tocando ? "Pausar: %1" : "Tocar: %1").arg(onde);
+	if (tocar->accessibleName() != nomeDoTocar) {
+		tocar->setAccessibleName(nomeDoTocar);
+	}
+	const bool temDuracao = e.durMs > 0;
+	trilho->setEnabled(temDuracao);
+	trilho->Definir(temDuracao ? double(e.posMs) / double(e.durMs) : 0.0,
+			(!doAr && temDuracao && e.entraMs > 0) ? double(e.entraMs) / double(e.durMs) : 0.0);
+
+	QString texto = BWTocador::Relogio(e.posMs) + " / " + (temDuracao ? BWTocador::Relogio(e.durMs) : QString("--:--"));
+	if (doAr && temDuracao && (e.tocando || e.pausada)) {
+		const qint64 faltam = std::max<qint64>(0, e.durMs - e.posMs);
+		/* âmbar; vermelho nos últimos 10 s */
+		texto += QString::fromUtf8(" · <span style='color:%1'>faltam %2</span>")
+				 .arg(QString(faltam <= 10000 ? "#FF5A5A" : "#FFB547"), BWTocador::Relogio(faltam));
+	}
+	if (texto != ultimoTexto) {
+		ultimoTexto = texto;
+		tempo->setText(texto);
+	}
+	if (repetir->isChecked() != e.repete) {
+		repetir->setChecked(e.repete);
+	}
+	const QString nomeDoRepetir = QString::fromUtf8("Repetir: %1: %2").arg(onde, QString(e.repete ? "ligado" : "desligado"));
+	if (repetir->accessibleName() != nomeDoRepetir) {
+		repetir->setAccessibleName(nomeDoRepetir);
+	}
+}
+
+/* ------------------------------------------------------------------------- */
+
+BWLinhaDaMidia::BWLinhaDaMidia(QWidget *parent) : QWidget(parent)
+{
+	setFixedHeight(4);
+	setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+}
+
+void BWLinhaDaMidia::Definir(double nova)
+{
+	if (std::fabs(nova - parte) > 0.002 || (nova < 0) != (parte < 0)) {
+		parte = nova;
+		update();
+	}
+}
+
+void BWLinhaDaMidia::paintEvent(QPaintEvent *)
+{
+	if (parte < 0.0) {
+		return;
+	}
+	QPainter p(this);
+	p.fillRect(rect(), QColor("#3A404D"));
+	p.fillRect(QRectF(0, 0, width() * std::clamp(parte, 0.0, 1.0), height()), QColor("#FFB547"));
+}

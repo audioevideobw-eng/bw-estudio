@@ -36,6 +36,8 @@ target_sources(
     bw/BWVideos.hpp
     bw/BWOverlay.cpp
     bw/BWOverlay.hpp
+    bw/BWTocador.cpp
+    bw/BWTocador.hpp
     bw/BWTelaPreta.cpp
     bw/BWTelaPreta.hpp
     bw/BWVinheta.cpp
