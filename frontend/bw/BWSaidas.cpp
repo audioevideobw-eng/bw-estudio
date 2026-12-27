@@ -159,6 +159,17 @@ public:
 						}
 					}
 				}
+				/* REGISTRO (líder, 08h43): a quanto a hora escrita fica do relógio do computador, sem limite de 2 s */
+				if (horaEscrita != 0) {
+					const double longe = (double(agora) - double(horaEscrita)) / 1e9;
+					if (blocosComHora == 0 || longe < longeMenor) {
+						longeMenor = longe;
+					}
+					if (blocosComHora == 0 || longe > longeMaior) {
+						longeMaior = longe;
+					}
+					blocosComHora++;
+				}
 				blocosContados++;
 				const int64_t desvio = horaDoBloco - int64_t(double(quadrosDaFonte) * 1e9 / double(taxa));
 				if (!baseValida) {
@@ -484,6 +495,9 @@ public:
 	/* ENSAIO: quantos blocos valeram pela hora escrita na fonte, de quantos */
 	long blocosPelaHoraEscrita = 0, blocosContados = 0;
 	int64_t chegouDepoisMenor = INT64_MAX, chegouDepoisMaior = INT64_MIN;
+	long blocosComHora = 0;
+	double longeMenor = 0.0, longeMaior = 0.0;
+	bool horaAnotada = false;
 
 private:
 
@@ -715,6 +729,12 @@ public:
 					entrada->seguidor.blocoMudou = false;
 					blocos.push_back({entrada->nome, entrada->seguidor.BlocoMs(), entrada->seguidor.AlvoMs()});
 				}
+				/* REGISTRO: uma linha por fonte, quando ela já entregou 200 blocos com hora escrita */
+				if (!entrada->seguidor.horaAnotada && entrada->seguidor.blocosComHora >= 200) {
+					entrada->seguidor.horaAnotada = true;
+					horas.push_back({entrada->nome, entrada->seguidor.longeMenor, entrada->seguidor.longeMaior,
+							 entrada->seguidor.blocosComHora});
+				}
 				enchendo = entrada->seguidor.Enchendo();
 				somaAjustes += entrada->seguidor.ajustes;
 				somaBuracos += entrada->seguidor.buracos;
@@ -815,6 +835,12 @@ public:
 		double filaMs;
 	};
 	std::vector<Bloco> blocos;
+	struct Hora {
+		std::string fonte;
+		double menor, maior;
+		long blocos;
+	};
+	std::vector<Hora> horas;
 
 private:
 	const uint32_t taxa;
@@ -1485,6 +1511,12 @@ private:
 				     b.fonte.c_str(), b.blocoMs, b.filaMs);
 			}
 			misturador->blocos.clear();
+			for (const auto &h : misturador->horas) {
+				blog(LOG_INFO,
+				     "[BW saidas] %s: fonte '%s': a hora escrita no som fica de %.3f a %.3f s ATRAS do relogio do computador (em %ld blocos; variou %.1f ms)",
+				     Nome(), h.fonte.c_str(), h.menor, h.maior, h.blocos, (h.maior - h.menor) * 1000.0);
+			}
+			misturador->horas.clear();
 			return;
 		}
 		if (!seguidor || seguidor->ocorrencias.empty()) {
