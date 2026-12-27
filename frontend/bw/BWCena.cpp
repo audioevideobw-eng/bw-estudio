@@ -682,6 +682,7 @@ struct Peca {
 	OBSSource fonte;
 	OBSSceneItem item;
 	float x = 0, y = 0;
+	float l = 0, a = 0;
 	bool visivel = true;
 	bool som = false;
 };
@@ -697,6 +698,27 @@ QString IdDaPeca(obs_sceneitem_t *item)
 }
 
 /* roda com a cena trancada: o próximo quadro de vídeo já sai com tudo no lugar */
+/* as cópias desta cena que o programa pôs no ar (uma; durante uma transição, até duas) */
+std::vector<OBSSource> CopiasNoAr(obs_source_t *cena)
+{
+	std::vector<OBSSource> achadas;
+	OBSSourceAutoRelease saida = obs_get_output_source(0);
+	if (!saida || obs_source_get_type(saida) != OBS_SOURCE_TYPE_TRANSITION) {
+		return achadas;
+	}
+	for (const auto lado : {OBS_TRANSITION_SOURCE_A, OBS_TRANSITION_SOURCE_B}) {
+		OBSSourceAutoRelease f = obs_transition_get_source(saida, lado);
+		if (!f || f.Get() == cena || !obs_scene_from_source(f) ||
+		    strcmp(obs_source_get_name(f), obs_source_get_name(cena)) != 0) {
+			continue;
+		}
+		if (std::none_of(achadas.begin(), achadas.end(), [&](const OBSSource &a) { return a.Get() == f.Get(); })) {
+			achadas.push_back(f.Get());
+		}
+	}
+	return achadas;
+}
+
 void Trocar(void *dados, obs_scene_t *cena)
 {
 	Troca *troca = static_cast<Troca *>(dados);
@@ -740,7 +762,15 @@ void Trocar(void *dados, obs_scene_t *cena)
 		vec2_set(&inteiro, 1.0f, 1.0f);
 		obs_sceneitem_defer_update_begin(peca.item);
 		obs_sceneitem_set_alignment(peca.item, OBS_ALIGN_LEFT | OBS_ALIGN_TOP);
-		obs_sceneitem_set_bounds_type(peca.item, OBS_BOUNDS_NONE);
+		/* a medida vai na peça, do mesmo tamanho da janela: na tela dá no mesmo, e é por ela que o MOVER
+		 * encolhe ou cresce a câmera aos poucos em vez de trocar de tamanho de repente */
+		const bool comMedida = !peca.som && peca.l > 0 && peca.a > 0;
+		obs_sceneitem_set_bounds_type(peca.item, comMedida ? OBS_BOUNDS_STRETCH : OBS_BOUNDS_NONE);
+		if (comMedida) {
+			struct vec2 medida;
+			vec2_set(&medida, peca.l, peca.a);
+			obs_sceneitem_set_bounds(peca.item, &medida);
+		}
 		obs_sceneitem_set_rot(peca.item, 0.0f);
 		obs_sceneitem_set_scale(peca.item, &inteiro);
 		obs_sceneitem_set_pos(peca.item, &onde);
@@ -1048,6 +1078,8 @@ bool BWCena::Aplicar(obs_source_t *fonteDaCena, BWCenaDoc doc, bool rascunho)
 		peca.fonte = janela;
 		peca.x = float(std::lround(c.x * tela.width() / 100.0) - d.margem);
 		peca.y = float(std::lround(c.y * tela.height() / 100.0) - d.margem);
+		peca.l = float(caixa.width() + 2 * d.margem);
+		peca.a = float(caixa.height() + 2 * d.margem);
 		peca.visivel = !c.oculta;
 		troca.pecas.push_back(peca);
 
@@ -1066,8 +1098,19 @@ bool BWCena::Aplicar(obs_source_t *fonteDaCena, BWCenaDoc doc, bool rascunho)
 			}
 		}
 	}
-	troca.pecas.insert(troca.pecas.begin(), sons.begin(), sons.end());
+	/* o som vem DEPOIS das janelas: o MOVER casa a primeira peça que tem a fonte, e tem de ser a que se vê */
+	troca.pecas.insert(troca.pecas.end(), sons.begin(), sons.end());
 
+	/* com PRÉVIA e NO AR separados, o que está no ar é uma cópia da cena: muda junto, senão a troca confirmada
+	 * mexeria só na mesa e o público continuaria vendo a cena velha */
+	std::vector<OBSSource> noAr;
+	if (!rascunho) {
+		noAr = CopiasNoAr(fonteDaCena);
+	}
+	for (OBSSource &copia : noAr) {
+		Troca igual = troca;
+		obs_scene_atomic_update(obs_scene_from_source(copia), Trocar, &igual);
+	}
 	obs_scene_atomic_update(cena, Trocar, &troca);
 
 	if (!rascunho) {

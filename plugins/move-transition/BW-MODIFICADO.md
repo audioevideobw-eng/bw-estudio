@@ -14,5 +14,6 @@ Esta é uma **versão modificada**. O que mudou em relação ao original:
 2. Não registra pedidos próprios ("vendor") no controle remoto.
 3. `CMakeLists.txt` e `version.h` escritos por nós, para compilar junto com o programa (o original compila como plugin à parte).
 4. Das traduções, vieram só `en-US` e `pt-BR` (quando existe).
+5. `move-transition.c`: quando a mesma peça tem imagens de tamanhos diferentes nas duas cenas, o tamanho na tela é misturado aos poucos (o original misturava só a escala). Com tamanhos iguais, a conta é a do original (27/12/2026).
 
 Nada do kit da NVIDIA entra no repositório.
