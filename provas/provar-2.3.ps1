@@ -156,7 +156,7 @@ $n = 0
 foreach ($f in $formatos) { $n++; if (Clica (Botao $pb.Id ('^' + [regex]::Escape($f) + '$'))) { Start-Sleep 2; Foto "mesa-$n-$($f -replace ' ', '-')" } }
 Clica (Botao $pb.Id '^Lado a lado$') | Out-Null
 Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 4
-Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5; Foto 'adicionar-fonte'
+if (Botao $pb.Id '^Tela e janelas$') { Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5 }; Foto 'adicionar-fonte'
 Clica (Botao $pb.Id '^Voltar para a mesa$') | Out-Null; Start-Sleep 3
 Clica (Botao $pb.Id '^Ajustes$') | Out-Null; Start-Sleep 4; Foto 'configuracoes'
 $ap = AchaPorNome $pb.Id '^Apar.ncia$' ''

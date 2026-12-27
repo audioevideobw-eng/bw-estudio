@@ -220,7 +220,7 @@ Prepara
 $pb = Abre; Start-Sleep 25; $id = $pb.Id
 Confere 'controle remoto da prova ligou (A1)' (Liga)
 Aperta $id 'Adicionar fonte'; Start-Sleep 3
-Aperta $id 'Tela e janelas'; Start-Sleep 5
+if (Acha $id 'Tela e janelas' 'Button') { Aperta $id 'Tela e janelas'; Start-Sleep 5 }   # ate o B6 era uma aba; agora e um bloco
 $cartoes = @(); foreach ($e in (Elementos $id)) { try { if ($e.Current.Name -eq 'Adicionar Powershell') { $cartoes += $e } } catch {} }
 Diz "  janelas do programa de prova na lista: $($cartoes.Count)"
 Confere 'as duas janelas do mesmo programa aparecem na lista' ($cartoes.Count -ge 2) "($(@(Nomes $id | Where-Object { $_ -match 'Adicionar ' }) -join ' ; '))"

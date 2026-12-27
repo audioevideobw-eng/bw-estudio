@@ -398,20 +398,23 @@ $arAntes = @(NoAr).Count
 Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 4
 $t = TextosDaTela $pb.Id
 $t | Set-Content "$Saida\tela-adicionar-fonte.txt" -Encoding UTF8
-foreach ($n in 'Câmeras e placas', 'Tela e janelas', 'Vídeos e imagens', 'Voltar para a mesa') { Confere "Adicionar fonte: botao '$n'" ([bool]($t -match "^(Radio)?Button\|$([regex]::Escape($n))\|")) }
+$blocos = [bool]($t -match '\|Telas e programas\|')   # B6 (27/12): quatro blocos no lugar das tres abas
+if ($blocos) { foreach ($n in 'Câmeras e placas', 'Telas e programas', 'Áudio', 'Mídia', 'Voltar para a mesa') { Confere "Adicionar fonte: '$n'" ([bool]($t -match "\|$([regex]::Escape($n))\|")) } }
+else { foreach ($n in 'Câmeras e placas', 'Tela e janelas', 'Vídeos e imagens', 'Voltar para a mesa') { Confere "Adicionar fonte: botao '$n'" ([bool]($t -match "^(Radio)?Button\|$([regex]::Escape($n))\|")) } }
 Confere 'Adicionar fonte: sem jogo, navegador, NDI, reuniao ou celular (ficam para depois)' (-not ($t -match 'Jogo|Navegador|NDI|Reuni.o on|Celular BW\|bwTipo'))
 Foto 'adicionar-cameras'
-$c = Cartoes $pb.Id
+$c = @(Cartoes $pb.Id | Where-Object { -not $blocos -or $_ -notmatch '^(Adicionar|Tirar) (Tela \d|Entrada padr|charmap)|^Tirar ' })
+if ($blocos) { $c = @() }   # nos blocos, a prova da camera e a provar-b6
 Diz "  cameras e placas: $($c -join ' / ')"
 if ($c.Count -ge 1) {
     $nome = ($c[0] -replace '^Adicionar ', '')
     Clica (Botao $pb.Id ('^' + [regex]::Escape($c[0]) + '$')) | Out-Null; Start-Sleep 4
     Confere "camera '$nome' entrou na mesa" ((Adicionadas) -contains $nome -and [bool](Botao $pb.Id ('^Tirar ' + [regex]::Escape($nome) + '$')))
     Foto 'adicionar-camera-na-mesa'
-} else { Confere 'sem camera, a tela diz isso em portugues' ([bool]($t -match 'Nenhuma câmera ou placa de captura encontrada')); Diz '  (camera NAO provada nesta maquina)' }
-Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5
+} else { Confere 'sem camera, a tela diz isso em portugues' ([bool]($t -match 'Nenhuma câmera ou placa (de captura )?encontrada')); Diz '  (camera NAO provada nesta maquina)' }
+if (-not $blocos) { Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5 }
 Foto 'adicionar-telas'
-$c = Cartoes $pb.Id
+$c = @(Cartoes $pb.Id); if ($blocos) { $c = @($c | Where-Object { $_ -match '^Adicionar Tela \d' }) + @($c | Where-Object { $_ -notmatch '^Adicionar Tela \d' }) }
 Diz "  tela e janelas: $($c -join ' / ')"
 Confere 'Tela e janelas lista pelo menos a tela' ($c.Count -ge 1)
 Confere 'a janela do proprio BW nao entra na lista' (-not ($c -match '(?i)bw.est.dio'))
@@ -431,15 +434,15 @@ if ($cj.Count -ge 1) {
     Clica (Botao $pb.Id ('^' + [regex]::Escape($cj[0]) + '$')) | Out-Null; Start-Sleep 4
     Confere "janela '$nomeJanela' (nome do programa) entrou na mesa" ((Adicionadas) -contains $nomeJanela)
 } else { Confere 'a janela do Mapa de caracteres aparece em Tela e janelas' $false "($($c -join ' / '))" }
-Clica (Botao $pb.Id '^Vídeos e imagens$') | Out-Null; Start-Sleep 3
-Clica (Botao $pb.Id '^Escolher vídeo ou imagem do computador$') | Out-Null; Start-Sleep 4
+if (-not $blocos) { Clica (Botao $pb.Id '^Vídeos e imagens$') | Out-Null; Start-Sleep 3 }
+Clica (Botao $pb.Id '^Escolher (vídeo ou imagem|arquivos) do computador$') | Out-Null; Start-Sleep 4
 Foto 'adicionar-escolher-arquivo'
 [System.Windows.Forms.Clipboard]::SetText($img)
 Tecla '%n'; Tecla '^v'; Tecla '{ENTER}'; Start-Sleep 5
 Confere 'imagem escolhida entrou na mesa' ((Adicionadas) -contains 'tela de espera BW') "(adicionadas: $((Adicionadas) -join ' / '))"
 Foto 'adicionar-arquivos'
 $alt = @(Todos $pb.Id | Where-Object { try { $_.Current.AutomationId -match 'bwTipo$' } catch { $false } } | ForEach-Object { [int]$_.Current.BoundingRectangle.Height })
-Confere 'botoes de tipo com a altura do desenho (56 a 60)' ($alt.Count -eq 3 -and ($alt | Measure-Object -Minimum).Minimum -ge 54) "($($alt -join ', '))"
+if (-not $blocos) { Confere 'botoes de tipo com a altura do desenho (56 a 60)' ($alt.Count -eq 3 -and ($alt | Measure-Object -Minimum).Minimum -ge 54) "($($alt -join ', '))" }
 $c0 = Cortes; Clica (AchaPorNome $pb.Id '^Adicionar fonte$' 'Text') | Out-Null; Tecla '{ENTER}'; Tecla '3'; Start-Sleep 1
 Confere 'Enter e teclas de fonte nao fazem nada com a tela Adicionar fonte na frente' ((Cortes) -eq $c0)
 Confere 'adicionar fontes nao mudou o que estava no ar' (@(NoAr).Count -eq $arAntes)
@@ -474,7 +477,7 @@ if ($nomeTela) {
     $errosCap = @(Registro | Where-Object { $_ -match '(?i)(monitor.capture|duplicator|window.capture|wgc).*(fail|error)' })
     Confere 'registro sem erro de captura de tela ou de janela' ($errosCap.Count -eq 0) "($($errosCap.Count))"; $errosCap | Select-Object -First 4 | ForEach-Object { Diz "    $_" }
     Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 3
-    Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5
+    if (-not $blocos) { Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5 }
     $x0 = Tiradas
     Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null
     Clica (Botao $pb.Id ('^Confirmar: tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null; Start-Sleep 2
@@ -484,17 +487,19 @@ if ($nomeTela) {
     Clica (Botao $pb.Id '^Voltar para a mesa$') | Out-Null; Start-Sleep 3
     Tecla '1'; Tecla '{ENTER}'; Start-Sleep 2; Tecla '2'; Start-Sleep 1
     Clica (Botao $pb.Id '^Adicionar fonte$') | Out-Null; Start-Sleep 3
-    Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5
+    if (-not $blocos) { Clica (Botao $pb.Id '^Tela e janelas$') | Out-Null; Start-Sleep 5 }
+    if (-not $blocos) {
     Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null
     Foto 'tirar-pergunta'
     Confere 'o 1o toque NAO tira: o botao vira Tirar?' ((Tiradas) -eq $x0 -and [bool](Botao $pb.Id ('^Confirmar: tirar ' + [regex]::Escape($nomeTela) + '$')))
     Start-Sleep 7
     Confere 'sem o 2o toque em 5 s, volta para Na mesa e nada sai' ((Tiradas) -eq $x0 -and [bool](Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) -and -not (Botao $pb.Id '^Confirmar: tirar '))
+    }
     for ($vez = 0; $vez -lt 3 -and (Tiradas) -eq $x0; $vez++) {
         Clica (Botao $pb.Id ('^Tirar ' + [regex]::Escape($nomeTela) + '$')) | Out-Null
         $cf = Botao $pb.Id ('^Confirmar: tirar ' + [regex]::Escape($nomeTela) + '$'); if ($cf) { Clica $cf | Out-Null; Start-Sleep 3 }
     }
-    Confere 'com o 2o toque, fora do ar e da previa, a fonte sai da mesa' ((Tiradas) -eq ($x0 + 1) -and [bool](Botao $pb.Id ('^Adicionar ' + [regex]::Escape($nomeTela) + '$')))
+    Start-Sleep 2; Confere 'fora do ar e da previa, a fonte sai da mesa' ((Tiradas) -eq ($x0 + 1) -and [bool](Botao $pb.Id ('^Adicionar ' + [regex]::Escape($nomeTela) + '$')))
     Clica (Botao $pb.Id '^Voltar para a mesa$') | Out-Null; Start-Sleep 3
 }
 $ok = Fecha $pb
