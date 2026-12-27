@@ -1,0 +1,26 @@
+﻿=== PROVA Ouvir (REC no Fone) e conferencia dos Videos no Fone em 2026-12-27 07:00:59Z ===
+[PASSOU] controle remoto da prova ligou 
+  trilhas: A=1 B=5
+[PASSOU] o Fone esta gravando num arquivo 
+--- 1. Ouvir o REC
+[FALHOU] o botao diz que esta ouvindo 
+  (nao achei na tela: Ouvindo no Fone o que o REC grava)
+--- 2. Conferencia dos Videos no Fone
+[PASSOU] fechou sozinho 
+--- 3. Lido no arquivo do Fone e na gravacao
+  antes A=nao B=sim V=nao A:-200dB B:-12dB V:-200dB 4.0s
+  ouvindo A=sim B=nao V=nao A:-12dB B:-200dB V:-200dB 4.0s
+  depois A=sim B=nao V=nao A:-12dB B:-200dB V:-200dB 4.0s
+  conferencia A=sim B=nao V=sim A:-12dB B:-200dB V:-16dB 2.0s
+  muda A=sim B=nao V=nao A:-12dB B:-200dB V:-189dB 2.0s
+  gravacao A=sim B=nao V=nao A:-12dB B:-200dB V:-200dB 26.4s
+[PASSOU] antes: o Fone toca o que e do Fone 
+[PASSOU] ouvindo: o Fone toca so o que o REC grava 
+[FALHOU] depois: o Fone volta ao que tocava 
+[PASSOU] a gravacao nao mudou enquanto ouvia 
+[PASSOU] conferencia: o som do video chega no Fone 
+[PASSOU] em Mudo, a conferencia sai do Fone 
+=== FIM: 2 falha(s) ===
+  (controles que a prova nao achou: 1)
+  - o botao diz que esta ouvindo
+  - depois: o Fone volta ao que tocava
