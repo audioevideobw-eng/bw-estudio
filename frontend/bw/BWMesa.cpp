@@ -1776,6 +1776,7 @@ void BWMesa::Arrumar()
 	}
 	quadroBotoes->setMinimumSize(0, 0);
 	quadroBotoes->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+	quadroBotoes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
 	/* a barra OVERLAY e os botões saem dos dois lugares onde podem estar; cada formato os põe no lugar dele.
 	 * (Sem tirar a barra do suporte de cima, dois arrumadores mandavam nela e ela caía por cima dos botões:
 	 * foto da prova 52040260331.) */
@@ -1841,10 +1842,21 @@ void BWMesa::Arrumar()
 		/* desenho MesaNova: PRÉVIA e NO AR lado a lado com a altura da divisória; embaixo, a faixa do corte com a
 		 * barra OVERLAY; a divisória; e as fontes rolando, com a largura do "Tamanho dos quadros" */
 		linhaBotoes->setDirection(QBoxLayout::LeftToRight);
-		const int tetoDasTelas = std::max(220, area->height() - 60 - 14 - 200);
-		const int altura = std::clamp(alturaDasTelas, 200, tetoDasTelas);
+		/* primeiro as fontes: quantas colunas cabem e que altura tem uma fileira. As telas de cima ficam com a
+		 * altura da divisória, mas nunca tanto que não sobre uma fileira de fontes INTEIRA à vista. */
+		int larguraDaGrade = rolagemFontes->viewport()->width();
+		if (larguraDaGrade < 200) {
+			larguraDaGrade = std::max(200, area->width() - 20);
+		}
+		larguraUsadaNaGrade = larguraDaGrade;
+		colunas = std::clamp((larguraDaGrade + 12) / (tamanhoDosQuadros + 12), 2, 12);
+		const int umaFileira = std::max(120, (larguraDaGrade - (colunas - 1) * 12 - 8) / colunas) * 9 / 16 + 30 + 31 + 6;
+		const int tetoDasTelas = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
+		const int altura = std::clamp(alturaDasTelas, 160, tetoDasTelas);
 		previa->setFixedHeight(altura);
 		noAr->setFixedHeight(altura);
+		/* "Fixed": com "Ignored" o arrumador da faixa dava largura zero aos botões e a barra caía por cima deles */
+		quadroBotoes->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 		quadroBotoes->setFixedSize(94 * 3 + 116 + 3 * 6, 60);
 		linhaDaFaixa->addWidget(quadroBotoes);
 		linhaDaFaixa->addWidget(barraDoOverlay, 1);
@@ -1860,12 +1872,6 @@ void BWMesa::Arrumar()
 		grade->setRowMinimumHeight(0, altura);
 		grade->setRowMinimumHeight(1, 60);
 		grade->setRowMinimumHeight(2, 14);
-		int larguraDaGrade = rolagemFontes->viewport()->width();
-		if (larguraDaGrade < 200) {
-			larguraDaGrade = std::max(200, area->width());
-		}
-		larguraUsadaNaGrade = larguraDaGrade;
-		colunas = std::clamp((larguraDaGrade + 12) / (tamanhoDosQuadros + 12), 2, 12);
 		break;
 	}
 	}
@@ -1914,8 +1920,10 @@ void BWMesa::MudarAlturaDasTelas(int quanto)
 	if (formato != LadoALado) {
 		return;
 	}
-	const int teto = std::max(220, area->height() - 60 - 14 - 200);
-	const int nova = std::clamp(alturaDasTelas + quanto, 200, teto);
+	const int colunasAgora = std::clamp((larguraUsadaNaGrade + 12) / (tamanhoDosQuadros + 12), 2, 12);
+	const int umaFileira = std::max(120, (larguraUsadaNaGrade - (colunasAgora - 1) * 12 - 8) / colunasAgora) * 9 / 16 + 30 + 31 + 6;
+	const int teto = std::max(160, area->height() - 60 - 14 - 3 * 12 - umaFileira - 4);
+	const int nova = std::clamp(alturaDasTelas + quanto, 160, teto);
 	if (nova == alturaDasTelas) {
 		return;
 	}
