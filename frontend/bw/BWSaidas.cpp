@@ -807,6 +807,9 @@ public:
 	/* a saída vai acabar: nenhuma tomada pode continuar apontando para as entradas dela */
 	void Soltar(int mistura)
 	{
+		if (mistura == BWRotas::Fone) {
+			Ouvir(-1);
+		}
 		std::lock_guard<std::mutex> guarda(trava);
 		for (auto &par : tomadas) {
 			std::lock_guard<std::mutex> dela(par.second->trava);
@@ -824,9 +827,63 @@ public:
 		escutaVolume = volume < 0.0f ? 0.0f : (volume > 1.0f ? 1.0f : volume);
 	}
 
+	/* D7 · Ouvir: uma entrada a mais na soma do Fone, alimentada pela mistura pronta. A conexão com o som do programa
+	 * é feita fora da trava: ela tem a trava dela, e a linha do som não pode esperar por esta. */
+	bool Ouvir(int mistura)
+	{
+		std::lock_guard<std::mutex> um(travaDoPedido);
+		if (ouvindo.load() == mistura) {
+			return true;
+		}
+		audio_t *som = obs_get_audio();
+		if (ouvindo.load() >= 0 && som) {
+			audio_output_disconnect(som, size_t(ouvindo.load()), ChegouOuvido, this);
+		}
+		ouvindo.store(-1);
+		{
+			std::lock_guard<std::mutex> guarda(trava);
+			std::shared_ptr<BWEntrada> velha;
+			{
+				std::lock_guard<std::mutex> dela(travaDoOuvido);
+				velha = std::move(ouvido);
+				ouvido.reset();
+			}
+			if (velha && misturadores[BWRotas::Fone]) {
+				misturadores[BWRotas::Fone]->Tirar(velha);
+			}
+			if (mistura < 0) {
+				return true;
+			}
+			if (!som || !misturadores[BWRotas::Fone]) {
+				return false;
+			}
+			std::shared_ptr<BWEntrada> nova = misturadores[BWRotas::Fone]->Nova("ouvir a mistura");
+			nova->alvoDoGanho.store(1.0f);
+			std::lock_guard<std::mutex> dela(travaDoOuvido);
+			ouvido = nova;
+		}
+		struct audio_convert_info pedido = {};
+		pedido.samples_per_sec = audio_output_get_sample_rate(som);
+		pedido.format = AUDIO_FORMAT_FLOAT;
+		pedido.speakers = SPEAKERS_STEREO;
+		if (!audio_output_connect(som, size_t(mistura), &pedido, ChegouOuvido, this)) {
+			std::lock_guard<std::mutex> guarda(trava);
+			std::lock_guard<std::mutex> dela(travaDoOuvido);
+			if (ouvido && misturadores[BWRotas::Fone]) {
+				misturadores[BWRotas::Fone]->Tirar(ouvido);
+			}
+			ouvido.reset();
+			return false;
+		}
+		ouvindo.store(mistura);
+		return true;
+	}
+	int Ouvindo() const { return ouvindo.load(); }
+
 	/* fim do programa: tira as tomadas das fontes que ainda existem */
 	void Encerrar()
 	{
+		Ouvir(-1);
 		{
 			std::lock_guard<std::mutex> guarda(trava);
 			if (!rodando) {
@@ -852,6 +909,24 @@ public:
 	}
 
 private:
+	/* linha do som do programa: só copia para a fila do Fone */
+	static void ChegouOuvido(void *param, size_t, struct audio_data *dados)
+	{
+		BWTomadas *eu = static_cast<BWTomadas *>(param);
+		if (!dados || !dados->data[0] || !dados->frames) {
+			return;
+		}
+		std::shared_ptr<BWEntrada> entrada;
+		{
+			std::lock_guard<std::mutex> guarda(eu->travaDoOuvido);
+			entrada = eu->ouvido;
+		}
+		if (entrada && entrada->aberta->load()) {
+			std::lock_guard<std::mutex> dela(entrada->trava);
+			entrada->seguidor.Entrar(reinterpret_cast<const float *>(dados->data[0]), size_t(dados->frames));
+		}
+	}
+
 	struct Tomada {
 		OBSWeakSource fonte;
 		std::string nome;
@@ -1167,7 +1242,9 @@ private:
 					if (!entrada) {
 						continue;
 					}
-					entrada->alvoDoGanho.store(ligada ? ganhoDela : 0.0f);
+					/* ouvindo uma mistura, o Fone cala o que tocava: senão o mesmo som sairia duas vezes, atrasado */
+					const bool caladaPeloOuvir = m == BWRotas::Fone && ouvindo.load() >= 0 && !eEscuta;
+					entrada->alvoDoGanho.store(ligada && !caladaPeloOuvir ? ganhoDela : 0.0f);
 					if (ligada) {
 						tomada->semRotaDesde[m] = 0;
 					} else if (!tomada->semRotaDesde[m]) {
@@ -1194,6 +1271,10 @@ private:
 	OBSWeakSource escuta;
 	int escutaEm = -1;
 	float escutaVolume = 1.0f;
+	std::mutex travaDoPedido; /* uma troca de Ouvir por vez */
+	std::mutex travaDoOuvido; /* só em volta do ponteiro: a linha do som passa por aqui */
+	std::shared_ptr<BWEntrada> ouvido;
+	std::atomic<int> ouvindo{-1};
 	std::thread fio;
 	std::atomic<bool> parar{false};
 	bool rodando = false;
@@ -2131,6 +2212,19 @@ bool BWSaidas::DefinirEscuta(obs_source_t *fonte, int mistura, float volume)
 	}
 	BWTomadas::Unica().DefinirEscuta(fonte, mistura, volume);
 	return true;
+}
+
+bool BWSaidas::Ouvir(int mistura)
+{
+	const bool foi = BWTomadas::Unica().Ouvir(mistura);
+	blog(LOG_INFO, "[BW saidas] ouvir no Fone: %s%s", mistura >= 0 && mistura < 6 ? kNomesSemAcento[mistura] : "o de sempre",
+	     foi ? "" : " (o Fone nao tem aparelho)");
+	return foi;
+}
+
+int BWSaidas::Ouvindo()
+{
+	return BWTomadas::Unica().Ouvindo();
 }
 
 int BWSaidas::AtrasoMs(int mistura) const

@@ -248,6 +248,21 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 			AcertarControles();
 		});
 		topo->addWidget(mudo);
+	} else {
+		ouvir = new QPushButton(QString::fromUtf8("Ouvir"), this);
+		ouvir->setCheckable(true);
+		ouvir->setFocusPolicy(Qt::NoFocus);
+		ouvir->setCursor(Qt::PointingHandCursor);
+		ouvir->setStyleSheet("QPushButton { margin: 0; min-height: 0; padding: 4px 10px; border: 1px solid #4A5060; border-radius: 6px;"
+				     " background: #12151D; color: #F5F1EA; font-size: 12px; font-weight: 600; }"
+				     "QPushButton:disabled { color: #6A7080; border-color: #2A2F3A; }"
+				     "QPushButton:checked { background: #F5F1EA; border-color: #F5F1EA; color: #06080D; }");
+		QObject::connect(ouvir, &QPushButton::clicked, this, [this](bool marcado) {
+			BWSaidas::Ouvir(marcado ? mistura : -1);
+			AcertarOuvir();
+		});
+		topo->addWidget(ouvir);
+		AcertarOuvir();
 	}
 	coluna->addLayout(topo);
 	barras = new BWBarrasDoMedidor(this);
@@ -287,6 +302,21 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 	relogio->setInterval(50);
 	QObject::connect(relogio, &QTimer::timeout, this, [this]() { Volta(); });
 	obs_frontend_add_event_callback(Evento, this);
+}
+
+/* Ouvir só existe com aparelho no Fone; desligar o Fone desliga também */
+void BWMedidorDeMistura::AcertarOuvir()
+{
+	const bool temFone = BWSaidas::Motor() && !BWSaidas::Motor()->AparelhoDa(BWRotas::Fone).empty();
+	const bool sim = temFone && BWSaidas::Ouvindo() == mistura;
+	if (ouvir->isEnabled() != temFone || ouvir->isChecked() != sim || ouvir->accessibleName().isEmpty()) {
+		ouvir->setEnabled(temFone);
+		ouvir->setChecked(sim);
+		ouvir->setAccessibleName(sim ? QString::fromUtf8("Ouvindo no Fone o que o REC grava")
+					     : QString::fromUtf8("Ouvir no Fone o que o REC grava"));
+		ouvir->setToolTip(temFone ? QString::fromUtf8("O Fone toca só o que vai para o arquivo, até você tocar de novo")
+					  : QString::fromUtf8("Escolha o aparelho do Fone em Rotas"));
+	}
 }
 
 BWMedidorDeMistura::~BWMedidorDeMistura()
@@ -510,6 +540,9 @@ void BWMedidorDeMistura::AcertarControles()
 
 void BWMedidorDeMistura::Volta()
 {
+	if (ouvir && voltas % 10 == 0) {
+		AcertarOuvir();
+	}
 	const qint64 agora = QDateTime::currentMSecsSinceEpoch();
 	for (int lado = 0; lado < 2; lado++) {
 		const float linear = pico[lado].exchange(0.0f);

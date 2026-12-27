@@ -53,6 +53,10 @@ public:
 	 * passar por mistura nenhuma. Como ela não está em cena nem em canal, não há caminho para Gravação, Transmissão
 	 * ou Reunião. mistura < 0, ou fonte vazia = calada. Fonte que não seja particular é recusada. */
 	static bool DefinirEscuta(obs_source_t *fonte, int mistura, float volume);
+	/* D7 · Ouvir: a mistura toca no aparelho do Fone no lugar do que ele tocava. -1 devolve o Fone.
+	 * Falso se o Fone não tem aparelho. Só escuta: não muda a mistura nem o que é gravado. */
+	static bool Ouvir(int mistura);
+	static int Ouvindo();
 	/* atraso medido da saída, da mistura até o aparelho, em milissegundos; -1 se não está tocando */
 	int AtrasoMs(int mistura) const;
 
