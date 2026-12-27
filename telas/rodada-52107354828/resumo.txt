@@ -1,0 +1,45 @@
+﻿=== GC e SOM E ROTAS em 1366 x 768 e a 125% em 2026-12-27 12:18:57Z ===
+maquina do GitHub, sem placa de video. 125% = escala do Qt (QT_SCALE_FACTOR=1.25) em 1600 x 900, que deixa 1280 x 720 de espaco: NAO e a escala do Windows do PC do dono.
+--- 1366 x 768
+[PASSOU] 1366 x 768: a tela ficou com 1366 x 768 (area util 1366 x 720)
+[PASSOU] 1366 x 768: janela maximizada, como no uso 
+  janela: de 0,23 a 1366,720; area util da tela: 1366 x 720
+[PASSOU] 1366 x 768, GC: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado) (janela ate 1366,720; area ate 1366,720)
+[PASSOU] 1366 x 768, GC: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela (0 com problema)
+  janela: de 0,23 a 1366,720; area util da tela: 1366 x 720
+[PASSOU] 1366 x 768, Som e rotas: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado) (janela ate 1366,720; area ate 1366,720)
+[PASSOU] 1366 x 768, Som e rotas: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela (0 com problema)
+[PASSOU] 1366 x 768: de volta na mesa 
+[PASSOU] 1366 x 768: fechou sozinho 
+--- 125 por cento
+[PASSOU] 125 por cento: a tela ficou com 1600 x 900 (area util 1600 x 852)
+[PASSOU] 125 por cento: janela maximizada, como no uso 
+  janela: de 0,22 a 1715,874; area util da tela: 1600 x 852
+[FALHOU] 125 por cento, GC: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado) (janela ate 1715,874; area ate 1600,852)
+[FALHOU] 125 por cento, GC: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela (7 com problema: numero 8: fora da tela (de 1480,112 a 1675,224; area util ate 1600,852) ; Voltar para a mesa: fora da tela (de 1496,46 a 1674,96; area util ate 1600,852) ; Modelo: Faixa inteira: fora da tela (de 1455,297 a 1657,347; area util ate 1600,852) ; Tempo no ar: 8 segundos: fora da tela (de 1455,500 a 1657,550; area util ate 1600,852) ; Usar minha arte (PNG ou vídeo): fora da tela (de 1245,620 a 1657,670; area util ate 1600,852) ; Pôr no ar o número 1: fora da tela (de 1245,680 a 1657,730; area util ate 1600,852) ; frase de baixo: fora da tela (de 40,762 a 1675,813; area util ate 1600,852))
+  janela: de 0,22 a 1715,874; area util da tela: 1600 x 852
+[FALHOU] 125 por cento, Som e rotas: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado) (janela ate 1715,874; area ate 1600,852)
+[FALHOU] 125 por cento, Som e rotas: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela (6 com problema: volume da saida Fone: fora da tela (de 1506,213 a 1654,235; area util ate 1600,852) ; aparelho de Fone: fora da tela (de 1506,118 a 1654,165; area util ate 1600,852) ; Fone segue o Master: fora da tela (de 1506,267 a 1654,297; area util ate 1600,852) ; Voltar para a mesa: fora da tela (de 1496,45 a 1674,92; area util ate 1600,852) ; chave Mesa de som em Fone: fora da tela (de 1493,395 a 1666,467; area util ate 1600,852) ; frase de baixo: fora da tela (de 40,758 a 1675,811; area util ate 1600,852))
+[PASSOU] 125 por cento: de volta na mesa 
+[PASSOU] 125 por cento: fechou sozinho 
+--- 1366 x 768 a 125 por cento
+[PASSOU] 1366 x 768 a 125 por cento: a tela ficou com 1366 x 768 (area util 1366 x 720)
+[PASSOU] 1366 x 768 a 125 por cento: janela maximizada, como no uso 
+  janela: de 0,22 a 1715,874; area util da tela: 1366 x 720
+[FALHOU] 1366 x 768 a 125 por cento, GC: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado) (janela ate 1715,874; area ate 1366,720)
+[FALHOU] 1366 x 768 a 125 por cento, GC: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela (17 com problema: numero 7: fora da tela (de 1273,112 a 1469,224; area util ate 1366,720) ; numero 8: fora da tela (de 1480,112 a 1675,224; area util ate 1366,720) ; Tirar tudo do ar: fora da tela (de 1330,46 a 1483,96; area util ate 1366,720) ; Voltar para a mesa: fora da tela (de 1496,46 a 1674,96; area util ate 1366,720) ; Adicionar pessoa: fora da tela (de 57,680 a 225,730; area util ate 1366,720) ; Tirar da lista: fora da tela (de 236,680 a 366,730; area util ate 1366,720) ; Modelo: Barra: fora da tela (de 1245,297 a 1447,347; area util ate 1366,720) ; Modelo: Faixa inteira: fora da tela (de 1455,297 a 1657,347; area util ate 1366,720) ; Entrada e saída: Fusão: fora da tela (de 1348,398 a 1428,448; area util ate 1366,720) ; Entrada e saída: Seco: fora da tela (de 1436,398 a 1508,448; area util ate 1366,720) ; Tempo no ar: Até eu tirar: fora da tela (de 1245,500 a 1447,550; area util ate 1366,720) ; Tempo no ar: 8 segundos: fora da tela (de 1455,500 a 1657,550; area util ate 1366,720) ; Tempo no ar: 15 segundos: fora da tela (de 1245,560 a 1376,610; area util ate 1366,720) ; Tempo no ar: 30 segundos: fora da tela (de 1383,560 a 1519,610; area util ate 1366,720) ; Usar minha arte (PNG ou vídeo): fora da tela (de 1245,620 a 1657,670; area util ate 1366,720) ; Pôr no ar o número 1: fora da tela (de 1245,680 a 1657,730; area util ate 1366,720) ; frase de baixo: fora da tela (de 40,762 a 1675,813; area util ate 1366,720))
+  janela: de 0,22 a 1715,874; area util da tela: 1366 x 720
+[FALHOU] 1366 x 768 a 125 por cento, Som e rotas: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado) (janela ate 1715,874; area ate 1366,720)
+[FALHOU] 1366 x 768 a 125 por cento, Som e rotas: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela (28 com problema: volume da saida Gravação: nao achei ; volume da saida Transmissão: nao achei ; volume da saida Reunião: nao achei ; volume da saida Sala: nao achei ; volume da saida Telão: nao achei ; volume da saida Fone: nao achei ; aparelho de Sala: nao achei ; aparelho de Telão: nao achei ; aparelho de Fone: nao achei ; Transmissão segue o Master: nao achei ; Sala segue o Master: nao achei ; Telão segue o Master: nao achei ; Fone segue o Master: nao achei ; Voltar para a mesa: fora da tela (de 1496,46 a 1674,96; area util ate 1366,720) ; Modelo: Todos ouvem: nao achei ; Modelo: Só no fone: nao achei ; Modelo: Só gravação e ao vivo: nao achei ; chave Mesa de som em Gravação: nao achei ; chave Mesa de som em Transmissão: nao achei ; chave Mesa de som em Reunião: nao achei ; chave Mesa de som em Sala: nao achei ; chave Mesa de som em Telão: nao achei ; chave Mesa de som em Fone: nao achei ; volume de Mesa de som: nao achei ; Aberto/Mudo de Mesa de som: nao achei ; nome da fonte Mesa de som: nao achei ; volume da fonte por saida: achei 0 de 3 ; frase de baixo: nao achei)
+[FALHOU] 1366 x 768 a 125 por cento: de volta na mesa 
+[PASSOU] 1366 x 768 a 125 por cento: fechou sozinho 
+=== FIM: 9 falha(s) ===
+  falhou: 125 por cento, GC: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado)
+  falhou: 125 por cento, GC: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela
+  falhou: 125 por cento, Som e rotas: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado)
+  falhou: 125 por cento, Som e rotas: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela
+  falhou: 1366 x 768 a 125 por cento, GC: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado)
+  falhou: 1366 x 768 a 125 por cento, GC: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela
+  falhou: 1366 x 768 a 125 por cento, Som e rotas: a janela inteira cabe na area util da tela (nao passa para baixo da barra do Windows nem para o lado)
+  falhou: 1366 x 768 a 125 por cento, Som e rotas: todos os controles da tela existem, tem tamanho e estao inteiros dentro da tela
+  falhou: 1366 x 768 a 125 por cento: de volta na mesa
