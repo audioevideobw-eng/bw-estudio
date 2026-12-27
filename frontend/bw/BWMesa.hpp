@@ -97,6 +97,10 @@ public:
 	QSize TamanhoDaTela() const;
 	bool TelaLigada() const { return imagemLigada && !pausado && !capaNaTela; }
 	void RefazerTela();
+	/* D6: a fonte está no ar e pediram para excluir. A pergunta abre em cima do próprio quadro, no lugar da imagem:
+	 * "Está no ar", Tirar do ar e excluir, Cancelar. Nenhum dos dois botões pega o foco: Enter não confirma. */
+	void PerguntarNoAr(bool mostrar);
+	bool PerguntandoNoAr() const { return perguntando; }
 
 signals:
 	void Tocado();
@@ -108,6 +112,8 @@ signals:
 	/* outro quadro de fonte foi solto em cima deste */
 	void Solta(int deIndice);
 	void NumeroTocado(int numero);
+	void TirarDoArEExcluir();
+	void CancelarNoAr();
 
 protected:
 	bool eventFilter(QObject *alvo, QEvent *evento) override;
@@ -147,6 +153,8 @@ private:
 	BWCapa *capa = nullptr;
 	QStackedLayout *pilhaDaImagem = nullptr;
 	bool capaNaTela = false;
+	QWidget *painelNoAr = nullptr;
+	bool perguntando = false;
 	bool arrastavel = false;
 	int indice = -1;
 	bool apertado = false;
@@ -220,6 +228,8 @@ private:
 	void AbrirMenuDaFonte(int indice, const QPoint &naTela);
 	void RemoverSelecionada(bool confirmado);
 	void DesfazerRemocao();
+	void FecharPerguntaNoAr();
+	QPointer<BWVideo> quadroPerguntando;
 	void DuplicarSelecionada();
 	void RenomearSelecionada();
 	void TrocarArquivoDaSelecionada();

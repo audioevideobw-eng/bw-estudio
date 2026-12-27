@@ -293,6 +293,44 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 		capa->installEventFilter(this);
 		pilhaDaImagem->addWidget(tela);
 		pilhaDaImagem->addWidget(capa);
+		if (tipo == Tipo::Fonte) {
+			/* D6: pergunta de excluir fonte que está no ar, em cima do próprio quadro */
+			painelNoAr = new QWidget(miolo);
+			painelNoAr->setObjectName("bwPerguntaNoAr");
+			painelNoAr->setAttribute(Qt::WA_StyledBackground, true);
+			painelNoAr->setStyleSheet(
+				"#bwPerguntaNoAr { background: #1a0d10; }"
+				"#bwPerguntaNoAr QLabel { color: #ff5a5a; font-weight: 700; font-size: 11px; }"
+				"#bwPerguntaNoAr QPushButton { font-size: 11px; padding: 0 4px; border-radius: 4px; min-height: 0; }"
+				"#bwPerguntaTirar { background: #d92c2c; color: #ffffff; border: 0; font-weight: 700; }"
+				"#bwPerguntaCancelar { background: #232a36; color: #e6e9ef; border: 1px solid #3a4352; }");
+			QVBoxLayout *colunaNoAr = new QVBoxLayout(painelNoAr);
+			colunaNoAr->setContentsMargins(4, 2, 4, 2);
+			colunaNoAr->setSpacing(2);
+			QLabel *aviso = new QLabel(QString::fromUtf8("Está no ar"), painelNoAr);
+			aviso->setAlignment(Qt::AlignCenter);
+			QPushButton *tirar = new QPushButton(QString::fromUtf8("Tirar do ar e excluir"), painelNoAr);
+			tirar->setObjectName("bwPerguntaTirar");
+			QPushButton *cancelar = new QPushButton(QString::fromUtf8("Cancelar"), painelNoAr);
+			cancelar->setObjectName("bwPerguntaCancelar");
+			for (QPushButton *botao : {tirar, cancelar}) {
+				botao->setFocusPolicy(Qt::NoFocus); /* Enter não confirma sozinho */
+				botao->setAutoDefault(false);
+				botao->setDefault(false);
+				botao->setMinimumWidth(0);
+				botao->setFixedHeight(22);
+				botao->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+				botao->setCursor(Qt::PointingHandCursor);
+			}
+			colunaNoAr->addStretch(1);
+			colunaNoAr->addWidget(aviso);
+			colunaNoAr->addWidget(tirar);
+			colunaNoAr->addWidget(cancelar);
+			colunaNoAr->addStretch(1);
+			connect(tirar, &QPushButton::clicked, this, &BWVideo::TirarDoArEExcluir);
+			connect(cancelar, &QPushButton::clicked, this, &BWVideo::CancelarNoAr);
+			pilhaDaImagem->addWidget(painelNoAr);
+		}
 		pilhaDaImagem->setCurrentWidget(tela);
 		imagem = miolo;
 	}
@@ -457,11 +495,28 @@ void BWVideo::MostrarCapa(bool mostrar)
 		return;
 	}
 	capaNaTela = mostrar;
+	if (perguntando) {
+		return; /* a pergunta do D6 está na frente; ao fechar, volta para a capa ou para a imagem */
+	}
 	if (mostrar) {
 		AcertarTela();
 		pilhaDaImagem->setCurrentWidget(capa);
 	} else {
 		pilhaDaImagem->setCurrentWidget(tela);
+		AcertarTela();
+	}
+}
+
+void BWVideo::PerguntarNoAr(bool mostrar)
+{
+	if (!painelNoAr || !pilhaDaImagem || mostrar == perguntando) {
+		return;
+	}
+	perguntando = mostrar;
+	if (mostrar) {
+		pilhaDaImagem->setCurrentWidget(painelNoAr);
+	} else {
+		pilhaDaImagem->setCurrentWidget(capaNaTela && capa ? static_cast<QWidget *>(capa) : static_cast<QWidget *>(tela));
 		AcertarTela();
 	}
 }
@@ -2186,6 +2241,11 @@ void BWMesa::RefazerFontes()
 		});
 		connect(video, &BWVideo::MenuPedido, this, [this, indice](const QPoint &naTela) { AbrirMenuDaFonte(indice, naTela); });
 		connect(video, &BWVideo::NumeroTocado, this, [this, indice](int numero) { TocarNumero(indice, numero); });
+		connect(video, &BWVideo::TirarDoArEExcluir, this, [this]() { RemoverSelecionada(true); });
+		connect(video, &BWVideo::CancelarNoAr, this, [this]() {
+			blog(LOG_INFO, "[BW mesa] excluir cancelado: a fonte continua no ar");
+			FecharPerguntaNoAr();
+		});
 		connect(video, &BWVideo::Solta, this, [this, indice](int de) { MudarOrdem(de, indice); });
 		/* no Corte direto o primeiro clique já põe no ar: lá não se troca nome */
 		video->PermitirRenomear(formato != CorteDireto);
@@ -2396,6 +2456,7 @@ void BWMesa::Selecionar(obs_source_t *cena)
 	if (antes.Get() == cena) {
 		return;
 	}
+	FecharPerguntaNoAr(); /* D6: a pergunta era da fonte que estava selecionada */
 	selecionada = cena ? OBSGetWeakRef(cena) : OBSWeakSource();
 	for (BWVideo *video : fontes) {
 		OBSSource origem = video->Fonte();
@@ -2510,7 +2571,7 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 		});
 	}
 	menu->addSeparator();
-	QAction *remover = menu->addAction(T("Remover"));
+	QAction *remover = menu->addAction(T("Excluir da mesa"));
 	remover->setShortcut(QKeySequence(Qt::Key_Delete));
 	remover->setShortcutVisibleInContextMenu(true);
 	connect(remover, &QAction::triggered, this, [this]() { RemoverSelecionada(false); });
@@ -2531,38 +2592,127 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 		return;
 	}
 	const QString nome = QT_UTF8(obs_source_get_name(cena));
-
-	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
-	if (cena.Get() == cenaNoAr.Get()) {
-		blog(LOG_INFO, "[BW mesa] remover recusado: '%s' esta NO AR", QT_TO_UTF8(nome));
-		Avisar(T("%1 está NO AR: não foi removida. Corte para outra fonte antes.").arg(nome));
+	if (ordemAtual.size() <= 1) {
+		Avisar(T("É a única fonte da mesa: não dá para excluir."));
 		return;
+	}
+
+	/* D6 (27/12, teste do dono): Delete exclui NA HORA tudo o que não está no ar, inclusive a fonte da PRÉVIA (tocar numa
+	 * fonte já a põe na prévia: com a regra antiga todo Delete caía numa pergunta que ninguém via). O que está no ar não
+	 * some do público com uma tecla: a pergunta abre em cima do próprio quadro. */
+	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
+	const bool eDoAr = cena.Get() == cenaNoAr.Get();
+	bool dentroDoAr = false; /* usada por dentro da cena que está no ar */
+	if (!eDoAr && cenaNoAr) {
+		if (obs_scene_t *noAr = obs_scene_from_source(cenaNoAr)) {
+			dentroDoAr = obs_scene_find_source_recursive(noAr, obs_source_get_name(cena)) != nullptr;
+		}
 	}
 	BWPip *pipDoPrograma = BWPip::Motor();
-	const bool noPip = pipDoPrograma && pipDoPrograma->Fonte() == nome;
-	if (noPip && pipDoPrograma->NoAr()) {
-		blog(LOG_INFO, "[BW mesa] remover recusado: '%s' esta NO AR no PIP", QT_TO_UTF8(nome));
-		Avisar(T("%1 está NO AR no PIP: não foi removida. Tire o PIP do ar antes.").arg(nome));
+	const bool pipNoAr = pipDoPrograma && pipDoPrograma->Fonte() == nome && pipDoPrograma->NoAr();
+	const int numero = BWOverlay::NumeroDa(cena);
+	const bool overlayNoAr = numero >= BWOverlay::PRIMEIRO_LIVRE && BWOverlay::NoAr(numero);
+	const bool noAr = eDoAr || dentroDoAr || pipNoAr || overlayNoAr;
+
+	if (noAr && !confirmado) {
+		blog(LOG_INFO, "[BW mesa] excluir: '%s' esta NO AR (%s); pergunta em cima do quadro", QT_TO_UTF8(nome),
+		     eDoAr ? "programa" : (dentroDoAr ? "dentro da cena do ar" : (pipNoAr ? "PIP" : "overlay")));
+		FecharPerguntaNoAr();
+		for (BWVideo *video : fontes) {
+			OBSSource origem = video->Fonte();
+			if (origem.Get() == cena.Get()) {
+				video->PerguntarNoAr(true);
+				quadroPerguntando = video;
+				break;
+			}
+		}
 		return;
 	}
-	if (ordemAtual.size() <= 1) {
-		Avisar(T("É a única fonte da mesa: não dá para remover."));
-		return;
-	}
+	FecharPerguntaNoAr();
 
 	OBSSourceAutoRelease cenaPrevia = obs_frontend_preview_program_mode_active() ? obs_frontend_get_current_preview_scene()
 										      : nullptr;
-	const bool naPrevia = cena.Get() == cenaPrevia.Get();
-	if ((naPrevia || noPip) && !confirmado) {
-		blog(LOG_INFO, "[BW mesa] remover pede confirmacao: '%s' esta %s", QT_TO_UTF8(nome), naPrevia ? "na PREVIA" : "no PIP");
-		PedirConfirmacao(naPrevia ? T("%1 está na PRÉVIA. Remover da mesa?").arg(nome) : T("%1 é a fonte do PIP. Remover da mesa?").arg(nome),
-				 T("Remover"), [this]() { RemoverSelecionada(true); });
-		return;
+	/* a próxima fonte da mesa, na ordem da tela, que não seja a que sai */
+	auto proxima = [this, &cena](obs_source_t *evitar) -> OBSSource {
+		const int total = (int)ordemAtual.size();
+		const int meu = IndiceDaSelecionada();
+		for (int passo = 1; passo < total; passo++) {
+			OBSSource outra = OBSGetStrongRef(ordemAtual[(size_t)((meu + passo) % total)]);
+			if (outra && outra.Get() != cena.Get() && outra.Get() != evitar) {
+				return outra;
+			}
+		}
+		return nullptr;
+	};
+
+	if (noAr) {
+		/* Tirar do ar: overlay e PIP saem; do programa, corta para a PRÉVIA se ela for outra fonte, senão tela preta */
+		if (overlayNoAr) {
+			BWOverlay::Alternar(numero);
+		}
+		if (pipNoAr) {
+			pipDoPrograma->PorNoAr(false);
+		}
+		if (eDoAr || dentroDoAr) {
+			bool previaServe = cenaPrevia && cenaPrevia.Get() != cena.Get() && cenaPrevia.Get() != cenaNoAr.Get();
+			if (previaServe && dentroDoAr) {
+				obs_scene_t *daPrevia = obs_scene_from_source(cenaPrevia);
+				previaServe = !daPrevia || !obs_scene_find_source_recursive(daPrevia, obs_source_get_name(cena));
+			}
+			if (previaServe && DefinirTransicao("cut_transition")) {
+				BWMidia::TocarDoComeco(cenaPrevia);
+				obs_frontend_set_current_scene(cenaPrevia);
+				blog(LOG_INFO, "[BW mesa] excluir: '%s' saiu do ar por corte para a PREVIA '%s'", QT_TO_UTF8(nome),
+				     obs_source_get_name(cenaPrevia));
+			} else if (eDoAr) {
+				if (!BWTelaPreta::Ligada()) {
+					BWTelaPreta::Alternar();
+				}
+				OBSSource outra = proxima(nullptr);
+				if (outra) {
+					obs_frontend_set_current_scene(outra); /* por baixo da tela preta */
+				}
+				blog(LOG_INFO, "[BW mesa] excluir: '%s' saiu do ar para a TELA PRETA (nao havia outra na previa)",
+				     QT_TO_UTF8(nome));
+			} else {
+				if (!BWTelaPreta::Ligada()) {
+					BWTelaPreta::Alternar();
+				}
+				blog(LOG_INFO, "[BW mesa] excluir: '%s' estava dentro da cena do ar; TELA PRETA ligada", QT_TO_UTF8(nome));
+			}
+		}
 	}
 
-	if (naPrevia && cenaNoAr) {
-		/* a prévia não pode ficar apontando para uma fonte que vai sumir: passa a mostrar o que está no ar */
-		obs_frontend_set_current_preview_scene(cenaNoAr);
+	/* em quantas outras cenas ela estava (o lugar fica vazio nelas) */
+	struct Conta {
+		obs_source_t *alvo;
+		int cenas;
+	} conta = {cena.Get(), 0};
+	obs_enum_scenes(
+		[](void *dados, obs_source_t *outra) {
+			Conta *c = static_cast<Conta *>(dados);
+			if (outra == c->alvo) {
+				return true;
+			}
+			obs_scene_t *comoCena = obs_scene_from_source(outra);
+			if (comoCena && obs_scene_find_source(comoCena, obs_source_get_name(c->alvo))) {
+				c->cenas++;
+			}
+			return true;
+		},
+		&conta);
+
+	/* a PRÉVIA não pode ficar apontando para uma fonte que vai sumir: passa para a próxima fonte da mesa */
+	cenaPrevia = obs_frontend_preview_program_mode_active() ? obs_frontend_get_current_preview_scene() : nullptr;
+	if (cenaPrevia && cenaPrevia.Get() == cena.Get()) {
+		OBSSourceAutoRelease agoraNoAr = obs_frontend_get_current_scene();
+		OBSSource outra = proxima(agoraNoAr);
+		if (!outra) {
+			outra = OBSSource(agoraNoAr.Get());
+		}
+		if (outra) {
+			obs_frontend_set_current_preview_scene(outra);
+		}
 	}
 
 	removidas.push_back(BWMidia::Guardar(cena));
@@ -2570,10 +2720,31 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 		removidas.erase(removidas.begin());
 	}
 	selecionada = OBSWeakSource();
+	blog(LOG_INFO, "[BW mesa] excluida na hora: '%s'%s (usada em %d cena(s))", QT_TO_UTF8(nome), noAr ? ", depois de sair do ar" : "",
+	     conta.cenas);
 	BWMidia::Remover(cena);
 	cena = nullptr;
 	RefazerFontes();
-	Avisar(T("%1 saiu da mesa (Ctrl+Z desfaz). O arquivo continua no disco.").arg(nome));
+
+	/* "Excluída: Nome. Desfazer" por 8 s, com botão; Ctrl+Z faz o mesmo. O arquivo do computador nunca é apagado. */
+	acaoConfirma = [this]() { DesfazerRemocao(); };
+	const QString texto = conta.cenas > 0 ? T("Excluída: %1 (estava em %2 cena(s); o lugar ficou vazio).").arg(nome).arg(conta.cenas)
+					      : T("Excluída: %1.").arg(nome);
+	textoConfirma->setText(texto);
+	textoConfirma->setToolTip(texto + " " + T("O arquivo continua no computador."));
+	botaoSim->setText(T("Desfazer"));
+	botaoSim->show();
+	botaoNao->hide();
+	barraConfirma->show();
+	tempoConfirma->start(8000);
+}
+
+void BWMesa::FecharPerguntaNoAr()
+{
+	if (quadroPerguntando) {
+		quadroPerguntando->PerguntarNoAr(false);
+	}
+	quadroPerguntando = nullptr;
 }
 
 void BWMesa::DesfazerRemocao()
@@ -2702,7 +2873,7 @@ bool BWMesa::TeclaDaMidia(QKeyEvent *evento)
 {
 	const Qt::KeyboardModifiers mods = evento->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier);
 	if (mods == Qt::NoModifier) {
-		return evento->key() == Qt::Key_Delete || evento->key() == Qt::Key_F2;
+		return evento->key() == Qt::Key_Delete || evento->key() == Qt::Key_Backspace || evento->key() == Qt::Key_F2;
 	}
 	if (mods == Qt::ControlModifier) {
 		return evento->key() == Qt::Key_D || evento->key() == Qt::Key_Z;
@@ -2731,6 +2902,7 @@ void BWMesa::keyPressEvent(QKeyEvent *evento)
 	}
 	switch (evento->key()) {
 	case Qt::Key_Delete:
+	case Qt::Key_Backspace:
 		RemoverSelecionada(false);
 		break;
 	case Qt::Key_F2:
@@ -2828,7 +3000,7 @@ void BWMesa::PedirConfirmacao(const QString &pergunta, const QString &botao, std
 	botaoSim->show();
 	botaoNao->show();
 	barraConfirma->show();
-	tempoConfirma->start();
+	tempoConfirma->start(5000);
 }
 
 /* Alertas que ficam na mesa até mudar a causa ou o operador tocar em Entendi (vale até fechar o programa).
@@ -2929,7 +3101,7 @@ void BWMesa::Avisar(const QString &texto)
 	botaoSim->hide();
 	botaoNao->hide();
 	barraConfirma->show();
-	tempoConfirma->start();
+	tempoConfirma->start(5000);
 }
 
 void BWMesa::FecharConfirmacao()
