@@ -926,6 +926,7 @@ void BWAdicionarFonte::Tirar(const Item &item)
 	}
 	OBSData guardado = BWMidia::Guardar(cena);
 	BWMidia::Remover(cena);
+	blog(LOG_INFO, "[BW fontes] tirada da mesa: '%s'", QT_TO_UTF8(nome));
 	Dizer(T("%1 saiu da mesa.").arg(nome), true);
 	saiu = guardado;
 	somQueSaiu = nullptr;
@@ -1006,6 +1007,7 @@ void BWAdicionarFonte::PorArquivos(const QStringList &arquivos)
 		}
 		entraram++;
 		ultimo = QT_UTF8(obs_source_get_name(cena));
+		blog(LOG_INFO, "[BW fontes] adicionada a mesa: '%s'", QT_TO_UTF8(ultimo));
 		Lembrar(arquivo);
 	}
 	QString texto = entraram == 1 ? T("%1 na mesa.").arg(ultimo)
