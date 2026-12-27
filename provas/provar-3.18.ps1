@@ -310,7 +310,7 @@ $lista = @((Pede 'GetSceneList' $null).responseData.scenes | ForEach-Object { $_
 Confere 'as fontes e cenas do computador 1 estao todas aqui' (($listaAntes -join '|') -eq ($lista -join '|')) "($($lista.Count) de $($listaAntes.Count))"
 $r2 = Retrato $cenaNova 'cena-pc-2'; $c2 = Retrato 'Câmera principal' 'camera-pc-2'
 $local = "$((Pede 'GetInputSettings' @{ inputName = 'Abertura (entrada)' }).responseData.inputSettings.local_file)"
-Confere 'o video veio junto e e o mesmo arquivo (conta SHA-256)' ($local -and (Test-Path $local) -and (Get-FileHash $local -Algorithm SHA256).Hash -eq $contaDoVideo) "($(if ($local) { Split-Path $local -Leaf } else { "" }))"
+Confere 'o video veio junto e e o mesmo arquivo (conta SHA-256)' ($local -and (Test-Path $local) -and (Get-FileHash $local -Algorithm SHA256).Hash -eq $contaDoVideo) $(if ($local) { Split-Path $local -Leaf } else { 'sem arquivo' })
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Abertura' } | Out-Null; Start-Sleep 4
 $toca = "$((Pede 'GetMediaInputStatus' @{ inputName = 'Abertura (entrada)' }).responseData.mediaState)"
 Confere 'o video toca no computador 2' ($toca -match 'PLAYING') "($toca)"
