@@ -1,0 +1,16 @@
+﻿=== PROVA 3.12a (voltar para a mesa, abrir na mesa, avisos) em 2026-12-27 07:38:10Z ===
+--- A. ajuste antigo Mesa=false guardado: o programa abre na mesa
+[PASSOU] controle remoto da prova ligou 
+[PASSOU] abriu na mesa (CORTAR na tela, sem o botao de voltar) 
+[PASSOU] Montar cenas NAO esta mais na linha principal 
+[PASSOU] a mesa tem o botao Mais 
+  no ar: Palco aberto; na previa: Palco aberto
+--- B. nenhuma saida de som tem aparelho: aviso fixo na mesa, com o botao das Rotas
+[PASSOU] aviso na mesa: nenhuma saida de som tem aparelho 
+[FALHOU] o botao do aviso abre a janela das Rotas ()
+[FALHOU] fechar as Rotas nao fechou o programa nem saiu da mesa 
+[FALHOU] o aviso continua na tela depois de abrir e fechar as Rotas 
+  (nao achei o botao 'Entendi o aviso das saídas')
+[PASSOU] Entendi tira o aviso da tela 
+--- C. microfone do programa aberto: aviso fixo, que some ao silenciar e volta ao abrir
+[FALHOU] aviso na mesa: microfone aberto, com o nome dele 
