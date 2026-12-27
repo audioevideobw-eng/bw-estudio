@@ -318,6 +318,8 @@ private:
 	void MostrarTelas();
 	void LigarPainelSom(bool ligar);
 	void AcertarBotoes();
+	void ArrumarFaixa();
+	void ArrumarOverlay();
 	/* 3.12c: overlay de 1 a 8 */
 	void TocarNumero(int indiceDaFonte, int numero);
 	void TocarBarraDoOverlay(int numero);
@@ -407,7 +409,8 @@ private:
 	/* 3.12c: a mesa no desenho MesaNova (formato Lado a lado) */
 	QWidget *suporteDaBarra = nullptr;
 	QWidget *faixaDoCorte = nullptr;
-	QHBoxLayout *linhaDaFaixa = nullptr;
+	QLabel *rotuloDoOverlay = nullptr;
+	QString nomesDoOverlay[8];
 	QWidget *divisoria = nullptr;
 	QSlider *tamanho = nullptr;
 	int alturaDasTelas = 300;

@@ -1541,29 +1541,24 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	barraDoOverlay->setAccessibleName(T("Barra OVERLAY"));
 	barraDoOverlay->setObjectName("bwBarraDoOverlay");
 	{
-		QHBoxLayout *linhaO = new QHBoxLayout(barraDoOverlay);
-		linhaO->setContentsMargins(0, 0, 0, 0);
-		linhaO->setSpacing(6);
-		QLabel *rotulo = new QLabel(T("OVERLAY"), barraDoOverlay);
-		rotulo->setStyleSheet("font-size: 12px; font-weight: 700; color: #B4B8C2;");
-		linhaO->addWidget(rotulo);
+		/* sem arrumador automático: ele descia os quadros e cortava a borda de baixo. Quem põe no lugar é ArrumarOverlay. */
+		rotuloDoOverlay = new QLabel(T("OVERLAY"), barraDoOverlay);
+		rotuloDoOverlay->setStyleSheet("font-size: 12px; font-weight: 700; color: #B4B8C2;");
 		for (int n = 1; n <= 8; n++) {
 			QPushButton *botao = new QPushButton(barraDoOverlay);
-			botao->setFixedHeight(46);
-			botao->setMinimumWidth(0);
-			botao->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
 			botao->setFocusPolicy(Qt::NoFocus);
 			connect(botao, &QPushButton::clicked, this, [this, n]() { TocarBarraDoOverlay(n); });
-			linhaO->addWidget(botao, 1);
 			botoesDoOverlay[n - 1] = botao;
 		}
 	}
 	barraDoOverlay->setFixedHeight(58);
+	barraDoOverlay->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	barraDoOverlay->installEventFilter(this);
 	suporteDaBarra = new QWidget(this);
 	{
 		QHBoxLayout *linhaS = new QHBoxLayout(suporteDaBarra);
 		linhaS->setContentsMargins(0, 0, 0, 0);
-		linhaS->addWidget(barraDoOverlay);
+		linhaS->addWidget(barraDoOverlay, 1);
 	}
 	coluna->insertWidget(coluna->count() - 1, suporteDaBarra);
 
@@ -1728,9 +1723,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	faixaDoCorte = new QWidget(area);
 	faixaDoCorte->setAccessibleName(T("Faixa do corte"));
 	faixaDoCorte->setFixedHeight(60);
-	linhaDaFaixa = new QHBoxLayout(faixaDoCorte);
-	linhaDaFaixa->setContentsMargins(0, 0, 0, 0);
-	linhaDaFaixa->setSpacing(12);
+	faixaDoCorte->installEventFilter(this); /* quem põe as peças no lugar é ArrumarFaixa */
 	divisoria = new BWDivisoriaDaMesa(area, [this](int quanto) { MudarAlturaDasTelas(quanto); });
 
 	/* ----- teclas: 1 a 8 escolhem, Enter corta ----- */
@@ -2375,8 +2368,6 @@ void BWMesa::Arrumar()
 	/* a barra OVERLAY e os botões saem dos dois lugares onde podem estar; cada formato os põe no lugar dele.
 	 * (Sem tirar a barra do suporte de cima, dois arrumadores mandavam nela e ela caía por cima dos botões:
 	 * foto da prova 52040260331.) */
-	linhaDaFaixa->removeWidget(quadroBotoes);
-	linhaDaFaixa->removeWidget(barraDoOverlay);
 	suporteDaBarra->layout()->removeWidget(barraDoOverlay);
 	if (suporteDoTamanho) {
 		suporteDaBarra->layout()->removeWidget(suporteDoTamanho);
@@ -2393,7 +2384,7 @@ void BWMesa::Arrumar()
 	divisoria->setVisible(noDesenho);
 	suporteDaBarra->setVisible(!noDesenho);
 	if (!noDesenho) {
-		suporteDaBarra->layout()->addWidget(barraDoOverlay);
+		static_cast<QHBoxLayout *>(suporteDaBarra->layout())->addWidget(barraDoOverlay, 1);
 		if (suporteDoTamanho) {
 			suporteDaBarra->layout()->addWidget(suporteDoTamanho);
 		}
@@ -2474,11 +2465,12 @@ void BWMesa::Arrumar()
 		const int altura = std::clamp(alturaDasTelas, minimoDasTelas, tetoDasTelas);
 		previa->setFixedHeight(altura);
 		noAr->setFixedHeight(altura);
-		/* "Fixed": com "Ignored" o arrumador da faixa dava largura zero aos botões e a barra caía por cima deles */
-		quadroBotoes->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-		quadroBotoes->setFixedSize(94 * 3 + 116 + 3 * 6, 60);
-		linhaDaFaixa->addWidget(quadroBotoes);
-		linhaDaFaixa->addWidget(barraDoOverlay, 1);
+		/* pedido do dono (27/12 15h06): OVERLAY à esquerda; CORTAR e FUSÃO juntos no centro, na divisa entre a PRÉVIA
+		 * e o NO AR; MOVER e TELA PRETA no canto direito */
+		quadroBotoes->setParent(faixaDoCorte);
+		barraDoOverlay->setParent(faixaDoCorte);
+		barraDoOverlay->show();
+		ArrumarFaixa();
 		grade->addWidget(previa, 0, 0);
 		grade->addWidget(noAr, 0, 1);
 		grade->addWidget(faixaDoCorte, 1, 0, 1, 2);
@@ -2550,6 +2542,12 @@ bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
 {
 	if (alvo == quadroBotoes && evento->type() == QEvent::Resize) {
 		AcertarBotoes();
+	}
+	if (alvo == faixaDoCorte && evento->type() == QEvent::Resize && formato == LadoALado) {
+		ArrumarFaixa();
+	}
+	if (alvo == barraDoOverlay && evento->type() == QEvent::Resize) {
+		ArrumarOverlay();
 	}
 	/* a tela mudou de tamanho (outro monitor, outra resolução): os avisos juntam ou separam de novo */
 	if (alvo == area && evento->type() == QEvent::Resize) {
@@ -2676,12 +2674,50 @@ void BWMesa::AcertarOverlay()
 			}
 			noAr = BWOverlay::NoAr(n);
 		}
-		botao->setText(QString::number(n) + "\n" + nome);
+		nomesDoOverlay[n - 1] = nome;
+		botao->setToolTip(QString::number(n) + ": " + nome);
 		botao->setAccessibleName(QString::fromUtf8("Overlay %1: %2; %3").arg(n).arg(nome).arg(noAr ? "NO AR" : (tem ? "fora do ar" : "livre")));
+		/* 42 + as duas bordas de 2 = os 46 do botão. A margem vai a zero: a do tema soma em cima e embaixo e cortava a borda
+		 * de baixo (foto do dono, 27/12 15h04). */
 		botao->setStyleSheet(
-			noAr ? "QPushButton { text-align: left; padding: 0 7px; min-height: 44px; max-height: 44px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 12px; font-weight: 700; }"
-			     : (tem ? "QPushButton { text-align: left; padding: 0 7px; min-height: 44px; max-height: 44px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 12px; font-weight: 700; }"
-				    : "QPushButton { text-align: left; padding: 0 7px; min-height: 44px; max-height: 44px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 12px; font-weight: 700; }"));
+			noAr ? "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 42px; max-height: 42px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 12px; font-weight: 700; }"
+			     : (tem ? "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 42px; max-height: 42px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 12px; font-weight: 700; }"
+				    : "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 42px; max-height: 42px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 12px; font-weight: 700; }"));
+	}
+	ArrumarOverlay();
+}
+
+/* a faixa embaixo das telas, no Lado a lado */
+void BWMesa::ArrumarFaixa()
+{
+	const int inicio = std::max(0, faixaDoCorte->width() / 2 - (94 + 6 + 94) / 2);
+	barraDoOverlay->setGeometry(0, 1, std::max(0, inicio - 12), 58);
+	quadroBotoes->setGeometry(inicio, 0, faixaDoCorte->width() - inicio, 60);
+}
+
+/* os 8 quadros do OVERLAY: mesma largura, inteiros, e o nome encurtado no que couber (o nome todo fica na dica) */
+void BWMesa::ArrumarOverlay()
+{
+	const int espaco = 4;
+	const int doRotulo = rotuloDoOverlay->sizeHint().width() + 8;
+	const auto cada = [this, espaco](int comeco) { return (barraDoOverlay->width() - comeco - 7 * espaco) / 8; };
+	const bool comRotulo = cada(doRotulo) >= 46;
+	rotuloDoOverlay->setVisible(comRotulo);
+	rotuloDoOverlay->setGeometry(0, 0, doRotulo, barraDoOverlay->height());
+	const int comeco = comRotulo ? doRotulo : 0;
+	const int largura = std::clamp(cada(comeco), 20, 160);
+	QFont letra = rotuloDoOverlay->font();
+	letra.setPixelSize(12);
+	letra.setWeight(QFont::Bold);
+	const QFontMetrics medida(letra);
+	for (int n = 0; n < 8; n++) {
+		QPushButton *botao = botoesDoOverlay[n];
+		if (!botao) {
+			continue;
+		}
+		const QString nome = largura >= 40 ? medida.elidedText(nomesDoOverlay[n], Qt::ElideRight, largura - 14) : QString();
+		botao->setText(nome.isEmpty() ? QString::number(n + 1) : QString::number(n + 1) + "\n" + nome);
+		botao->setGeometry(comeco + n * (largura + espaco), (barraDoOverlay->height() - 46) / 2, largura, 46);
 	}
 }
 
@@ -2699,17 +2735,16 @@ void BWMesa::AcertarBotoes()
 
 	/* quatro botões: CORTAR fica com 2 partes de 5; FUSÃO, MOVER e TELA PRETA com 1 parte cada */
 	QWidget *outros[3] = {fusao, mover, telaPreta};
-	/* na faixa do desenho MesaNova: 94 x 44 cada um, TELA PRETA com 116, 6 de espaço */
-	if (linhaBotoes->direction() != QBoxLayout::TopToBottom && altura <= 70) {
+	/* na faixa (ver ArrumarFaixa): CORTAR e FUSÃO no começo do quadro, que é o centro da mesa; MOVER e TELA PRETA no fim */
+	if (formato == LadoALado) {
 		const int y = std::max(0, (altura - 44) / 2);
 		cortar->setGeometry(0, y, 94, 44);
-		int x = 94 + 6;
-		for (QWidget *botao : outros) {
-			if (botao) {
-				const int w = botao == telaPreta ? 116 : 94;
-				botao->setGeometry(x, y, w, 44);
-				x += w + 6;
-			}
+		fusao->setGeometry(94 + 6, y, 94, 44);
+		if (telaPreta) {
+			telaPreta->setGeometry(largura - 116, y, 116, 44);
+		}
+		if (mover) {
+			mover->setGeometry(largura - 116 - 6 - 94, y, 94, 44);
 		}
 		return;
 	}
