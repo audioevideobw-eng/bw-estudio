@@ -1,0 +1,191 @@
+﻿=== PROVA 3.11a (janela Ajustar imagem) em 2026-12-27 05:07:51Z ===
+maquina do GitHub, sem placa de video e sem camera: a fonte e um cartao de cores; o que foi para o ar e lido na gravacao
+[PASSOU] cartao de cores criado 
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] a fonte de prova (Cartão), criada como a mesa cria, esta no ar e na previa (Cartão)
+  peso no desenho, gravando, janela Ajustar fechada: 33 quadros atrasados em 902 (3.7%)
+[PASSOU] a mesa tem o botao Ajustar imagem 
+[PASSOU] D4: o botao abre a tela Ajustar imagem DENTRO da janela da mesa (nenhuma janela nova), com a previa la dentro 
+[FALHOU] D4: a previa esta desenhando e a tela diz (Imagem em tempo real) (tela de video existe, 741 x 679, ligada; 17 desenhos em 0,8 s; fonte presente de 1280 x 720; tentativa 1)
+[PASSOU] os 14 controles estao la, em tres abas: chroma-key (4), corte e zoom (7), cor (3) (faltam: )
+[PASSOU] botoes de fundo: Nao recortar, Verde, Azul, Vermelho, e o Conta-gotas 
+[PASSOU] niveis do recorte: Leve, Medio, Agressivo, Manual 
+[PASSOU] Ver: Imagem e Mascara; fundo da previa: Xadrez, Preto, Branco 
+[PASSOU] botoes Ver antes, Voltar ao original, Aplicar no ar e Voltar para a mesa 
+[PASSOU] aviso a vista: os ajustes aparecem so aqui 
+[PASSOU] a previa mostra a fonte: verde no alto, branco no meio (lido da tela) (alto 0,255,0; meio 255,255,255)
+  (nao achei o botao 'Fundo: Verde')
+[FALHOU] mexeu sem aplicar: o aviso muda para "ainda NAO foram para o ar" 
+[FALHOU] 3.15: com o verde recortado, a previa mostra o XADREZ onde era verde e a pessoa (branco) continua (onde era verde 0,255,0; meio 255,255,255)
+  (nao achei o botao 'Fundo da prévia: Branco')
+  (nao achei o botao 'Fundo da prévia: Preto')
+[FALHOU] 3.15: fundo da previa Branco e Preto aparecem onde o verde saiu (branco 0,255,0; preto 0,255,0)
+  (nao achei o botao 'Ver: Máscara')
+[FALHOU] 3.15: Mascara em preto e branco: preto onde o verde sai, branco no que fica (quadrado branco e quadrado vermelho) (verde 0,255,0; branco 255,255,255; vermelho 255,0,0)
+  (nao achei o botao 'Ver antes')
+[FALHOU] 3.15: Ver antes com a mascara: nada recortado, tudo branco (0,255,0)
+  (nao achei o botao 'Ver antes')
+  (nao achei o botao 'Fundo: Vermelho')
+[FALHOU] 3.15: Vermelho: o quadrado vermelho sai (preto na mascara) e o verde fica (branco) (vermelho 255,0,0; verde 0,255,0)
+  (nao achei o botao 'Conta-gotas')
+[FALHOU] 3.15: Conta-gotas: tocar no quadrado azul pega o azul da imagem (ate 40 de diferenca por cor) ()
+[FALHOU] 3.15: com a cor pega, o quadrado azul sai (preto na mascara) e o verde fica (branco) (azul 0,0,255; verde 0,255,0)
+  (nao achei o botao 'Nível: Agressivo')
+  (nao achei o botao 'Nível: Leve')
+[FALHOU] 3.15: os niveis prontos mudam as medidas (Agressivo 66, Leve 32 de semelhanca) (agressivo 48; leve 48)
+  (nao achei o botao 'Nível: Médio')
+  (nao achei o botao 'Ver: Imagem')
+  (nao achei o botao 'Fundo da prévia: Xadrez')
+  (nao achei o botao 'Fundo: Verde')
+[PASSOU] depois de aplicar, o aviso diz a hora 
+  peso no desenho, gravando, janela Ajustar aberta: 443 quadros atrasados em 902 (49.1%)
+  (so informa: esta maquina desenha sem placa de video. O que conta e medir no PC do dono.)
+[PASSOU] Voltar para a mesa fecha a tela e a mesa volta (o programa continua aberto) 
+[FALHOU] todos os controles e botoes foram achados e aceitaram o comando (14 falhas)
+[PASSOU] fechou sozinho 
+    [BW ajustar] previa: ver imagem, fundo xadrez
+    [BW ajustar] aberta para 'Cartão'
+    [BW ajustar] previa: tela de video existe, 741 x 679, ligada; 17 desenhos em 0,8 s; fonte presente de 1280 x 720; tentativa 1
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 1: 1 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 200%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 2: 14 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 200%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 3: 17 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 4: 3 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 5: 32 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 6: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 7: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 8: 5 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 9: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 10: 3 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 11: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 58 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 12: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 13: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 14: 3 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 15: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 16: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 17: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 18: 5 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 19: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 20: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 21: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 22: 3 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 23: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 24: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 25: 29 quadros atrasados no desenho e 0 pulados na codificacao, em 58 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 26: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 27: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 28: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 29: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 30: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 31: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 32: 5 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 33: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 34: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 35: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 36: 5 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 37: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 38: 5 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 39: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 40: 8 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 41: 28 quadros atrasados no desenho e 0 pulados na codificacao, em 57 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 42: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 63 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+    [BW ajustar] aplicacao n. 43: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 44: 4 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-100)
+    [BW ajustar] aplicacao n. 45: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+    [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 40/0/0/0, cor 0/0/0)
+    [BW ajustar] aplicacao n. 46: 29 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+    [BW ajustar] janela fechada com ajustes que nao foram para o ar: descartados
+    [BW ajustar] tela fechada
+[PASSOU] registro: 46 aplicacoes (6 dos passos e 40 de so cor), todas com a fonte no ar 
+[PASSOU] registro: cada aplicacao anota os quadros atrasados no segundo seguinte (46 linhas)
+  quadros atrasados no segundo depois de aplicar: 1a aplicacao (cria o filtro) 1 de 60; soma das 46: 786 de 2778; pior: 32
+[PASSOU] registro: fechar sem aplicar descartou 
+  gravacao: 12 de 12 quadros achados
+[PASSOU] no ar, antes de tudo (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)
+[PASSOU] no ar, verde escolhido, SEM aplicar (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)
+[FALHOU] no ar, verde aplicado (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)  ESPERADO: fundo: preto, meio-esq: preto, borda-esq: preto, borda-dir: preto
+[FALHOU] no ar, zoom 200 escolhido, SEM aplicar (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)  ESPERADO: fundo: preto, meio-esq: preto, borda-esq: preto, borda-dir: preto
+[FALHOU] no ar, zoom 200 aplicado (meio: branco, meio-esq: branco, canto1: verde, canto2: verde, fundo: branco, borda-esq: verde, borda-dir: verde)  ESPERADO: canto1: preto, canto2: preto, borda-esq: preto, borda-dir: preto
+[FALHOU] no ar, zoom para a esquerda aplicado (meio-esq: vermelho, borda-esq: verde, fundo: verde)  ESPERADO: borda-esq: preto, fundo: preto
+[FALHOU] no ar, voltar ao original, SEM aplicar (meio-esq: vermelho, borda-esq: verde, fundo: verde)  ESPERADO: borda-esq: preto, fundo: preto
+[PASSOU] no ar, original aplicado (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)
+[PASSOU] no ar, sem cor aplicado (meio: branco, fundo: branco, esq: cinza, dir: cinza, canto1: branco, canto2: cinza)
+[PASSOU] no ar, corte de 40% a esquerda aplicado (borda-esq: preto, borda-dir: preto, meio: verde, fundo: verde)
+[PASSOU] no ar, zoom 300 escolhido e janela fechada SEM aplicar (borda-esq: preto, borda-dir: preto, meio: verde, fundo: verde)
+[PASSOU] no ar, depois de cortar para outra cena e voltar (borda-esq: preto, borda-dir: preto, meio: verde, fundo: verde)
+[PASSOU] no ar, aplicar so cor 40 vezes (20 ligando e 20 tirando) numa imagem com verde: a cor mudou de verdade (mais de um verde visto) (2 verdes diferentes)
+[PASSOU] no ar, aplicar so cor 40 vezes (20 ligando e 20 tirando) numa imagem com verde: o verde esta la em TODOS os quadros (12424 quadros olhados em 207 s, 0 sem o verde)
+--- abre de novo: o ajuste aplicado ficou salvo com o evento
+  gravacao: 1 de 1 quadros achados
+[PASSOU] no ar, programa aberto de novo (borda-esq: preto, borda-dir: preto, meio: verde, fundo: verde)
+[PASSOU] fechou sozinho (segunda abertura) 
+--- D4: Ajustar imagem com a tela em 125%
+[FALHOU] 125%: a tela abre dentro da janela e a previa desenha (Imagem em tempo real) 
+[FALHOU] 125%: a previa mostra a fonte com o que esta guardado (lido da tela) (alto 0,255,0; meio 0,255,0)
+  (nao achei o botao 'Fundo: Verde')
+[FALHOU] 125%: recortar o verde mostra o xadrez na previa (0,255,0)
+[PASSOU] fechou sozinho (125%) 
+=== FIM: 19 falha(s) ===
+  falhou: D4: a previa esta desenhando e a tela diz (Imagem em tempo real)
+  falhou: mexeu sem aplicar: o aviso muda para "ainda NAO foram para o ar"
+  falhou: 3.15: com o verde recortado, a previa mostra o XADREZ onde era verde e a pessoa (branco) continua
+  falhou: 3.15: fundo da previa Branco e Preto aparecem onde o verde saiu
+  falhou: 3.15: Mascara em preto e branco: preto onde o verde sai, branco no que fica (quadrado branco e quadrado vermelho)
+  falhou: 3.15: Ver antes com a mascara: nada recortado, tudo branco
+  falhou: 3.15: Vermelho: o quadrado vermelho sai (preto na mascara) e o verde fica (branco)
+  falhou: 3.15: Conta-gotas: tocar no quadrado azul pega o azul da imagem (ate 40 de diferenca por cor)
+  falhou: 3.15: com a cor pega, o quadrado azul sai (preto na mascara) e o verde fica (branco)
+  falhou: 3.15: os niveis prontos mudam as medidas (Agressivo 66, Leve 32 de semelhanca)
+  falhou: todos os controles e botoes foram achados e aceitaram o comando
+  falhou: no ar, verde aplicado (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)  ESPERADO: fundo: preto, meio-esq: preto, borda-esq: preto, borda-dir: preto
+  falhou: no ar, zoom 200 escolhido, SEM aplicar (meio: branco, fundo: verde, esq: vermelho, dir: azul, canto1: branco, canto2: magenta, meio-esq: verde, borda-esq: verde, borda-dir: verde)  ESPERADO: fundo: preto, meio-esq: preto, borda-esq: preto, borda-dir: preto
+  falhou: no ar, zoom 200 aplicado (meio: branco, meio-esq: branco, canto1: verde, canto2: verde, fundo: branco, borda-esq: verde, borda-dir: verde)  ESPERADO: canto1: preto, canto2: preto, borda-esq: preto, borda-dir: preto
+  falhou: no ar, zoom para a esquerda aplicado (meio-esq: vermelho, borda-esq: verde, fundo: verde)  ESPERADO: borda-esq: preto, fundo: preto
+  falhou: no ar, voltar ao original, SEM aplicar (meio-esq: vermelho, borda-esq: verde, fundo: verde)  ESPERADO: borda-esq: preto, fundo: preto
+  falhou: 125%: a tela abre dentro da janela e a previa desenha (Imagem em tempo real)
+  falhou: 125%: a previa mostra a fonte com o que esta guardado (lido da tela)
+  falhou: 125%: recortar o verde mostra o xadrez na previa
