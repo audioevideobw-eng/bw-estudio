@@ -1414,6 +1414,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	 * uma altura mínima e, quando não cabem, a grade rola. */
 	rolagemFontes = new QScrollArea(area);
 	rolagemFontes->setObjectName("bwRolagemFontes");
+	rolagemFontes->setAccessibleName(T("Fontes da mesa")); /* leitor de tela e provas: a área que rola */
 	rolagemFontes->setWidgetResizable(true);
 	rolagemFontes->setFrameShape(QFrame::NoFrame);
 	rolagemFontes->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
