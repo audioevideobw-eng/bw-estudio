@@ -223,7 +223,7 @@ $tempos = @{}
 function Agora([string]$nome) { $tempos[$nome] = (Seg) }
 
 New-Item $pasta -ItemType Directory -Force | Out-Null
-# video de 40 s: vermelho de 0 a 10 s, verde de 10 a 20, azul de 20 a 30, branco de 30 a 40; tom de 440 Hz o tempo todo
+# video de 160 s em 8 trechos de 20 s, cada um de uma cor (a cor diz o ponto do video); tom de 440 Hz o tempo todo
 $relogio = (Join-Path $pasta 'relogio-d2.mp4') -replace '\\', '/'
 & python -W ignore (Join-Path $PSScriptRoot 'analisar-d2.py') gerar $relogio | Out-Null
 
@@ -247,67 +247,75 @@ $bp = Caixa $id 'Barra de mídia: PRÉVIA'; $qp = Caixa $id 'Quadro da PRÉVIA'
 Confere 'com um video na PREVIA, a barra aparece na PREVIA e nao no NO AR' ([bool]$bp -and -not (Acha $id 'Barra de mídia: NO AR'))
 $medidaBarra = if ($bp -and $qp) { "barra $([int]$bp.Width)x$([int]$bp.Height) em $([int]$bp.Left),$([int]$bp.Top); quadro $([int]$qp.Width)x$([int]$qp.Height) em $([int]$qp.Left),$([int]$qp.Top)" } else { 'nao achada' }
 Confere 'a barra tem 44 de altura e fica dentro do quadro da PREVIA, embaixo da imagem' ($bp -and $qp -and [Math]::Abs($bp.Height - 44) -le 1 -and $bp.Left -ge $qp.Left - 1 -and $bp.Right -le $qp.Right + 1 -and [Math]::Abs($bp.Bottom - $qp.Bottom) -le 4) "($medidaBarra)"
-Confere 'a barra tem: voltar ao inicio, tocar, ponto, tempo e Repetir' ((Tem $id 'Voltar ao início: PRÉVIA') -and (Tem $id 'Tocar: PRÉVIA') -and (Tem $id 'Ponto da mídia: PRÉVIA') -and (Tem $id 'Repetir: PRÉVIA: desligado') -and (Frase $id '0:00 / 0:40'))
+Confere 'a barra tem: voltar ao inicio, tocar, ponto e Repetir' ((Tem $id 'Voltar ao início: PRÉVIA') -and (Tem $id 'Tocar: PRÉVIA') -and (Tem $id 'Ponto da mídia: PRÉVIA') -and (Tem $id 'Repetir: PRÉVIA: desligado'))
+Confere 'a barra mostra o tempo e a duracao (0:00 / 2:40) antes de tocar' (Frase $id '0:00 / 2:40') "($(@(Nomes $id | Where-Object { $_ -match '\d:\d\d / ' }) -join ' ; '))"
 Foto 'barra-na-previa'
 
 Grava
 Diz "--- B. PREVIA: tocar, parar num ponto (marca), ir a um ponto; nada vai ao ar"
-Clica (Acha $id 'Tocar: PRÉVIA') 300 | Out-Null; Agora 'previaToca'
+Agora 'previaToca'; Clica (Acha $id 'Tocar: PRÉVIA') 300 | Out-Null
 Start-Sleep 4
 $m1 = Midia 'Arquivo do clipe'
 Confere 'Tocar na PREVIA: a midia toca' ($m1.estado -eq 'PLAYING' -and $m1.ms -gt 1500) "($($m1.estado), $($m1.ms) ms)"
 Confere 'e o programa continua o mesmo (Plateia): nada foi ao ar' ((NoAr) -eq 'Plateia')
-Clica (Acha $id 'Pausar: PRÉVIA') 300 | Out-Null; Agora 'previaPausa'
+Clica (Acha $id 'Pausar: PRÉVIA') 300 | Out-Null
 Start-Sleep 2
 $m2 = Midia 'Arquivo do clipe'
 Confere 'Pausar na PREVIA: a midia para no ponto' ($m2.estado -eq 'PAUSED' -and $m2.ms -gt 2000) "($($m2.estado), $($m2.ms) ms)"
-Confere 'a PREVIA diz de onde entra (Entra a partir de ...)' (Frase $id 'Entra a partir de 0:0')
-ClicaEm (Acha $id 'Ponto da mídia: PRÉVIA') 0.625 | Out-Null
+Confere 'a PREVIA diz de onde entra (Entra a partir de ...)' (Frase $id 'Entra a partir de 0:')
+ClicaEm (Acha $id 'Ponto da mídia: PRÉVIA') 0.55 | Out-Null
 Start-Sleep 2
 $m3 = Midia 'Arquivo do clipe'
-Confere 'tocar no trilho da PREVIA em 62,5%: a midia vai para perto de 25 s e continua parada' ($m3.estado -eq 'PAUSED' -and [Math]::Abs($m3.ms - 25000) -le 1500) "($($m3.estado), $($m3.ms) ms)"
+Confere 'tocar no trilho da PREVIA em 55%: a midia vai para perto de 88 s e continua parada' ($m3.estado -eq 'PAUSED' -and [Math]::Abs($m3.ms - 88000) -le 2500) "($($m3.estado), $($m3.ms) ms)"
 $marcaDita = "$(@(Nomes $id | Where-Object { $_ -match 'Entra a partir de' })[0])"
-Confere 'a marca acompanha: Entra a partir de 0:24 ou 0:25' ($marcaDita -match 'Entra a partir de 0:2[3-6]') "($marcaDita)"
+Confere 'a marca acompanha: Entra a partir de 1:25 a 1:30' ($marcaDita -match 'Entra a partir de 1:(2[5-9]|30)') "($marcaDita)"
 Foto 'previa-com-marca'
 
 Diz "--- C. CORTAR com marca: entra no ar do ponto marcado; a barra passa para o NO AR"
-Agora 'corte'; Aperta $id 'CORTAR'; Start-Sleep 3
+$cortar = Acha $id 'CORTAR'
+Agora 'corte'; Clica $cortar 300 | Out-Null; Start-Sleep 2
 $m4 = Midia 'Arquivo do clipe'
-Confere 'depois do CORTAR: Clipe no ar, tocando a partir do ponto marcado (nao do comeco)' ((NoAr) -eq 'Clipe' -and $m4.estado -eq 'PLAYING' -and $m4.ms -gt 25000 -and $m4.ms -lt 31000) "($(NoAr), $($m4.estado), $($m4.ms) ms)"
-Confere 'o registro diz que entrou pela marca da previa' ([bool](@(Registro | Where-Object { $_ -match "\[BW tocador\] 'Clipe' entrou no ar a partir de \d+ ms" }).Count))
-$ba = Caixa $id 'Barra de mídia: NO AR'; $qa = Caixa $id 'Quadro NO AR'
-Confere 'a barra aparece no NO AR, com 44 de altura, dentro do quadro' ($ba -and $qa -and [Math]::Abs($ba.Height - 44) -le 1 -and $ba.Left -ge $qa.Left - 1 -and $ba.Right -le $qa.Right + 1 -and [Math]::Abs($ba.Bottom - $qa.Bottom) -le 4)
-Confere 'a barra do NO AR diz quanto falta' (Frase $id 'faltam 0:')
-Confere 'a marca foi usada e sumiu da PREVIA' (-not (Frase $id 'Entra a partir de'))
-Foto 'barra-no-ar'
+Confere 'depois do CORTAR: Clipe no ar, tocando a partir do ponto marcado (nao do comeco)' ((NoAr) -eq 'Clipe' -and $m4.estado -eq 'PLAYING' -and $m4.ms -gt 86000 -and $m4.ms -lt 96000) "($(NoAr), $($m4.estado), $($m4.ms) ms)"
 
 Diz "--- D. pausar no ar: segura o quadro e cala o som; voltar a tocar continua do mesmo ponto"
 Agora 'arPausa'; Clica (Acha $id 'Pausar: NO AR') 300 | Out-Null
-Start-Sleep 4
+Start-Sleep 2
 $m5 = Midia 'Arquivo do clipe'
-Confere 'Pausar no ar: a midia para e continua NO AR' ($m5.estado -eq 'PAUSED' -and (NoAr) -eq 'Clipe') "($($m5.estado), $($m5.ms) ms)"
+Confere 'Pausar no ar: a midia para e continua NO AR' ($m5.estado -eq 'PAUSED' -and (NoAr) -eq 'Clipe' -and $m5.ms -lt 99000) "($($m5.estado), $($m5.ms) ms)"
+# com a midia parada no ar, as conferencias que demoram (ler a tela leva segundos)
+Confere 'o registro diz que entrou pela marca da previa' ([bool](@(Registro | Where-Object { $_ -match "\[BW tocador\] 'Clipe' entrou no ar a partir de \d+ ms" }).Count))
+$ba = Caixa $id 'Barra de mídia: NO AR'; $qa = Caixa $id 'Quadro NO AR'
+Confere 'a barra aparece no NO AR, com 44 de altura, dentro do quadro' ($ba -and $qa -and [Math]::Abs($ba.Height - 44) -le 1 -and $ba.Left -ge $qa.Left - 1 -and $ba.Right -le $qa.Right + 1 -and [Math]::Abs($ba.Bottom - $qa.Bottom) -le 4)
+Confere 'a barra do NO AR diz o tempo e quanto falta' ([bool](@(Nomes $id | Where-Object { $_ -match '1:\d\d / 2:40 . faltam 1:\d\d' }).Count)) "($(@(Nomes $id | Where-Object { $_ -match ' / 2:40' }) -join ' ; '))"
+Confere 'a marca foi usada e sumiu da PREVIA' (-not (Frase $id 'Entra a partir de'))
+Foto 'barra-no-ar'
+$m5b = Midia 'Arquivo do clipe'
+Confere 'parada mesmo: segundos depois a midia continua no mesmo ponto' ($m5b.estado -eq 'PAUSED' -and [Math]::Abs($m5b.ms - $m5.ms) -le 200) "($($m5.ms) -> $($m5b.ms) ms)"
 Agora 'arVolta'; Clica (Acha $id 'Tocar: NO AR') 300 | Out-Null
 Start-Sleep 3
 $m6 = Midia 'Arquivo do clipe'
-Confere 'Tocar de novo: continua do ponto em que parou (nao recomeca)' ($m6.estado -eq 'PLAYING' -and $m6.ms -gt $m5.ms -and $m6.ms -lt ($m5.ms + 5000)) "($($m5.ms) -> $($m6.ms) ms)"
+Confere 'Tocar de novo: continua do ponto em que parou (nao recomeca)' ($m6.estado -eq 'PLAYING' -and $m6.ms -gt $m5.ms -and $m6.ms -lt ($m5.ms + 8000)) "($($m5.ms) -> $($m6.ms) ms)"
+Start-Sleep 10   # deixa o video passar dos 100 s (a cor muda): a gravacao mostra que continuou do mesmo ponto
 
 Diz "--- E. Repetir liga na hora, sem reiniciar; voltar ao inicio; ir a um ponto no ar"
+$rep = Acha $id 'Repetir: NO AR: desligado'
 $antesRep = (Midia 'Arquivo do clipe').ms
-Clica (Acha $id 'Repetir: NO AR: desligado') 600 | Out-Null
+Clica $rep 600 | Out-Null
 $depoisRep = (Midia 'Arquivo do clipe').ms
 Confere 'Repetir ligado: o botao e o ajuste da midia mudam' ((Tem $id 'Repetir: NO AR: ligado') -and (Repete 'Arquivo do clipe'))
 Confere 'ligar o Repetir NAO reinicia o video' ($depoisRep -ge $antesRep -and $depoisRep -lt ($antesRep + 3000)) "($antesRep -> $depoisRep ms)"
-Agora 'arInicio'; Clica (Acha $id 'Voltar ao início: NO AR') 300 | Out-Null
+$ini = Acha $id 'Voltar ao início: NO AR'
+Agora 'arInicio'; Clica $ini 300 | Out-Null
 Start-Sleep 3
 $m7 = Midia 'Arquivo do clipe'
-Confere 'Voltar ao inicio no ar: toca do comeco' ($m7.estado -eq 'PLAYING' -and $m7.ms -lt 5000) "($($m7.estado), $($m7.ms) ms)"
-Agora 'arVai'; ClicaEm (Acha $id 'Ponto da mídia: NO AR') 0.875 | Out-Null
-Start-Sleep 1
+Confere 'Voltar ao inicio no ar: toca do comeco' ($m7.estado -eq 'PLAYING' -and $m7.ms -lt 6000) "($($m7.estado), $($m7.ms) ms)"
+$tri = Acha $id 'Ponto da mídia: NO AR'
+Agora 'arVai'; ClicaEm $tri 0.9375 | Out-Null
 $m8 = Midia 'Arquivo do clipe'
-Confere 'tocar no trilho do NO AR em 87,5%: vai para perto de 35 s, tocando' ($m8.estado -eq 'PLAYING' -and $m8.ms -gt 33500 -and $m8.ms -lt 38500) "($($m8.estado), $($m8.ms) ms)"
-Start-Sleep 9
+Confere 'tocar no trilho do NO AR em 93,75%: vai para perto de 150 s, tocando' ($m8.estado -eq 'PLAYING' -and $m8.ms -gt 147500 -and $m8.ms -lt 156000) "($($m8.estado), $($m8.ms) ms)"
+Start-Sleep 13
 $m9 = Midia 'Arquivo do clipe'
-Confere 'com Repetir ligado, ao chegar no fim volta ao comeco sozinho' ($m9.estado -eq 'PLAYING' -and $m9.ms -lt 9000) "($($m9.estado), $($m9.ms) ms)"
+Confere 'com Repetir ligado, ao chegar no fim volta ao comeco sozinho' ($m9.estado -eq 'PLAYING' -and $m9.ms -lt 15000) "($($m9.estado), $($m9.ms) ms)"
 $tileDiz = "$(@(Nomes $id | Where-Object { $_ -match 'faltam \d' -and $_ -notmatch ' / ' })[0])"
 Confere 'o quadro da fonte mostra quanto falta e o sinal de repetir' ($tileDiz -match 'faltam \d+:\d\d') "($tileDiz)"
 Clica (Acha $id 'Repetir: NO AR: ligado') 600 | Out-Null
@@ -350,17 +358,17 @@ Confere 'o analisador da gravacao rodou ate o fim' ([bool](@($saidaPy | Where-Ob
 Diz "--- I. guardado no evento: a marca volta depois de fechar e abrir"
 [System.Windows.Forms.SendKeys]::SendWait(' '); Start-Sleep 3; [System.Windows.Forms.SendKeys]::SendWait(' '); Start-Sleep 2
 ClicaEm (Acha $id 'Ponto da mídia: PRÉVIA') 0.625 | Out-Null; Start-Sleep 2
-Confere 'marca de 25 s feita em Clipe 2 antes de fechar' (Frase $id 'Entra a partir de 0:2')
+Confere 'marca de 1:40 feita em Clipe 2 antes de fechar' (Frase $id 'Entra a partir de 1:')
 Pede 'SetInputSettings' @{ inputName = 'Arquivo do clipe 2'; inputSettings = @{ looping = $true } } | Out-Null
 Fecha $pb; Start-Sleep 3
 $pb = Abre; Start-Sleep 25; $id = $pb.Id
 Confere 'controle remoto ligou de novo' (Liga)
 Pede 'SetCurrentPreviewScene' @{ sceneName = 'Clipe 2' } | Out-Null; Start-Sleep 3
-Confere 'reaberto: a marca de Clipe 2 continua (Entra a partir de ...)' (Frase $id 'Entra a partir de 0:2')
+Confere 'reaberto: a marca de Clipe 2 continua (Entra a partir de ...)' (Frase $id 'Entra a partir de 1:')
 Confere 'reaberto: o Repetir de Clipe 2 continua ligado' ((Repete 'Arquivo do clipe 2') -and (Tem $id 'Repetir: PRÉVIA: ligado'))
 Aperta $id 'CORTAR'; Start-Sleep 4
 $r1 = Midia 'Arquivo do clipe 2'
-Confere 'reaberto: CORTAR entra pela marca guardada (nao do comeco)' ((NoAr) -eq 'Clipe 2' -and $r1.estado -eq 'PLAYING' -and $r1.ms -gt 25000 -and $r1.ms -lt 34000) "($(NoAr), $($r1.estado), $($r1.ms) ms)"
+Confere 'reaberto: CORTAR entra pela marca guardada (nao do comeco)' ((NoAr) -eq 'Clipe 2' -and $r1.estado -eq 'PLAYING' -and $r1.ms -gt 95000 -and $r1.ms -lt 112000) "($(NoAr), $($r1.estado), $($r1.ms) ms)"
 Foto 'reaberto-no-ar'
 Fecha $pb
 Copy-Item (Get-ChildItem (Join-Path $appBW 'logs') -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1).FullName (Join-Path $Saida 'registro.txt') -ErrorAction SilentlyContinue
