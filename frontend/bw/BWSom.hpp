@@ -17,6 +17,7 @@
 class BWBotao;
 class BWMedidorDeMistura;
 class QLabel;
+class QSlider;
 class QTimer;
 class QVBoxLayout;
 
@@ -56,6 +57,8 @@ private:
 		QLabel *nome = nullptr;
 		BWNivel *barra = nullptr;
 		BWBotao *botao = nullptr;
+		QSlider *volume = nullptr;
+		QLabel *db = nullptr;
 		/* A1: fonte que pode ter som mas está com ele desligado (janela de programa): aparece apagada, com o motivo */
 		bool semSom = false;
 		QLabel *motivo = nullptr;
@@ -66,6 +69,7 @@ private:
 	void Refazer(const std::vector<OBSSource> &lista);
 	void Limpar();
 	void Niveis();
+	static void AcertarVolume(Linha *linha, obs_source_t *fonte);
 
 	QVBoxLayout *coluna = nullptr;
 	/* D7: medidores do MASTER e do REC, sempre no alto do painel */

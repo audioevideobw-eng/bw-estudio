@@ -1,5 +1,7 @@
 #include "BWTocador.hpp"
 #include "BWMidia.hpp"
+#include <obs-frontend-api.h>
+#include "BWVideos.hpp"
 
 #include <callback/calldata.h>
 #include <callback/proc.h>
@@ -304,10 +306,29 @@ QString Relogio(qint64 ms)
 	return QString("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QChar('0'));
 }
 
+/* a cena é a fonte "Vídeos"? Então quem toca é o motor da lista */
+static BWVideos *DaLista(obs_source_t *cena)
+{
+	BWVideos *motor = BWVideos::Motor();
+	return motor && cena && motor->Cena().Get() == cena ? motor : nullptr;
+}
+
 Estado Ler(obs_source_t *cena)
 {
 	Estado e;
 	if (!cena) {
+		return e;
+	}
+	if (BWVideos *lista = DaLista(cena)) {
+		const obs_media_state estado = lista->Estado();
+		e.midia = lista->Atual() >= 0;
+		e.lista = true;
+		e.noAr = lista->NoAr();
+		e.tocando = estado == OBS_MEDIA_STATE_PLAYING || estado == OBS_MEDIA_STATE_OPENING || estado == OBS_MEDIA_STATE_BUFFERING;
+		e.pausada = estado == OBS_MEDIA_STATE_PAUSED;
+		e.acabou = estado == OBS_MEDIA_STATE_ENDED;
+		e.durMs = std::max<int64_t>(0, lista->DuracaoMs());
+		e.posMs = Aberta(estado) ? std::clamp<qint64>(lista->TempoMs(), 0, std::max<qint64>(0, e.durMs)) : (e.acabou ? e.durMs : 0);
 		return e;
 	}
 	const BWMidia::DaCena lida = BWMidia::Ler(cena);
@@ -341,6 +362,17 @@ Estado Ler(obs_source_t *cena)
 
 void TocarPausar(obs_source_t *cena)
 {
+	if (BWVideos *lista = DaLista(cena)) {
+		const obs_media_state estado = lista->Estado();
+		if (estado == OBS_MEDIA_STATE_PLAYING) {
+			lista->Pausar(true);
+		} else if (estado == OBS_MEDIA_STATE_PAUSED) {
+			lista->Pausar(false);
+		} else {
+			lista->Tocar();
+		}
+		return;
+	}
 	const BWMidia::DaCena lida = BWMidia::Ler(cena);
 	if (!cena || !lida.entrada || (lida.tipo != BWMidia::Video && lida.tipo != BWMidia::Audio)) {
 		return;
@@ -386,6 +418,14 @@ void TocarPausar(obs_source_t *cena)
 
 void IrPara(obs_source_t *cena, qint64 ms)
 {
+	if (BWVideos *lista = DaLista(cena)) {
+		OBSSource entrada = lista->Entrada();
+		if (entrada && Aberta(lista->Estado())) {
+			obs_source_media_set_time(entrada, std::max<qint64>(0, ms));
+			blog(LOG_INFO, "[BW tocador] lista de videos vai para %lld ms", (long long)ms);
+		}
+		return;
+	}
 	const BWMidia::DaCena lida = BWMidia::Ler(cena);
 	if (!cena || !lida.entrada || (lida.tipo != BWMidia::Video && lida.tipo != BWMidia::Audio)) {
 		return;
@@ -426,6 +466,10 @@ void IrPara(obs_source_t *cena, qint64 ms)
 
 void Inicio(obs_source_t *cena)
 {
+	if (DaLista(cena)) {
+		IrPara(cena, 0);
+		return;
+	}
 	const BWMidia::DaCena lida = BWMidia::Ler(cena);
 	if (!cena || !lida.entrada || (lida.tipo != BWMidia::Video && lida.tipo != BWMidia::Audio)) {
 		return;
@@ -535,6 +579,15 @@ QString AssinaturaDoEnsaio(obs_source_t *cena)
 void AntesDeEntrar(obs_source_t *cena, qint64 marcaDoEnsaio)
 {
 	if (!cena) {
+		return;
+	}
+	if (BWVideos *lista = DaLista(cena)) {
+		if (lista->NoAr()) {
+			/* a lista já está no ar: o vídeo entra de novo, do jeito que a regra dele manda em "Ao entrar" */
+			const int marcado = lista->Proximo_();
+			blog(LOG_INFO, "[BW tocador] a lista de videos ja estava no ar: entra de novo");
+			lista->Escolher(marcado >= 0 ? marcado : lista->Atual(), true, true);
+		}
 		return;
 	}
 	const BWMidia::DaCena lida = BWMidia::Ler(cena);
@@ -730,14 +783,14 @@ private:
 	bool arrastando = false;
 };
 
-BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent) : QWidget(parent), doAr(doAr_)
+BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent, bool comanda_) : QWidget(parent), doAr(doAr_), comanda(comanda_)
 {
 	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PRÉVIA");
 	setObjectName("bwBarraMidia");
 	setAttribute(Qt::WA_StyledBackground, true);
 	setFixedHeight(44);
 	setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-	setAccessibleName(QString::fromUtf8("Barra de mídia: %1").arg(onde));
+	setAccessibleName(QString::fromUtf8(comanda ? "Barra de mídia: %1" : "Tempo da mídia: %1").arg(onde));
 	setStyleSheet("#bwBarraMidia { background: #0B0E15; border-top: 1px solid #2A2F3A; }"
 		      "#bwBarraMidia QLabel { color: #F5F1EA; font-size: 13px; font-weight: 600; }"
 		      "#bwBarraMidia QPushButton { margin: 0; height: 32px; min-height: 32px; max-height: 32px; padding: 0 10px; border: 1px solid #4A5060;"
@@ -767,13 +820,20 @@ BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent) : QWidget(parent), doAr(
 	recado->setAccessibleName(QString::fromUtf8("Já está no ar: use a barra do NO AR"));
 	recado->hide();
 
+	if (comanda && doAr) {
+		/* fica na PRÉVIA, mas mexe no que o público vê: por isso diz, em vermelho */
+		QLabel *selo = new QLabel(onde, this);
+		selo->setStyleSheet("background: #C4262E; color: #FFFFFF; border-radius: 4px; padding: 3px 7px; font-size: 11px; font-weight: 800;");
+		selo->setFixedHeight(24);
+		linha->addWidget(selo);
+	}
 	linha->addWidget(inicio);
 	linha->addWidget(tocar);
 	linha->addWidget(trilho, 1);
 	linha->addWidget(tempo);
 	linha->addWidget(repetir);
 	linha->addWidget(recado, 1);
-	if (doAr) {
+	if (!comanda) {
 		/* quem comanda é a PRÉVIA: aqui só se vê o tempo */
 		trilho->setAttribute(Qt::WA_TransparentForMouseEvents, true);
 		trilho->setCursor(Qt::ArrowCursor);
@@ -805,11 +865,11 @@ void BWBarraMidia::Mostrar(const BWTocador::Estado &e, bool jaNoAr)
 {
 	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PRÉVIA");
 	const bool controles = !jaNoAr;
-	inicio->setVisible(controles && !doAr);
-	tocar->setVisible(controles && !doAr);
+	inicio->setVisible(controles && comanda);
+	tocar->setVisible(controles && comanda);
 	trilho->setVisible(controles);
 	tempo->setVisible(controles);
-	repetir->setVisible(controles && !doAr);
+	repetir->setVisible(controles && comanda && !e.lista);
 	recado->setVisible(!controles);
 	if (!controles) {
 		return;
@@ -832,7 +892,7 @@ void BWBarraMidia::Mostrar(const BWTocador::Estado &e, bool jaNoAr)
 		texto += QString::fromUtf8(" · <span style='color:%1'>faltam %2</span>")
 				 .arg(QString(faltam <= 10000 ? "#FF5A5A" : "#FFB547"), BWTocador::Relogio(faltam));
 	}
-	if (doAr && e.repete) {
+	if (!comanda && e.repete) {
 		texto = QString::fromUtf8("\xE2\x86\xBB ") + texto;
 	}
 	if (texto != ultimoTexto) {

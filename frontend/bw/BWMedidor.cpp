@@ -316,6 +316,27 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 		AcertarControles();
 	} else {
 		/* o que o REC grava: a escolha vale para o evento. Gravando, trocar pede um segundo toque. */
+		QHBoxLayout *doVolume = new QHBoxLayout();
+		doVolume->setSpacing(8);
+		volumeDoRec = new QSlider(Qt::Horizontal, this);
+		volumeDoRec->setRange(0, 100);
+		volumeDoRec->setPageStep(5);
+		volumeDoRec->setFocusPolicy(Qt::NoFocus);
+		volumeDoRec->setAccessibleName(QString::fromUtf8("Volume da gravação"));
+		volumeDoRec->setToolTip(QString::fromUtf8("Volume do que vai para o arquivo. É o mesmo da coluna Gravação, em Rotas."));
+		volumeDoRec->setValue(int(std::lround(BWMaster::VolumeDaSaida(mistura) * 100.0f)));
+		porCento = new QLabel(this);
+		porCento->setStyleSheet("font-size: 12px; font-weight: 600; color: #B4B8C2;");
+		porCento->setFixedWidth(40);
+		porCento->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+		QObject::connect(volumeDoRec, &QSlider::valueChanged, this, [this](int valor) {
+			BWMaster::DefinirVolumeDaSaida(mistura, float(valor) / 100.0f);
+			AcertarVolumeDoRec();
+		});
+		doVolume->addWidget(volumeDoRec, 1);
+		doVolume->addWidget(porCento);
+		coluna->addLayout(doVolume);
+		AcertarVolumeDoRec();
 		BWRecSom::Instalar();
 		grava = new QPushButton(this);
 		grava->setFocusPolicy(Qt::NoFocus);
@@ -544,6 +565,23 @@ void BWMedidorDeMistura::ConferirAlarme(float dbAgora, qint64 agora)
 	}
 }
 
+/* o volume também se muda em Rotas e ao abrir um evento: a barra acompanha */
+void BWMedidorDeMistura::AcertarVolumeDoRec()
+{
+	if (!volumeDoRec) {
+		return;
+	}
+	const int valor = int(std::lround(BWMaster::VolumeDaSaida(mistura) * 100.0f));
+	if (volumeDoRec->value() != valor && !volumeDoRec->isSliderDown()) {
+		QSignalBlocker quieto(volumeDoRec);
+		volumeDoRec->setValue(valor);
+	}
+	const QString texto = QString::number(valor) + "%";
+	if (porCento->text() != texto) {
+		porCento->setText(texto);
+	}
+}
+
 void BWMedidorDeMistura::AcertarControles()
 {
 	if (!mudo || !volume) {
@@ -615,6 +653,7 @@ void BWMedidorDeMistura::Volta()
 			valor->setAccessibleName(dito);
 		}
 		AcertarControles(); /* evento aberto por baixo: a tela acompanha */
+		AcertarVolumeDoRec();
 		AcertarEscolha();
 		if (ponto) {
 			const bool gravando = obs_frontend_recording_active();

@@ -38,9 +38,10 @@ struct Estado {
 	qint64 posMs = 0;
 	qint64 durMs = 0;
 	qint64 entraMs = 0; /* marca da prévia; 0 = entra do começo */
+	bool lista = false; /* é a fonte "Vídeos": quem manda no Repetir e no começo é a regra da lista */
 };
 
-Estado Ler(obs_source_t *cena);
+Estado Ler(obs_source_t *cena); /* vale também para a fonte "Vídeos" (a lista) */
 QString Relogio(qint64 ms); /* 0:35, 12:07, 1:02:03 */
 
 void TocarPausar(obs_source_t *cena);
@@ -66,7 +67,8 @@ void Registrar(); /* o filtro da rampa de som; chamar uma vez, com o programa j�
 /* A barra de 44 embaixo da imagem. Não guarda estado: a mesa manda o estado a cada volta do relógio. */
 class BWBarraMidia : public QWidget {
 public:
-	BWBarraMidia(bool doAr, QWidget *parent = nullptr);
+	/* doAr: a mídia é a que está no ar. comanda: tem botões (a do quadro NO AR só mostra o tempo). */
+	BWBarraMidia(bool doAr, QWidget *parent = nullptr, bool comanda = true);
 
 	void Mostrar(const BWTocador::Estado &estado, bool jaNoAr);
 
@@ -77,6 +79,7 @@ public:
 
 private:
 	bool doAr;
+	bool comanda;
 	BWIconeDaMidia *inicio = nullptr;
 	BWIconeDaMidia *tocar = nullptr;
 	BWTrilhoDaMidia *trilho = nullptr;

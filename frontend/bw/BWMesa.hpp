@@ -291,6 +291,7 @@ private:
 	void SoltarEnsaio();
 	/* em quem os botões e as teclas da PRÉVIA mexem: o ensaio, ou a própria cena */
 	OBSSource CenaDoControle();
+	OBSSource CenaComMidiaNoAr();
 	OBSScene ensaio;
 	OBSWeakSource ensaioDe;
 	QString assinaturaDoEnsaio;
@@ -299,6 +300,7 @@ private:
 	qint64 marcaDeAntes = 0;
 	BWBarraMidia *barraPrevia = nullptr;
 	BWBarraMidia *barraNoAr = nullptr;
+	BWBarraMidia *barraDoAr = nullptr; /* a do NO AR que fica dentro da PRÉVIA, com os botões */
 	QTimer *tempoDaMidia = nullptr;
 	QPointer<BWVideo> quadroPerguntando;
 	void DuplicarSelecionada();

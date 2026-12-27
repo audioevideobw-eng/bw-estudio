@@ -1584,8 +1584,11 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	/* D2 (desenho BarraMidia): barra de 44 embaixo da imagem, na PRÉVIA e no NO AR, só quando a fonte é vídeo ou som */
 	BWTocador::Registrar();
 	barraPrevia = new BWBarraMidia(false, previa);
-	barraNoAr = new BWBarraMidia(true, noAr);
+	barraDoAr = new BWBarraMidia(true, previa);
+	barraNoAr = new BWBarraMidia(true, noAr, false);
 	previa->PorEmbaixo(barraPrevia);
+	previa->PorEmbaixo(barraDoAr);
+	barraDoAr->hide();
 	noAr->PorEmbaixo(barraNoAr);
 	barraPrevia->hide();
 	barraNoAr->hide();
@@ -1601,7 +1604,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	/* tocar na imagem da PRÉVIA também toca e pausa (o dono tentou no triângulo da capa, 27/12) */
 	connect(previa, &BWVideo::Tocado, this, [this]() {
 		OBSSource cena = CenaDoControle();
-		if (mesaVisivel && BWTocador::Ler(cena).midia) {
+		const BWTocador::Estado e = BWTocador::Ler(cena);
+		if (mesaVisivel && e.midia && !e.noAr) { /* clique na imagem nunca mexe no ar */
 			BWTocador::TocarPausar(cena);
 			AcertarMidia();
 		}
@@ -1614,23 +1618,13 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 			BWTocador::IrPara(cena, qint64(parte * double(e.durMs)));
 		}
 	};
-	barraNoAr->aoTocar = [this]() {
-		OBSSourceAutoRelease cena = obs_frontend_get_current_scene();
-		BWTocador::TocarPausar(cena);
-		AcertarMidia();
-	};
-	barraNoAr->aoInicio = [this]() {
-		OBSSourceAutoRelease cena = obs_frontend_get_current_scene();
-		BWTocador::Inicio(cena);
-		AcertarMidia();
-	};
-	barraNoAr->aoRepetir = [this](bool sim) {
-		OBSSourceAutoRelease cena = obs_frontend_get_current_scene();
-		BWTocador::Repetir(cena, sim);
-		AcertarMidia();
-	};
-	barraNoAr->aoIr = [this](double parte) {
-		OBSSourceAutoRelease cena = obs_frontend_get_current_scene();
+	/* a mídia que está no ar (programa, overlay ou lista de vídeos) se comanda daqui também, pela barra vermelha
+	 * embaixo da PRÉVIA (dono, 27/12 15h22); o quadro NO AR só mostra o tempo */
+	barraDoAr->aoTocar = [this]() { BWTocador::TocarPausar(CenaComMidiaNoAr()); AcertarMidia(); };
+	barraDoAr->aoInicio = [this]() { BWTocador::Inicio(CenaComMidiaNoAr()); AcertarMidia(); };
+	barraDoAr->aoRepetir = [this](bool sim) { BWTocador::Repetir(CenaComMidiaNoAr(), sim); AcertarMidia(); };
+	barraDoAr->aoIr = [this](double parte) {
+		OBSSource cena = CenaComMidiaNoAr();
 		const BWTocador::Estado e = BWTocador::Ler(cena);
 		if (e.midia && e.durMs > 0) {
 			BWTocador::IrPara(cena, qint64(parte * double(e.durMs)));
@@ -3671,7 +3665,7 @@ void BWMesa::AcertarEnsaio()
 {
 	OBSSource cena = (mesaVisivel && !fechando && formato != CorteDireto) ? CenaDaPrevia() : OBSSource();
 	const BWTocador::Estado e = BWTocador::Ler(cena);
-	const bool quer = e.midia && e.noAr;
+	const bool quer = e.midia && e.noAr && !e.lista; /* a lista de vídeos tem o motor dela: sem cópia */
 	if (!quer && !ensaio) {
 		return;
 	}
@@ -3709,6 +3703,33 @@ void BWMesa::AcertarEnsaio()
 	AcertarCapas();
 }
 
+/* De quem é a barra vermelha da PRÉVIA: do vídeo que está na PRÉVIA, se ele estiver no ar; senão, do que está no programa;
+ * senão, do overlay de número mais alto que tenha vídeo ou som. */
+OBSSource BWMesa::CenaComMidiaNoAr()
+{
+	const auto serve = [](obs_source_t *cena) {
+		const BWTocador::Estado e = BWTocador::Ler(cena);
+		return e.midia && e.noAr;
+	};
+	OBSSource daPrevia = formato == CorteDireto ? OBSSource() : CenaDaPrevia();
+	if (serve(daPrevia)) {
+		return daPrevia;
+	}
+	OBSSourceAutoRelease doPrograma = obs_frontend_get_current_scene();
+	if (serve(doPrograma)) {
+		return OBSSource(doPrograma.Get());
+	}
+	for (int n = 8; n >= BWOverlay::PRIMEIRO_LIVRE; n--) {
+		if (BWOverlay::NoAr(n)) {
+			OBSSource fonte = BWOverlay::FonteDo(n);
+			if (serve(fonte)) {
+				return fonte;
+			}
+		}
+	}
+	return OBSSource();
+}
+
 /* D2: a cada 250 ms, as duas barras, o recado da PRÉVIA e a linha de cada quadro de fonte */
 void BWMesa::AcertarMidia()
 {
@@ -3716,9 +3737,8 @@ void BWMesa::AcertarMidia()
 		return;
 	}
 	AcertarEnsaio();
-	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
 	OBSSource cenaPrevia = formato == CorteDireto ? OBSSource() : CenaDoControle();
-	const BWTocador::Estado doAr = BWTocador::Ler(cenaNoAr);
+	const BWTocador::Estado doAr = BWTocador::Ler(CenaComMidiaNoAr());
 	BWTocador::Estado daPrevia = BWTocador::Ler(cenaPrevia);
 	if (ensaio) {
 		daPrevia.repete = BWTocador::Ler(CenaDaPrevia()).repete; /* o Repetir é do vídeo de verdade */
@@ -3731,13 +3751,21 @@ void BWMesa::AcertarMidia()
 	if (doAr.midia) {
 		barraNoAr->Mostrar(doAr, false);
 	}
-	if (barraPrevia->isVisible() != daPrevia.midia) {
-		barraPrevia->setVisible(daPrevia.midia);
-		blog(LOG_INFO, "[BW mesa] barra de midia da PREVIA: %s", daPrevia.midia ? "na tela" : "fora da tela");
+	if (barraDoAr->isHidden() == doAr.midia) {
+		barraDoAr->setVisible(doAr.midia);
+		blog(LOG_INFO, "[BW mesa] barra do NO AR dentro da PREVIA: %s", doAr.midia ? "na tela" : "fora da tela");
 	}
-	if (daPrevia.midia) {
-		/* a mesma mídia na PRÉVIA e NO AR: mexer na barra da prévia mexeria no ar */
-		barraPrevia->Mostrar(daPrevia, daPrevia.noAr);
+	if (doAr.midia) {
+		barraDoAr->Mostrar(doAr, false);
+	}
+	/* a lista de vídeos no ar não tem cópia: quem manda nela é a barra vermelha */
+	const bool comBarra = daPrevia.midia && !daPrevia.noAr;
+	if (barraPrevia->isHidden() == comBarra) {
+		barraPrevia->setVisible(comBarra);
+		blog(LOG_INFO, "[BW mesa] barra de midia da PREVIA: %s", comBarra ? "na tela" : "fora da tela");
+	}
+	if (comBarra) {
+		barraPrevia->Mostrar(daPrevia, false);
 	}
 	previa->DefinirRecadoDoMeio(daPrevia.midia && !daPrevia.noAr && daPrevia.entraMs > 0
 					    ? T("Entra a partir de %1").arg(BWTocador::Relogio(daPrevia.entraMs))

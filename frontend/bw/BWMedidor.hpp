@@ -77,6 +77,9 @@ private:
 	QPushButton *grava = nullptr;
 	QPushButton *ouvir = nullptr;
 	void AcertarOuvir();
+	QSlider *volumeDoRec = nullptr;
+	QLabel *porCento = nullptr;
+	void AcertarVolumeDoRec();
 	QLabel *alarme = nullptr;
 	void AbrirEscolha();
 	void AcertarEscolha();

@@ -16,11 +16,14 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSlider>
 #include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 inline QString T(const char *utf8)
@@ -201,7 +204,7 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 
 		linha->quadro = new QWidget(this);
 		/* a linha tem a altura do botão (40) garantida: o estilo só chega depois que a tela já foi medida */
-		linha->quadro->setMinimumHeight(44);
+		linha->quadro->setMinimumHeight(60);
 		QHBoxLayout *deitado = new QHBoxLayout(linha->quadro);
 		deitado->setContentsMargins(0, 0, 0, 0);
 		deitado->setSpacing(10);
@@ -213,13 +216,35 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 		linha->nome->setObjectName("bwSomNome");
 		linha->nome->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 		linha->barra = new BWNivel(linha->quadro);
-		esquerda->addWidget(linha->nome);
+		linha->db = new QLabel(linha->quadro);
+		linha->db->setStyleSheet("color: #B4B8C2; font-size: 11px; font-weight: 600;");
+		QHBoxLayout *doNome = new QHBoxLayout();
+		doNome->setContentsMargins(0, 0, 0, 0);
+		doNome->setSpacing(6);
+		doNome->addWidget(linha->nome, 1);
+		doNome->addWidget(linha->db);
+		esquerda->addLayout(doNome);
 		esquerda->addWidget(linha->barra);
+		/* volume da fonte, o mesmo de Rotas: -60 a +6 dB, de meio em meio (dono, 27/12 15h23) */
+		linha->volume = new QSlider(Qt::Horizontal, linha->quadro);
+		linha->volume->setRange(-120, 12);
+		linha->volume->setPageStep(6);
+		linha->volume->setFocusPolicy(Qt::NoFocus);
+		linha->volume->setAccessibleName(T("Volume de %1").arg(QT_UTF8(obs_source_get_name(fonte))));
+		connect(linha->volume, &QSlider::valueChanged, this, [linha](int valor) {
+			OBSSource alvo = OBSGetStrongRef(linha->fonte);
+			if (alvo) {
+				obs_source_set_volume(alvo, valor <= -120 ? 0.0f : obs_db_to_mul(float(valor) / 2.0f));
+				AcertarVolume(linha, alvo);
+			}
+		});
+		esquerda->addWidget(linha->volume);
+		AcertarVolume(linha, fonte);
 		const char *tipoDaFonte = obs_source_get_unversioned_id(fonte);
 		const bool janela = tipoDaFonte && strcmp(tipoDaFonte, "window_capture") == 0;
 		linha->semSom = JanelaSemSom(fonte);
 		if (janela) {
-			linha->quadro->setMinimumHeight(60);
+			linha->quadro->setMinimumHeight(76);
 			linha->motivo = new QLabel(linha->quadro);
 			linha->motivo->setObjectName("bwSomMotivo");
 			linha->motivo->setStyleSheet("color: #7C8290; font-size: 11px;");
@@ -228,6 +253,7 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 		}
 		if (linha->semSom) {
 			linha->barra->setEnabled(false);
+			linha->volume->setEnabled(false);
 			linha->nome->setStyleSheet("color: #7C8290;");
 		}
 
@@ -276,6 +302,21 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 	blog(LOG_INFO, "[BW som] fontes com som no painel: %d", int(linhas.size()));
 }
 
+/* o volume também se muda em Rotas: a barra acompanha */
+void BWSom::AcertarVolume(Linha *linha, obs_source_t *fonte)
+{
+	const float volume = obs_source_get_volume(fonte);
+	const int meios = volume <= 0.0f ? -120 : std::clamp(int(std::lround(obs_mul_to_db(volume) * 2.0f)), -120, 12);
+	if (linha->volume->value() != meios && !linha->volume->isSliderDown()) {
+		QSignalBlocker quieto(linha->volume);
+		linha->volume->setValue(meios);
+	}
+	const QString texto = meios <= -120 ? QString::fromUtf8("-\xE2\x88\x9E dB") : QString::number(meios / 2.0, 'f', meios % 2 ? 1 : 0).replace('.', ',') + " dB";
+	if (linha->db->text() != texto) {
+		linha->db->setText(texto);
+	}
+}
+
 void BWSom::Atualizar()
 {
 	if (!ligado) {
@@ -300,10 +341,12 @@ void BWSom::Atualizar()
 			continue;
 		}
 
+		AcertarVolume(linha, fonte);
 		const QString nome = QT_UTF8(obs_source_get_name(fonte));
 		if (linha->nome->text() != nome) {
 			linha->nome->setText(nome);
 			linha->nome->setToolTip(nome);
+			linha->volume->setAccessibleName(T("Volume de %1").arg(nome));
 		}
 
 		if (linha->motivo) {
