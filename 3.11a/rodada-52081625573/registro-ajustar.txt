@@ -1,0 +1,457 @@
+﻿08:30:37.122: CPU Name: AMD EPYC 7763 64-Core Processor                
+08:30:37.122: CPU Speed: 2445MHz
+08:30:37.122: Physical Cores: 2, Logical Cores: 4
+08:30:37.122: Physical Memory: 16378MB Total, 13642MB Free
+08:30:37.122: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+08:30:37.122: Running as administrator: true
+08:30:37.122: Windows 10/11 Gaming Features:
+08:30:37.122: 	Game Mode: Probably On (no reg key set)
+08:30:37.123: Current Date/Time: 2026-12-27, 08:30:37
+08:30:37.123: Browser Hardware Acceleration: true
+08:30:37.123: Hide OBS windows from screen capture: false
+08:30:37.125: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+08:30:37.125: Portable mode: false
+08:30:39.992: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+08:30:39.992: OBS 32.2.2-199-gab9ce87d1 (64-bit, windows)
+08:30:39.992: ---------------------------------
+08:30:40.002: ---------------------------------
+08:30:40.003: audio settings reset:
+08:30:40.003: 	samples per sec: 48000
+08:30:40.003: 	speakers:        2
+08:30:40.003: 	max buffering:   960 milliseconds
+08:30:40.003: 	buffering type:  dynamically increasing
+08:30:40.005: ---------------------------------
+08:30:40.005: Initializing D3D11...
+08:30:40.005: Available Video Adapters: 
+08:30:40.010: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+08:30:40.013: D3D11 loaded successfully, feature level used: b000
+08:30:40.013: DXGI increase maximum frame latency success
+08:30:41.611: ---------------------------------
+08:30:41.611: video settings reset:
+08:30:41.611: 	base resolution:   1280x720
+08:30:41.611: 	output resolution: 640x360
+08:30:41.611: 	downscale filter:  Bicubic
+08:30:41.611: 	fps:               60/1
+08:30:41.611: 	format:            NV12
+08:30:41.611: 	YUV mode:          Rec. 709/Partial
+08:30:41.611: NV12 texture support not available
+08:30:41.611: P010 texture support not available
+08:30:41.611: Audio monitoring device:
+08:30:41.611: 	name: Padrão
+08:30:41.611: 	id: default
+08:30:41.621: ---------------------------------
+08:30:41.623: No AJA devices found, skipping loading AJA UI plugin
+08:30:41.623: Failed to initialize module 'aja-output-ui.dll'
+08:30:41.625: No AJA devices found, skipping loading AJA plugin
+08:30:41.625: Failed to initialize module 'aja.dll'
+08:30:41.625: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+08:30:41.626: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+08:30:41.627: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+08:30:41.628: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+08:30:41.632: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+08:30:41.632: Failed to initialize module 'decklink.dll'
+08:30:41.645: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+08:30:41.646: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+08:30:41.646: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+08:30:41.647: [Move Transition] loaded version 3.2.2
+08:30:41.648: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+08:30:41.648: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+08:30:41.648: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+08:30:41.648: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+08:30:41.676: [obs-browser]: Version 2.26.9
+08:30:41.676: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+08:30:41.676: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+08:30:41.683: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+08:30:41.683:  (126)
+08:30:41.683: NVENC not supported
+08:30:41.683: Failed to initialize module 'obs-nvenc.dll'
+08:30:41.750: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+08:30:41.750: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+08:30:41.750: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+08:30:41.759: [obs-websocket] [obs_module_load] Module loaded.
+08:30:41.764: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+08:30:41.771: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+08:30:41.801: ---------------------------------
+08:30:41.801:   Loaded Modules:
+08:30:41.801:     win-wasapi.dll
+08:30:41.801:     win-dshow.dll
+08:30:41.801:     win-capture.dll
+08:30:41.801:     vlc-video.dll
+08:30:41.801:     text-freetype2.dll
+08:30:41.801:     rtmp-services.dll
+08:30:41.801:     obs-x264.dll
+08:30:41.801:     obs-websocket.dll
+08:30:41.801:     obs-webrtc.dll
+08:30:41.801:     obs-vst.dll
+08:30:41.801:     obs-transitions.dll
+08:30:41.801:     obs-text.dll
+08:30:41.801:     obs-qsv11.dll
+08:30:41.801:     obs-outputs.dll
+08:30:41.801:     obs-filters.dll
+08:30:41.801:     obs-ffmpeg.dll
+08:30:41.801:     obs-browser.dll
+08:30:41.801:     nv-filters.dll
+08:30:41.801:     move-transition.dll
+08:30:41.801:     image-source.dll
+08:30:41.801:     frontend-tools.dll
+08:30:41.801:     decklink-output-ui.dll
+08:30:41.801:     decklink-captions.dll
+08:30:41.801:     coreaudio-encoder.dll
+08:30:41.801: ---------------------------------
+08:30:41.801: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+08:30:41.801: [obs-websocket] [WebSocketServer::Start] BW: so neste computador (127.0.0.1)
+08:30:41.802: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455 (127.0.0.1)
+08:30:41.802: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+08:30:41.802: ---------------------------------
+08:30:41.803: Available Encoders:
+08:30:41.803:   Video Encoders:
+08:30:41.803: 	- ffmpeg_svt_av1 (SVT-AV1)
+08:30:41.803: 	- ffmpeg_aom_av1 (AOM AV1)
+08:30:41.803: 	- obs_x264 (x264)
+08:30:41.803:   Audio Encoders:
+08:30:41.803: 	- ffmpeg_aac (FFmpeg AAC)
+08:30:41.803: 	- ffmpeg_opus (FFmpeg Opus)
+08:30:41.803: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+08:30:41.803: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+08:30:41.803: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+08:30:41.803: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+08:30:41.803: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+08:30:41.803: ==== Startup complete ===============================================
+08:30:41.841: All scene data cleared
+08:30:41.841: ------------------------------------------------
+08:30:41.857: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+08:30:41.857: Deduplication logic is being applied to all monitored sources.
+08:30:41.857: [win-wasapi: 'Som do computador'] update settings:
+08:30:41.857: 	device id: default
+08:30:41.857: 	use device timing: 1
+08:30:41.858: [Loaded global audio device]: 'Som do computador'
+08:30:41.858: [win-wasapi: 'Mesa de som'] update settings:
+08:30:41.858: 	device id: default
+08:30:41.858: 	use device timing: 0
+08:30:41.858: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+08:30:41.859: WASAPI: Device 'default' failed to start (source: Som do computador)
+08:30:41.859: [Loaded global audio device]: 'Mesa de som'
+08:30:41.859: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+08:30:41.859: WASAPI: Device 'default' failed to start (source: Mesa de som)
+08:30:41.869: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+08:30:41.869: Deduplication logic is being applied to all monitored sources.
+08:30:41.926: Switched to scene 'Palco aberto'
+08:30:41.926: [BW rec] evento aberto: o REC grava Mistura própria
+08:30:41.926: [BW master] evento aberto: volume 0.0 dB, sem mudo
+08:30:41.926: ------------------------------------------------
+08:30:41.926: Loaded scenes:
+08:30:41.926: - scene 'Palco aberto':
+08:30:41.926:     - source: 'Cor 1' (color_source_v3)
+08:30:41.926: - scene 'Câmera do púlpito':
+08:30:41.926:     - source: 'Cor 2' (color_source_v3)
+08:30:41.926: - scene 'Plateia':
+08:30:41.926:     - source: 'Cor 3' (color_source_v3)
+08:30:41.926: - scene 'Celular BW':
+08:30:41.926:     - source: 'Cor 4' (color_source_v3)
+08:30:41.926: - scene 'Slides':
+08:30:41.926:     - source: 'Cor 5' (color_source_v3)
+08:30:41.926: - scene 'Reunião Teams':
+08:30:41.926:     - source: 'Cor 6' (color_source_v3)
+08:30:41.926: - scene 'Vídeo de abertura':
+08:30:41.926:     - source: 'Cor 7' (color_source_v3)
+08:30:41.926: - scene 'Notebook do palco':
+08:30:41.926:     - source: 'Cor 8' (color_source_v3)
+08:30:41.926: - scene 'Cartão':
+08:30:41.926:     - source: 'Cartão (entrada)' (image_source)
+08:30:41.926: ------------------------------------------------
+08:30:42.124: [BW mesa] tela de montagem do OBS: ao alcance (bancada de provas)
+08:30:42.129: [BW medidor] MASTER ligado na mistura 2
+08:30:42.129: [BW medidor] REC ligado na mistura 1
+08:30:42.155: [BW saidas] motor ligado; 0 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+08:30:42.155: [BW rotas] motor ligado; subida e descida de 15 ms
+08:30:42.155: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+08:30:42.155: [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+08:30:42.155: [BW rotas] fontes de som preparadas: 2
+08:30:42.156: [BW mesa] menu de colecao de cenas escondido
+08:30:42.156: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+08:30:42.156: [BW mesa] menu Ferramentas vazio: escondido
+08:30:42.157: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:30:42.157: Switched to Preview/Program mode
+08:30:42.157: ------------------------------------------------
+08:30:42.287: [BW som] fontes com som no painel: 2
+08:30:42.312: [BW mesa] no ar: 'Palco aberto'
+08:30:42.345: [BW mesa] aviso de saida de som sem aparelho: na tela
+08:30:42.348: [BW mesa] aviso de microfone aberto: na tela
+08:30:42.348: [BW mesa] mesa na tela
+08:30:42.365: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+08:30:42.648: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+08:30:44.958: [BW abertura] evento aberto
+08:30:45.249: [BW abertura] evento aberto
+08:30:52.313: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+08:31:02.068: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from 127.0.0.1:52212
+08:31:02.252: User switched to scene 'Cartão'
+08:31:02.253: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:31:02.253: User switched Program to scene 'Cartão'
+08:31:02.581: [BW mesa] no ar: 'Cartão'
+08:31:02.606: User switched to scene 'Palco aberto'
+08:31:05.288: User switched to scene 'Cartão'
+08:31:05.345: ---------------------------------
+08:31:05.345: [x264 encoder: 'simple_video_recording'] preset: veryfast
+08:31:05.345: [x264 encoder: 'simple_video_recording'] profile: high
+08:31:05.345: [x264 encoder: 'simple_video_recording'] settings:
+08:31:05.345: 	rate_control: CRF
+08:31:05.345: 	bitrate:      0
+08:31:05.345: 	buffer size:  0
+08:31:05.345: 	crf:          17
+08:31:05.345: 	fps_num:      60
+08:31:05.345: 	fps_den:      1
+08:31:05.345: 	width:        640
+08:31:05.345: 	height:       360
+08:31:05.345: 	keyint:       250
+08:31:05.345: 
+08:31:05.348: ---------------------------------
+08:31:05.348: [FFmpeg aac encoder: 'simple_aac_recording0'] bitrate: 192, channels: 2, channel_layout: stereo, track: 1
+08:31:05.348: 
+08:31:05.378: ==== Recording Start ===============================================
+08:31:05.378: [ffmpeg muxer: 'simple_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-27 08-31-05.mkv'...
+08:31:15.439: [BW rec] alarme: a gravacao esta sem som (abaixo de -50 dB por 10 s)
+08:31:15.449: [BW mesa] aviso do REC: na tela
+08:31:32.221: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:31:32.221: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:31:32.338: [BW ajustar] previa: ver imagem, fundo xadrez
+08:31:32.338: [BW ajustar] aberta para 'Cartão'
+08:31:32.342: [BW mesa] tela Ajustar imagem
+08:31:33.143: [BW ajustar] previa: tela de video existe, 953 x 681, ligada; 17 desenhos em 0,8 s; fonte presente de 1280 x 720; tentativa 1
+08:32:56.170: [BW ajustar] previa: ver imagem, fundo branco
+08:33:01.973: [BW ajustar] previa: ver imagem, fundo preto
+08:33:09.789: [BW ajustar] previa: ver mascara, fundo preto
+08:33:40.591: [BW ajustar] conta-gotas: cor #0000FF pega no ponto 0.818 x 0.501 da imagem
+08:34:02.232: [BW ajustar] previa: ver imagem, fundo preto
+08:34:05.452: [BW ajustar] previa: ver imagem, fundo xadrez
+08:34:16.569: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 1, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:34:17.567: [BW ajustar] aplicacao n. 1: 53 quadros atrasados no desenho e 0 pulados na codificacao, em 64 quadros (1 s depois de aplicar)
+08:34:35.152: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 1, zoom 200%, cortes 0/0/0/0, cor 0/0/0)
+08:34:36.160: [BW ajustar] aplicacao n. 2: 47 quadros atrasados no desenho e 0 pulados na codificacao, em 56 quadros (1 s depois de aplicar)
+08:34:44.485: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 1, zoom 200%, cortes 0/0/0/0, cor 0/0/0)
+08:34:45.485: [BW ajustar] aplicacao n. 3: 56 quadros atrasados no desenho e 0 pulados na codificacao, em 66 quadros (1 s depois de aplicar)
+08:35:01.919: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:35:02.920: [BW ajustar] aplicacao n. 4: 11 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+08:35:12.870: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:35:13.869: [BW ajustar] aplicacao n. 5: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:35:17.669: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:35:18.669: [BW ajustar] aplicacao n. 6: 5 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:35:22.162: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:35:23.161: [BW ajustar] aplicacao n. 7: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+08:35:27.136: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:35:28.137: [BW ajustar] aplicacao n. 8: 6 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+08:35:31.773: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:35:32.773: [BW ajustar] aplicacao n. 9: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:35:39.004: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:35:40.004: [BW ajustar] aplicacao n. 10: 7 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:35:43.645: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:35:44.646: [BW ajustar] aplicacao n. 11: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:35:48.380: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:35:49.380: [BW ajustar] aplicacao n. 12: 8 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:35:52.971: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:35:53.970: [BW ajustar] aplicacao n. 13: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:35:57.607: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:35:58.609: [BW ajustar] aplicacao n. 14: 6 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+08:36:02.130: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:36:03.135: [BW ajustar] aplicacao n. 15: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:36:09.935: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:36:10.934: [BW ajustar] aplicacao n. 16: 6 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:36:14.437: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:36:15.436: [BW ajustar] aplicacao n. 17: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+08:36:19.245: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:36:20.246: [BW ajustar] aplicacao n. 18: 14 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:36:24.051: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:36:25.053: [BW ajustar] aplicacao n. 19: 34 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:36:28.977: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:36:29.977: [BW ajustar] aplicacao n. 20: 19 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:36:33.675: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:36:34.683: [BW ajustar] aplicacao n. 21: 36 quadros atrasados no desenho e 0 pulados na codificacao, em 57 quadros (1 s depois de aplicar)
+08:36:41.450: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:36:42.458: [BW ajustar] aplicacao n. 22: 22 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:36:46.131: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:36:47.132: [BW ajustar] aplicacao n. 23: 38 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+08:36:50.965: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:36:51.966: [BW ajustar] aplicacao n. 24: 8 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+08:36:55.323: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:36:56.324: [BW ajustar] aplicacao n. 25: 32 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:37:00.214: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:37:01.214: [BW ajustar] aplicacao n. 26: 6 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:37:05.189: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:37:06.189: [BW ajustar] aplicacao n. 27: 34 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:37:13.425: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:37:14.425: [BW ajustar] aplicacao n. 28: 24 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+08:37:18.631: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:37:19.633: [BW ajustar] aplicacao n. 29: 39 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+08:37:23.521: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:37:24.526: [BW ajustar] aplicacao n. 30: 25 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:37:28.239: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:37:29.252: [BW ajustar] aplicacao n. 31: 37 quadros atrasados no desenho e 0 pulados na codificacao, em 59 quadros (1 s depois de aplicar)
+08:37:33.167: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:37:34.169: [BW ajustar] aplicacao n. 32: 24 quadros atrasados no desenho e 0 pulados na codificacao, em 63 quadros (1 s depois de aplicar)
+08:37:38.113: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:37:39.118: [BW ajustar] aplicacao n. 33: 38 quadros atrasados no desenho e 0 pulados na codificacao, em 58 quadros (1 s depois de aplicar)
+08:37:46.795: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:37:47.798: [BW ajustar] aplicacao n. 34: 23 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:37:52.139: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:37:53.139: [BW ajustar] aplicacao n. 35: 37 quadros atrasados no desenho e 0 pulados na codificacao, em 57 quadros (1 s depois de aplicar)
+08:37:57.382: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:37:58.383: [BW ajustar] aplicacao n. 36: 23 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:38:02.670: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:38:03.672: [BW ajustar] aplicacao n. 37: 39 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:38:07.593: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:38:08.594: [BW ajustar] aplicacao n. 38: 8 quadros atrasados no desenho e 0 pulados na codificacao, em 62 quadros (1 s depois de aplicar)
+08:38:12.286: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:38:13.289: [BW ajustar] aplicacao n. 39: 31 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:38:19.208: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:38:20.210: [BW ajustar] aplicacao n. 40: 6 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:38:23.685: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:38:24.686: [BW ajustar] aplicacao n. 41: 32 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:38:28.712: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:38:29.712: [BW ajustar] aplicacao n. 42: 5 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:38:33.026: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-30)
+08:38:34.026: [BW ajustar] aplicacao n. 43: 32 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+08:38:37.955: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+08:38:38.956: [BW ajustar] aplicacao n. 44: 7 quadros atrasados no desenho e 0 pulados na codificacao, em 61 quadros (1 s depois de aplicar)
+08:38:44.667: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/-100)
+08:38:45.668: [BW ajustar] aplicacao n. 45: 30 quadros atrasados no desenho e 0 pulados na codificacao, em 58 quadros (1 s depois de aplicar)
+08:39:00.297: [BW ajustar] 'Cartão': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 40/0/0/0, cor 0/0/0)
+08:39:01.297: [BW ajustar] aplicacao n. 46: 22 quadros atrasados no desenho e 0 pulados na codificacao, em 58 quadros (1 s depois de aplicar)
+08:39:23.927: [BW ajustar] janela fechada com ajustes que nao foram para o ar: descartados
+08:39:23.927: [BW ajustar] tela fechada
+08:39:23.993: [BW mesa] de volta para a mesa (do Ajustar)
+08:39:41.747: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:39:41.747: User switched Program to scene 'Plateia'
+08:39:42.099: [BW mesa] no ar: 'Plateia'
+08:39:45.474: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+08:39:45.474: User switched Program to scene 'Cartão'
+08:39:45.788: [BW mesa] no ar: 'Cartão'
+08:39:45.815: User switched to scene 'Plateia'
+08:39:49.616: [ffmpeg muxer: 'simple_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-27 08-31-05.mkv' stopped
+08:39:49.616: Output 'simple_file_output': stopping
+08:39:49.616: Output 'simple_file_output': Total frames output: 31431
+08:39:49.616: Output 'simple_file_output': Total drawn frames: 18069 (31452 attempted)
+08:39:49.616: Output 'simple_file_output': Number of lagged frames due to rendering lag/stalls: 13383 (42.6%)
+08:39:49.618: ==== Recording Stop ================================================
+08:39:49.637: [BW rec] alarme: nenhum
+08:39:49.638: [BW mesa] aviso do REC: fora da tela
+08:39:54.222: [obs-websocket] [WebSocketServer::onClose] WebSocket client `127.0.0.1:52212` has disconnected with code `1006` and reason: End of File
+08:39:54.240: ==== Shutting down ==================================================
+08:39:54.330: Deduplication logic stopped.
+08:39:54.330: WASAPI: Device '' Terminated
+08:39:54.331: WASAPI: Device '' Terminated
+08:39:54.359: All scene data cleared
+08:39:54.359: ------------------------------------------------
+08:39:54.439: [BW som] fontes com som no painel: 0
+08:39:54.439: [BW mesa] aviso de microfone aberto: fora da tela
+08:39:54.439: Tried to call obs_frontend_streaming_active with no callbacks!
+08:39:54.439: Tried to call obs_frontend_recording_active with no callbacks!
+08:39:54.439: Tried to call obs_frontend_get_current_record_output_path with no callbacks!
+08:39:54.439: Tried to call obs_frontend_get_current_scene with no callbacks!
+08:39:54.439: Tried to call obs_frontend_preview_program_mode_active with no callbacks!
+08:39:54.442: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.448: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.448: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.450: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_save_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_save_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_save_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_save_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.455: Tried to call obs_frontend_remove_save_callback with no callbacks!
+08:39:54.456: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.456: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.456: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.456: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.489: [obs-websocket] [obs_module_unload] Shutting down...
+08:39:54.489: [obs-websocket] [WebSocketServer::ServerRunner] IO thread exited.
+08:39:54.490: [obs-websocket] [WebSocketServer::Stop] Server stopped successfully
+08:39:54.490: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.490: [obs-websocket] [obs_module_unload] Finished shutting down.
+08:39:54.492: Tried to call obs_frontend_remove_event_callback with no callbacks!
+08:39:54.492: [Scripting] Total detached callbacks: 0
+08:39:54.492: Freeing OBS context data
+08:39:54.533: == Profiler Results =============================
+08:39:54.533: run_program_init: 5388.95 ms
+08:39:54.533:  ┣OBSApp::AppInit: 32.839 ms
+08:39:54.533:  ┃ ┗OBSApp::InitLocale: 2.353 ms
+08:39:54.533:  ┗OBSApp::OBSInit: 5238.54 ms
+08:39:54.533:    ┣obs_startup: 13.136 ms
+08:39:54.533:    ┗OBSBasic::OBSInit: 2356.43 ms
+08:39:54.533:      ┣OBSBasic::InitBasicConfig: 10.489 ms
+08:39:54.533:      ┣OBSBasic::ResetAudio: 0.218 ms
+08:39:54.533:      ┣OBSBasic::ResetVideo: 1608.5 ms
+08:39:54.533:      ┃ ┗obs_init_graphics: 1607.92 ms
+08:39:54.533:      ┃   ┗shader compilation: 1597.14 ms
+08:39:54.533:      ┣OBSBasic::InitOBSCallbacks: 0.004 ms
+08:39:54.533:      ┣OBSBasic::InitHotkeys: 0.04 ms
+08:39:54.533:      ┣obs_load_all_modules2: 180.214 ms
+08:39:54.533:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.159 ms
+08:39:54.533:      ┃ ┣obs_init_module(aja.dll): 0.197 ms
+08:39:54.533:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.462 ms
+08:39:54.533:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+08:39:54.533:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+08:39:54.533:      ┃ ┣obs_init_module(decklink.dll): 2.951 ms
+08:39:54.533:      ┃ ┣obs_init_module(frontend-tools.dll): 9.553 ms
+08:39:54.533:      ┃ ┣obs_init_module(image-source.dll): 0.01 ms
+08:39:54.533:      ┃ ┣obs_init_module(move-transition.dll): 0.03 ms
+08:39:54.533:      ┃ ┣obs_init_module(nv-filters.dll): 0.254 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-browser.dll): 0.542 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 1.472 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-filters.dll): 0.039 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.172 ms
+08:39:54.533:      ┃ ┃ ┗nvenc_check: 0.116 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-outputs.dll): 0.018 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-qsv11.dll): 56.601 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-text.dll): 0.297 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-transitions.dll): 0.016 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-vst.dll): 0.009 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.013 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-websocket.dll): 8.96 ms
+08:39:54.533:      ┃ ┣obs_init_module(obs-x264.dll): 0.001 ms
+08:39:54.533:      ┃ ┣obs_init_module(rtmp-services.dll): 0.015 ms
+08:39:54.533:      ┃ ┣obs_init_module(text-freetype2.dll): 0.246 ms
+08:39:54.533:      ┃ ┣obs_init_module(vlc-video.dll): 0.032 ms
+08:39:54.533:      ┃ ┣obs_init_module(win-capture.dll): 2.443 ms
+08:39:54.533:      ┃ ┣obs_init_module(win-dshow.dll): 30.382 ms
+08:39:54.533:      ┃ ┣obs_init_module(win-wasapi.dll): 0.639 ms
+08:39:54.533:      ┃ ┗reset_win32_symbol_paths: 0.221 ms
+08:39:54.533:      ┣OBSBasic::InitService: 2.449 ms
+08:39:54.533:      ┣OBSBasic::ResetOutputs: 0.794 ms
+08:39:54.533:      ┣OBSBasic::CreateHotkeys: 0.048 ms
+08:39:54.533:      ┣OBSBasic::InitPrimitives: 0.245 ms
+08:39:54.533:      ┗OBSBasic::Load: 120.683 ms
+08:39:54.533: obs_hotkey_thread(25 ms): min=0.003 ms, median=0.008 ms, max=49.712 ms, 99th percentile=10.11 ms, 99.8288% below 25 ms
+08:39:54.533: audio_thread(Audio): min=0.005 ms, median=0.225 ms, max=154.17 ms, 99th percentile=78.661 ms
+08:39:54.533:  ┗receive_audio: min=0.004 ms, median=0.168 ms, max=19.752 ms, 99th percentile=0.239 ms, 0.94552 calls per parent call
+08:39:54.533:    ┣buffer_audio: min=0 ms, median=0.001 ms, max=0.05 ms, 99th percentile=0.002 ms
+08:39:54.533:    ┗do_encode: min=0.033 ms, median=0.164 ms, max=19.75 ms, 99th percentile=0.235 ms
+08:39:54.533:      ┣encode(simple_aac_recording0): min=0.031 ms, median=0.144 ms, max=0.261 ms, 99th percentile=0.184 ms
+08:39:54.533:      ┗send_packet: min=0 ms, median=0.021 ms, max=19.628 ms, 99th percentile=0.07 ms
+08:39:54.533: obs_graphics_thread(16.6667 ms): min=0.059 ms, median=18.374 ms, max=214.166 ms, 99th percentile=100.564 ms, 45.5855% below 16.667 ms
+08:39:54.533:  ┣tick_sources: min=0.001 ms, median=0.017 ms, max=29.962 ms, 99th percentile=6.267 ms
+08:39:54.533:  ┣output_frame: min=0.047 ms, median=17.143 ms, max=186.901 ms, 99th percentile=90.61 ms
+08:39:54.533:  ┃ ┣gs_context(video->graphics): min=0.047 ms, median=13.651 ms, max=156.1 ms, 99th percentile=86.845 ms
+08:39:54.533:  ┃ ┃ ┣render_video: min=0.013 ms, median=0.158 ms, max=106.185 ms, 99th percentile=16.833 ms
+08:39:54.533:  ┃ ┃ ┃ ┣render_main_texture: min=0.011 ms, median=0.062 ms, max=104.577 ms, 99th percentile=11.244 ms
+08:39:54.533:  ┃ ┃ ┃ ┣render_output_texture: min=0.016 ms, median=0.028 ms, max=33.552 ms, 99th percentile=7.457 ms, 0.913226 calls per parent call
+08:39:54.533:  ┃ ┃ ┃ ┣render_convert_texture: min=0.026 ms, median=0.045 ms, max=38.758 ms, 99th percentile=8.781 ms, 0.913226 calls per parent call
+08:39:54.533:  ┃ ┃ ┃ ┗stage_output_texture: min=0.004 ms, median=0.008 ms, max=31.096 ms, 99th percentile=0.886 ms, 0.913226 calls per parent call
+08:39:54.533:  ┃ ┃ ┣gs_flush: min=0.014 ms, median=0.097 ms, max=29.142 ms, 99th percentile=11.214 ms
+08:39:54.533:  ┃ ┃ ┗download_frame: min=0 ms, median=12.293 ms, max=153.399 ms, 99th percentile=85.382 ms, 0.913226 calls per parent call
+08:39:54.533:  ┃ ┗output_video_data: min=0.022 ms, median=0.114 ms, max=43.119 ms, 99th percentile=14.793 ms, 0.913175 calls per parent call
+08:39:54.533:  ┗render_displays: min=0 ms, median=0.225 ms, max=53.313 ms, 99th percentile=19.162 ms
+08:39:54.533: video_thread(video): min=0.177 ms, median=0.453 ms, max=105.36 ms, 99th percentile=14.267 ms
+08:39:54.533:  ┗receive_video: min=0.155 ms, median=0.245 ms, max=102.497 ms, 99th percentile=10.47 ms, 1.74066 calls per parent call
+08:39:54.533:    ┗do_encode: min=0.155 ms, median=0.244 ms, max=102.496 ms, 99th percentile=10.465 ms
+08:39:54.533:      ┣encode(simple_video_recording): min=0.139 ms, median=0.198 ms, max=102.429 ms, 99th percentile=10.185 ms
+08:39:54.533:      ┗send_packet: min=0.004 ms, median=0.032 ms, max=24.076 ms, 99th percentile=3.264 ms
+08:39:54.533: =================================================
+08:39:54.533: == Profiler Time Between Calls ==================
+08:39:54.533: obs_hotkey_thread(25 ms): min=24.046 ms, median=27.978 ms, max=135.745 ms, 14.7673% within ±2% of 25 ms (1.18245% lower, 84.0503% higher)
+08:39:54.533: obs_graphics_thread(16.6667 ms): min=0.243 ms, median=19.766 ms, max=214.221 ms, 18.1694% within ±2% of 16.667 ms (22.5665% lower, 59.2641% higher)
+08:39:54.533: =================================================
+08:39:54.732: Number of memory leaks: 0
