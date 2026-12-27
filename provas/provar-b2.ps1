@@ -205,6 +205,8 @@ function NoArAgora { return "$((Pede 'GetCurrentProgramScene' $null).responseDat
 function Corta([string]$cena) { Pede 'SetCurrentProgramScene' @{ sceneName = $cena } | Out-Null }
 function Midia { $r = (Pede 'GetMediaInputStatus' @{ inputName = 'Vídeos (entrada)' }).responseData; return @{ estado = "$($r.mediaState)"; t = [int]$r.mediaCursor } }
 function ArquivoDaLista { return [IO.Path]::GetFileNameWithoutExtension("$((Pede 'GetInputSettings' @{ inputName = 'Vídeos (entrada)' }).responseData.inputSettings.local_file)") }
+# espera acontecer, com teto: a maquina de prova varia muito de velocidade
+function Ate([scriptblock]$o, [int]$teto = 45) { for ($q = 0; $q -lt $teto * 2; $q++) { if (& $o) { return }; Start-Sleep -Milliseconds 500 } }
 $marcas = New-Object System.Collections.Generic.List[string]
 # a hora do ponto vem da propria gravacao: em maquina lenta ela comeca antes de o pedido responder
 function Ponto([string]$nome) { $d = (Pede 'GetRecordStatus' $null).responseData.outputDuration; $marcas.Add("$nome=$([math]::Round([double]$d / 1000.0, 3).ToString([Globalization.CultureInfo]::InvariantCulture))") }
@@ -238,8 +240,8 @@ Confere 'conferir nao mudou o ar' ((NoArAgora) -eq 'Câmera da prova')
 Diz "--- 2. No ar: sequencia e Proximo"
 $tCorte = Seg; Corta 'Vídeos'; Start-Sleep 2; Ponto 'um'; Foto '3-no-ar'
 Confere 'a tela diz o que esta no ar e o que vem' ((Tem $id 'NO AR') -and (Frase $id 'Depois: Dois'))
-Start-Sleep 6; Confere 'acabou o 1: entrou o 2 sozinho' ((ArquivoDaLista) -eq 'Dois') "($(ArquivoDaLista))"
-Ponto 'dois'
+Ate { (ArquivoDaLista) -eq 'Dois' }; Confere 'acabou o 1: entrou o 2 sozinho' ((ArquivoDaLista) -eq 'Dois') "($(ArquivoDaLista))"
+Start-Sleep 2; Ponto 'dois'
 Toca 'Próximo' 2000 | Out-Null; Ponto 'tres'
 Confere 'Proximo ja toca o 3' ((ArquivoDaLista) -eq 'Tres' -and (Midia).estado -match 'PLAYING') "($(ArquivoDaLista) $((Midia).estado))"
 
@@ -270,7 +272,7 @@ $so = Acha $id "Só este: $atual"; Clica $so 700 | Out-Null
 Toca 'Ao acabar: Voltar para a câmera' | Out-Null; Toca 'Som no ar: Sem som' 1500 | Out-Null; Ponto 'sem-som'
 Foto '5-regras'
 Confere 'a linha mostra a regra propria' (Frase $id 'Regra própria')
-Corta 'Câmera da prova'; Start-Sleep 1; Corta 'Vídeos'; Start-Sleep 9
+Corta 'Câmera da prova'; Start-Sleep 1; Corta 'Vídeos'; Ate { (NoArAgora) -eq 'Câmera da prova' }; Start-Sleep 1
 Confere 'acabou: a camera voltou para o ar' ((NoArAgora) -eq 'Câmera da prova') "($(NoArAgora))"; Ponto 'voltou'
 $grav = ParaDeGravar
 

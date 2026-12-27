@@ -7,11 +7,11 @@ def gerar(pasta):
         c = av.open(os.path.join(pasta, nome.capitalize() + '.mp4'), 'w')
         v = c.add_stream('libx264', rate=30); v.width, v.height, v.pix_fmt = 1280, 720, 'yuv420p'; v.options = {'g': '15', 'crf': '20'}
         s = c.add_stream('aac', rate=48000); s.layout = 'stereo'
-        for i in range(210):
-            q = np.zeros((720, 1280, 3), np.uint8); q[:] = CORES[nome]; x = i * 5; q[40:90, x:x + 50] = 255
+        for i in range(600):
+            q = np.zeros((720, 1280, 3), np.uint8); q[:] = CORES[nome]; x = i * 2; q[40:90, x:x + 50] = 255
             for p in v.encode(av.VideoFrame.from_ndarray(q, format='rgb24')): c.mux(p)
         for p in v.encode(): c.mux(p)
-        n = 48000 * 7; som = (0.25 * np.sin(2 * np.pi * TONS[nome] * np.arange(n) / 48000)).astype(np.float32)
+        n = 48000 * 20; som = (0.25 * np.sin(2 * np.pi * TONS[nome] * np.arange(n) / 48000)).astype(np.float32)
         for i in range(0, n - 1023, 1024):
             f = av.AudioFrame.from_ndarray(np.stack([som[i:i + 1024]] * 2), format='fltp', layout='stereo'); f.sample_rate = 48000; f.pts = i; f.time_base = fractions.Fraction(1, 48000)
             for p in s.encode(f): c.mux(p)
