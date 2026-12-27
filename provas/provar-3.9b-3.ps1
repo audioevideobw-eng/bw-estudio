@@ -157,8 +157,10 @@ $botao = Acha $id 'Rotas' 'Button'
 Confere 'a mesa tem o botao Rotas' ([bool]$botao)
 Clica $botao | Out-Null
 Start-Sleep 2
+# desde a 3.14 no desenho, Som e rotas e uma TELA dentro da janela da mesa; nas versoes de antes era a janela Rotas de som
 $janela = Acha $id 'Rotas de som' 'Window'
-Confere 'o botao abre a janela Rotas de som' ([bool]$janela)
+$tela = ((Nomes $id) -contains 'Text|Som e rotas')
+Confere 'o botao abre Som e rotas (tela dentro da mesa; nas versoes de antes, a janela Rotas de som)' ([bool]$janela -or $tela)
 Foto 'rotas-aberto'
 $nomes = Nomes $id
 $nomes | Where-Object { $_ -match ' em |Aparelho de|Rotas|tocando|procurando|sem aparelho|microfone da interface' } | Sort-Object -Unique | Set-Content "$Saida\nomes-do-painel.txt" -Encoding UTF8
@@ -258,8 +260,9 @@ $deixei = Trilhas 'Mesa de som'
 # ---------- 4. fechar
 $jp = $null
 if ($janela -and $janela.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$jp)) { $jp.Close() }
+if ($tela) { Clica (Acha $id 'Voltar para a mesa') | Out-Null }
 Start-Sleep 2
-Confere 'fechar a janela Rotas nao fecha o programa; a mesa continua' ((-not $pb.HasExited) -and -not (Acha $id 'Rotas de som' 'Window') -and [bool](Acha $id 'Rotas' 'Button'))
+Confere 'fechar Som e rotas nao fecha o programa; a mesa continua' ((-not $pb.HasExited) -and -not (Acha $id 'Rotas de som' 'Window') -and -not ((Nomes $id) -contains 'Text|Som e rotas') -and [bool](Acha $id 'Rotas' 'Button'))
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
 Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-painel.txt" -Encoding UTF8
