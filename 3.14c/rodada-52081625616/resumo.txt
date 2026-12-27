@@ -1,0 +1,67 @@
+﻿=== PROVA da tela SOM E ROTAS (3.14 no desenho) em 2026-12-27 08:30:20Z ===
+maquina do GitHub, sem aparelho de som: Fone e Telao saem para arquivos de bancada (o som medido e o desses arquivos); a Sala aponta para um aparelho que nao existe
+--- A. a tela
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] fontes de prova criadas (2 tons) (0 recusados)
+[PASSOU] o botao Rotas abre a tela Som e rotas dentro da janela da mesa (sem janela solta) 
+[PASSOU] cada fonte tem o nome (que escolhe), o nivel, o volume e o Aberto/Mudo 
+[PASSOU] cada uma das 6 saidas tem o volume dela, em 100% (Gravação, Transmissão, Reunião, Sala, Fone, Telão)
+[PASSOU] saidas de aparelho mostram o estado: Sala procurando o aparelho (nao existe), Fone e Telao tocando 
+[PASSOU] quem segue o Master, de fabrica: Transmissao, Sala e Telao sim; Fone nao; Gravacao e Reuniao nao tem a chave 
+[PASSOU] os tres modelos estao la: Todos ouvem, Só no fone, Só gravação e ao vivo 
+--- B. volume e Aberto/Mudo da fonte
+[PASSOU] cursor de Tom B em -9 dB: o programa diz -9 dB e a tela escreve -9 dB (-9.0 dB)
+[PASSOU] Aberto vira Mudo: a fonte fica muda no programa 
+[PASSOU] Mudo vira Aberto de novo 
+--- C. volume da saida, volume da fonte na saida, volume da fonte e Mudo, medidos no som que saiu no Fone
+[PASSOU] tocar no nome escolhe a fonte: Tom A escolhida, e o pe da tela fala dela 
+[PASSOU] a tela escreve os tres volumes: saida Fone 50%, Tom A no Fone 50%, Tom A -12 dB 
+  arquivo do Fone: 79.4 s; patamares achados (nivel eficaz, segundos): 0.1768 por 5.4 s, 0.0884 por 4.5 s, 0.0442 por 4.5 s, 0.0111 por 4.7 s, 0.1768 por 4.7 s, 0.0000 por 5.7 s, 0.1768 por 5.6 s, 0.0000 por 5.5 s
+[PASSOU] com tudo em 100%, o tom chega ao Fone no nivel de origem (0,177 eficaz, 10% de folga) (0.1768)
+[PASSOU] a sequencia tem os 8 patamares esperados, na ordem (8 achados)
+[PASSOU] patamar 1 (tudo em 100%): 1.0000 do nivel de origem, com 6% de folga (medido 1.0000)
+[PASSOU] patamar 2 (volume da SAIDA Fone em 50%): 0.5000 do nivel de origem, com 6% de folga (medido 0.5000)
+[PASSOU] patamar 3 (mais o volume da FONTE nessa saida em 50%): 0.2500 do nivel de origem, com 6% de folga (medido 0.2500)
+[PASSOU] patamar 4 (mais o volume da fonte em -12 dB): 0.0628 do nivel de origem, com 6% de folga (medido 0.0628)
+[PASSOU] patamar 5 (tudo de volta a 100%): 1.0000 do nivel de origem, com 6% de folga (medido 1.0000)
+[PASSOU] patamar 6 (fonte em Mudo): 0.0000 do nivel de origem, com 6% de folga (medido 0.0000)
+[PASSOU] patamar 7 (fonte Aberta de novo): 1.0000 do nivel de origem, com 6% de folga (medido 1.0000)
+[PASSOU] patamar 8 (rota desligada): 0.0000 do nivel de origem, com 6% de folga (medido 0.0000)
+--- D. os tres modelos, na fonte escolhida
+[PASSOU] Só no fone: Tom B fica so no Fone (mistura 5) (5)
+[PASSOU] a frase de baixo diz para onde a fonte vai 
+[PASSOU] Só gravação e ao vivo: Tom B em Gravacao e Transmissao (1 e 2) (1,2)
+[PASSOU] Todos ouvem: Tom B nas 6 (1,2,3,4,5,6)
+[PASSOU] modelo nao passa por cima de trava: Mesa de som com Todos ouvem entra em tudo MENOS na Sala (microfonia) (1,2,3,5,6)
+[PASSOU] modelo so mexe na fonte escolhida: Tom A continua como estava (1 e 2) (1,2)
+--- E. exemplo do dono: Tom B toca SO no Telao; nao vai para a gravacao, nem para o Fone, nem para a Sala que sumiu
+[PASSOU] Tom B ligado so no Telao e na Sala (misturas 4 e 6) (4,6)
+[PASSOU] a frase: Tom B vai para Sala e Telão; nao entra em Gravação, Ao vivo, Reunião e Fone 
+[PASSOU] o video que toca so no Telao NAO entra na gravacao (silencio no arquivo gravado) (nivel eficaz 0.000000)
+[PASSOU] NAO entra no Fone (silencio nos ultimos 3 s do arquivo do Fone) (maior nivel 0.000000)
+[PASSOU] toca no Telao, no nivel de origem (0,177 eficaz, 10% de folga), parado nos ultimos 3 s (mediana 0.1768)
+[PASSOU] a Sala continua procurando o aparelho; o programa segue 
+--- F. Segue o Master por saida, e o que fica guardado com o evento
+[PASSOU] a chave do Fone vira: Fone segue o Master: sim 
+[PASSOU] saida Telao em 80% e Tom B no Telao em 70% 
+[PASSOU] Voltar para a mesa: a tela some e a mesa volta, com o botao Rotas 
+[PASSOU] todos os controles foram achados (0 nao achados)
+[PASSOU] fechou sozinho 
+    [BW rotas] 'Mesa de som' em 5: desligada
+    [BW rotas] 'Mesa de som' em 6: desligada
+    [BW rotas] modelo 'So gravacao e ao vivo' numa fonte: 3 chaves mudaram
+    [BW rotas] 'Tom B' em 1: desligada
+    [BW rotas] 'Tom B' em 2: desligada
+    [BW rotas] 'Tom B' em 3: desligada
+    [BW rotas] 'Tom B' em 4: desligada
+    [BW rotas] 'Tom B' em 6: desligada
+    [BW rotas] modelo 'So no fone' numa fonte: 5 chaves mudaram
+    [BW rotas] 'Tom B' em 5: desligada
+    [BW rotas] 'Tom B' em 6: ligada
+    [BW rotas] 'Tom B' em 4: ligada
+    [BW master] Fone segue o Master
+    [BW rotas] painel fechado
+[PASSOU] ao abrir de novo: Telao em 80%, Tom B no Telao em 70% e o Fone seguindo o Master continuam 
+[PASSOU] ao abrir de novo: as rotas do Tom B continuam (Sala e Telao) 
+[PASSOU] fechou sozinho (segunda abertura) 
+=== FIM: 0 falha(s) ===
