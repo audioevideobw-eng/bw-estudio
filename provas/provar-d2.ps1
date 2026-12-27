@@ -213,9 +213,10 @@ function Mostra([int]$idp, $e) {
     $area = Acha $idp 'Fontes da mesa'; if (-not $area) { return }
     for ($volta = 0; $volta -lt 70; $volta++) {
         $r = $e.Current.BoundingRectangle; $a = $area.Current.BoundingRectangle
-        if ($r.IsEmpty -or ($r.Top -ge $a.Top - 1 -and $r.Bottom -le $a.Bottom + 1)) { return }
+        $meioY = ($r.Top + $r.Bottom) / 2
+        if ($r.IsEmpty -or ($r.Top -ge $a.Top - 1 -and $r.Bottom -le $a.Bottom + 1) -or ($r.Height -gt $a.Height - 2 -and $meioY -ge $a.Top + 40 -and $meioY -le $a.Bottom - 40)) { return }
         [BW.Mouse]::SetCursorPos([int]($a.X + $a.Width / 2), [int]($a.Y + $a.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 60
-        $giro = if ($r.Top -lt $a.Top) { [uint32]120 } else { [uint32]4294967176 }
+        $giro = if (($r.Top + $r.Bottom) / 2 -lt ($a.Top + $a.Bottom) / 2) { [uint32]120 } else { [uint32]4294967176 }
         [BW.Mouse]::mouse_event(0x0800, 0, 0, $giro, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 220
     }
 }

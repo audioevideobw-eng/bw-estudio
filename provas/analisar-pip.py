@@ -56,6 +56,8 @@ def faixa(hz, de, ate):
     t0, x = som
     i0, i1 = max(0, int((de - t0) * 48000)), max(0, int((ate - t0) * 48000))
     j = np.hanning(2400); k = int(round(hz / 20.0)); r = []
+    # a gravacao pode acabar antes do fim da janela pedida (o som termina um pouco antes da hora marcada): mede so o que existe
+    i1 = min(i1, len(x))
     for i in range(i0, i1 - 2400, 2400):
         X = np.fft.rfft(x[i:i + 2400].astype(np.float64) * j)
         r.append(20 * np.log10(max(2 * abs(X[k]) / j.sum(), 1e-9)))

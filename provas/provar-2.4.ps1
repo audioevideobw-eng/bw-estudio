@@ -177,7 +177,8 @@ function Mostra($e) {
     if (-not $area) { return }
     for ($volta = 0; $volta -lt 70; $volta++) {
         $q = $e.Current.BoundingRectangle
-        if ($q.IsEmpty -or ($q.Top -ge $area.Top + 2 -and $q.Bottom -le $area.Bottom - 2)) { return }
+        $meioY = ($q.Top + $q.Bottom) / 2
+        if ($q.IsEmpty -or ($q.Top -ge $area.Top + 2 -and $q.Bottom -le $area.Bottom - 2) -or ($meioY -ge $area.Top + 12 -and $meioY -le $area.Bottom - 12 -and $q.Height -lt 60)) { return }
         [BW.Mouse]::SetCursorPos([int]($area.X + $area.Width / 2), [int]($area.Y + $area.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 60
         $giro = if ($q.Top -lt $area.Top + 2) { [uint32]120 } else { [uint32]4294967176 }
         [BW.Mouse]::mouse_event(0x0800, 0, 0, $giro, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 220

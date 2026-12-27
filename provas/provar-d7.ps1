@@ -269,10 +269,10 @@ Confere 'parou de gravar: o ponto some' (-not (Acha $id 'Gravando'))
 $pyA = @"
 import sys, av, numpy as np
 c = av.open(sys.argv[1]); p = []
-rs = av.AudioResampler(format='flt', layout='mono', rate=48000)
+rs = av.AudioResampler(format='fltp', layout='stereo', rate=48000)   # cada lado separado: somar os dois lados aumentaria o pico
 for f in c.decode(audio=0):
-    for g in rs.resample(f): p.append(g.to_ndarray().reshape(-1))
-x = np.concatenate(p); x = x[48000:-48000] if len(x) > 3 * 48000 else x
+    for g in rs.resample(f): p.append(g.to_ndarray())
+x = np.concatenate(p, axis=1); x = x[:, 48000:-48000] if x.shape[1] > 3 * 48000 else x
 print('ARQUIVO pico=%.2f' % (20 * np.log10(max(1e-6, float(np.max(np.abs(x)))))))
 "@
 [System.IO.File]::WriteAllText((Join-Path $pasta 'pico.py'), $pyA, $utf8)
