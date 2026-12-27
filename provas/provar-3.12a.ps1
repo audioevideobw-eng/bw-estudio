@@ -189,10 +189,12 @@ FotoPng 'mesa-ao-abrir'
 Diz "--- B. nenhuma saida de som tem aparelho: aviso fixo na mesa, com o botao das Rotas"
 Confere 'aviso na mesa: nenhuma saida de som tem aparelho' (Frase $id 'Nenhuma saída de som tem aparelho')
 Aperta $id 'Abrir as Rotas'; Start-Sleep 2
-$rotas = @(Nomes $id | Where-Object { $_ -match '^Window\|Rotas' })
-Confere 'o botao do aviso abre a janela das Rotas' ($rotas.Count -ge 1) "($($rotas -join '; '))"
+# desde a 3.14 no desenho, Som e rotas e uma TELA dentro da mesa; nas versoes de antes era a janela Rotas de som
+$rotas = @(Nomes $id | Where-Object { $_ -match '^Window\|Rotas' -or $_ -eq 'Text|Som e rotas' })
+Confere 'o botao do aviso abre Som e rotas (tela dentro da mesa; antes, a janela das Rotas)' ($rotas.Count -ge 1) "($($rotas -join '; '))"
 Foto 'aviso-saida-e-rotas'
-[System.Windows.Forms.SendKeys]::SendWait('%{F4}'); Start-Sleep 2
+if (@($rotas | Where-Object { $_ -match '^Window' }).Count) { [System.Windows.Forms.SendKeys]::SendWait('%{F4}') } else { Aperta $id 'Voltar para a mesa' }
+Start-Sleep 2
 Confere 'fechar as Rotas nao fechou o programa nem saiu da mesa' ((-not $pb.HasExited) -and (NaMesa $id))
 Confere 'o aviso continua na tela depois de abrir e fechar as Rotas' (Frase $id 'Nenhuma saída de som tem aparelho')
 Aperta $id 'Entendi o aviso das saídas'; Start-Sleep 2

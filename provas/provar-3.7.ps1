@@ -299,8 +299,9 @@ if ($campo -and $abrir -and $campo.TryGetCurrentPattern([System.Windows.Automati
 Start-Sleep 4
 $cenasV = @((Pede 'GetSceneList' $null).responseData.scenes | ForEach-Object { $_.sceneName })
 Confere 'a lista de videos recebeu um video que troca de cor a cada segundo, e a fonte Videos nasceu' ($pos -and ($cenasV -contains 'Vídeos'))
-# fecha a janela da lista e escolhe Videos no PIP (tirando do ar antes)
-try { $wp = $null; if ($janelaL.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.Close() } } catch {}
+# fecha a lista (janela nas versoes de antes; desde a B2, tela dentro da mesa) e escolhe Videos no PIP (tirando do ar antes)
+if ($janelaL) { try { $wp = $null; if ($janelaL.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.Close() } } catch {} }
+else { Clica (Acha $id 'Voltar para a mesa') | Out-Null }
 Start-Sleep 1
 $script:raizCurta = $janelaP
 Aperta $id 'Tirar o PIP do ar'; Start-Sleep 1

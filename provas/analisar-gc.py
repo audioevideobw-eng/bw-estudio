@@ -131,8 +131,10 @@ elif modo == 'entradas':
             meiosE = len(set(round(m, 2) for m in mistE if 0.08 < m < 0.92)); meiosS = len(set(round(m, 2) for m in mistS if 0.08 < m < 0.92))
             parada = all(abs(t - 281) <= 2 for t in topoE + topoS)
             cresce = all(mistE[i] <= mistE[i + 1] + 0.03 for i in range(len(mistE) - 1)); cai = all(mistS[i] + 0.03 >= mistS[i + 1] for i in range(len(mistS) - 1))
-            confere('Fusão, entrada: a barra aparece aos poucos no lugar (sem se mexer), em 0,2 a 0,45 s', cresce and meiosE >= 5 and parada and 0.2 <= tEntra <= 0.45, f'({tEntra:.2f} s; {meiosE} graus de transparencia no meio)')
-            confere('Fusão, saida: a barra some aos poucos, em 0,2 a 0,45 s', cai and meiosS >= 5 and 0.2 <= tSai <= 0.45, f'({tSai:.2f} s; {meiosS} graus de transparencia no meio)')
+            # o que cada parte da conferencia deu vai escrito, para a falha dizer qual foi (o criterio e o mesmo)
+            passos = lambda ms: ' '.join(f'{m:.2f}' for m in ms)
+            confere('Fusão, entrada: a barra aparece aos poucos no lugar (sem se mexer), em 0,2 a 0,45 s', cresce and meiosE >= 5 and parada and 0.2 <= tEntra <= 0.45, f'({tEntra:.2f} s; {meiosE} graus de transparencia no meio; so cresce: {"sim" if cresce else "NAO"}; parada no lugar: {"sim" if parada else "NAO"}; alturas vistas: {sorted(set(topoE + topoS))}; passos: {passos(mistE)})')
+            confere('Fusão, saida: a barra some aos poucos, em 0,2 a 0,45 s', cai and meiosS >= 5 and 0.2 <= tSai <= 0.45, f'({tSai:.2f} s; {meiosS} graus de transparencia no meio; so cai: {"sim" if cai else "NAO"}; passos: {passos(mistS)})')
         else:
             confere('Seco: entra e sai de uma vez (no maximo 2 quadros de passagem em cada ponta)', (c1 - a) <= 2 and (b - c2) <= 2, f'(entrada {c1 - a} quadros, saida {b - c2} quadros)')
         confere(f'{nomes[k]}: ficou inteira no ar por mais de 1 s entre a entrada e a saida', linhas[c2][0] - linhas[c1][0] >= 1.0, f'({linhas[c2][0] - linhas[c1][0]:.2f} s)')
