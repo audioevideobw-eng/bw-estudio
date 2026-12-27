@@ -232,8 +232,15 @@ Foto 'medidores-sem-som'
 
 Diz "--- B. um tom de 1 kHz a -12 dB no programa: os dois medem o que sai"
 Pede 'CreateInput' @{ sceneName = 'Palco aberto'; inputName = 'Tom da prova'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = ($tom -replace '\\', '/'); is_local_file = $true; looping = $true } } | Out-Null
-Start-Sleep 5
+Start-Sleep 3
+# a fonte nasceu com a cena ja no ar: sai e volta, para ela entrar no ar como entra num corte de verdade
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 2
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 4
 $tr0 = Trilhas 'Tom da prova'; Diz "  trilhas do tom ao nascer: $tr0"
+$stTom = (Pede 'GetMediaInputStatus' @{ inputName = 'Tom da prova' }).responseData
+$nivelTom = (Pede 'GetInputVolume' @{ inputName = 'Tom da prova' }).responseData
+$mudoTom = (Pede 'GetInputMute' @{ inputName = 'Tom da prova' }).responseData.inputMuted
+Confere 'o tom esta mesmo tocando e no ar (antes de olhar o medidor)' ("$($stTom.mediaState)" -eq 'OBS_MEDIA_STATE_PLAYING' -and -not $mudoTom -and "$((Pede 'GetCurrentProgramScene' $null).responseData.currentProgramSceneName)" -eq 'Palco aberto') "($($stTom.mediaState), cursor $($stTom.mediaCursor) ms, volume $($nivelTom.inputVolumeDb) dB, mudo $mudoTom)"
 Pede 'SetInputAudioTracks' @{ inputName = 'Tom da prova'; inputAudioTracks = @{ '1' = $true; '2' = $true } } | Out-Null; Start-Sleep 3
 $vm = Medidor $id 'MASTER'; $vr = Medidor $id 'REC'
 Confere 'MASTER mede o tom: -12,0 dB com ate 0,5 de diferenca' ($null -ne $vm -and [Math]::Abs($vm + 12.04) -le 0.5) "($(Dito $id 'MASTER'))"
