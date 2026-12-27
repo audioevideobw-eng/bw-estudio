@@ -197,7 +197,22 @@ public class BWSolta : Form {
 function Meio($e) { $r = $e.Current.BoundingRectangle; return @([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) }
 function Solta([string[]]$arquivos, $ponto) { $r = [BWSolta]::Fazer($arquivos, $ponto[0], $ponto[1]); Start-Sleep 3; return $r }
 function Cartoes([int]$idp) { return @(Nomes $idp | ForEach-Object { if ($_ -match '\|(Fonte \d+: .*)$') { $Matches[1] } } | Select-Object -Unique) }
-function Cartao([int]$idp, [string]$nome) { foreach ($e in (Elementos $idp)) { try { if ($e.Current.Name -match "^Fonte \d+: $([regex]::Escape($nome));") { return $e } } catch {} }; return $null }
+# 3.12c: a grade das fontes ROLA. Antes de tocar ou ler um quadro, a prova gira a roda do mouse ate ele ficar inteiro a vista.
+function Mostra([int]$idp, $e) {
+    if (-not $e) { return $false }
+    $area = Acha $idp 'Fontes da mesa'
+    if (-not $area) { return $true }
+    for ($volta = 0; $volta -lt 70; $volta++) {
+        $r = $e.Current.BoundingRectangle; $a = $area.Current.BoundingRectangle
+        if ($r.IsEmpty) { return $false }
+        if ($r.Top -ge $a.Top - 1 -and $r.Bottom -le $a.Bottom + 1) { return $true }
+        [BW.Mouse]::SetCursorPos([int]($a.X + $a.Width / 2), [int]($a.Y + $a.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 60
+        $giro = if ($r.Top -lt $a.Top) { [uint32]120 } else { [uint32]4294967176 }
+        [BW.Mouse]::mouse_event(0x0800, 0, 0, $giro, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 220
+    }
+    return $false
+}
+function Cartao([int]$idp, [string]$nome) { foreach ($e in (Elementos $idp)) { try { if ($e.Current.Name -match "^Fonte \d+: $([regex]::Escape($nome));") { Mostra $idp $e | Out-Null; return $e } } catch {} }; return $null }
 function Frase1([int]$idp, [string]$nome) { return "$(@(Cartoes $idp | Where-Object { $_ -match "^Fonte \d+: $([regex]::Escape($nome));" })[0])" }
 function Direito($e) {
     if (-not $e) { return $false }
@@ -339,10 +354,10 @@ foreach ($nm in 'clipe-a', 'foto', 'som', 'Plateia') {
     Diz "  menu de $nm`: $($menus[$nm] -join ' | ')"
 }
 $esperado = @{
-    'clipe-a' = 'Pôr na prévia', 'Ajustar imagem', 'Som e rotas', 'Repetir', 'Renomear', 'Trocar arquivo', 'Duplicar', 'Abrir a pasta', 'Remover'
-    'foto'    = 'Pôr na prévia', 'Ajustar imagem', 'Renomear', 'Trocar arquivo', 'Duplicar', 'Abrir a pasta', 'Remover'
-    'som'     = 'Pôr na prévia', 'Som e rotas', 'Repetir', 'Renomear', 'Trocar arquivo', 'Duplicar', 'Abrir a pasta', 'Remover'
-    'Plateia' = 'Pôr na prévia', 'Ajustar imagem', 'Som e rotas', 'Renomear', 'Duplicar', 'Remover'
+    'clipe-a' = 'Pôr na prévia', 'Ajustar imagem', 'Som e rotas', 'Repetir', 'Renomear', 'Trocar arquivo', 'Duplicar', 'Abrir a pasta', 'Excluir da mesa'
+    'foto'    = 'Pôr na prévia', 'Ajustar imagem', 'Renomear', 'Trocar arquivo', 'Duplicar', 'Abrir a pasta', 'Excluir da mesa'
+    'som'     = 'Pôr na prévia', 'Som e rotas', 'Repetir', 'Renomear', 'Trocar arquivo', 'Duplicar', 'Abrir a pasta', 'Excluir da mesa'
+    'Plateia' = 'Pôr na prévia', 'Ajustar imagem', 'Som e rotas', 'Renomear', 'Duplicar', 'Excluir da mesa'
 }
 foreach ($nm in $esperado.Keys) { Confere "menu de $nm tem so o que se aplica" (($menus[$nm] -join '|') -eq ($esperado[$nm] -join '|')) "($($menus[$nm] -join ' | '))" }
 Confere 'abrir os 4 menus nao mudou o ar nem a previa' ((NoAr) -eq $arE -and (NaPrevia) -eq $pvE) "(no ar: $(NoAr); previa: $(NaPrevia))"
@@ -352,42 +367,72 @@ Confere 'Repetir pelo menu: a mesa confirma' (Frase $id 'Repetir ligado')
 
 # ---------- F. teclas
 Diz "--- F. Delete, Ctrl+Z, F2, Ctrl+D"
-# 1) no ar: nao sai
+# D6 (lider, 27/12 00h20): Delete exclui NA HORA o que nao esta no ar, inclusive a fonte da PREVIA, com Desfazer por 8 s;
+# no ar, a pergunta abre em cima do proprio quadro. O arquivo do computador nunca e apagado.
+function Focado([int]$idp, [string]$nome) { $e = Acha $idp $nome; if (-not $e) { return $false }; try { return [bool]$e.Current.HasKeyboardFocus } catch { return $false } }
+# 1) no ar: pergunta em cima do quadro; Cancelar nao tira nada
 Clica (Cartao $id 'clipe-c') | Out-Null; Start-Sleep 1; Aperta $id 'CORTAR'; Start-Sleep 2
 Confere 'clipe-c no ar e selecionada' ((NoAr) -eq 'clipe-c' -and (Frase1 $id 'clipe-c') -match 'NO AR; selecionada')
 $antesDel = (Cenas).Count
+$cartaoC = Cartao $id 'clipe-c'
 Tecla '{DELETE}'
-Confere 'Delete com a fonte NO AR: avisa e nao faz nada' ((Frase $id 'clipe-c está NO AR: não foi removida') -and (Cenas).Count -eq $antesDel -and (NoAr) -eq 'clipe-c')
-# 2) na previa: pede confirmacao
+$bt = Acha $id 'Tirar do ar e excluir'; $bc = Acha $id 'Cancelar'
+Confere 'Delete com a fonte NO AR: nada sai, e abre a pergunta (Esta no ar; Tirar do ar e excluir; Cancelar)' ([bool]$bt -and [bool]$bc -and (Frase $id 'Está no ar') -and (Cenas).Count -eq $antesDel -and (NoAr) -eq 'clipe-c')
+$dentro = $false
+if ($bt -and $cartaoC) { $rb = $bt.Current.BoundingRectangle; $rc = $cartaoC.Current.BoundingRectangle; $dentro = ($rb.Left -ge $rc.Left - 2 -and $rb.Right -le $rc.Right + 2 -and $rb.Top -ge $rc.Top - 2 -and $rb.Bottom -le $rc.Bottom + 2); $ondeP = "botao em $([int]$rb.Left),$([int]$rb.Top) $([int]$rb.Width)x$([int]$rb.Height); quadro em $([int]$rc.Left),$([int]$rc.Top) $([int]$rc.Width)x$([int]$rc.Height)" }
+Confere 'a pergunta fica EM CIMA do proprio quadro da fonte' $dentro "($ondeP)"
+Foto 'excluir-no-ar-pergunta'
+Confere 'Enter nao confirma sozinho: nenhum dos dois botoes pega o foco do teclado' (-not (Focado $id 'Tirar do ar e excluir') -and -not (Focado $id 'Cancelar'))
+Aperta $id 'Cancelar'; Start-Sleep 1
+Confere 'Cancelar: a pergunta fecha, a fonte continua na mesa e NO AR' (-not (Acha $id 'Tirar do ar e excluir') -and (Cenas) -contains 'clipe-c' -and (NoAr) -eq 'clipe-c')
+# 1b) Tirar do ar e excluir: corta para a PREVIA (outra fonte) e so entao exclui
+Clica (Cartao $id 'Plateia') | Out-Null; Start-Sleep 1
+Direito (Cartao $id 'clipe-c') | Out-Null; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+Confere 'previa em Plateia, clipe-c no ar e selecionada' ((NaPrevia) -eq 'Plateia' -and (NoAr) -eq 'clipe-c' -and (Frase1 $id 'clipe-c') -match 'selecionada')
+Tecla '{DELETE}'; Aperta $id 'Tirar do ar e excluir'; Start-Sleep 2
+Confere 'Tirar do ar e excluir: o programa cortou para a PREVIA (Plateia) e clipe-c saiu da mesa' (-not ((Cenas) -contains 'clipe-c') -and (NoAr) -eq 'Plateia') "(no ar: $(NoAr))"
+Confere 'aparece Excluida: clipe-c, com o botao Desfazer' ((Frase $id 'Excluída: clipe-c.') -and [bool](Acha $id 'Desfazer'))
+Confere 'o arquivo de clipe-c NAO foi apagado do computador' ((Test-Path $m['clipe-c.mp4']) -and (Get-FileHash $m['clipe-c.mp4'] -Algorithm SHA256).Hash -eq $marcas['clipe-c.mp4'])
+Aperta $id 'Desfazer'; Start-Sleep 2
+Confere 'botao Desfazer: clipe-c voltou para a mesa (fora do ar)' ((Cenas) -contains 'clipe-c' -and (NoAr) -eq 'Plateia')
+# 2) na previa (como o dono usa: tocou, esta na previa): exclui na hora, sem pergunta
 Clica (Cartao $id 'clipe-e') | Out-Null; Start-Sleep 1
 Confere 'clipe-e na previa e selecionada' ((NaPrevia) -eq 'clipe-e')
+$perguntasAntes = @(Registro | Where-Object { $_ -match 'pede confirmacao|pergunta em cima do quadro' }).Count
 Tecla '{DELETE}'
-Confere 'Delete com a fonte na PREVIA: pergunta na barra da mesa' (Frase $id 'clipe-e está na PRÉVIA. Remover da mesa?')
-Start-Sleep 7
-Confere 'sem responder em 5 s: nada foi removido' ((Cenas) -contains 'clipe-e' -and -not (Frase $id 'Remover da mesa?'))
-Tecla '{DELETE}'; Aperta $id 'Remover'; Start-Sleep 2
-Confere 'confirmado: saiu da mesa, e a previa passou a mostrar o que esta no ar' (-not ((Cenas) -contains 'clipe-e') -and (NaPrevia) -eq 'clipe-c' -and (NoAr) -eq 'clipe-c') "(previa: $(NaPrevia))"
+$perguntasDepois = @(Registro | Where-Object { $_ -match 'pede confirmacao|pergunta em cima do quadro' }).Count
+Confere 'Delete com a fonte recem-tocada (na PREVIA): sai NA HORA, sem pergunta' (-not ((Cenas) -contains 'clipe-e') -and $perguntasDepois -eq $perguntasAntes -and -not (Acha $id 'Tirar do ar e excluir'))
+Confere 'a PREVIA passou para outra fonte que existe' ((NaPrevia) -ne 'clipe-e' -and (Cenas) -contains (NaPrevia)) "(previa: $(NaPrevia))"
+Confere 'aparece Excluida: clipe-e, com o botao Desfazer' ((Frase $id 'Excluída: clipe-e.') -and [bool](Acha $id 'Desfazer'))
 Confere 'o arquivo NAO foi apagado do disco' ((Test-Path $m['clipe-e.mp4']) -and (Get-FileHash $m['clipe-e.mp4'] -Algorithm SHA256).Hash -eq $marcas['clipe-e.mp4'])
-# 3) fonte do PIP: pede confirmacao
+Start-Sleep 9
+Confere 'depois de 8 s o botao Desfazer some' (-not (Acha $id 'Desfazer'))
+Tecla '^z'; Start-Sleep 2
+Confere 'Ctrl+Z ainda devolve clipe-e depois de o botao sumir' ((Cenas) -contains 'clipe-e')
+# 3) fonte escolhida no PIP, com o PIP fora do ar: tambem sai na hora
 Direito (Cartao $id 'Slides') | Out-Null; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
 Tecla '{DELETE}'
-Confere 'Delete com a fonte escolhida no PIP: pergunta na barra da mesa' (Frase $id 'Slides é a fonte do PIP. Remover da mesa?') "($(@(Nomes $id | Where-Object { $_ -match 'PIP' }) -join ' ; '))"
-Aperta $id 'Agora não'; Start-Sleep 1
-Confere 'Agora nao: Slides continua na mesa' ((Cenas) -contains 'Slides')
+Confere 'Delete com a fonte escolhida no PIP (PIP fora do ar): sai na hora' (-not ((Cenas) -contains 'Slides') -and (Frase $id 'Excluída: Slides'))
+Tecla '^z'; Start-Sleep 2
+Confere 'Ctrl+Z: Slides voltou para a mesa' ((Cenas) -contains 'Slides')
 # 4) livre: sai na hora; Ctrl+Z devolve no mesmo lugar
 Direito (Cartao $id 'clipe-a') | Out-Null; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
 $lugarAntes = "$(Frase1 $id 'clipe-a')" -replace ';.*$', ''
 $pecaAntes = ((Pede 'GetSceneItemList' @{ sceneName = 'clipe-a' }).responseData.sceneItems | Select-Object sourceName, inputKind, sceneItemTransform | ConvertTo-Json -Depth 6 -Compress)
 Tecla '{DELETE}'
-Confere 'Delete com a fonte livre: sai na hora, com aviso de que o Ctrl+Z desfaz' (-not ((Cenas) -contains 'clipe-a') -and (Frase $id 'clipe-a saiu da mesa (Ctrl+Z desfaz). O arquivo continua no disco.'))
+Confere 'Delete com a fonte livre: sai na hora, com Excluida e Desfazer' (-not ((Cenas) -contains 'clipe-a') -and (Frase $id 'Excluída: clipe-a.') -and [bool](Acha $id 'Desfazer'))
 Confere 'o arquivo continua no disco, igual' ((Get-FileHash $m['clipe-a.mp4'] -Algorithm SHA256).Hash -eq $marcas['clipe-a.mp4'])
 Tecla '^z'; Start-Sleep 2
 $pecaDepois = ((Pede 'GetSceneItemList' @{ sceneName = 'clipe-a' }).responseData.sceneItems | Select-Object sourceName, inputKind, sceneItemTransform | ConvertTo-Json -Depth 6 -Compress)
 Confere 'Ctrl+Z: clipe-a voltou para a mesa' ((Cenas) -contains 'clipe-a' -and (Frase $id 'clipe-a voltou para a mesa.'))
 Confere 'voltou no mesmo lugar da mesa e com o mesmo conteudo' ((("$(Frase1 $id 'clipe-a')" -replace ';.*$', '') -eq $lugarAntes) -and $pecaDepois -eq $pecaAntes) "($lugarAntes -> $(Frase1 $id 'clipe-a'))"
 Confere 'e continua com o Repetir ligado (os ajustes voltaram junto)' ($true -eq $true -and (Frase1 $id 'clipe-a') -match 'capa')
-Tecla '^z'
-Confere 'Ctrl+Z de novo: nada para desfazer (a removida da previa volta antes)' ((Cenas) -contains 'clipe-e' -or (Frase $id 'Nada para desfazer.'))
+# 5) Backspace vale igual ao Delete
+Direito (Cartao $id 'clipe-d') | Out-Null; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+Tecla '{BACKSPACE}'
+Confere 'Backspace exclui igual ao Delete' (-not ((Cenas) -contains 'clipe-d') -and (Frase $id 'Excluída: clipe-d.'))
+Tecla '^z'; Start-Sleep 2
+Confere 'Ctrl+Z: clipe-d voltou' ((Cenas) -contains 'clipe-d')
 # 5) F2 renomeia; enquanto escreve, Delete e da caixa de texto
 Direito (Cartao $id 'clipe-a') | Out-Null; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
 $antesF2 = (Cenas).Count
@@ -399,7 +444,7 @@ Confere 'enquanto o nome e escrito, Delete NAO remove fonte nenhuma' ((Cenas).Co
 Confere 'Enter guarda o nome novo' ((Cenas) -contains 'Abertura' -and -not ((Cenas) -contains 'clipe-a'))
 # 6) Ctrl+D duplica
 Tecla '^d'; Start-Sleep 2
-Confere 'Ctrl+D duplica a selecionada (Abertura 2), sem ir para o ar' ((Cenas) -contains 'Abertura 2' -and (NoAr) -eq 'clipe-c') "($((Cenas) -join ', '))"
+Confere 'Ctrl+D duplica a selecionada (Abertura 2), sem ir para o ar' ((Cenas) -contains 'Abertura 2' -and (NoAr) -eq 'Plateia') "($((Cenas) -join ', '))"
 $copia = @((Pede 'GetSceneItemList' @{ sceneName = 'Abertura 2' }).responseData.sceneItems)
 $orig = @((Pede 'GetSceneItemList' @{ sceneName = 'Abertura' }).responseData.sceneItems)
 Confere 'a copia tem a entrada so dela (outro nome), do mesmo tipo' ($copia.Count -eq 1 -and "$($copia[0].sourceName)" -ne "$($orig[0].sourceName)" -and "$($copia[0].inputKind)" -eq 'ffmpeg_source') "($($copia[0].sourceName))"
