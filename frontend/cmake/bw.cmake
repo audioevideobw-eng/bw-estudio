@@ -8,6 +8,12 @@ target_sources(
     bw/BWAjustar.hpp
     bw/BWCamadas.cpp
     bw/BWCamadas.hpp
+    bw/BWCena.cpp
+    bw/BWCena.hpp
+    bw/BWCenaDoc.cpp
+    bw/BWCenaDoc.hpp
+    bw/BWCenaPainel.cpp
+    bw/BWCenaPainel.hpp
     bw/BWControle.cpp
     bw/BWControle.hpp
     bw/BWFontes.cpp

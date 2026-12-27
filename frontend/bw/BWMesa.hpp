@@ -28,6 +28,7 @@
 #include <vector>
 
 class BWAdicionarFonte;
+class BWCenaPainel;
 class BWSom;
 class BWRotasPainel;
 class BWAjustar;
@@ -238,6 +239,8 @@ private:
 	void FecharConfirmacao();
 	void EsconderForaDaPrimeiraVersao();
 	void MostrarAdicionarFonte(bool mostrar);
+	/* 3.13b: abre a tela Montar cena; com uma cena, é para editar aquela */
+	void MostrarMontarCena(obs_source_t *cena = nullptr);
 	void LigarPainelSom(bool ligar);
 	void AcertarBotoes();
 	/* 3.12c: overlay de 1 a 8 */
@@ -282,7 +285,11 @@ private:
 	QStackedLayout *pilha = nullptr;
 	QWidget *conteudo = nullptr;
 	BWAdicionarFonte *adicionar = nullptr;
+	/* vale também para a tela Montar cena: a mesa está atrás e não responde a teclas */
 	bool adicionando = false;
+	BWCenaPainel *montarCena = nullptr;
+	bool montandoCena = false;
+	OBSWeakSource cenaParaEditar;
 	BWSom *som = nullptr;
 	QPushButton *botaoSom = nullptr;
 	QPushButton *botaoRotas = nullptr;

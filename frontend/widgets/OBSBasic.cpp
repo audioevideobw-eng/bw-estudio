@@ -29,6 +29,7 @@
 #include <bw/BWSaidas.hpp>
 #include <bw/BWAbertura.hpp>
 #include <bw/BWCamadas.hpp>
+#include <bw/BWCena.hpp>
 #include <bw/BWControle.hpp>
 #include <bw/BWPip.hpp>
 #include <bw/BWVideos.hpp>
@@ -1173,6 +1174,7 @@ void OBSBasic::OBSInit()
 	/* BW 26/12/2026: o PIP e a vinheta guardam a escolha junto com o evento, pelo aviso de salvar e abrir que o
 	 * programa dá aos módulos. Precisam estar instalados ANTES de o primeiro evento abrir. */
 	BWAbertura::Instalar(this);
+	BWCena::Instalar(this);
 	BWPip::Instalar(this);
 	BWVinheta::Instalar(this);
 	BWCamadas::Instalar(this);
