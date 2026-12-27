@@ -1382,8 +1382,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	som = new BWSom(this);
 	som->setFixedWidth(284);
 	som->hide();
-	lateral->addWidget(som);
-	lateral->addStretch(1);
+	lateral->addWidget(som, 1); /* o painel ocupa a altura que houver; as linhas rolam dentro dele */
 	{
 		config_t *ajustes = obs_frontend_get_user_config();
 		config_set_default_int(ajustes, "BWEstudio", "MesaAlturaDasTelas", 300);

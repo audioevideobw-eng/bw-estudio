@@ -15,6 +15,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -93,24 +94,42 @@ BWSom::BWSom(QWidget *parent) : QFrame(parent)
 {
 	setObjectName("bwPainel");
 
-	coluna = new QVBoxLayout(this);
-	coluna->setContentsMargins(14, 12, 14, 12);
-	coluna->setSpacing(8);
+	/* D7: o painel não pode mandar na altura da janela. O título e os dois medidores ficam fixos no alto; as linhas das
+	 * fontes rolam embaixo quando não cabem (com os medidores a janela passava da tela e as fontes da mesa sumiam
+	 * por baixo da barra do Windows: rodada 52059590634 da prova 3.12b). */
+	QVBoxLayout *fora = new QVBoxLayout(this);
+	fora->setContentsMargins(14, 12, 14, 12);
+	fora->setSpacing(8);
 
 	QLabel *titulo = new QLabel(T("Som"), this);
 	titulo->setObjectName("bwPainelTitulo");
-	coluna->addWidget(titulo);
+	fora->addWidget(titulo);
 
 	/* D7: MASTER (o som que sai para o evento: mistura Transmissão) e REC (o que o gravador recebe: mistura Gravação) */
 	medidorMaster = new BWMedidorDeMistura(T("MASTER"), BWRotas::Transmissao, false, this);
 	medidorRec = new BWMedidorDeMistura(T("REC"), BWRotas::Gravacao, true, this);
-	coluna->addWidget(medidorMaster);
-	coluna->addWidget(medidorRec);
+	fora->addWidget(medidorMaster);
+	fora->addWidget(medidorRec);
 
-	vazio = new QLabel(T("Nenhuma fonte com som."), this);
+	QScrollArea *rolagem = new QScrollArea(this);
+	rolagem->setWidgetResizable(true);
+	rolagem->setFrameShape(QFrame::NoFrame);
+	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	rolagem->setStyleSheet("QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }");
+	rolagem->setAccessibleName(T("Fontes de som"));
+	rolagem->setMinimumHeight(60);
+	QWidget *miolo = new QWidget(rolagem);
+	rolagem->setWidget(miolo);
+	coluna = new QVBoxLayout(miolo);
+	coluna->setContentsMargins(0, 0, 0, 0);
+	coluna->setSpacing(8);
+	fora->addWidget(rolagem, 1);
+
+	vazio = new QLabel(T("Nenhuma fonte com som."), miolo);
 	vazio->setObjectName("bwPainelVazio");
 	vazio->setWordWrap(true);
 	coluna->addWidget(vazio);
+	coluna->addStretch(1);
 
 	relogio = new QTimer(this);
 	relogio->setInterval(50);
@@ -245,7 +264,7 @@ void BWSom::Refazer(const std::vector<OBSSource> &lista)
 
 		deitado->addLayout(esquerda, 1);
 		deitado->addWidget(linha->botao);
-		coluna->addWidget(linha->quadro);
+		coluna->insertWidget(coluna->count() - 1, linha->quadro); /* antes do espaço que empurra tudo para cima */
 
 		linha->medidor = obs_volmeter_create(OBS_FADER_LOG);
 		obs_volmeter_add_callback(linha->medidor, BWSom::Medido, linha);
