@@ -392,8 +392,8 @@ BWVideo::BWVideo(Tipo tipo_, QWidget *parent) : QFrame(parent), tipo(tipo_)
 		linhaDaMidia = new BWLinhaDaMidia(this);
 		coluna->addWidget(linhaDaMidia);
 		coluna->addWidget(faixa);
-		/* 3.12c (desenho MesaNova): os números de 1 a 8 embaixo de cada fonte. O primeiro toque num número só
-		 * escolhe; tocar no número escolhido põe no ar por cima; tocar de novo tira. */
+		/* 3.12c (desenho MesaNova): os números de 1 a 8 embaixo de cada fonte. Tocar marca o número para
+		 * a fonte; tocar no marcado desmarca. Nada daqui vai para o ar: isso é na faixa OVERLAY (dono, 27/12). */
 		linhaDosNumeros = new QWidget(this);
 		QHBoxLayout *linhaN = new QHBoxLayout(linhaDosNumeros);
 		linhaN->setContentsMargins(5, 0, 5, 5);
@@ -673,7 +673,7 @@ void BWVideo::PintarNumeros(int meu, bool noAr)
 		const bool eMeu = n == meu;
 		botao->setStyleSheet(eMeu ? (noAr ? ar : escolhido) : livre);
 		botao->setAccessibleName(eMeu ? (noAr ? QString::fromUtf8("Overlay %1: esta fonte está NO AR por cima").arg(n)
-						      : QString::fromUtf8("Overlay %1: escolhido para esta fonte; toque para pôr no ar").arg(n))
+						      : QString::fromUtf8("Overlay %1: escolhido para esta fonte; toque para desmarcar").arg(n))
 					      : QString::fromUtf8("Overlay %1").arg(n));
 	}
 }
@@ -2722,22 +2722,21 @@ void BWMesa::TocarNumero(int indiceDaFonte, int numero)
 		return;
 	}
 
+	/* Pedido do dono (27/12, 22h25): os números embaixo da fonte só MARCAM e DESMARCAM. Quem põe e tira do ar é a faixa
+	 * OVERLAY, do lado do CORTAR. Assim um toque a mais aqui nunca muda o que está no ar. */
 	QString porque;
 	if (BWOverlay::NumeroDa(fonte) != numero) {
-		/* primeiro toque: só escolhe */
 		if (BWOverlay::Definir(fonte, numero, &porque)) {
-			Avisar(QString::fromUtf8("%1 ficou no overlay %2. Toque de novo no %2 para pôr no ar por cima.").arg(nome).arg(numero));
+			Avisar(QString::fromUtf8("%1 ficou no overlay %2. Para pôr no ar, toque no %2 da faixa OVERLAY.").arg(nome).arg(numero));
 		} else if (!porque.isEmpty()) {
 			Avisar(porque);
 		}
-	} else {
-		const bool ligou = BWOverlay::Alternar(numero, &porque);
-		if (!porque.isEmpty()) {
-			Avisar(porque);
-		} else {
-			Avisar(ligou ? QString::fromUtf8("%1 entrou ao vivo, por cima. Número %2.").arg(nome).arg(numero)
-				     : QString::fromUtf8("%1 saiu do ar. Número %2.").arg(nome).arg(numero));
-		}
+	} else if (BWOverlay::NoAr(numero)) {
+		Avisar(QString::fromUtf8("%1 está no ar. Tire no %2 da faixa OVERLAY antes de desmarcar.").arg(nome).arg(numero));
+	} else if (BWOverlay::Definir(fonte, 0, &porque)) {
+		Avisar(QString::fromUtf8("%1 saiu do overlay %2. O número ficou livre.").arg(nome).arg(numero));
+	} else if (!porque.isEmpty()) {
+		Avisar(porque);
 	}
 	AcertarOverlay();
 }

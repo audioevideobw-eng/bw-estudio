@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: vinheta animada na troca (ver BWVinheta.hpp).
 ******************************************************************************/
 #include "BWVinheta.hpp"
+#include "BWTocador.hpp"
 
 #include <qt-wrappers.hpp>
 
@@ -14,9 +15,11 @@
 #include <QLabel>
 #include <QPointer>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cstring>
 #include <thread>
 
@@ -27,6 +30,9 @@ BWVinheta *motorDaVinheta = nullptr;
 /* Ordem das camadas do programa (canais de saída, desenhados do menor para o maior):
  * 0 programa · 20 PIP · 21 nome e cargo · 22 logo · 30 vinheta, por cima de tudo. */
 const uint32_t CANAL_DA_VINHETA = 30;
+/* "Quando a vinheta acabar": o corte sai este tanto antes do último quadro dela, por baixo, para a cena velha não
+ * aparecer entre a vinheta e a nova. */
+const int64_t ANTES_DO_FIM_MS = 120;
 
 QString T(const char *texto)
 {
@@ -106,6 +112,8 @@ void BWVinheta::Guardar(obs_data_t *dados, bool salvando, void *ponteiro)
 		OBSDataAutoRelease meu = obs_data_create();
 		obs_data_set_string(meu, "arquivo", QT_TO_UTF8(eu->arquivo));
 		obs_data_set_int(meu, "ponto_ms", eu->pontoMs);
+		obs_data_set_int(meu, "sobra_ms", eu->sobraMs);
+		obs_data_set_string(meu, "quando", eu->noFim ? "fim" : "meio");
 		obs_data_set_obj(dados, "bw_vinheta", meu);
 		return;
 	}
@@ -115,6 +123,8 @@ void BWVinheta::Guardar(obs_data_t *dados, bool salvando, void *ponteiro)
 	eu->Soltar();
 	eu->arquivo.clear();
 	eu->pontoMs = 1000;
+	eu->noFim = true;
+	eu->sobraMs = 0;
 	eu->existe = false;
 	OBSDataAutoRelease meu = obs_data_get_obj(dados, "bw_vinheta");
 	if (meu) {
@@ -122,6 +132,9 @@ void BWVinheta::Guardar(obs_data_t *dados, bool salvando, void *ponteiro)
 		if (obs_data_has_user_value(meu, "ponto_ms")) {
 			eu->pontoMs = qBound(0, int(obs_data_get_int(meu, "ponto_ms")), 20000);
 		}
+		eu->sobraMs = qBound(0, int(obs_data_get_int(meu, "sobra_ms")), 20000);
+		/* evento salvo antes desta escolha existir: fica em "quando acabar" */
+		eu->noFim = strcmp(obs_data_get_string(meu, "quando"), "meio") != 0;
 	}
 	eu->Conferir();
 	emit eu->Mudou();
@@ -176,6 +189,8 @@ void BWVinheta::Conferir()
 
 void BWVinheta::Soltar()
 {
+	peca = nullptr;
+	quadro = nullptr;
 	camada = nullptr;
 }
 
@@ -197,9 +212,20 @@ void BWVinheta::Preparar()
 		if (camada) {
 			/* o som da vinheta sai como o de uma fonte nova: Gravação e Transmissão */
 			obs_source_set_audio_mixers(camada, (1 << 0) | (1 << 1));
+			OBSSceneAutoRelease cena = obs_scene_create_private("Vinheta BW (quadro)");
+			quadro = cena.Get();
+			peca = quadro ? obs_scene_add(quadro, camada) : nullptr;
 		}
 	} else {
 		obs_source_update(camada, ajustes);
+	}
+	/* a vinheta cabe inteira no quadro do programa, seja qual for o tamanho do arquivo */
+	struct obs_video_info video = {};
+	if (peca && obs_get_video_info(&video)) {
+		struct vec2 inteiro;
+		vec2_set(&inteiro, float(video.base_width), float(video.base_height));
+		obs_sceneitem_set_bounds_type(peca, OBS_BOUNDS_SCALE_INNER);
+		obs_sceneitem_set_bounds(peca, &inteiro);
 	}
 }
 
@@ -230,6 +256,46 @@ void BWVinheta::DefinirPontoMs(int ms)
 	emit Mudou();
 }
 
+void BWVinheta::DefinirNoFim(bool fim)
+{
+	if (tocando || fim == noFim) {
+		return;
+	}
+	noFim = fim;
+	blog(LOG_INFO, "[BW vinheta] a previa passa a entrar %s", fim ? "quando a vinheta acabar" : "no meio da vinheta");
+	emit Mudou();
+}
+
+qint64 BWVinheta::FaltaMs() const
+{
+	if (!tocando || !comecou || cortou || !camada) {
+		return -1;
+	}
+	const qint64 quando = QuandoEntra();
+	return quando >= 0 ? std::max<qint64>(0, quando - obs_source_media_get_time(camada)) : -1;
+}
+
+qint64 BWVinheta::QuandoEntra() const
+{
+	if (!noFim) {
+		return pontoMs;
+	}
+	const int64_t dura = camada ? obs_source_media_get_duration(camada) : 0;
+	/* sem saber a duração, o corte fica para o aviso de que ela acabou */
+	return dura > ANTES_DO_FIM_MS ? std::max<qint64>(0, dura - sobraMs - ANTES_DO_FIM_MS) : -1;
+}
+
+void BWVinheta::DefinirSobraMs(int ms)
+{
+	ms = qBound(0, ms, 20000);
+	if (tocando || ms == sobraMs) {
+		return;
+	}
+	sobraMs = ms;
+	blog(LOG_INFO, "[BW vinheta] os ultimos %d ms da vinheta nao vao ao ar", ms);
+	emit Mudou();
+}
+
 bool BWVinheta::Trocar()
 {
 	if (tocando) {
@@ -250,7 +316,7 @@ bool BWVinheta::Trocar()
 		return false;
 	}
 	Preparar();
-	if (!camada) {
+	if (!camada || !quadro || !peca) {
 		emit Aviso(T("Não consegui preparar a vinheta. Nada foi para o ar."));
 		return false;
 	}
@@ -258,11 +324,20 @@ bool BWVinheta::Trocar()
 	tocando = true;
 	comecou = false;
 	cortou = false;
+	cortouEm = 0;
 	inicio = QDateTime::currentMSecsSinceEpoch();
-	obs_set_output_source(CANAL_DA_VINHETA, camada);
+	{
+		OBSSourceAutoRelease agora = obs_frontend_get_current_scene();
+		programaDeAntes = OBSGetWeakRef(agora);
+	}
+	obs_set_output_source(CANAL_DA_VINHETA, obs_scene_get_source(quadro));
 	obs_source_media_restart(camada);
 	vigia->start();
-	blog(LOG_INFO, "[BW vinheta] no ar: '%s', a previa entra aos %d ms", QT_TO_UTF8(QFileInfo(arquivo).fileName()), pontoMs);
+	if (noFim) {
+		blog(LOG_INFO, "[BW vinheta] no ar: '%s', a previa entra quando ela acabar", QT_TO_UTF8(QFileInfo(arquivo).fileName()));
+	} else {
+		blog(LOG_INFO, "[BW vinheta] no ar: '%s', a previa entra aos %d ms", QT_TO_UTF8(QFileInfo(arquivo).fileName()), pontoMs);
+	}
 	emit Mudou();
 	return true;
 }
@@ -279,7 +354,8 @@ void BWVinheta::Vigiar()
 	const qint64 passou = QDateTime::currentMSecsSinceEpoch() - inicio;
 
 	if (!comecou) {
-		if (situacao == OBS_MEDIA_STATE_PLAYING && tempo > 0) {
+		/* o tempo não pode estar à frente do relógio: se está, ainda é o da vez anterior (ela recomeça em outra linha) */
+		if (situacao == OBS_MEDIA_STATE_PLAYING && tempo > 0 && tempo <= passou + 100) {
 			comecou = true;
 		} else if (passou > 1500) {
 			/* arquivo ruim, ou que não é vídeo: a vinheta não começou. Nada troca e nada fica preso. */
@@ -292,8 +368,26 @@ void BWVinheta::Vigiar()
 		}
 	}
 
-	if (!cortou && situacao == OBS_MEDIA_STATE_PLAYING && tempo >= pontoMs) {
-		Cortar();
+	if (!cortou) {
+		/* cortaram à mão com a vinheta tocando: vale o corte da pessoa. Sem isto, o fim da vinheta cortava de volta. */
+		OBSSourceAutoRelease agora = obs_frontend_get_current_scene();
+		OBSSource antes = OBSGetStrongRef(programaDeAntes);
+		if (agora.Get() != antes.Get()) {
+			cortou = true;
+			blog(LOG_INFO, "[BW vinheta] cortaram a mao durante a vinheta: ela termina sem trocar de novo");
+		}
+	}
+	if (!cortou && situacao == OBS_MEDIA_STATE_PLAYING) {
+		const qint64 quando = QuandoEntra();
+		if (quando >= 0 && tempo >= quando) {
+			Cortar();
+			cortouEm = passou;
+		}
+	}
+	if (cortou && cortouEm && noFim && sobraMs > 0 && passou - cortouEm >= ANTES_DO_FIM_MS) {
+		blog(LOG_INFO, "[BW vinheta] acabou, sem os ultimos %d ms", sobraMs);
+		Terminar(true);
+		return;
 	}
 	if (situacao == OBS_MEDIA_STATE_ENDED || situacao == OBS_MEDIA_STATE_STOPPED || situacao == OBS_MEDIA_STATE_ERROR ||
 	    situacao == OBS_MEDIA_STATE_NONE) {
@@ -337,6 +431,11 @@ void BWVinheta::Cortar()
 	if (!achou) {
 		blog(LOG_WARNING, "[BW vinheta] corte seco nao encontrado: a troca usa a transicao escolhida");
 	}
+	{
+		/* vídeo que já está no ar de outro jeito (num overlay, por exemplo) recomeça, igual ao CORTAR da mesa */
+		OBSSourceAutoRelease daPrevia = obs_frontend_get_current_preview_scene();
+		BWTocador::AntesDeEntrar(daPrevia);
+	}
 	obs_frontend_preview_program_trigger_transition();
 	blog(LOG_INFO, "[BW vinheta] previa no ar aos %lld ms da vinheta", (long long)obs_source_media_get_time(camada));
 }
@@ -357,6 +456,7 @@ void BWVinheta::Terminar(bool voltarTransicao)
 		}
 	}
 	anterior = nullptr;
+	programaDeAntes = nullptr;
 	emit Mudou();
 }
 
@@ -387,10 +487,28 @@ BWVinhetaPainel::BWVinhetaPainel(QWidget *parent) : QDialog(parent)
 	linhaArquivo->addWidget(escolher);
 	tudo->addLayout(linhaArquivo);
 
+	tudo->addWidget(new QLabel(T("A prévia entra no ar:"), this));
+	noFim = new QRadioButton(T("Quando a vinheta acabar"), this);
+	noFim->setToolTip(T("A prévia fica parada, esperando, e entra sozinha no fim da vinheta."));
+	QHBoxLayout *linhaFim = new QHBoxLayout();
+	linhaFim->addWidget(noFim);
+	linhaFim->addStretch(1);
+	linhaFim->addWidget(new QLabel(T("Cortar do final"), this));
+	sobra = new QDoubleSpinBox(this);
+	sobra->setAccessibleName(T("Cortar do final da vinheta (segundos)"));
+	sobra->setDecimals(1);
+	sobra->setRange(0.0, 20.0);
+	sobra->setSingleStep(0.1);
+	sobra->setSuffix(T(" s"));
+	sobra->setToolTip(T("Se a vinheta termina com um tempo de tela preta, diga aqui quanto. Esse pedaço não vai ao ar."));
+	linhaFim->addWidget(sobra);
+	tudo->addLayout(linhaFim);
 	QHBoxLayout *linhaPonto = new QHBoxLayout();
-	linhaPonto->addWidget(new QLabel(T("A cena troca aos"), this));
+	noMeio = new QRadioButton(T("No meio dela, aos"), this);
+	noMeio->setToolTip(T("Para vinheta com transparência: a troca acontece por baixo, no instante em que ela cobre a tela."));
+	linhaPonto->addWidget(noMeio);
 	ponto = new QDoubleSpinBox(this);
-	ponto->setAccessibleName(T("A cena troca aos (segundos)"));
+	ponto->setAccessibleName(T("No meio da vinheta, aos (segundos)"));
 	ponto->setDecimals(1);
 	ponto->setRange(0.0, 20.0);
 	ponto->setSingleStep(0.1);
@@ -416,6 +534,22 @@ BWVinhetaPainel::BWVinhetaPainel(QWidget *parent) : QDialog(parent)
 			this, T("Escolher a vinheta"), de, T("Vídeos (*.mov *.webm *.mp4 *.mkv *.avi *.m4v);;Todos os arquivos (*.*)"));
 		if (!escolhido.isEmpty()) {
 			motor->DefinirArquivo(escolhido);
+		}
+	});
+	connect(noFim, &QRadioButton::toggled, this, [this](bool fim) {
+		if (montando) {
+			return;
+		}
+		if (BWVinheta *motor = BWVinheta::Motor()) {
+			motor->DefinirNoFim(fim);
+		}
+	});
+	connect(sobra, &QDoubleSpinBox::valueChanged, this, [this](double segundos) {
+		if (montando) {
+			return;
+		}
+		if (BWVinheta *motor = BWVinheta::Motor()) {
+			motor->DefinirSobraMs(int(segundos * 1000.0 + 0.5));
 		}
 	});
 	connect(ponto, &QDoubleSpinBox::valueChanged, this, [this](double segundos) {
@@ -481,12 +615,22 @@ void BWVinhetaPainel::Atualizar()
 	if (qAbs(ponto->value() - segundos) > 0.049) {
 		ponto->setValue(segundos);
 	}
+	const double doFinal = double(motor->SobraMs()) / 1000.0;
+	if (qAbs(sobra->value() - doFinal) > 0.049) {
+		sobra->setValue(doFinal);
+	}
+	(motor->NoFim() ? noFim : noMeio)->setChecked(true);
 	montando = false;
-	ponto->setEnabled(!caminho.isEmpty() && !motor->Tocando());
+	const bool podeMexer = !caminho.isEmpty() && !motor->Tocando();
+	noFim->setEnabled(podeMexer);
+	noMeio->setEnabled(podeMexer);
+	sobra->setEnabled(podeMexer && motor->NoFim());
+	ponto->setEnabled(podeMexer && !motor->NoFim());
 
 	QString frase;
 	if (motor->Tocando()) {
-		frase = T("Vinheta NO AR");
+		const qint64 falta = motor->FaltaMs();
+		frase = falta >= 0 ? T("Vinheta NO AR. A prévia entra em %1 s.").arg((falta + 999) / 1000) : T("Vinheta NO AR");
 	} else if (caminho.isEmpty()) {
 		frase = T("Escolha o arquivo da vinheta.");
 	} else if (!pronta) {
@@ -494,7 +638,8 @@ void BWVinhetaPainel::Atualizar()
 	} else if (!obs_frontend_preview_program_mode_active()) {
 		frase = T("Vinheta pronta. Para usar, escolha um formato com prévia.");
 	} else {
-		frase = T("Vinheta pronta: a prévia entra no ar aos %1 s.").arg(segundos, 0, 'f', 1);
+		frase = motor->NoFim() ? T("Vinheta pronta: a prévia entra no ar quando ela acabar.")
+				       : T("Vinheta pronta: a prévia entra no ar aos %1 s.").arg(segundos, 0, 'f', 1);
 	}
 	if (estado->text() != frase) {
 		estado->setText(frase);
