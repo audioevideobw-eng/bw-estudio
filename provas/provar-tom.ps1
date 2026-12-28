@@ -230,8 +230,34 @@ function Volta([string]$modo, [int]$n) {
     Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Tom A'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pasta 'tom-a.wav'); is_local_file = $true; looping = $true }; sceneItemEnabled = $true } | Out-Null
     Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Tom B'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pasta 'tom-b.wav'); is_local_file = $true; looping = $true }; sceneItemEnabled = $true } | Out-Null
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
-    Start-Sleep 30   # na prova da noite a gravacao comeca uns 60 a 70 s depois de as fontes nascerem
     $aberta = $false
+    if ($modo -like 'IGUAL*') {
+        # os MESMOS passos da prova da noite ate a gravacao comecar (parte A inteira e a abertura da Mistura), no mesmo ritmo
+        Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Zoom da reunião'; inputKind = 'wasapi_process_output_capture'; inputSettings = @{ window = 'Zoom Meeting:ZPContentViewWndClass:Zoom.exe' }; sceneItemEnabled = $true } | Out-Null
+        Start-Sleep 4
+        DaFila 'Rotas de áudio' 'Som'; Start-Sleep 3
+        Maximiza 'Rotas de áudio'
+        $nomes = Nomes $script:id
+        [void](Tem $script:id 'Aparelho de OUT PA SOM'); [void](Tem $script:id 'Aparelho de OUT HDMI'); [void](Tem $script:id 'OUT HDMI acompanha a tela: sim, mas o aparelho foi escolhido à mão')
+        Aperta $script:id 'OUT HDMI acompanha a tela: sim, mas o aparelho foi escolhido à mão'; Start-Sleep 1
+        [void](Tem $script:id 'OUT HDMI acompanha a tela: não')
+        Aperta $script:id 'OUT HDMI acompanha a tela: não'; Start-Sleep 1
+        [void](Tem $script:id 'OUT HDMI acompanha a tela: sim')
+        Foto "tom-$modo-$n-rotas"
+        Aperta $script:id 'Mesa de som em OUT PA SOM: travada, toque para liberar'
+        Aperta $script:id 'Mesa de som em OUT PA SOM: travada, liberar mesmo?'; Start-Sleep 1
+        Aperta $script:id 'Mesa de som em OUT PA SOM: desligada'; Start-Sleep 2
+        [void](Trilhas 'Mesa de som')
+        [void](FechaJanela 'Rotas de áudio')
+        if ($modo -eq 'IGUAL') {
+            DaFila 'Mistura da gravação' 'Som' @('Mistura'); Start-Sleep 3
+            $aberta = [bool](Acha $script:id 'Tom A: entra na gravação'); [void](Frase $script:id 'O REC grava a mistura própria')
+        } else { Start-Sleep 6 }   # o mesmo tempo, sem abrir a Mistura
+        Foto "tom-$modo-$n-antes"
+        Pede 'StartRecord' $null | Out-Null; Start-Sleep 14
+        $grav = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 4
+    } else {
+    Start-Sleep 30   # na prova da noite a gravacao comeca uns 60 a 70 s depois de as fontes nascerem
     if ($modo -eq 'COM') {
         DaFila 'Mistura da gravação' 'Som' @('Mistura'); Start-Sleep 3
         $aberta = [bool](Acha $script:id 'Tom A: entra na gravação')
@@ -240,6 +266,7 @@ function Volta([string]$modo, [int]$n) {
     Start-Sleep 20
     Pede 'StartRecord' $null | Out-Null; Start-Sleep 14
     $grav = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 4
+    }
     $reg = Registro
     $atrasados = "$(@($reg | Where-Object { $_ -match 'Number of lagged frames' }) | Select-Object -Last 1)" -replace '^.*stalls: ', ''
     $fila = @($reg | Where-Object { $_ -match 'audio buffering' }).Count
@@ -250,7 +277,7 @@ function Volta([string]$modo, [int]$n) {
         foreach ($l in $saidaPy) { if ("$l" -notmatch '^TOM') { Diz "      $l" } }
         Remove-Item $grav -Force -ErrorAction SilentlyContinue
     }
-    Diz ("  [{0} {1}] {2} | quadros atrasados: {3} | avisos de fila de som no registro: {4}{5}" -f $modo, $n, $linha, $(if ($atrasados) { $atrasados } else { '0' }), $fila, $(if ($modo -eq 'COM') { " | Mistura aberta: $aberta" } else { '' }))
+    Diz ("  [{0} {1}] {2} | quadros atrasados: {3} | avisos de fila de som no registro: {4}{5}" -f $modo, $n, $linha, $(if ($atrasados) { $atrasados } else { '0' }), $fila, $(if ($modo -in 'COM', 'IGUAL') { " | Mistura aberta: $aberta" } else { '' }))
     $script:tabela += [pscustomobject]@{ modo = $modo; n = $n; caiu = ($linha -match 'CAIU'); aberta = $aberta; linha = $linha }
     if ($modo -eq 'COM' -and $n -eq 1) { $script:temMistura = $aberta }
     $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-tom-$modo-$n.txt" -Encoding UTF8
@@ -260,6 +287,15 @@ function Volta([string]$modo, [int]$n) {
     Start-Sleep 3
 }
 Diz "limite, o mesmo da prova da noite: o Tom A (440 Hz) nao pode mudar mais de 1 dB em nenhum quarto de segundo do arquivo"
+$serie = "$(Get-Content (Join-Path $PSScriptRoot '..\pedidos\provar-tom.txt') -TotalCount 2 | Select-Object -Last 1)".Trim()
+if ($serie -eq 'igual') {
+    Diz "serie IGUAL: os mesmos passos da prova da noite ate a gravacao, 6 vezes com a Mistura aberta e 6 sem abrir, alternadas"
+    foreach ($n in 1..6) { Volta 'IGUAL' $n; Volta 'IGUAL-SEM' $n }
+    $ig = @($tabela | Where-Object { $_.modo -eq 'IGUAL' }); $is = @($tabela | Where-Object { $_.modo -eq 'IGUAL-SEM' })
+    Diz ("RESULTADO DA SERIE IGUAL: com a Mistura aberta, o Tom A caiu em {0} de {1}; sem abrir a Mistura, em {2} de {3}" -f @($ig | Where-Object { $_.caiu }).Count, $ig.Count, @($is | Where-Object { $_.caiu }).Count, $is.Count)
+    Diz "=== FIM ==="
+    exit 0
+}
 foreach ($n in 1..5) { Volta 'SEM' $n }
 Volta 'COM' 1
 if ($temMistura) { foreach ($n in 2..5) { Volta 'COM' $n } } else { Diz "  esta versao nao tem a janela Mistura: so o lado SEM vale" }
