@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: janela AJUSTES (item I da noite de 28/12).
     Criado em 28/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
 ******************************************************************************/
+#include "BWEstilo.hpp"
 #include "BWAjustes.hpp"
 
 #include <obs.hpp>
@@ -105,29 +106,20 @@ void BWAjustes::Montar()
 {
 	setObjectName("bwAjustes");
 	setAccessibleName(T("Ajustes"));
-	setStyleSheet("QWidget#bwAjustes { background: #0E1117; }"
-		      "QLabel { color: #E7EAF0; font-size: 14px; }"
-		      "QLabel#bwAjustesTitulo { font-size: 18px; font-weight: 700; }"
-		      "QLabel#bwAjustesApoio { color: #9AA3B2; font-size: 13px; }"
-		      "QLabel#bwAjustesTravado { color: #FFB74D; font-size: 13px; font-weight: 700; }"
-		      "QComboBox, QLineEdit, QSpinBox { height: 30px; min-height: 30px; max-height: 30px; font-size: 13px; }"
-		      "QPushButton { height: 32px; min-height: 32px; max-height: 32px; margin: 0; padding: 0 12px; border-radius: 6px;"
-		      " background: #232A36; color: #E7EAF0; font-size: 13px; border: 1px solid #323B4A; }"
-		      "QPushButton#bwAjustesAplicar { background: #1E6FD9; border-color: #4C93F0; color: white; font-weight: 700; }"
-		      "QPushButton:disabled { color: #6B7483; background: #1A1F29; }");
+	setStyleSheet(BWEstilos::Folha("bwAjustes"));
 
 	QVBoxLayout *tudo = new QVBoxLayout(this);
 	tudo->setContentsMargins(14, 12, 14, 12);
 	tudo->setSpacing(8);
 
 	QLabel *titulo = new QLabel(T("Ajustes"), this);
-	titulo->setObjectName("bwAjustesTitulo");
+	titulo->setObjectName("bwTituloDaTela");
 	tudo->addWidget(titulo);
 
 	QHBoxLayout *linhaDosPerfis = new QHBoxLayout();
 	linhaDosPerfis->setSpacing(6);
 	QLabel *rotuloDosPerfis = new QLabel(T("Perfil pronto:"), this);
-	rotuloDosPerfis->setObjectName("bwAjustesApoio");
+	rotuloDosPerfis->setObjectName("bwNota");
 	linhaDosPerfis->addWidget(rotuloDosPerfis);
 	for (int i = 0; i < 3; i++) {
 		perfis[i] = new QPushButton(T(kPerfis[i].nome), this);
@@ -141,7 +133,8 @@ void BWAjustes::Montar()
 	tudo->addLayout(linhaDosPerfis);
 
 	travado = new QLabel(this);
-	travado->setObjectName("bwAjustesTravado");
+	travado->setObjectName("bwRecado");
+	travado->setProperty("ar", true);
 	travado->setWordWrap(true);
 	tudo->addWidget(travado);
 
@@ -172,7 +165,7 @@ void BWAjustes::Montar()
 		idioma->addItem(T("Español"), "es-ES");
 		forma->addRow(T("Idioma"), idioma);
 		QLabel *nota = new QLabel(T("O programa e a gravação saem neste tamanho. O idioma vale na próxima abertura."), pagina);
-		nota->setObjectName("bwAjustesApoio");
+		nota->setObjectName("bwNota");
 		nota->setWordWrap(true);
 		forma->addRow(nota);
 		abas->addTab(pagina, T("Evento"));
@@ -197,7 +190,7 @@ void BWAjustes::Montar()
 		chave->setEchoMode(QLineEdit::Password);
 		forma->addRow(T("Chave"), chave);
 		notaDaChave = new QLabel(pagina);
-		notaDaChave->setObjectName("bwAjustesApoio");
+		notaDaChave->setObjectName("bwNota");
 		notaDaChave->setWordWrap(true);
 		forma->addRow(notaDaChave);
 		qualidade = new QSpinBox(pagina);
@@ -213,7 +206,7 @@ void BWAjustes::Montar()
 		qualidadeDoSom->setSuffix(T(" kbps"));
 		forma->addRow(T("Qualidade do som"), qualidadeDoSom);
 		notaDaQualidade = new QLabel(pagina);
-		notaDaQualidade->setObjectName("bwAjustesApoio");
+		notaDaQualidade->setObjectName("bwNota");
 		notaDaQualidade->setWordWrap(true);
 		forma->addRow(notaDaQualidade);
 		connect(servico, &QComboBox::currentIndexChanged, this, [this](int qual) {
@@ -245,7 +238,7 @@ void BWAjustes::Montar()
 		QLabel *nota = new QLabel(T("Mudar a taxa ou os canais só vale na próxima abertura do programa. "
 					    "Aparelhos, volumes e para onde cada som vai ficam em Rotas de áudio."),
 					  pagina);
-		nota->setObjectName("bwAjustesApoio");
+		nota->setObjectName("bwNota");
 		nota->setWordWrap(true);
 		forma->addRow(nota);
 		abas->addTab(pagina, T("Som"));
@@ -286,7 +279,7 @@ void BWAjustes::Montar()
 	}
 
 	dito = new QLabel(this);
-	dito->setObjectName("bwAjustesApoio");
+	dito->setObjectName("bwNota");
 	dito->setWordWrap(true);
 	tudo->addWidget(dito);
 
@@ -298,7 +291,7 @@ void BWAjustes::Montar()
 	pe->addWidget(avancado);
 	pe->addStretch(1);
 	aplicar = new QPushButton(T("Aplicar"), this);
-	aplicar->setObjectName("bwAjustesAplicar");
+	aplicar->setObjectName("bwForte");
 	aplicar->setFocusPolicy(Qt::NoFocus);
 	connect(aplicar, &QPushButton::clicked, this, [this]() { Aplicar(); });
 	pe->addWidget(aplicar);

@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: bloco REUNIÃO (item C da noite de 28/12).
     Criado em 28/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
 ******************************************************************************/
+#include "BWEstilo.hpp"
 #include "BWReuniao.hpp"
 #include "BWRotas.hpp"
 #include "BWSaidas.hpp"
@@ -16,6 +17,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -268,18 +270,7 @@ BWReuniaoTela::BWReuniaoTela(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("bwReuniao");
 	setAccessibleName(T("Reunião"));
-	setStyleSheet("QWidget#bwReuniao { background: #0E1117; }"
-		      "QLabel { color: #E7EAF0; font-size: 14px; }"
-		      "QLabel#bwReuniaoTitulo { font-size: 18px; font-weight: 700; }"
-		      "QLabel#bwReuniaoApoio { color: #9AA3B2; font-size: 13px; }"
-		      "QComboBox { height: 30px; min-height: 30px; max-height: 30px; font-size: 13px; }"
-		      "QPushButton { height: 32px; min-height: 32px; max-height: 32px; margin: 0; padding: 0 12px; border-radius: 6px;"
-		      " background: #232A36; color: #E7EAF0; font-size: 13px; border: 1px solid #323B4A; }"
-		      "QPushButton:checked { background: #1E6FD9; border-color: #4C93F0; color: white; font-weight: 700; }"
-		      "QPushButton:disabled { color: #6B7483; }"
-		      "QPushButton#bwReuniaoLiberar { height: 64px; min-height: 64px; max-height: 64px; font-size: 20px; font-weight: 800;"
-		      " background: #232A36; border: 2px solid #4A5568; }"
-		      "QPushButton#bwReuniaoLiberar:checked { background: #C62828; border-color: #FF5252; color: white; }");
+	setStyleSheet(BWEstilos::Folha("bwReuniao"));
 
 	QVBoxLayout *tudo = new QVBoxLayout(this);
 	tudo->setContentsMargins(14, 12, 14, 12);
@@ -287,7 +278,7 @@ BWReuniaoTela::BWReuniaoTela(QWidget *parent) : QWidget(parent)
 
 	QHBoxLayout *topo = new QHBoxLayout();
 	QLabel *titulo = new QLabel(T("Reunião"), this);
-	titulo->setObjectName("bwReuniaoTitulo");
+	titulo->setObjectName("bwTituloDaTela");
 	topo->addWidget(titulo, 1);
 	ligada = new QPushButton(T("Reunião ligada"), this);
 	ligada->setCheckable(true);
@@ -397,7 +388,7 @@ BWReuniaoTela::BWReuniaoTela(QWidget *parent) : QWidget(parent)
 	tudo->addLayout(grade);
 
 	liberar = new QPushButton(T("LIBERAR PARA O PA"), this);
-	liberar->setObjectName("bwReuniaoLiberar");
+	liberar->setObjectName("bwAoVivo");
 	liberar->setCheckable(true);
 	liberar->setFocusPolicy(Qt::NoFocus);
 	connect(liberar, &QPushButton::clicked, this, [this](bool quer) {
@@ -410,12 +401,21 @@ BWReuniaoTela::BWReuniaoTela(QWidget *parent) : QWidget(parent)
 	tudo->addWidget(liberar);
 
 	estado = new QLabel(this);
+	estado->setObjectName("bwRecado");
 	estado->setWordWrap(true);
 	tudo->addWidget(estado);
 	aviso = new QLabel(this);
-	aviso->setObjectName("bwReuniaoApoio");
+	aviso->setObjectName("bwNota");
 	aviso->setWordWrap(true);
 	tudo->addWidget(aviso);
+	/* o limite, dito na própria tela (líder, 28/12 01h12): o bloco só segura o remoto que passa por dentro do BW */
+	QLabel *ondeApontar = new QLabel(T("No Zoom, Teams ou Meet, aponte o alto-falante para um aparelho que NÃO vá para a mesa de som "
+					   "(o fone do operador, por exemplo). Se o programa tocar direto no cabo da mesa, o BW não consegue segurar."),
+					 this);
+	ondeApontar->setObjectName("bwNota");
+	ondeApontar->setAccessibleName(ondeApontar->text());
+	ondeApontar->setWordWrap(true);
+	tudo->addWidget(ondeApontar);
 	tudo->addStretch(1);
 
 	relogio = new QTimer(this);
@@ -552,9 +552,15 @@ void BWReuniaoTela::Acertar()
 	}
 	ligada->setAccessibleName(on ? T("Reunião: ligada") : T("Reunião: desligada"));
 	const QString textoDoBotao = liberado ? T("NO PA  ·  toque para tirar") : T("LIBERAR PARA O PA");
-	if (liberar->isChecked() != liberado || liberar->text() != textoDoBotao) {
+	if (liberar->property("ar").toBool() != liberado || liberar->text() != textoDoBotao) {
 		liberar->setChecked(liberado);
 		liberar->setText(textoDoBotao);
+		liberar->setProperty("ar", liberado);
+		liberar->style()->unpolish(liberar);
+		liberar->style()->polish(liberar);
+		estado->setProperty("ar", liberado);
+		estado->style()->unpolish(estado);
+		estado->style()->polish(estado);
 	}
 	liberar->setEnabled(on && fonte);
 	liberar->setAccessibleName(liberado ? T("Remoto liberado para o PA: sim") : T("Remoto liberado para o PA: não"));
