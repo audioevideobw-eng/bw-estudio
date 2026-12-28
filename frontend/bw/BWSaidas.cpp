@@ -6,6 +6,7 @@
 #include "BWSaidas.hpp"
 #include "BWRotas.hpp"
 #include "BWTelas.hpp"
+#include "BWReuniao.hpp"
 
 #include <QGuiApplication>
 #include <QScreen>
@@ -2401,12 +2402,23 @@ bool BWSaidas::DefinirEscuta(obs_source_t *fonte, int mistura, float volume)
 		blog(LOG_WARNING, "[BW saidas] escuta recusada: fonte do evento ou mistura que nao e saida de aparelho");
 		return false;
 	}
+	/* C: com a reunião ligada, a conferência não toca num aparelho que está indo para a mesa de som */
+	if (fonte && mistura >= 0 && motorDasSaidas && BWReuniao::AparelhoVaiParaAMesa(motorDasSaidas->AparelhoDa(mistura))) {
+		blog(LOG_INFO, "[BW saidas] escuta recusada: reuniao ligada e o aparelho vai para a mesa de som");
+		emit motorDasSaidas->Aviso(QString::fromUtf8("Reunião ligada: este aparelho vai para a mesa de som. Ouça no fone."));
+		return false;
+	}
 	BWTomadas::Unica().DefinirEscuta(fonte, mistura, volume);
 	return true;
 }
 
 bool BWSaidas::Ouvir(int mistura)
 {
+	if (mistura >= 0 && motorDasSaidas && BWReuniao::AparelhoVaiParaAMesa(motorDasSaidas->AparelhoDa(BWRotas::Fone))) {
+		blog(LOG_INFO, "[BW saidas] ouvir recusado: reuniao ligada e o aparelho do fone vai para a mesa de som");
+		emit motorDasSaidas->Aviso(QString::fromUtf8("Reunião ligada: o aparelho do OUT P2 FONE vai para a mesa de som. Ouvir não toca nele."));
+		return false;
+	}
 	const bool foi = BWTomadas::Unica().Ouvir(mistura);
 	blog(LOG_INFO, "[BW saidas] ouvir no Fone: %s%s", mistura >= 0 && mistura < 6 ? kNomesSemAcento[mistura] : "o de sempre",
 	     foi ? "" : " (o Fone nao tem aparelho)");

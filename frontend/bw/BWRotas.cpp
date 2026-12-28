@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: motor das rotas de som. Veja BWRotas.hpp.
 ******************************************************************************/
 #include "BWRotas.hpp"
+#include "BWReuniao.hpp"
 
 #include <obs-frontend-api.h>
 #include <util/config-file.h>
@@ -79,6 +80,7 @@ BWRotas *BWRotas::Instalar(QObject *dono)
 {
 	if (!motor) {
 		motor = new BWRotas(dono);
+		BWReuniao::Instalar(motor);
 	}
 	return motor;
 }
@@ -127,7 +129,7 @@ bool BWRotas::EhReuniao(obs_source_t *fonte)
 
 bool BWRotas::PodeLiberar(obs_source_t *fonte, int mistura)
 {
-	return fonte && mistura == Sala && EhEntradaDeMicrofone(fonte);
+	return fonte && mistura == Sala && EhEntradaDeMicrofone(fonte) && !BWReuniao::Trava(fonte, mistura);
 }
 
 bool BWRotas::Liberada(obs_source_t *fonte)
@@ -157,10 +159,34 @@ void BWRotas::Liberar(obs_source_t *fonte, bool liberar)
 	emit Mudou();
 }
 
+bool BWRotas::EhMicrofone(obs_source_t *fonte)
+{
+	return fonte && EhEntradaDeMicrofone(fonte);
+}
+
+std::string BWRotas::ProgramaDe(obs_source_t *fonte)
+{
+	const char *tipo = fonte ? obs_source_get_unversioned_id(fonte) : nullptr;
+	if (!tipo || strcmp(tipo, "wasapi_process_output_capture") != 0) {
+		return std::string();
+	}
+	return ProgramaDaJanela(fonte);
+}
+
+void BWRotas::ConferirAgora()
+{
+	ConferirTravas();
+}
+
 const char *BWRotas::Trava(obs_source_t *fonte, int mistura)
 {
 	if (!fonte) {
 		return nullptr;
+	}
+
+	/* C: com a reunião ligada, o remoto só vai ao PA e ao HDMI depois de liberado, e a mesa de som não volta ao PA */
+	if (const char *daReuniao = BWReuniao::Trava(fonte, mistura)) {
+		return daReuniao;
 	}
 
 	if (mistura == Sala && EhEntradaDeMicrofone(fonte) && !Liberada(fonte)) {

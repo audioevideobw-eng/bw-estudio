@@ -16,6 +16,7 @@
 #include <QObject>
 #include <QTimer>
 
+#include <string>
 #include <vector>
 
 class BWRotas : public QObject {
@@ -46,6 +47,12 @@ public:
 	void Liberar(obs_source_t *fonte, bool liberar);
 	/* a fonte é o som de uma reunião (Zoom, Teams) capturado por aplicativo? */
 	static bool EhReuniao(obs_source_t *fonte);
+
+	/* C (28/12), para o bloco Reunião: a fonte é entrada de microfone ou interface? Que programa ela captura
+	 * ("zoom.exe"), se for captura por aplicativo? E confere as travas agora, sem esperar os 2 s do vigia. */
+	static bool EhMicrofone(obs_source_t *fonte);
+	static std::string ProgramaDe(obs_source_t *fonte);
+	void ConferirAgora();
 
 	/* fontes de som do evento, na ordem do programa */
 	std::vector<OBSSource> Fontes() const;

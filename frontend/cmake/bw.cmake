@@ -36,6 +36,8 @@ target_sources(
     bw/BWProjeto.hpp
     bw/BWProjetoArquivo.cpp
     bw/BWProjetoArquivo.hpp
+    bw/BWReuniao.cpp
+    bw/BWReuniao.hpp
     bw/BWRotas.cpp
     bw/BWRotas.hpp
     bw/BWRotasPainel.cpp
