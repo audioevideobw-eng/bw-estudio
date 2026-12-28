@@ -25,6 +25,8 @@ target_sources(
     bw/BWGC.cpp
     bw/BWGC.hpp
     bw/BWMesa.cpp
+    bw/BWMistura.cpp
+    bw/BWMistura.hpp
     bw/BWMidia.cpp
     bw/BWMidia.hpp
     bw/BWMesa.hpp

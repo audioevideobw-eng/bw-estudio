@@ -1,4 +1,5 @@
 #include "BWMedidor.hpp"
+#include "BWMistura.hpp"
 #include "BWRotas.hpp"
 #include "BWSaidas.hpp"
 #include "BWRecSom.hpp"
@@ -519,6 +520,10 @@ void BWMedidorDeMistura::AbrirEscolha(QWidget *perto)
 			BWRecSom::Escolha pedida;
 			pedida.tipo = BWRecSom::Tipo(tipo);
 			pedida.uuid = fonte.toStdString();
+			if (pedida.tipo == BWRecSom::Propria) {
+				/* B: "Mistura própria" abre a janela onde se marca fonte por fonte */
+				BWMistura::Abrir(grava);
+			}
 			if (pedida == BWRecSom::Atual()) {
 				return;
 			}
