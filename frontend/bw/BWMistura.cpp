@@ -62,11 +62,11 @@ BWMistura::BWMistura(QWidget *parent) : QWidget(parent)
 		Acertar();
 	});
 	topo->addWidget(usarPropria);
-	todas = new QPushButton(T("Marcar todas"), this);
+	todas = new QPushButton(T("Marcar todos"), this);
 	todas->setFocusPolicy(Qt::NoFocus);
 	connect(todas, &QPushButton::clicked, this, [this]() { MarcarTodas(true); });
 	topo->addWidget(todas);
-	nenhuma = new QPushButton(T("Desmarcar todas"), this);
+	nenhuma = new QPushButton(T("Desmarcar todos"), this);
 	nenhuma->setFocusPolicy(Qt::NoFocus);
 	connect(nenhuma, &QPushButton::clicked, this, [this]() { MarcarTodas(false); });
 	topo->addWidget(nenhuma);

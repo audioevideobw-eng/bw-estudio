@@ -652,8 +652,8 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 		linha->tipo->setObjectName("bwRotasTipo");
 		linha->tipo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 		linha->tipo->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-		nomes->addWidget(linha->tipo, 2);
-		deitado->addLayout(nomes, 13);
+		linha->tipo->hide(); /* na mesma linha os dois se cortavam ("Som do co mputador"): o nome fica inteiro e o tipo vai para a dica */
+		deitado->addLayout(nomes, 20);
 
 		/* só aparece na fonte que teve a trava da Sala liberada: um toque trava de novo */
 		linha->travar = new BWBotao(T("Travar o OUT PA SOM"), false, quadro);
@@ -687,7 +687,7 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 		});
 		nivel->addWidget(linha->barra);
 		nivel->addWidget(linha->volume);
-		deitado->addLayout(nivel, 9);
+		deitado->addLayout(nivel, 7);
 
 		linha->db = new QLabel(quadro);
 		linha->db->setObjectName("bwRotasDb");
@@ -805,10 +805,11 @@ void BWRotasPainel::AcertarChaves()
 
 		const QString nome = QString::fromUtf8(obs_source_get_name(fonte));
 		const bool eEscolhida = marcada.Get() == fonte.Get();
-		const QString nomeDoBotao = T("Input de som: %1%2").arg(nome, eEscolhida ? T(" (escolhida)") : QString());
-		if (linha->nome->text() != nome || linha->nome->accessibleName() != nomeDoBotao) {
-			linha->nome->setText(nome);
-			linha->nome->setToolTip(T("Tocar para ajustar o volume de %1 em cada saída, lá embaixo").arg(nome));
+		const QString nomeDoBotao = T("Input de som: %1%2").arg(nome, eEscolhida ? T(" (escolhido)") : QString());
+		const QString cabe = linha->nome->width() > 40 ? linha->nome->fontMetrics().elidedText(nome, Qt::ElideRight, linha->nome->width() - 6) : nome;
+		if (linha->nome->text() != cabe || linha->nome->accessibleName() != nomeDoBotao) {
+			linha->nome->setText(cabe);
+			linha->nome->setToolTip(T("%1 (%2). Tocar para ajustar o volume em cada saída, lá embaixo").arg(nome, TipoDaFonte(fonte)));
 			linha->nome->setAccessibleName(nomeDoBotao);
 			/* a escolhida fica em âmbar, como no desenho; sem moldura, encostada à esquerda */
 			linha->nome->setProperty("escolhida", eEscolhida);
@@ -1124,5 +1125,5 @@ void BWRotasPainel::EncherAparelhos(bool forcar)
 QSize BWRotasPainel::sizeHint() const
 {
 	const QSize base = QWidget::sizeHint();
-	return miolo ? QSize(std::max(base.width(), miolo->sizeHint().width() + 56), base.height() + 60) : base;
+	return miolo ? QSize(std::max(base.width(), miolo->sizeHint().width() + 84), base.height() + 150) : base;
 }
