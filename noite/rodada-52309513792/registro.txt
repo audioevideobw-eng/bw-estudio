@@ -1,0 +1,741 @@
+﻿13:56:46.451: CPU Name: AMD EPYC 9V45 96-Core Processor                
+13:56:46.451: CPU Speed: 2596MHz
+13:56:46.451: Physical Cores: 2, Logical Cores: 4
+13:56:46.451: Physical Memory: 16378MB Total, 13614MB Free
+13:56:46.451: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+13:56:46.451: Running as administrator: true
+13:56:46.452: Windows 10/11 Gaming Features:
+13:56:46.452: 	Game Mode: Probably On (no reg key set)
+13:56:46.452: Current Date/Time: 2026-12-28, 13:56:46
+13:56:46.452: Browser Hardware Acceleration: true
+13:56:46.452: Hide OBS windows from screen capture: false
+13:56:46.454: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+13:56:46.454: Portable mode: false
+13:56:49.314: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+13:56:49.314: OBS 32.2.2-253-g1a429473d (64-bit, windows)
+13:56:49.314: ---------------------------------
+13:56:49.322: ---------------------------------
+13:56:49.322: audio settings reset:
+13:56:49.322: 	samples per sec: 48000
+13:56:49.322: 	speakers:        2
+13:56:49.322: 	max buffering:   960 milliseconds
+13:56:49.322: 	buffering type:  dynamically increasing
+13:56:49.325: ---------------------------------
+13:56:49.325: Initializing D3D11...
+13:56:49.325: Available Video Adapters: 
+13:56:49.329: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+13:56:49.331: D3D11 loaded successfully, feature level used: b000
+13:56:49.331: DXGI increase maximum frame latency success
+13:56:50.356: ---------------------------------
+13:56:50.356: video settings reset:
+13:56:50.356: 	base resolution:   1280x720
+13:56:50.356: 	output resolution: 640x360
+13:56:50.356: 	downscale filter:  Bicubic
+13:56:50.356: 	fps:               60/1
+13:56:50.356: 	format:            NV12
+13:56:50.356: 	YUV mode:          Rec. 709/Partial
+13:56:50.356: NV12 texture support not available
+13:56:50.356: P010 texture support not available
+13:56:50.356: Audio monitoring device:
+13:56:50.356: 	name: Padrão
+13:56:50.356: 	id: default
+13:56:50.365: ---------------------------------
+13:56:50.367: No AJA devices found, skipping loading AJA UI plugin
+13:56:50.367: Failed to initialize module 'aja-output-ui.dll'
+13:56:50.368: No AJA devices found, skipping loading AJA plugin
+13:56:50.368: Failed to initialize module 'aja.dll'
+13:56:50.368: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+13:56:50.369: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+13:56:50.369: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+13:56:50.370: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+13:56:50.374: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+13:56:50.374: Failed to initialize module 'decklink.dll'
+13:56:50.386: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+13:56:50.386: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+13:56:50.386: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+13:56:50.387: [Move Transition] loaded version 3.2.2
+13:56:50.388: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+13:56:50.388: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+13:56:50.389: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+13:56:50.389: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+13:56:50.411: [obs-browser]: Version 2.26.9
+13:56:50.411: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+13:56:50.411: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+13:56:50.416: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+13:56:50.416:  (126)
+13:56:50.416: NVENC not supported
+13:56:50.416: Failed to initialize module 'obs-nvenc.dll'
+13:56:50.470: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+13:56:50.470: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+13:56:50.470: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+13:56:50.476: [obs-websocket] [obs_module_load] Module loaded.
+13:56:50.479: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+13:56:50.487: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+13:56:50.517: ---------------------------------
+13:56:50.517:   Loaded Modules:
+13:56:50.517:     win-wasapi.dll
+13:56:50.517:     win-dshow.dll
+13:56:50.517:     win-capture.dll
+13:56:50.517:     vlc-video.dll
+13:56:50.517:     text-freetype2.dll
+13:56:50.517:     rtmp-services.dll
+13:56:50.517:     obs-x264.dll
+13:56:50.517:     obs-websocket.dll
+13:56:50.517:     obs-webrtc.dll
+13:56:50.517:     obs-vst.dll
+13:56:50.517:     obs-transitions.dll
+13:56:50.517:     obs-text.dll
+13:56:50.517:     obs-qsv11.dll
+13:56:50.517:     obs-outputs.dll
+13:56:50.517:     obs-filters.dll
+13:56:50.517:     obs-ffmpeg.dll
+13:56:50.517:     obs-browser.dll
+13:56:50.517:     nv-filters.dll
+13:56:50.517:     move-transition.dll
+13:56:50.517:     image-source.dll
+13:56:50.517:     frontend-tools.dll
+13:56:50.517:     decklink-output-ui.dll
+13:56:50.517:     decklink-captions.dll
+13:56:50.517:     coreaudio-encoder.dll
+13:56:50.517: ---------------------------------
+13:56:50.517: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+13:56:50.517: [obs-websocket] [WebSocketServer::Start] BW: so neste computador (127.0.0.1)
+13:56:50.518: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455 (127.0.0.1)
+13:56:50.518: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+13:56:50.518: ---------------------------------
+13:56:50.518: Available Encoders:
+13:56:50.518:   Video Encoders:
+13:56:50.518: 	- ffmpeg_svt_av1 (SVT-AV1)
+13:56:50.518: 	- ffmpeg_aom_av1 (AOM AV1)
+13:56:50.518: 	- obs_x264 (x264)
+13:56:50.518:   Audio Encoders:
+13:56:50.518: 	- ffmpeg_aac (FFmpeg AAC)
+13:56:50.518: 	- ffmpeg_opus (FFmpeg Opus)
+13:56:50.518: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+13:56:50.518: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+13:56:50.518: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+13:56:50.518: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+13:56:50.518: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+13:56:50.518: ==== Startup complete ===============================================
+13:56:50.563: All scene data cleared
+13:56:50.563: ------------------------------------------------
+13:56:50.574: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+13:56:50.574: Deduplication logic is being applied to all monitored sources.
+13:56:50.574: [win-wasapi: 'Som do computador'] update settings:
+13:56:50.574: 	device id: default
+13:56:50.574: 	use device timing: 1
+13:56:50.574: [Loaded global audio device]: 'Som do computador'
+13:56:50.574: [win-wasapi: 'Mesa de som'] update settings:
+13:56:50.574: 	device id: default
+13:56:50.574: 	use device timing: 0
+13:56:50.574: [Loaded global audio device]: 'Mesa de som'
+13:56:50.574: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+13:56:50.574: WASAPI: Device 'default' failed to start (source: Som do computador)
+13:56:50.574: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+13:56:50.574: WASAPI: Device 'default' failed to start (source: Mesa de som)
+13:56:50.577: [Media Source 'Filme (entrada)']: settings:
+13:56:50.577: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/filme.mp4
+13:56:50.577: 	input_format:            (null)
+13:56:50.577: 	speed:                   100
+13:56:50.577: 	is_looping:              no
+13:56:50.577: 	is_linear_alpha:         no
+13:56:50.577: 	is_hw_decoding:          no
+13:56:50.577: 	is_clear_on_media_end:   yes
+13:56:50.577: 	restart_on_activate:     yes
+13:56:50.577: 	close_when_inactive:     yes
+13:56:50.577: 	full_decode:             no
+13:56:50.577: 	ffmpeg_options:          
+13:56:50.578: Switched to scene 'Palco aberto'
+13:56:50.578: [BW ajustar] meus ajustes do evento: 0
+13:56:50.578: [BW reuniao] evento aberto: reuniao desligada; remoto NAO liberado para o PA (sempre abre assim)
+13:56:50.579: [BW rec] evento aberto: o REC grava Som da gravação
+13:56:50.579: [BW master] evento aberto: volume 0.0 dB, sem mudo
+13:56:50.579: ------------------------------------------------
+13:56:50.579: Loaded scenes:
+13:56:50.579: - scene 'Palco aberto':
+13:56:50.579:     - source: 'Cor 1' (color_source_v3)
+13:56:50.579: - scene 'Câmera do púlpito':
+13:56:50.579:     - source: 'Cor 2' (color_source_v3)
+13:56:50.579: - scene 'Plateia':
+13:56:50.579:     - source: 'Cor 3' (color_source_v3)
+13:56:50.579: - scene 'Celular BW':
+13:56:50.579:     - source: 'Cor 4' (color_source_v3)
+13:56:50.579: - scene 'Slides':
+13:56:50.579:     - source: 'Cor 5' (color_source_v3)
+13:56:50.579: - scene 'Reunião Teams':
+13:56:50.579:     - source: 'Cor 6' (color_source_v3)
+13:56:50.579: - scene 'Vídeo de abertura':
+13:56:50.579:     - source: 'Cor 7' (color_source_v3)
+13:56:50.579: - scene 'Notebook do palco':
+13:56:50.579:     - source: 'Cor 8' (color_source_v3)
+13:56:50.579: - scene 'Filme':
+13:56:50.579:     - source: 'Filme (entrada)' (ffmpeg_source)
+13:56:50.579: ------------------------------------------------
+13:56:50.579: [BW overlay] evento de antes de 28/12: 0 fonte(s) com numero trazidas; 1 = Livre, 2 = Livre
+13:56:50.580: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+13:56:50.580: Deduplication logic is being applied to all monitored sources.
+13:56:50.721: [BW mesa] tela de montagem do OBS: ao alcance (bancada de provas)
+13:56:50.739: [BW medidor] MASTER ligado na mistura 2
+13:56:50.739: [BW medidor] REC ligado na mistura 1
+13:56:50.816: [BW saidas] motor ligado; 0 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+13:56:50.817: [BW rotas] motor ligado; subida e descida de 15 ms
+13:56:50.817: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+13:56:50.817: [BW rotas] fonte nova 'Mesa de som': Gravacao e Transmissao ligadas, o resto desligado
+13:56:50.817: [BW rotas] fonte 'Filme (entrada)' ja tinha rotas escolhidas (0x00): mantidas
+13:56:50.817: [BW rotas] fontes de som preparadas: 3
+13:56:50.819: [BW mesa] menu de colecao de cenas escondido
+13:56:50.819: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+13:56:50.819: [BW mesa] menu Ferramentas vazio: escondido
+13:56:50.819: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:56:50.820: Switched to Preview/Program mode
+13:56:50.820: ------------------------------------------------
+13:56:50.902: [BW mesa] no ar: 'Palco aberto'
+13:56:50.903: [BW mesa] quadro de 'Filme (entrada)': capa (estado da midia: 0; arquivo no lugar)
+13:56:50.912: [BW mesa] aviso de saida de som sem aparelho: na tela
+13:56:50.915: [BW mesa] aviso de microfone aberto: na tela
+13:56:50.915: [BW mesa] mesa na tela
+13:56:50.928: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+13:56:51.065: [BW midia] capa tirada (arquivo aberto 1 vez(es) nesta sessao, somando todos)
+13:56:51.215: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+13:56:51.326: [BW mesa] a janela passava da tela: agora 1280 x 821
+13:56:53.532: [BW abertura] evento aberto
+13:56:53.809: [BW abertura] evento aberto
+13:56:58.827: [BW medida] mesa: a janela pede no minimo 814 x 233 e esta com 1280 x 821
+13:56:58.827: [BW medida] mesa: BWMesa 'bwMesa' pede 806 x 199 (esta com 1272 x 787)
+13:56:58.827: [BW medida] mesa:   QWidget '' pede 806 x 199 (esta com 1272 x 787)
+13:56:58.827: [BW medida] mesa:     BWFila 'bwFila' pede 1212 x 40 (esta com 1240 x 40)
+13:56:58.827: [BW medida] mesa:     QWidget 'Aviso das saídas de som' pede 774 x 52 (esta com 1240 x 52)
+13:56:58.827: [BW medida] mesa:       QLabel 'Nenhuma saída de som tem apare' pede 487 x 17 (esta com 487 x 44)
+13:56:58.827: [BW medida] mesa:       QPushButton 'bwPainelBotao' pede 171 x 44 (esta com 171 x 44)
+13:56:58.827: [BW medida] mesa:     QWidget 'Aviso de microfone aberto' pede 771 x 52 (esta com 1240 x 52)
+13:56:58.827: [BW medida] mesa:       QLabel 'Microfone aberto: Mesa de som.' pede 553 x 17 (esta com 553 x 44)
+13:56:58.827: [BW medida] mesa:     QWidget '' pede 353 x 380 (esta com 1240 x 589)
+13:56:58.827: [BW medida] mesa:       QWidget 'MASTER e REC' pede 190 x 0 (esta com 190 x 209)
+13:56:58.827: [BW medida] mesa:         QFrame 'REC' pede 92 x 126 (esta com 92 x 209)
+13:56:58.827: [BW medida] mesa:       BWVideo 'Quadro do PREVIEW' pede 177 x 274 (esta com 614 x 274)
+13:56:58.827: [BW medida] mesa:         QWidget 'bwFaixa' pede 169 x 26 (esta com 606 x 26)
+13:56:58.827: [BW medida] mesa:       BWVideo 'Quadro NO AR' pede 159 x 274 (esta com 614 x 274)
+13:56:58.827: [BW medida] mesa:           QWidget '' pede 228 x 639 (esta com 1028 x 639)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 1: Palco aberto; NO AR' pede 48 x 205 (esta com 248 x 205)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 2: Câmera do púlpito; livre' pede 48 x 205 (esta com 248 x 205)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 3: Plateia; livre' pede 48 x 205 (esta com 248 x 205)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 4: Celular BW; livre' pede 48 x 205 (esta com 248 x 205)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 5: Slides; livre' pede 48 x 205 (esta com 248 x 205)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 6: Reunião Teams; livre' pede 48 x 205 (esta com 248 x 205)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 7: Vídeo de abertura; livre' pede 48 x 205 (esta com 248 x 205)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 8: Notebook do palco; livre' pede 48 x 205 (esta com 248 x 205)
+13:56:58.827: [BW medida] mesa:             BWVideo 'Input 9: Filme; livre; vídeo; capa' pede 80 x 205 (esta com 248 x 205)
+13:56:58.828: [BW medida] mesa:       QWidget 'bwSuporteDoTamanho' pede 293 x 22 (esta com 293 x 22)
+13:57:00.904: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+13:57:11.408: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from 127.0.0.1:50151
+13:57:11.539: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:57:11.539: User switched Program to scene 'Palco aberto'
+13:57:12.735: ---------------------------------
+13:57:12.735: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:57:12.735: [x264 encoder: 'advanced_video_recording'] settings:
+13:57:12.735: 	rate_control: CBR
+13:57:12.735: 	bitrate:      6000
+13:57:12.735: 	buffer size:  6000
+13:57:12.735: 	crf:          23
+13:57:12.735: 	fps_num:      60
+13:57:12.735: 	fps_den:      1
+13:57:12.735: 	width:        640
+13:57:12.735: 	height:       360
+13:57:12.735: 	keyint:       250
+13:57:12.735: 
+13:57:12.736: ---------------------------------
+13:57:12.736: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:57:12.736: 
+13:57:12.748: ==== Recording Start ===============================================
+13:57:12.748: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-57-12.mkv'...
+13:57:15.173: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-57-12.mkv' stopped
+13:57:15.174: Output 'adv_file_output': stopping
+13:57:15.174: Output 'adv_file_output': Total frames output: 125
+13:57:15.174: Output 'adv_file_output': Total drawn frames: 145
+13:57:15.175: ==== Recording Stop ================================================
+13:57:24.635: [BW mesa] painel Ajustes aberto (880 x 256)
+13:57:31.327: [BW mesa] painel Ajustes aberto (880 x 256)
+13:57:33.165: [BW gc] tela aberta
+13:57:33.165: [BW mesa] tela GC
+13:57:34.666: [BW medida] GC: a janela pede no minimo 1014 x 260 e esta com 1404 x 540
+13:57:34.666: [BW medida] GC: BWGC 'bwGC' pede 1000 x 540 (esta com 1404 x 540)
+13:57:34.666: [BW medida] GC:   QWidget 'bwLado' pede 300 x 293 (esta com 300 x 512)
+13:57:34.666: [BW medida] GC:   BWArraste '' pede 320 x 180 (esta com 660 x 383)
+13:57:34.666: [BW medida] GC:   QWidget 'bwLado' pede 384 x 177 (esta com 384 x 512)
+13:57:34.666: [BW medida] GC:     QTabWidget '' pede 119 x 123 (esta com 372 x 458)
+13:57:34.666: [BW medida] GC:               QWidget 'bwMiolo' pede 359 x 936 (esta com 359 x 936)
+13:57:37.182: [BW camadas] nome e cargo: 1 na lista
+13:57:41.718: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:57:41.718: [BW overlay] nome NO AR (numero 0, deslizar de 300 ms)
+13:57:41.727: [BW camadas] nome e cargo NO AR
+13:57:43.221: ---------------------------------
+13:57:43.221: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:57:43.221: [x264 encoder: 'advanced_video_recording'] settings:
+13:57:43.221: 	rate_control: CBR
+13:57:43.221: 	bitrate:      6000
+13:57:43.221: 	buffer size:  6000
+13:57:43.221: 	crf:          23
+13:57:43.221: 	fps_num:      60
+13:57:43.221: 	fps_den:      1
+13:57:43.221: 	width:        640
+13:57:43.221: 	height:       360
+13:57:43.221: 	keyint:       250
+13:57:43.221: 
+13:57:43.222: ---------------------------------
+13:57:43.222: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:57:43.222: 
+13:57:43.228: ==== Recording Start ===============================================
+13:57:43.228: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-57-43.mkv'...
+13:57:45.589: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-57-43.mkv' stopped
+13:57:45.589: Output 'adv_file_output': stopping
+13:57:45.589: Output 'adv_file_output': Total frames output: 121
+13:57:45.589: Output 'adv_file_output': Total drawn frames: 142
+13:57:45.590: ==== Recording Stop ================================================
+13:57:48.220: [BW overlay] nome saindo do ar (numero 0, deslizar de 300 ms)
+13:57:48.228: [BW camadas] nome e cargo fora do ar
+13:57:49.723: ---------------------------------
+13:57:49.723: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:57:49.723: [x264 encoder: 'advanced_video_recording'] settings:
+13:57:49.723: 	rate_control: CBR
+13:57:49.723: 	bitrate:      6000
+13:57:49.723: 	buffer size:  6000
+13:57:49.723: 	crf:          23
+13:57:49.723: 	fps_num:      60
+13:57:49.723: 	fps_den:      1
+13:57:49.723: 	width:        640
+13:57:49.723: 	height:       360
+13:57:49.723: 	keyint:       250
+13:57:49.723: 
+13:57:49.724: ---------------------------------
+13:57:49.724: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:57:49.724: 
+13:57:49.731: ==== Recording Start ===============================================
+13:57:49.731: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-57-49.mkv'...
+13:57:52.089: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-57-49.mkv' stopped
+13:57:52.089: Output 'adv_file_output': stopping
+13:57:52.089: Output 'adv_file_output': Total frames output: 121
+13:57:52.089: Output 'adv_file_output': Total drawn frames: 141
+13:57:52.090: ==== Recording Stop ================================================
+13:57:53.888: [BW gc] tela fechada
+13:57:53.896: [BW mesa] janela fechada: GC: nomes e logo
+13:57:55.617: [BW mesa] painel Ajustes aberto (880 x 256)
+13:57:57.303: [BW cronometro] tela aberta
+13:57:57.303: [BW mesa] tela Cronometro
+13:57:59.715: [BW camadas] cronometro contando a partir de 05:00
+13:58:01.968: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:58:01.973: [BW overlay] cronometro NO AR (numero 0, fusao de 300 ms)
+13:58:01.984: [BW camadas] cronometro NO AR
+13:58:03.508: ---------------------------------
+13:58:03.508: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:58:03.508: [x264 encoder: 'advanced_video_recording'] settings:
+13:58:03.508: 	rate_control: CBR
+13:58:03.508: 	bitrate:      6000
+13:58:03.508: 	buffer size:  6000
+13:58:03.508: 	crf:          23
+13:58:03.508: 	fps_num:      60
+13:58:03.508: 	fps_den:      1
+13:58:03.508: 	width:        640
+13:58:03.508: 	height:       360
+13:58:03.508: 	keyint:       250
+13:58:03.508: 
+13:58:03.510: ---------------------------------
+13:58:03.510: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:58:03.510: 
+13:58:03.520: ==== Recording Start ===============================================
+13:58:03.520: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-58-03.mkv'...
+13:58:05.875: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-58-03.mkv' stopped
+13:58:05.876: Output 'adv_file_output': stopping
+13:58:05.876: Output 'adv_file_output': Total frames output: 121
+13:58:05.876: Output 'adv_file_output': Total drawn frames: 141
+13:58:05.876: ==== Recording Stop ================================================
+13:58:08.519: [BW overlay] cronometro saindo do ar (numero 0, fusao de 300 ms)
+13:58:08.528: [BW camadas] cronometro fora do ar
+13:58:09.528: [BW mesa] janela fechada: Cronômetro
+13:58:11.361: [BW mesa] painel Ajustes aberto (880 x 256)
+13:58:13.331: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:58:13.331: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:58:13.396: [BW mesa] tela PIP
+13:58:17.522: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:58:17.523: [BW overlay] pip NO AR (numero 0, corte)
+13:58:17.532: [BW pip] NO AR: 'Câmera do púlpito', 25% da tela
+13:58:19.030: ---------------------------------
+13:58:19.030: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:58:19.030: [x264 encoder: 'advanced_video_recording'] settings:
+13:58:19.030: 	rate_control: CBR
+13:58:19.030: 	bitrate:      6000
+13:58:19.030: 	buffer size:  6000
+13:58:19.030: 	crf:          23
+13:58:19.030: 	fps_num:      60
+13:58:19.030: 	fps_den:      1
+13:58:19.030: 	width:        640
+13:58:19.030: 	height:       360
+13:58:19.030: 	keyint:       250
+13:58:19.030: 
+13:58:19.033: ---------------------------------
+13:58:19.033: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:58:19.033: 
+13:58:19.053: ==== Recording Start ===============================================
+13:58:19.053: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-58-19.mkv'...
+13:58:21.405: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-58-19.mkv' stopped
+13:58:21.405: Output 'adv_file_output': stopping
+13:58:21.405: Output 'adv_file_output': Total frames output: 121
+13:58:21.405: Output 'adv_file_output': Total drawn frames: 141
+13:58:21.406: ==== Recording Stop ================================================
+13:58:24.603: [BW overlay] pip saindo do ar (numero 0, corte)
+13:58:24.611: [BW pip] fora do ar: 'Câmera do púlpito', 25% da tela
+13:58:25.602: [BW mesa] janela fechada: PIP
+13:58:32.281: [BW overlay] tela Configurar overlay aberta
+13:58:34.703: [BW overlay] numero 1: Nome
+13:58:36.362: [BW mesa] janela fechada: Configurar overlay
+13:58:37.367: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:58:37.367: User switched Program to scene 'Palco aberto'
+13:58:38.284: [BW mesa] painel Ajustes aberto (880 x 256)
+13:58:40.043: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:58:40.043: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:58:40.086: [BW ajustar] previa: ver imagem, fundo xadrez
+13:58:40.086: [BW ajustar] aberta para 'Palco aberto'
+13:58:40.086: [BW mesa] tela Ajustar imagem
+13:58:40.887: [BW ajustar] previa: tela de video existe, 662 x 554, ligada; 28 desenhos em 0,8 s; fonte presente de 1280 x 720; tentativa 1
+13:58:58.153: [BW ajustar] 'Palco aberto': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 50%, cortes 0/0/0/0, cor 0/0/0)
+13:58:59.153: [BW ajustar] aplicacao n. 1: 0 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+13:58:59.642: ---------------------------------
+13:58:59.642: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:58:59.642: [x264 encoder: 'advanced_video_recording'] settings:
+13:58:59.642: 	rate_control: CBR
+13:58:59.642: 	bitrate:      6000
+13:58:59.642: 	buffer size:  6000
+13:58:59.642: 	crf:          23
+13:58:59.642: 	fps_num:      60
+13:58:59.642: 	fps_den:      1
+13:58:59.642: 	width:        640
+13:58:59.642: 	height:       360
+13:58:59.642: 	keyint:       250
+13:58:59.642: 
+13:58:59.644: ---------------------------------
+13:58:59.644: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:58:59.644: 
+13:58:59.658: ==== Recording Start ===============================================
+13:58:59.658: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-58-59.mkv'...
+13:59:02.062: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-58-59.mkv' stopped
+13:59:02.062: Output 'adv_file_output': stopping
+13:59:02.062: Output 'adv_file_output': Total frames output: 123
+13:59:02.062: Output 'adv_file_output': Total drawn frames: 142 (144 attempted)
+13:59:02.062: Output 'adv_file_output': Number of lagged frames due to rendering lag/stalls: 2 (1.4%)
+13:59:02.063: ==== Recording Stop ================================================
+13:59:08.231: [BW ajustar] 'Palco aberto': ajustes aplicados; a fonte esta no ar, o publico ja ve (fundo 0, zoom 100%, cortes 0/0/0/0, cor 0/0/0)
+13:59:09.231: [BW ajustar] aplicacao n. 2: 0 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+13:59:09.735: ---------------------------------
+13:59:09.735: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:59:09.735: [x264 encoder: 'advanced_video_recording'] settings:
+13:59:09.735: 	rate_control: CBR
+13:59:09.735: 	bitrate:      6000
+13:59:09.735: 	buffer size:  6000
+13:59:09.735: 	crf:          23
+13:59:09.735: 	fps_num:      60
+13:59:09.735: 	fps_den:      1
+13:59:09.735: 	width:        640
+13:59:09.735: 	height:       360
+13:59:09.735: 	keyint:       250
+13:59:09.735: 
+13:59:09.736: ---------------------------------
+13:59:09.736: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:59:09.736: 
+13:59:09.744: ==== Recording Start ===============================================
+13:59:09.744: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-59-09.mkv'...
+13:59:12.106: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-59-09.mkv' stopped
+13:59:12.106: Output 'adv_file_output': stopping
+13:59:12.106: Output 'adv_file_output': Total frames output: 121
+13:59:12.106: Output 'adv_file_output': Total drawn frames: 142
+13:59:12.107: ==== Recording Stop ================================================
+13:59:13.939: [BW ajustar] tela fechada
+13:59:13.946: [BW mesa] janela fechada: Ajustar imagem
+13:59:14.954: [BW mesa] quadro de 'Filme (entrada)': capa (estado da midia: 0; arquivo no lugar)
+13:59:14.968: User switched to scene 'Filme'
+13:59:15.011: [BW mesa] barra de midia da PREVIA: na tela
+13:59:18.762: [BW mesa] painel Ajustes aberto (880 x 256)
+13:59:20.595: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:59:20.595: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:59:20.595: [Media Source 'Filme (entrada)']: settings:
+13:59:20.595: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/filme.mp4
+13:59:20.595: 	input_format:            (null)
+13:59:20.595: 	speed:                   100
+13:59:20.595: 	is_looping:              yes
+13:59:20.595: 	is_linear_alpha:         no
+13:59:20.595: 	is_hw_decoding:          no
+13:59:20.595: 	is_clear_on_media_end:   no
+13:59:20.595: 	restart_on_activate:     yes
+13:59:20.595: 	close_when_inactive:     no
+13:59:20.595: 	full_decode:             no
+13:59:20.595: 	ffmpeg_options:          
+13:59:20.596: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:59:20.619: [BW tocador] PREVIA: 'Filme' vai para 0 ms
+13:59:20.620: [BW ajustar] previa: ver imagem, fundo xadrez
+13:59:20.620: [BW ajustar] aberta para 'Filme'
+13:59:20.620: [BW mesa] tela Ajustar imagem
+13:59:21.420: [BW ajustar] previa: tela de video existe, 662 x 360, ligada; 22 desenhos em 0,8 s; fonte presente de 1280 x 720; tentativa 1
+13:59:31.084: [BW ajustar] 'Filme': ajustes aplicados; a fonte nao esta no ar (fundo 0, zoom 50%, cortes 0/0/0/0, cor 0/0/0)
+13:59:31.901: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:59:32.056: [BW capa] capa com os ajustes: pronta
+13:59:32.083: [BW ajustar] aplicacao n. 3: 0 quadros atrasados no desenho e 0 pulados na codificacao, em 60 quadros (1 s depois de aplicar)
+13:59:33.588: [BW ajustar] tela fechada
+13:59:33.597: [BW mesa] janela fechada: Ajustar imagem
+13:59:37.608: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:59:37.609: User switched Program to scene 'Filme'
+13:59:37.763: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+13:59:37.763: [Media Source 'Filme (entrada)']: settings:
+13:59:37.763: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/filme.mp4
+13:59:37.763: 	input_format:            (null)
+13:59:37.763: 	speed:                   100
+13:59:37.763: 	is_looping:              no
+13:59:37.763: 	is_linear_alpha:         no
+13:59:37.763: 	is_hw_decoding:          no
+13:59:37.763: 	is_clear_on_media_end:   no
+13:59:37.763: 	restart_on_activate:     yes
+13:59:37.763: 	close_when_inactive:     no
+13:59:37.763: 	full_decode:             no
+13:59:37.763: 	ffmpeg_options:          
+13:59:37.763: [BW tocador] PREVIA: 'Filme' vai para 0 ms
+13:59:37.763: [BW mesa] 'Filme' esta no ar: a PREVIA mostra uma copia, com play proprio
+13:59:37.763: [BW mesa] quadro de 'Filme (entrada)': imagem viva (estado da midia: 1; arquivo no lugar)
+13:59:37.765: [BW mesa] quadro de 'Filme (entrada)': imagem viva (estado da midia: 1; arquivo no lugar)
+13:59:37.768: [BW mesa] barra do NO AR dentro da PREVIA: na tela
+13:59:37.917: [BW mesa] no ar: 'Filme'
+13:59:37.917: [BW mesa] a PREVIA voltou a mostrar a propria fonte
+13:59:37.931: User switched to scene 'Palco aberto'
+13:59:38.013: [BW mesa] barra de midia da PREVIA: fora da tela
+13:59:38.613: ---------------------------------
+13:59:38.614: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:59:38.614: [x264 encoder: 'advanced_video_recording'] settings:
+13:59:38.614: 	rate_control: CBR
+13:59:38.614: 	bitrate:      6000
+13:59:38.614: 	buffer size:  6000
+13:59:38.614: 	crf:          23
+13:59:38.614: 	fps_num:      60
+13:59:38.614: 	fps_den:      1
+13:59:38.614: 	width:        640
+13:59:38.614: 	height:       360
+13:59:38.614: 	keyint:       250
+13:59:38.614: 
+13:59:38.615: ---------------------------------
+13:59:38.615: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:59:38.615: 
+13:59:38.624: ==== Recording Start ===============================================
+13:59:38.624: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-59-38.mkv'...
+13:59:40.970: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-59-38.mkv' stopped
+13:59:40.970: Output 'adv_file_output': stopping
+13:59:40.970: Output 'adv_file_output': Total frames output: 120
+13:59:40.970: Output 'adv_file_output': Total drawn frames: 141
+13:59:40.971: ==== Recording Stop ================================================
+13:59:44.541: [BW tela preta] LIGADA: a imagem do Master esta preta; o som continua
+13:59:46.842: ---------------------------------
+13:59:46.842: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:59:46.842: [x264 encoder: 'advanced_video_recording'] settings:
+13:59:46.842: 	rate_control: CBR
+13:59:46.842: 	bitrate:      6000
+13:59:46.842: 	buffer size:  6000
+13:59:46.842: 	crf:          23
+13:59:46.842: 	fps_num:      60
+13:59:46.842: 	fps_den:      1
+13:59:46.842: 	width:        640
+13:59:46.842: 	height:       360
+13:59:46.842: 	keyint:       250
+13:59:46.842: 
+13:59:46.844: ---------------------------------
+13:59:46.844: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:59:46.844: 
+13:59:46.854: ==== Recording Start ===============================================
+13:59:46.854: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-59-46.mkv'...
+13:59:49.214: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-59-46.mkv' stopped
+13:59:49.214: Output 'adv_file_output': stopping
+13:59:49.214: Output 'adv_file_output': Total frames output: 122
+13:59:49.214: Output 'adv_file_output': Total drawn frames: 141
+13:59:49.214: ==== Recording Stop ================================================
+13:59:51.990: [BW tela preta] desligada: a imagem voltou
+13:59:52.894: ---------------------------------
+13:59:52.894: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+13:59:52.894: [x264 encoder: 'advanced_video_recording'] settings:
+13:59:52.894: 	rate_control: CBR
+13:59:52.894: 	bitrate:      6000
+13:59:52.894: 	buffer size:  6000
+13:59:52.894: 	crf:          23
+13:59:52.894: 	fps_num:      60
+13:59:52.894: 	fps_den:      1
+13:59:52.894: 	width:        640
+13:59:52.894: 	height:       360
+13:59:52.894: 	keyint:       250
+13:59:52.894: 
+13:59:52.895: ---------------------------------
+13:59:52.895: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+13:59:52.895: 
+13:59:52.903: ==== Recording Start ===============================================
+13:59:52.903: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/runneradmin/Videos/2026-12-28 13-59-52.mkv'...
+13:59:55.261: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/runneradmin/Videos/2026-12-28 13-59-52.mkv' stopped
+13:59:55.261: Output 'adv_file_output': stopping
+13:59:55.261: Output 'adv_file_output': Total frames output: 121
+13:59:55.261: Output 'adv_file_output': Total drawn frames: 141
+13:59:55.262: ==== Recording Stop ================================================
+13:59:58.761: [BW overlay] numero 2: Palco aberto
+14:00:02.773: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+14:00:02.776: User switched Program to scene 'Palco aberto'
+14:00:03.011: [BW mesa] barra do NO AR dentro da PREVIA: fora da tela
+14:00:03.085: [BW mesa] no ar: 'Palco aberto'
+14:00:03.085: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+14:00:03.085: [Media Source 'Filme (entrada)']: settings:
+14:00:03.085: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/filme.mp4
+14:00:03.085: 	input_format:            (null)
+14:00:03.085: 	speed:                   100
+14:00:03.085: 	is_looping:              no
+14:00:03.085: 	is_linear_alpha:         no
+14:00:03.085: 	is_hw_decoding:          no
+14:00:03.085: 	is_clear_on_media_end:   no
+14:00:03.085: 	restart_on_activate:     yes
+14:00:03.085: 	close_when_inactive:     no
+14:00:03.085: 	full_decode:             no
+14:00:03.085: 	ffmpeg_options:          
+14:00:03.085: [BW tocador] PREVIA: 'Filme' vai para 0 ms
+14:00:03.085: [BW mesa] 'Filme' esta no ar: a PREVIA mostra uma copia, com play proprio
+14:00:03.086: [BW mesa] quadro de 'Filme (entrada)': capa (estado da midia: 0; arquivo no lugar)
+14:00:03.104: User switched to scene 'Filme'
+14:00:03.104: [BW mesa] a PREVIA voltou a mostrar a propria fonte
+14:00:03.104: [BW mesa] quadro de 'Filme (entrada)': imagem viva (estado da midia: 1; arquivo no lugar)
+14:00:03.114: [BW mesa] quadro de 'Filme (entrada)': capa (estado da midia: 6; arquivo no lugar)
+14:00:03.116: [BW mesa] quadro de 'Filme (entrada)': capa (estado da midia: 6; arquivo no lugar)
+14:00:03.263: [BW mesa] barra de midia da PREVIA: na tela
+14:00:04.521: [BW mesa] painel Ajustes aberto (880 x 256)
+14:00:11.713: [BW mesa] painel Ajustes aberto (880 x 256)
+14:00:13.461: [BW mesa] tela Reuniao
+14:00:14.998: [BW mesa] janela fechada: Reunião
+14:00:19.094: [BW mesa] painel Ajustes aberto (880 x 256)
+14:00:20.804: [BW rotas] painel aberto
+14:00:20.804: [BW mesa] tela Som e rotas
+14:00:22.301: [BW rotas] painel fechado
+14:00:22.310: [BW mesa] janela fechada: Rotas de áudio
+14:00:22.310: [BW medida] Som e rotas: a janela pede no minimo 845 x 260 e esta com 1303 x 558
+14:00:26.279: [BW mesa] painel Ajustes aberto (880 x 256)
+14:00:27.966: [BW mesa] tela Rotas de video
+14:00:29.495: [BW mesa] janela fechada: Rotas de vídeo
+14:00:33.237: [BW mesa] painel Ajustes aberto (880 x 256)
+14:00:35.329: [BW mesa] tela Ajustes
+14:00:36.837: [BW mesa] janela fechada: Ajustes
+14:00:37.881: [obs-websocket] [WebSocketServer::onClose] WebSocket client `127.0.0.1:50151` has disconnected with code `1006` and reason: End of File
+14:00:37.899: ==== Shutting down ==================================================
+14:00:37.919: [BW mesa] fechando: telas soltas
+14:00:37.941: Deduplication logic stopped.
+14:00:37.941: WASAPI: Device '' Terminated
+14:00:37.942: WASAPI: Device '' Terminated
+14:00:37.957: Tried to sort VolumeControl for 'Mesa de som' but source is null
+14:00:37.957: Not all sources were cleared when clearing scene data:
+14:00:37.957: 
+14:00:37.957: - Filme (entrada)
+14:00:37.957: 
+14:00:37.996: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:37.998: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:37.998: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.050: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_save_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_save_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_save_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_save_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_save_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_save_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_save_callback with no callbacks!
+14:00:38.055: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.057: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.057: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.057: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.106: [obs-websocket] [obs_module_unload] Shutting down...
+14:00:38.106: [obs-websocket] [WebSocketServer::ServerRunner] IO thread exited.
+14:00:38.107: [obs-websocket] [WebSocketServer::Stop] Server stopped successfully
+14:00:38.107: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.107: [obs-websocket] [obs_module_unload] Finished shutting down.
+14:00:38.108: Tried to call obs_frontend_remove_event_callback with no callbacks!
+14:00:38.108: [Scripting] Total detached callbacks: 0
+14:00:38.108: Freeing OBS context data
+14:00:38.137: == Profiler Results =============================
+14:00:38.137: run_program_init: 4605.32 ms
+14:00:38.137:  ┣OBSApp::AppInit: 24.295 ms
+14:00:38.137:  ┃ ┗OBSApp::InitLocale: 1.605 ms
+14:00:38.137:  ┗OBSApp::OBSInit: 4470.96 ms
+14:00:38.137:    ┣obs_startup: 8.221 ms
+14:00:38.137:    ┗OBSBasic::OBSInit: 1601.3 ms
+14:00:38.137:      ┣OBSBasic::InitBasicConfig: 8.611 ms
+14:00:38.137:      ┣OBSBasic::ResetAudio: 0.198 ms
+14:00:38.137:      ┣OBSBasic::ResetVideo: 1033.84 ms
+14:00:38.137:      ┃ ┗obs_init_graphics: 1033.34 ms
+14:00:38.137:      ┃   ┗shader compilation: 1024.26 ms
+14:00:38.137:      ┣OBSBasic::InitOBSCallbacks: 0.01 ms
+14:00:38.137:      ┣OBSBasic::InitHotkeys: 0.058 ms
+14:00:38.137:      ┣obs_load_all_modules2: 152.303 ms
+14:00:38.137:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.167 ms
+14:00:38.137:      ┃ ┣obs_init_module(aja.dll): 0.122 ms
+14:00:38.137:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.358 ms
+14:00:38.137:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+14:00:38.137:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+14:00:38.137:      ┃ ┣obs_init_module(decklink.dll): 2.67 ms
+14:00:38.137:      ┃ ┣obs_init_module(frontend-tools.dll): 8.889 ms
+14:00:38.137:      ┃ ┣obs_init_module(image-source.dll): 0.011 ms
+14:00:38.137:      ┃ ┣obs_init_module(move-transition.dll): 0.039 ms
+14:00:38.137:      ┃ ┣obs_init_module(nv-filters.dll): 0.223 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-browser.dll): 0.546 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 1.197 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-filters.dll): 0.032 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.154 ms
+14:00:38.137:      ┃ ┃ ┗nvenc_check: 0.1 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-outputs.dll): 0.013 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-qsv11.dll): 45.917 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-text.dll): 0.308 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-transitions.dll): 0.009 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-vst.dll): 0.005 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.011 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-websocket.dll): 6.215 ms
+14:00:38.137:      ┃ ┣obs_init_module(obs-x264.dll): 0.001 ms
+14:00:38.137:      ┃ ┣obs_init_module(rtmp-services.dll): 0.014 ms
+14:00:38.137:      ┃ ┣obs_init_module(text-freetype2.dll): 0.181 ms
+14:00:38.137:      ┃ ┣obs_init_module(vlc-video.dll): 0.032 ms
+14:00:38.137:      ┃ ┣obs_init_module(win-capture.dll): 2.782 ms
+14:00:38.137:      ┃ ┣obs_init_module(win-dshow.dll): 31.479 ms
+14:00:38.137:      ┃ ┣obs_init_module(win-wasapi.dll): 0.594 ms
+14:00:38.137:      ┃ ┗reset_win32_symbol_paths: 0.186 ms
+14:00:38.137:      ┣OBSBasic::InitService: 1.68 ms
+14:00:38.137:      ┣OBSBasic::ResetOutputs: 0.221 ms
+14:00:38.137:      ┣OBSBasic::CreateHotkeys: 0.064 ms
+14:00:38.137:      ┣OBSBasic::InitPrimitives: 0.226 ms
+14:00:38.137:      ┗OBSBasic::Load: 59.396 ms
+14:00:38.137: obs_hotkey_thread(25 ms): min=0.002 ms, median=0.007 ms, max=11.538 ms, 99th percentile=0.167 ms, 100% below 25 ms
+14:00:38.137: audio_thread(Audio): min=0.007 ms, median=0.026 ms, max=20.708 ms, 99th percentile=1.889 ms
+14:00:38.137:  ┗receive_audio: min=0.001 ms, median=0.061 ms, max=14.923 ms, 99th percentile=3.392 ms, 0.104252 calls per parent call
+14:00:38.137:    ┣buffer_audio: min=0 ms, median=0.001 ms, max=0.11 ms, 99th percentile=0.007 ms
+14:00:38.137:    ┗do_encode: min=0.008 ms, median=0.058 ms, max=14.919 ms, 99th percentile=3.389 ms
+14:00:38.137:      ┣encode(Track1): min=0.004 ms, median=0.018 ms, max=0.136 ms, 99th percentile=0.034 ms
+14:00:38.137:      ┗send_packet: min=0.001 ms, median=0.037 ms, max=14.892 ms, 99th percentile=3.371 ms
+14:00:38.137: obs_graphics_thread(16.6667 ms): min=0.056 ms, median=0.746 ms, max=48.147 ms, 99th percentile=11.634 ms, 99.7218% below 16.667 ms
+14:00:38.137:  ┣tick_sources: min=0.002 ms, median=0.015 ms, max=5.639 ms, 99th percentile=0.048 ms
+14:00:38.137:  ┣output_frame: min=0.033 ms, median=0.102 ms, max=30.693 ms, 99th percentile=3.67 ms
+14:00:38.137:  ┃ ┣gs_context(video->graphics): min=0.033 ms, median=0.101 ms, max=30.483 ms, 99th percentile=3.491 ms
+14:00:38.137:  ┃ ┃ ┣render_video: min=0.017 ms, median=0.064 ms, max=6.898 ms, 99th percentile=1.272 ms
+14:00:38.137:  ┃ ┃ ┃ ┣render_main_texture: min=0.014 ms, median=0.06 ms, max=4.173 ms, 99th percentile=0.278 ms
+14:00:38.137:  ┃ ┃ ┃ ┣render_output_texture: min=0.01 ms, median=0.021 ms, max=6.396 ms, 99th percentile=3.149 ms, 0.104238 calls per parent call
+14:00:38.137:  ┃ ┃ ┃ ┣render_convert_texture: min=0.016 ms, median=0.033 ms, max=5.719 ms, 99th percentile=3.163 ms, 0.104238 calls per parent call
+14:00:38.137:  ┃ ┃ ┃ ┗stage_output_texture: min=0.002 ms, median=0.007 ms, max=2.399 ms, 99th percentile=1.068 ms, 0.104238 calls per parent call
+14:00:38.137:  ┃ ┃ ┣gs_flush: min=0.008 ms, median=0.033 ms, max=6.856 ms, 99th percentile=1.557 ms
+14:00:38.137:  ┃ ┃ ┗download_frame: min=0 ms, median=0.002 ms, max=29.886 ms, 99th percentile=12.942 ms, 0.104238 calls per parent call
+14:00:38.137:  ┃ ┗output_video_data: min=0.009 ms, median=0.021 ms, max=6.575 ms, 99th percentile=3.054 ms, 0.103506 calls per parent call
+14:00:38.137:  ┗render_displays: min=0 ms, median=0.572 ms, max=20.012 ms, 99th percentile=7.982 ms
+14:00:38.137: video_thread(video): min=0.165 ms, median=0.261 ms, max=15.371 ms, 99th percentile=5.581 ms
+14:00:38.137:  ┗receive_video: min=0.164 ms, median=0.259 ms, max=15.37 ms, 99th percentile=5.561 ms
+14:00:38.137:    ┗do_encode: min=0.163 ms, median=0.258 ms, max=15.369 ms, 99th percentile=5.56 ms
+14:00:38.137:      ┣encode(advanced_video_recording): min=0.14 ms, median=0.18 ms, max=9.79 ms, 99th percentile=4.164 ms
+14:00:38.137:      ┗send_packet: min=0.003 ms, median=0.056 ms, max=15.192 ms, 99th percentile=4.541 ms, 0.865819 calls per parent call
+14:00:38.137: =================================================
+14:00:38.137: == Profiler Time Between Calls ==================
+14:00:38.137: obs_hotkey_thread(25 ms): min=24.057 ms, median=25.503 ms, max=40.771 ms, 48.1782% within ±2% of 25 ms (1.33304% lower, 50.4888% higher)
+14:00:38.138: obs_graphics_thread(16.6667 ms): min=1.178 ms, median=16.667 ms, max=48.154 ms, 98.9824% within ±2% of 16.667 ms (0.505124% lower, 0.512445% higher)
+14:00:38.138: =================================================
+14:00:38.153: Number of memory leaks: 0
