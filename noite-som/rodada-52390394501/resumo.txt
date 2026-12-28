@@ -1,0 +1,108 @@
+﻿=== PROVA da tela SOM E ROTAS (3.14 no desenho) em 2026-12-28 21:35:23Z ===
+=== PROVA NOITE SOM (A nomes, B Mistura, C Reuniao, I Ajustes, K Rotas de video) em 2026-12-28 21:35:23Z ===
+maquina do GitHub, sem aparelho de som e com uma tela so: Fone e Telao saem para arquivos de bancada; um canto da tela faz as vezes de saida de video
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] fontes de prova criadas (2 tons e a captura do som do Zoom) (0 recusados)
+--- A. nomes: OUT PA SOM, OUT HDMI, OUT P2 FONE; Rotas de audio; o OUT HDMI acompanha a tela
+[PASSOU] a janela chama Rotas de áudio 
+[PASSOU] as tres saidas de aparelho tem os nomes novos 
+[PASSOU] nenhum nome antigo (Sala, Telão, Fone) sobrou na tela (0: )
+[PASSOU] as chaves guardadas NAO mudaram (SaidaSala, SaidaFone, SaidaTelao continuam no arquivo) 
+[PASSOU] OUT HDMI que ja tinha aparelho antes desta versao conta como escolhido a mao 
+[PASSOU] o botao Som da tela desliga 
+[PASSOU] ligar de novo solta a trava da escolha a mao 
+[PASSOU] preparo do item C: Mesa de som liberada e ligada no OUT PA SOM (mistura 4) (1,2,4)
+--- B. Mistura da gravacao: marcar e desmarcar GRAVANDO, sem parar o arquivo
+[PASSOU] fechou a janela Rotas de áudio pelo X 
+[PASSOU] a janela abre com uma linha por fonte de som, marcadas as que entram no arquivo 
+[PASSOU] o estado diz que o REC grava a mistura propria 
+[PASSOU] desmarcar Tom B gravando: sai so da Gravacao (mistura 1); a Transmissao (2) fica (1,2 -> 2)
+[PASSOU] a gravacao NAO parou 
+[PASSOU] a tela conta: 1 fonte a menos no arquivo, e diz que esta gravando 
+[PASSOU] marcar de novo: Tom B volta para a Gravacao 
+[PASSOU] registro: a troca foi com rampa e gravando, sem parar o arquivo 
+    arquivo: 27.82 s de som; do primeiro ao ultimo quadro: 27.82 s
+  [PASSOU] NO ARQUIVO: um arquivo so, sem buraco no som (a gravacao nao parou) (27.82 s de som em 27.82 s)
+    1000 Hz: dentro -9.0 dB; caiu em 9.50 s; voltou em 20.50 s; pior no trecho fora -118.4 dB
+  [PASSOU] NO ARQUIVO: desmarcado, o Tom B (1000 Hz) fica pelo menos 40 dB abaixo (109.4 dB abaixo, em 9.8 s medidos)
+  [PASSOU] NO ARQUIVO: marcado de novo, o Tom B volta no mesmo nivel (ate 1 dB) (-9.0 contra -9.0 dB)
+  [FALHOU] NO ARQUIVO: a saida acontece ate 1,5 s do toque (toque em 6.23 s; caiu em 9.50 s)
+  [FALHOU] NO ARQUIVO: a volta acontece ate 1,5 s do toque (toque em 17.12 s; voltou em 20.50 s)
+  [PASSOU] NO ARQUIVO: o Tom A (440 Hz), que ficou marcado, nao muda de nivel em nenhum trecho (ate 1 dB) (de -9.0 a -9.0 dB)
+    so medido: o 440 Hz mais baixo foi -9.0 dB aos 1.00 s; maior salto entre amostras ali 0.0673 (com os tons tocando: 0.0668); 1000 Hz nesse quarto de segundo: -9.0 dB
+  [PASSOU] NO ARQUIVO: tirar a fonte gravando nao da estalo (maior salto ate 1,5 vez o normal) (0.99 vez)
+  [PASSOU] NO ARQUIVO: por a fonte de volta gravando nao da estalo (0.99 vez)
+  FIM DA LEITURA
+[PASSOU] a analise do arquivo gravado terminou 
+[PASSOU] Desmarcar todas: a tela avisa que o arquivo sai sem som, e nenhuma fonte fica na Gravacao 
+[PASSOU] Marcar todas: voltam 
+[PASSOU] fechou a janela Mistura da gravação pelo X 
+--- C. Reuniao: LIBERAR PARA O PA comeca desligado; o remoto nao vai ao PA nem ao HDMI; a mesa de som nao volta ao PA
+[PASSOU] a tela abre com a reuniao desligada e o remoto NAO liberado 
+[PASSOU] a tela diz onde apontar o alto-falante do Zoom 
+[PASSOU] Reuniao ligada; o remoto achado sozinho e o Zoom da reunião, e NAO vai para o PA 
+[PASSOU] trava da mesa: com a reuniao ligada, a Mesa de som SAI do OUT PA SOM (estava liberada e ligada) (1,2)
+[PASSOU] pedido de fora para por a Mesa de som no PA: recusado (1,2)
+[PASSOU] pedido de fora para por o remoto no PA (4) e no HDMI (6) sem liberar: recusado (1,2)
+[PASSOU] Ouvir no fone: o remoto entra no OUT P2 FONE (5) e continua fora do PA (1,2,5)
+[PASSOU] LIBERAR PARA O PA: o remoto entra no OUT PA SOM (4) e no OUT HDMI (6) (1,2,4,5,6)
+[PASSOU] a mesa mostra Reunião NO PA no botao (ou no item do menu Som, com a fila estreita) 
+[PASSOU] tirar do PA: o remoto sai do PA e do HDMI em ate 5 s (1,2,5)
+[PASSOU] liberado de novo, para fechar o programa com o remoto NO PA 
+  (a janela Reunião fica aberta, com a reuniao ligada e o remoto no PA, ate fechar o programa)
+--- I. Ajustes: perfis, mesmas chaves das Configuracoes, trava gravando
+[PASSOU] a janela Ajustes abre com os tres perfis e as partes 
+[PASSOU] o perfil so poe na tela: nada muda antes de Aplicar 
+[PASSOU] Aplicar o perfil Só gravação: imagem em 1920 x 1080 a 60 quadros, de verdade no motor (1920 x 1080, saida 1920 x 1080, 60/1)
+[PASSOU] gravado pelas MESMAS chaves das Configuracoes (perfil: Video/BaseCX, OutputCX, FPSCommon) (BaseCX 1920, OutputCX 1920, FPSCommon 60)
+[PASSOU] gravando: a tela avisa que esta travado 
+[PASSOU] gravando: Aplicar nao muda a imagem e a gravacao continua 
+[PASSOU] perfil Reunião aplicado: 1280 x 720 a 30 quadros (1280 x 720, 30/1)
+[PASSOU] a qualidade do perfil foi para a chave do motor (SimpleOutput/VBitrate = 2500) (2500)
+[PASSOU] nenhum servidor nem chave de transmissao aparece escrito na tela (0)
+[PASSOU] fechou a janela Ajustes pelo X 
+--- K. Rotas de video: uma coluna por saida, escolha unica, marcar nao liga
+[PASSOU] as duas partes estao la: SAÍDAS DE VÍDEO e EXTERNO 
+[PASSOU] EXTERNO: a Transmissão mostra sempre o PROGRAMA e esta parada; a Câmera virtual diz que nao esta registrada 
+  colunas de saida de video: Tela 2
+[PASSOU] a saida de bancada aparece como coluna, desligada (Tela 2)
+[PASSOU] a coluna nasce com o PROGRAMA escolhido e nao ligada 
+[PASSOU] marcar Palco aberto (linha a vista do rato): so ela fica marcada na coluna (escolha unica) e a tela NAO liga (CheckBox|Palco aberto em Tela 2: escolhida)
+[PASSOU] ligar no alto da coluna: a saida liga e a celula passa a dizer na tela 
+[PASSOU] a mesa mostra que ha saida ligada 
+[PASSOU] trocar com a tela ligada: PRÉVIA na tela, Palco aberto desmarcada 
+[PASSOU] item A: ao ligar a tela, o OUT HDMI procurou o som dela, nao achou (bancada) e NAO trocou de aparelho ([BW saidas] tela ligada ('HyperVMonitor'); o OUT HDMI nao trocou: esta tela não tem som, ou o som dela está desligado no Windows (0 aparelhos de som))
+[PASSOU] desligar no alto da coluna 
+[PASSOU] fechou a janela Rotas de vídeo pelo X 
+[PASSOU] todos os controles foram achados e aceitaram o comando (0 falhas)
+[PASSOU] fechou sozinho com UM pedido (janela Reunião aberta, reuniao ligada, remoto no PA) 
+    [BW reuniao] evento aberto: reuniao desligada; remoto NAO liberado para o PA (sempre abre assim)
+    [BW saidas] OUT HDMI nao acompanha a tela ligada em Saidas
+    [BW saidas] OUT HDMI acompanha a tela ligada em Saidas
+    [BW mistura] 'Tom B' sai da gravacao (com rampa); GRAVANDO, sem parar o arquivo
+    [BW mistura] 'Tom B' entra da gravacao (com rampa); GRAVANDO, sem parar o arquivo
+    [BW mistura] todas as fontes saem da gravacao
+    [BW mistura] todas as fontes entram da gravacao
+    [BW reuniao] reuniao LIGADA; remoto NAO liberado para o PA
+    [BW reuniao] remoto ouvido no fone
+    [BW reuniao] remoto LIBERADO para o PA e o HDMI
+    [BW reuniao] remoto fora do PA e do HDMI
+    [BW reuniao] remoto LIBERADO para o PA e o HDMI
+    [BW ajustes] imagem do evento mudada pelos Ajustes (mesmas chaves das Configuracoes)
+    [BW ajustes] imagem do evento mudada pelos Ajustes (mesmas chaves das Configuracoes)
+    [BW ajustes] qualidade da transmissao: 2500 kbps de imagem, 128 de som
+    [BW rotas de video] saida mudou de imagem (linha 5)
+    [BW saidas] tela ligada ('HyperVMonitor'); o OUT HDMI nao trocou: esta tela não tem som, ou o som dela está desligado no Windows (0 aparelhos de som)
+    [BW rotas de video] saida mudou de imagem (linha 3)
+[PASSOU] arquivo deste PC: o OUT HDMI acompanha a tela e a trava da escolha a mao foi solta (HdmiSegueATela=true; SaidaTelaoAMao=false)
+[PASSOU] arquivo do evento: a reuniao ligada e guardada; o liberado NAO e guardado (ligada=True)
+--- abre de novo: fechou com o remoto NO PA; tem de abrir com o PA fechado
+[PASSOU] aberto de novo: o remoto NAO esta no PA nem no HDMI (o evento foi salvo com ele la) (1,2,5)
+[PASSOU] registro: evento aberto com a reuniao ligada e o remoto NAO liberado 
+[PASSOU] aberto de novo: a tela mostra Reunião ligada e LIBERAR desligado 
+[PASSOU] aberto de novo: pedido de fora para por o remoto no PA continua recusado 
+[PASSOU] fechou sozinho (segunda vez) 
+NAO PROVADO AQUI: o casamento da tela com o aparelho de som do HDMI (a maquina nao tem monitor nem som de verdade: so o caminho de NAO trocar); a troca de servico, servidor e chave de transmissao nos Ajustes; o botao Avancado; os atalhos repetidos; Mistura com o REC em Master, Switcher ou Interface; as escutas recusadas com a reuniao ligada; a imagem que sai na tela pelas Rotas de video (a prova 3.17 mede o motor); os botoes Zoom, Teams e Meet com os programas de verdade.
+=== FIM: 2 falha(s) ===
+  falhou: NO ARQUIVO: a saida acontece ate 1,5 s do toque (toque em 6.23 s; caiu em 9.50 s)
+  falhou: NO ARQUIVO: a volta acontece ate 1,5 s do toque (toque em 17.12 s; voltou em 20.50 s)
