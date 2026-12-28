@@ -8,7 +8,7 @@
 
 #include <QWidget>
 
-#include <obs-hotkey.h>
+#include <obs.hpp>
 
 #include <functional>
 #include <vector>
