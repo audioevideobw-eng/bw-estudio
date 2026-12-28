@@ -1,0 +1,157 @@
+﻿=== PROVA DO MULT REC (item M) em 2026-12-28 16:07:08Z ===
+  maquina com 4 nucleos e sem placa de video: tudo no processador (x264), o pior caso
+[PASSOU] abriu, e o controle remoto respondeu 
+--- 1. a janela
+[PASSOU] botao proprio na linha de cima, entre GRAVAR e TRANSMITIR 
+[PASSOU] sem nada marcado, o botao abre a escolha e nao grava 
+[FALHOU] marcado: Claroes 
+[PASSOU] marcado: Plateia 
+[FALHOU] marcado: Voz do palco 
+--- 2. um REC inteiro, com o MULT REC ligado tres vezes no meio
+[FALHOU] vez 1: o botao diz que grava 3 inputs (MULT REC: GRAVANDO 1 input(s))
+[PASSOU] vez 1: desligou, e o REC continua 
+[FALHOU] vez 2: o botao diz que grava 3 inputs (MULT REC: GRAVANDO 1 input(s))
+[PASSOU] vez 2: desligou, e o REC continua 
+[FALHOU] vez 3: o botao diz que grava 3 inputs (MULT REC: GRAVANDO 1 input(s))
+[PASSOU] vez 3: desligou, e o REC continua 
+  o programa inteiro: quadros de desenho pulados 0 de 2494; de saida 0 de 2395
+  MULT 001 - 2026-12-28 16-08-31 - Plateia.mp4  0.05 MB
+  MULT 002 - 2026-12-28 16-08-56 - Plateia.mp4  0.04 MB
+  MULT 003 - 2026-12-28 16-09-19 - Plateia.mp4  0.05 MB
+[FALHOU] tres rodadas de tres arquivos, numeradas 001, 002 e 003, nenhum por cima do outro (3)
+[PASSOU] o REC abriu inteiro, sem parar (79.1 s, 2374 quadros)
+[FALHOU] o REC nao perdeu quadro na linha do tempo (1 buracos)
+[PASSOU] a imagem do REC andou sem falha: um clarao por segundo do comeco ao fim (79 claroes; intervalo de 1.000 a 1.000 s)
+[FALHOU] o som do REC andou sem falha (0 bipes)
+[PASSOU] abre inteiro: MULT 001 - 2026-12-28 16-08-31 - Plateia.mp4 (16.03 s de imagem, 481 quadros, 0 buracos; som 15.98 e 15.98 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 001 - 2026-12-28 16-08-31 - Plateia.mp4 
+[PASSOU] abre inteiro: MULT 002 - 2026-12-28 16-08-56 - Plateia.mp4 (15.17 s de imagem, 455 quadros, 0 buracos; som 15.15 e 15.15 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 002 - 2026-12-28 16-08-56 - Plateia.mp4 
+[PASSOU] abre inteiro: MULT 003 - 2026-12-28 16-09-19 - Plateia.mp4 (15.70 s de imagem, 471 quadros, 0 buracos; som 15.68 e 15.68 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 003 - 2026-12-28 16-09-19 - Plateia.mp4 
+[FALHOU] os tres arquivos da rodada MULT 001 tem o mesmo tamanho (16.03 s)
+[FALHOU] os tres arquivos da rodada MULT 002 tem o mesmo tamanho (15.17 s)
+[FALHOU] os tres arquivos da rodada MULT 003 tem o mesmo tamanho (15.70 s)
+--- 3. com ele ligado: tirar um so para aquele; apagar um input fecha o arquivo dele; fechar o programa fecha os outros
+[PASSOU] a escolha abre tambem pelos Ajustes, com ele gravando 
+  (nao achei o botao 'Voz do palco: entra no MULT REC')
+[FALHOU] desmarcar a Voz do palco: os outros dois continuam 
+[FALHOU] marcar de novo: volta a gravar, em arquivo novo 
+[FALHOU] input apagado com ele ligado: o arquivo dele fecha e os outros seguem 
+[PASSOU] fechou sozinho com o MULT REC ligado 
+[PASSOU] abre inteiro: MULT 004 - 2026-12-28 16-09-49 - Plateia.mp4 (20.77 s de imagem, 623 quadros, 0 buracos; som 20.76 e 20.76 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 004 - 2026-12-28 16-09-49 - Plateia.mp4 
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 001 - 2026-12-28 16-08-31 - Plateia.mp4'...
+  registro: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] LIGADO, rodada 1: 1 input(s)
+  registro: [BW mult rec] DESLIGADO, rodada 1, depois de 16 s
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 8
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 13 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 34 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 483
+  registro: Output 'BW MULT REC': Total drawn frames: 504
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 2 ms.
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 002 - 2026-12-28 16-08-56 - Plateia.mp4'...
+  registro: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] LIGADO, rodada 2: 1 input(s)
+  registro: [BW mult rec] DESLIGADO, rodada 2, depois de 15 s
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 8
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 13 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 32 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 458
+  registro: Output 'BW MULT REC': Total drawn frames: 479
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 3 ms.
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 003 - 2026-12-28 16-09-19 - Plateia.mp4'...
+  registro: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] LIGADO, rodada 3: 1 input(s)
+  registro: [BW mult rec] DESLIGADO, rodada 3, depois de 15 s
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 8
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 13 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 33 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 474
+  registro: Output 'BW MULT REC': Total drawn frames: 495
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 11 ms.
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 004 - 2026-12-28 16-09-49 - Plateia.mp4'...
+  registro: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] LIGADO, rodada 4: 1 input(s)
+  registro: [BW mult rec] DESLIGADO, rodada 4, depois de 20 s
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 12
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 17 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 43 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 626
+  registro: Output 'BW MULT REC': Total drawn frames: 647
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 2 ms.
+  registro:      ┣encode(BW MULT REC som do REC): min=0.033 ms, median=0.09 ms, max=0.259 ms, 99th percentile=0.128 ms, 0.111395 calls per parent call
+  registro:      ┣encode(BW MULT REC som do REC): min=0.009 ms, median=0.087 ms, max=0.128 ms, 99th percentile=0.117 ms, 0.105867 calls per parent call
+  registro:      ┣encode(BW MULT REC som do REC): min=0.012 ms, median=0.085 ms, max=0.439 ms, 99th percentile=0.118 ms, 0.10941 calls per parent call
+  registro:      ┗encode(BW MULT REC som do REC): min=0.011 ms, median=0.084 ms, max=0.373 ms, 99th percentile=0.119 ms, 0.142999 calls per parent call
+  registro: audio_thread(BW MULT REC Plateia): min=0.011 ms, median=0.113 ms, max=0.201 ms, 99th percentile=0.147 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.011 ms, median=0.09 ms, max=0.176 ms, 99th percentile=0.116 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.116 ms, median=0.147 ms, max=10.698 ms, 99th percentile=8.979 ms
+  registro: audio_thread(BW MULT REC Plateia): min=0.013 ms, median=0.111 ms, max=0.434 ms, 99th percentile=0.16 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.006 ms, median=0.088 ms, max=0.128 ms, 99th percentile=0.117 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.115 ms, median=0.149 ms, max=12.82 ms, 99th percentile=9.272 ms
+  registro: audio_thread(BW MULT REC Plateia): min=0.009 ms, median=0.108 ms, max=11.917 ms, 99th percentile=0.149 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.01 ms, median=0.085 ms, max=0.231 ms, 99th percentile=0.114 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.118 ms, median=0.148 ms, max=9.722 ms, 99th percentile=9.111 ms
+  registro: audio_thread(BW MULT REC Plateia): min=0.01 ms, median=0.109 ms, max=2.884 ms, 99th percentile=0.222 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.008 ms, median=0.086 ms, max=0.272 ms, 99th percentile=0.16 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.125 ms, median=0.259 ms, max=13.679 ms, 99th percentile=10.156 ms
+[PASSOU] sem vazamento de memoria (0)
+[PASSOU] nenhuma queda registrada 
+--- 4. aberto de novo: as marcas voltam com o evento; comecar junto com o REC
+[PASSOU] abriu desligado 
+[FALHOU] opcao "comecar junto com o REC": ligou com o GRAVAR, com os inputs marcados antes 
+[FALHOU] e parou com ele 
+[PASSOU] fechou sozinho (segunda abertura) 
+[FALHOU] todos os controles foram achados (1 nao achados)
+=== FIM: 17 falha(s) ===
+  falhou: marcado: Claroes
+  falhou: marcado: Voz do palco
+  falhou: vez 1: o botao diz que grava 3 inputs
+  falhou: vez 2: o botao diz que grava 3 inputs
+  falhou: vez 3: o botao diz que grava 3 inputs
+  falhou: tres rodadas de tres arquivos, numeradas 001, 002 e 003, nenhum por cima do outro
+  falhou: o REC nao perdeu quadro na linha do tempo (1 buracos)
+  falhou: o som do REC andou sem falha (0 bipes)
+  falhou: os tres arquivos da rodada MULT 001 tem o mesmo tamanho (16.03 s)
+  falhou: os tres arquivos da rodada MULT 002 tem o mesmo tamanho (15.17 s)
+  falhou: os tres arquivos da rodada MULT 003 tem o mesmo tamanho (15.70 s)
+  falhou: desmarcar a Voz do palco: os outros dois continuam
+  falhou: marcar de novo: volta a gravar, em arquivo novo
+  falhou: input apagado com ele ligado: o arquivo dele fecha e os outros seguem
+  falhou: opcao "comecar junto com o REC": ligou com o GRAVAR, com os inputs marcados antes
+  falhou: e parou com ele
+  falhou: todos os controles foram achados
