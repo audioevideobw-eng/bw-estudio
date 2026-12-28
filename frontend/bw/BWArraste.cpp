@@ -68,6 +68,16 @@ void BWArraste::Conferir()
 	refeitas++;
 	blog(LOG_WARNING, "[BW arraste] a imagem nao esta sendo desenhada (tela de video: %s, %d x %d); refazendo",
 	     tela->GetDisplay() ? "existe" : "nao nasceu", tela->width(), tela->height());
+	RefazerTela();
+}
+
+bool BWArraste::TemTela() const
+{
+	return tela->GetDisplay() != nullptr;
+}
+
+void BWArraste::RefazerTela()
+{
 	tela->hide();
 	tela->show();
 	tela->update();

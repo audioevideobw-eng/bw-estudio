@@ -12,6 +12,8 @@
 ******************************************************************************/
 #pragma once
 
+#include "BWCor.hpp"
+
 #include <obs.hpp>
 
 #include <QWidget>
@@ -19,7 +21,7 @@
 #include <functional>
 
 class BWBotao;
-class BWVideo;
+class BWArraste;
 class BWBarraMidia;
 class QTimer;
 class QComboBox;
@@ -41,13 +43,18 @@ struct BWAjuste {
 	int reflexo = 10;   /* tirar reflexo da cor, 0 a 100 */
 	int encolher = 0;   /* encolher a borda do recorte, 0 a 100 (100 = 2% da altura da imagem) */
 	int opacidade = 100; /* opacidade da pessoa, 0 a 100 */
-	int zoom = 100;     /* 100 a 400 (%) */
+	int zoom = 100;     /* 10 a 400 (%); abaixo de 100 a imagem encolhe */
 	int ladoALado = 0;  /* posição do zoom, -100 (esquerda) a 100 (direita) */
 	int altoEBaixo = 0; /* -100 (em cima) a 100 (embaixo) */
 	int corte[4] = {0, 0, 0, 0}; /* esquerda, direita, em cima, embaixo: 0 a 45 (% da imagem) */
 	int brilho = 0;     /* -100 a 100 */
 	int contraste = 0;  /* -100 a 100 */
 	int saturacao = 0;  /* -100 a 100 */
+	/* 28/12: enquadrar e cor profissional */
+	bool preencher = false; /* cobre a tela inteira, cortando a sobra (senão, cabe inteira) */
+	int giro = 0;           /* graus, -180 a 180 */
+	bool espelharH = false, espelharV = false;
+	BWCorPro pro;
 
 	bool Neutro() const;
 	bool operator==(const BWAjuste &outro) const;
@@ -82,6 +89,8 @@ public:
 	/* põe os ajustes numa cena: corte da peça e os dois filtros. Usado na cópia, na cena e no que está no ar */
 	static void Por(obs_scene_t *cena, const BWAjuste &ajuste);
 	static BWAjuste Guardado(obs_source_t *cena);
+	/* onde a imagem fica na tela, em %, com estes ajustes (sem contar o giro livre) */
+	static QRectF CaixaDa(obs_scene_t *cena, const BWAjuste &ajuste);
 	/* o filtro que mostra a máscara em preto e branco (só na prévia desta tela) */
 	static void Registrar();
 	/* "Meus ajustes": recortes guardados com o evento (modules/bw_meus_ajustes). De pé antes de o evento abrir. */
@@ -99,14 +108,21 @@ private:
 	void AcertarVista();
 	void AcertarAmostra();
 	void PorNivel(int nivel);
-	void PegarCor();
+	void PegarCor(double x, double y);
+	void Arrastou(const QRectF &caixa);
+	void AcertarCaixa();
+	void MontarCor(QWidget *dono);
+	void AcertarCor();
+	void UsarLook(const BWCor::Look &look);
+	void RefazerLooks();
+	void Dizer(const QString &texto);
 	void RefazerMeusAjustes();
 	void UsarMeuAjuste(int qual);
 	void SalvarMeuAjuste();
 	QSlider *Deslizante(QGridLayout *grade, int &linha, const char *titulo, int minimo, int maximo, const char *unidade);
 
 	QComboBox *fontes = nullptr;
-	BWVideo *previa = nullptr;
+	BWArraste *previa = nullptr;
 	BWBarraMidia *barraDoVideo = nullptr;
 	QTimer *relogioDoVideo = nullptr;
 	uint32_t larguraVista = 0;
@@ -135,6 +151,23 @@ private:
 	QSlider *zoom = nullptr, *ladoALado = nullptr, *altoEBaixo = nullptr;
 	QSlider *cortes[4] = {};
 	QSlider *brilho = nullptr, *contraste = nullptr, *saturacao = nullptr;
+	QPushButton *preencher[2] = {};
+	QSlider *giro = nullptr;
+	QPushButton *espelhos[2] = {};
+	QPushButton *emVolta = nullptr, *corEmVolta = nullptr;
+	QSlider *numeros[BWCorPro::TotalDeNumeros] = {};
+	QPushButton *partesDaCor[5] = {};
+	QStackedWidget *folhasDaCor = nullptr;
+	BWRodaDeCor *rodas[3] = {};
+	QSlider *niveisDasRodas[3] = {};
+	BWCurva *curva = nullptr;
+	QPushButton *canais[4] = {};
+	QPushButton *gotasDoBranco = nullptr;
+	QLabel *nomeDaLut = nullptr;
+	QComboBox *looks = nullptr;
+	QPushButton *apagarLook = nullptr;
+	QPushButton *medidores = nullptr;
+	BWEscopos *escopos = nullptr;
 
 	OBSWeakSource cena;  /* a cena de verdade da fonte */
 	OBSScene copia;      /* a cópia particular em que a tela mexe */

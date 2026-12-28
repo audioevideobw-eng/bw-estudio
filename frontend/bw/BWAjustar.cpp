@@ -3,6 +3,8 @@
 ******************************************************************************/
 #include "BWAjustar.hpp"
 #include "BWMesa.hpp"
+#include "BWArraste.hpp"
+#include "BWEstilo.hpp"
 #include "BWTocador.hpp"
 #include "BWJanela.hpp"
 
@@ -15,7 +17,11 @@
 #include <graphics/vec2.h>
 #include <graphics/vec4.h>
 
+#include <QButtonGroup>
 #include <QComboBox>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QInputDialog>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -47,6 +53,7 @@ inline QString T(const char *utf8)
 
 const char *const kFiltroFundo = "BW recorte de fundo";
 const char *const kFiltroCor = "BW cor";
+const char *const kFiltroPro = "BW cor profissional";
 const char *const kFiltroEncolher = "BW encolher a borda";
 const char *const kGuardado = "bw_ajuste";
 
@@ -68,6 +75,8 @@ QWidget#bwAjustar { background: #06080D; }
 #bwAjustar QPushButton:checked { color: #0B0D12; background: #F3EEE6; border-color: #F3EEE6; }
 #bwAjustar QPushButton#bwNivel:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
 #bwAjustar QPushButton:disabled { color: #5A6070; }
+#bwAjustar QComboBox { height: 34px; min-height: 34px; max-height: 34px; margin: 0; border: 1px solid #3A404D; border-radius: 6px; background: #06080D; color: #F5F1EA; padding: 0 10px; font-size: 13px; }
+#bwAjustar QComboBox QAbstractItemView { background: #11141B; color: #F5F1EA; selection-background-color: #FFB547; selection-color: #06080D; }
 #bwAjustar QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: #3A404D; }
 #bwAjustar QSlider::sub-page:horizontal { height: 6px; border-radius: 3px; background: #FFB547; }
 #bwAjustar QSlider::handle:horizontal { width: 16px; height: 16px; margin: -5px 0; border-radius: 8px; background: #FFB547; }
@@ -470,6 +479,7 @@ void BWAjustar::Registrar()
 	encolher.update = EncolherAcertar;
 	encolher.video_render = EncolherDesenhar;
 	obs_register_source(&encolher);
+	BWCor::Registrar();
 }
 
 /* ------------------------------------------------------------------------- */
@@ -488,7 +498,8 @@ bool BWAjuste::operator==(const BWAjuste &o) const
 					     (fundo != 4 || corPega == o.corPega)));
 	return recorte && zoom == o.zoom && ladoALado == o.ladoALado && altoEBaixo == o.altoEBaixo &&
 	       corte[0] == o.corte[0] && corte[1] == o.corte[1] && corte[2] == o.corte[2] && corte[3] == o.corte[3] &&
-	       brilho == o.brilho && contraste == o.contraste && saturacao == o.saturacao;
+	       brilho == o.brilho && contraste == o.contraste && saturacao == o.saturacao && preencher == o.preencher && giro == o.giro &&
+	       espelharH == o.espelharH && espelharV == o.espelharV && pro == o.pro;
 }
 
 bool BWAjustar::PodeAjustar(obs_source_t *cena)
@@ -526,7 +537,7 @@ BWAjuste BWAjustar::Guardado(obs_source_t *cena)
 	ajuste.reflexo = ler("reflexo", 10, 0, 100);
 	ajuste.opacidade = ler("opacidade", 100, 0, 100);
 	ajuste.encolher = ler("encolher", 0, 0, 100);
-	ajuste.zoom = ler("zoom", 100, 100, 400);
+	ajuste.zoom = ler("zoom", 100, 10, 400);
 	ajuste.ladoALado = ler("lado_a_lado", 0, -100, 100);
 	ajuste.altoEBaixo = ler("alto_e_baixo", 0, -100, 100);
 	ajuste.corte[0] = ler("corte_esquerda", 0, 0, 45);
@@ -536,6 +547,12 @@ BWAjuste BWAjustar::Guardado(obs_source_t *cena)
 	ajuste.brilho = ler("brilho", 0, -100, 100);
 	ajuste.contraste = ler("contraste", 0, -100, 100);
 	ajuste.saturacao = ler("saturacao", 0, -100, 100);
+	ajuste.preencher = obs_data_get_bool(dados, "preencher");
+	ajuste.giro = ler("giro", 0, -180, 180);
+	ajuste.espelharH = obs_data_get_bool(dados, "espelhar_h");
+	ajuste.espelharV = obs_data_get_bool(dados, "espelhar_v");
+	OBSDataAutoRelease daCor = obs_data_get_obj(dados, "cor_pro");
+	ajuste.pro = BWCorPro::DosDados(daCor);
 	return ajuste;
 }
 
@@ -566,7 +583,73 @@ static void Guardar(obs_source_t *cena, const BWAjuste &ajuste)
 	obs_data_set_int(dados, "brilho", ajuste.brilho);
 	obs_data_set_int(dados, "contraste", ajuste.contraste);
 	obs_data_set_int(dados, "saturacao", ajuste.saturacao);
+	obs_data_set_bool(dados, "preencher", ajuste.preencher);
+	obs_data_set_int(dados, "giro", ajuste.giro);
+	obs_data_set_bool(dados, "espelhar_h", ajuste.espelharH);
+	obs_data_set_bool(dados, "espelhar_v", ajuste.espelharV);
+	if (!ajuste.pro.Neutro()) {
+		OBSDataAutoRelease daCor = ajuste.pro.Dados();
+		obs_data_set_obj(dados, "cor_pro", daCor);
+	}
 	obs_data_set_obj(particular, kGuardado, dados);
+}
+
+/* a parte da imagem que se vê (depois dos cortes e do Preencher), em pontos dela, e a caixa em que ela cabe na tela */
+struct Enquadre {
+	double x0 = 0, y0 = 0, w = 0, h = 0; /* o pedaço da imagem */
+	double fl = 100, fa = 100;           /* a caixa dele, inteiro na tela, em % (zoom 100) */
+	double telaL = 1920, telaA = 1080;
+};
+
+static bool Enquadrar(obs_scene_t *cena, const BWAjuste &a, Enquadre &e)
+{
+	obs_sceneitem_t *peca = PecaDa(cena);
+	obs_source_t *entrada = peca ? obs_sceneitem_get_source(peca) : nullptr;
+	const double largura = entrada ? double(obs_source_get_width(entrada)) : 0.0;
+	const double altura = entrada ? double(obs_source_get_height(entrada)) : 0.0;
+	obs_source_t *fonteDaCena = obs_scene_get_source(cena);
+	e.telaL = std::max(16.0, double(obs_source_get_width(fonteDaCena)));
+	e.telaA = std::max(16.0, double(obs_source_get_height(fonteDaCena)));
+	if (largura < 16.0 || altura < 16.0) {
+		return false;
+	}
+	e.x0 = largura * a.corte[0] / 100.0;
+	e.y0 = altura * a.corte[2] / 100.0;
+	e.w = largura * (1.0 - a.corte[1] / 100.0) - e.x0;
+	e.h = altura * (1.0 - a.corte[3] / 100.0) - e.y0;
+	const bool deitada = std::abs(a.giro) == 90; /* de lado, a imagem cabe na tela já virada */
+	const double cabeL = deitada ? e.telaA : e.telaL, cabeA = deitada ? e.telaL : e.telaA;
+	if (a.preencher) {
+		/* corta a sobra pelo meio até ficar com a proporção da tela */
+		const double quer = cabeL / cabeA;
+		if (e.w / e.h > quer) {
+			const double novo = e.h * quer;
+			e.x0 += (e.w - novo) / 2;
+			e.w = novo;
+		} else {
+			const double novo = e.w / quer;
+			e.y0 += (e.h - novo) / 2;
+			e.h = novo;
+		}
+	}
+	const double k = std::min(cabeL / e.w, cabeA / e.h);
+	const double l = e.w * k, alt = e.h * k;
+	e.fl = (deitada ? alt : l) / e.telaL * 100;
+	e.fa = (deitada ? l : alt) / e.telaA * 100;
+	return true;
+}
+
+/* zoom de 100 para cima: a imagem anda dentro da caixa dela (é o corte de sempre). Abaixo de 100: anda pela tela toda. */
+QRectF BWAjustar::CaixaDa(obs_scene_t *cena, const BWAjuste &a)
+{
+	Enquadre e;
+	if (!cena || !Enquadrar(cena, a, e)) {
+		return QRectF(0, 0, 100, 100);
+	}
+	const double z = a.zoom / 100.0, l = e.fl * z, alt = e.fa * z;
+	const double espacoL = z >= 1 ? e.fl : 100, espacoA = z >= 1 ? e.fa : 100;
+	const double x0 = (100 - espacoL) / 2, y0 = (100 - espacoA) / 2;
+	return QRectF(x0 + (espacoL - l) / 2 * (1 + a.ladoALado / 100.0), y0 + (espacoA - alt) / 2 * (1 + a.altoEBaixo / 100.0), l, alt);
 }
 
 /* Corte e zoom viram o corte da peça (a mesa já mandou a peça caber na tela inteira, então cortar é aproximar).
@@ -583,28 +666,62 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 	obs_source_t *entrada = peca ? obs_sceneitem_get_source(peca) : nullptr;
 	const double largura = entrada ? double(obs_source_get_width(entrada)) : 0.0;
 	const double altura = entrada ? double(obs_source_get_height(entrada)) : 0.0;
-	if (peca && largura >= 16.0 && altura >= 16.0) {
-		const double x0 = largura * ajuste.corte[0] / 100.0;
-		const double x1 = largura * (1.0 - ajuste.corte[1] / 100.0);
-		const double y0 = altura * ajuste.corte[2] / 100.0;
-		const double y1 = altura * (1.0 - ajuste.corte[3] / 100.0);
+	Enquadre e;
+	if (peca && Enquadrar(cena, ajuste, e)) {
 		const double escala = std::max(1.0, ajuste.zoom / 100.0);
-		const double w = (x1 - x0) / escala;
-		const double h = (y1 - y0) / escala;
-		const double cx = (x0 + x1) / 2.0 + (ajuste.ladoALado / 100.0) * ((x1 - x0) - w) / 2.0;
-		const double cy = (y0 + y1) / 2.0 + (ajuste.altoEBaixo / 100.0) * ((y1 - y0) - h) / 2.0;
+		const double w = e.w / escala, h = e.h / escala;
+		const double cx = e.x0 + e.w / 2.0 + (ajuste.ladoALado / 100.0) * (e.w - w) / 2.0;
+		const double cy = e.y0 + e.h / 2.0 + (ajuste.altoEBaixo / 100.0) * (e.h - h) / 2.0;
 
 		struct obs_sceneitem_crop corte = {};
 		corte.left = std::max(0, int(cx - w / 2.0 + 0.5));
 		corte.top = std::max(0, int(cy - h / 2.0 + 0.5));
 		corte.right = std::max(0, int(largura - (cx + w / 2.0) + 0.5));
 		corte.bottom = std::max(0, int(altura - (cy + h / 2.0) + 0.5));
+
+		/* encolher, girar e espelhar mudam o lugar da peça na cena. Sem nada disso a peça volta ao lugar de fábrica (caber
+		 * inteira na tela), e quem nunca usou não é nem tocado: evento antigo continua igual. */
+		OBSDataAutoRelease daPeca = obs_sceneitem_get_private_settings(peca);
+		const bool quer = ajuste.zoom < 100 || ajuste.giro != 0 || ajuste.espelharH || ajuste.espelharV;
+		const bool tinha = obs_data_get_bool(daPeca, "bw_lugar");
+		obs_sceneitem_defer_update_begin(peca);
 		obs_sceneitem_set_crop(peca, &corte);
+		if (quer || tinha) {
+			struct vec2 lugar, caixa, tamanho;
+			const bool deitada = std::abs(ajuste.giro) == 90;
+			const double z = std::min(1.0, ajuste.zoom / 100.0);
+			const double l = e.fl * z / 100 * e.telaL, a = e.fa * z / 100 * e.telaA;
+			double meioX = e.telaL / 2, meioY = e.telaA / 2;
+			if (ajuste.zoom < 100) {
+				meioX += (e.telaL - l) / 2 * ajuste.ladoALado / 100.0;
+				meioY += (e.telaA - a) / 2 * ajuste.altoEBaixo / 100.0;
+			}
+			vec2_set(&tamanho, ajuste.espelharH ? -1.0f : 1.0f, ajuste.espelharV ? -1.0f : 1.0f);
+			if (quer) {
+				vec2_set(&lugar, float(meioX), float(meioY));
+				vec2_set(&caixa, float(deitada ? a : l), float(deitada ? l : a));
+			} else {
+				vec2_set(&lugar, 0.0f, 0.0f);
+				vec2_set(&caixa, float(e.telaL), float(e.telaA));
+			}
+			obs_sceneitem_set_alignment(peca, quer ? OBS_ALIGN_CENTER : (OBS_ALIGN_LEFT | OBS_ALIGN_TOP));
+			obs_sceneitem_set_scale(peca, &tamanho);
+			obs_sceneitem_set_rot(peca, float(ajuste.giro));
+			obs_sceneitem_set_bounds_type(peca, OBS_BOUNDS_SCALE_INNER);
+			obs_sceneitem_set_bounds_alignment(peca, OBS_ALIGN_CENTER);
+			obs_sceneitem_set_bounds(peca, &caixa);
+			obs_sceneitem_set_pos(peca, &lugar);
+			obs_data_set_bool(daPeca, "bw_lugar", quer);
+		}
+		obs_sceneitem_defer_update_end(peca);
 	}
 
 	/* ---- filtros */
 	const bool temCor = ajuste.brilho != 0 || ajuste.contraste != 0 || ajuste.saturacao != 0;
-	if (ajuste.fundo == 0 && !temCor) {
+	if (ajuste.pro.Neutro()) {
+		TirarFiltro(fonteDaCena, kFiltroPro);
+	}
+	if (ajuste.fundo == 0 && !temCor && ajuste.pro.Neutro()) {
 		TirarFiltro(fonteDaCena, kFiltroCor);
 		TirarFiltro(fonteDaCena, kFiltroEncolher);
 		TirarFiltro(fonteDaCena, kFiltroFundo);
@@ -657,6 +774,15 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 		PorFiltro(fonteDaCena, kFiltroCor, "color_filter", dados);
 	} else {
 		TirarFiltro(fonteDaCena, kFiltroCor);
+	}
+	/* a cor profissional age por último: depois do recorte e da cor simples */
+	if (!ajuste.pro.Neutro()) {
+		OBSDataAutoRelease dados = ajuste.pro.Dados();
+		PorFiltro(fonteDaCena, kFiltroPro, BWCor::kTipoDoFiltro, dados);
+		OBSSourceAutoRelease dela = obs_source_get_filter_by_name(fonteDaCena, kFiltroPro);
+		if (dela && obs_source_filter_get_index(fonteDaCena, dela) != 0) {
+			obs_source_filter_set_index(fonteDaCena, dela, 0);
+		}
 	}
 }
 
@@ -787,18 +913,25 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		linhaVer->addWidget(fundosDaPrevia[i]);
 	}
 	linhaVer->addStretch(1);
+	medidores = new QPushButton(T("Medidores"), this);
+	medidores->setCheckable(true);
+	medidores->setToolTip(T("Forma de onda e vetorscópio da imagem ajustada"));
+	connect(medidores, &QPushButton::toggled, this, [this](bool sim) { escopos->setVisible(sim); });
+	linhaVer->addWidget(medidores);
 	estadoDaImagem = new QLabel(this);
 	estadoDaImagem->setObjectName("bwAjustarNota");
 	/* sem nome próprio: o leitor de tela (e a prova) lê o próprio texto */
 	linhaVer->addWidget(estadoDaImagem);
 	esquerda->addLayout(linhaVer);
 
-	previa = new BWVideo(BWVideo::Tipo::Miniatura, this);
-	previa->setMinimumSize(320, 180);
-	previa->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	previa = new BWArraste(this);
 	previa->setAccessibleName(T("Prévia do ajuste"));
-	connect(previa, &BWVideo::Tocado, this, [this]() { PegarCor(); });
+	connect(previa, &BWArraste::Tocou, this, &BWAjustar::PegarCor);
+	connect(previa, &BWArraste::Mexeu, this, [this](int, const QRectF &caixa) { Arrastou(caixa); });
 	esquerda->addWidget(previa, 1);
+	escopos = new BWEscopos(this);
+	escopos->hide();
+	esquerda->addWidget(escopos);
 	/* vídeo: tocar, pausar e escolher o quadro em que se ajusta. É a cópia daqui; o ar não muda. */
 	barraDoVideo = new BWBarraMidia(false, this);
 	barraDoVideo->setAccessibleName(T("Barra de mídia: Ajustar imagem"));
@@ -829,14 +962,19 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 
 	QHBoxLayout *linhaDasAbas = new QHBoxLayout();
 	linhaDasAbas->setSpacing(6);
-	const char *const nomesDasAbas[3] = {"Chroma-key", "Corte e zoom", "Cor"};
+	const char *const nomesDasAbas[3] = {"Chroma-key", "Enquadrar", "Cor"};
 	paginas = new QStackedWidget(painel);
+	/* grupo próprio: o "um só marcado" do Qt olha também os botões das folhas de dentro e se confundia com eles */
+	QButtonGroup *grupoDasAbas = new QButtonGroup(this);
 	for (int i = 0; i < 3; i++) {
 		abas[i] = new QPushButton(T(nomesDasAbas[i]), painel);
 		abas[i]->setCheckable(true);
-		abas[i]->setAutoExclusive(true);
+		grupoDasAbas->addButton(abas[i]);
 		abas[i]->setAccessibleName(T("Aba: %1").arg(T(nomesDasAbas[i])));
-		connect(abas[i], &QPushButton::clicked, this, [this, i]() { paginas->setCurrentIndex(i); });
+		connect(abas[i], &QPushButton::clicked, this, [this, i]() {
+			paginas->setCurrentIndex(i);
+			AcertarCaixa();
+		});
 		linhaDasAbas->addWidget(abas[i], 1);
 	}
 	abas[0]->setChecked(true);
@@ -874,7 +1012,13 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		contaGotas->setCheckable(true);
 		contaGotas->setToolTip(T("Ligue e toque no fundo, na imagem ao lado. A cor daquele ponto vira a cor do recorte."));
 		contaGotas->setAccessibleName(T("Conta-gotas"));
-		connect(contaGotas, &QPushButton::toggled, this, [this](bool) { AcertarAviso(); });
+		connect(contaGotas, &QPushButton::toggled, this, [this](bool sim) {
+			if (sim && gotasDoBranco) {
+				gotasDoBranco->setChecked(false);
+			}
+			previa->PedirPonto(sim);
+			AcertarAviso();
+		});
 		linhaDaCor->addWidget(contaGotas, 1);
 		grade->addLayout(linhaDaCor, linha++, 0, 1, 2);
 
@@ -947,12 +1091,90 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		grade->setRowStretch(linha, 1);
 	}
 
-	/* ---- aba Corte e zoom */
+	/* ---- aba Enquadrar */
 	miolo = pagina(grade);
 	linha = 0;
-	zoom = Deslizante(grade, linha, "Zoom", 100, 400, "%");
+	{
+		QHBoxLayout *l = new QHBoxLayout();
+		l->setSpacing(6);
+		const char *const nomes[2] = {"Encaixar", "Preencher"};
+		const char *const dicas[2] = {"A imagem inteira cabe na tela", "A imagem cobre a tela toda; a sobra é cortada"};
+		for (int i = 0; i < 2; i++) {
+			preencher[i] = new QPushButton(T(nomes[i]), miolo);
+			preencher[i]->setCheckable(true);
+			preencher[i]->setToolTip(T(dicas[i]));
+			connect(preencher[i], &QPushButton::clicked, this, [this, i]() {
+				atual.preencher = i == 1;
+				preencher[0]->setChecked(i == 0);
+				preencher[1]->setChecked(i == 1);
+				Mudou();
+			});
+			l->addWidget(preencher[i], 1);
+		}
+		QPushButton *centro = new QPushButton(T("Centralizar"), miolo);
+		connect(centro, &QPushButton::clicked, this, [this]() {
+			ladoALado->setValue(0);
+			altoEBaixo->setValue(0);
+		});
+		l->addWidget(centro, 1);
+		grade->addLayout(l, linha++, 0, 1, 2);
+		QLabel *dica = new QLabel(T("Arraste a imagem na prévia; puxe pela ponta para aumentar ou encolher."), miolo);
+		dica->setObjectName("bwAjustarNota");
+		dica->setWordWrap(true);
+		grade->addWidget(dica, linha++, 0, 1, 2);
+	}
+	zoom = Deslizante(grade, linha, "Zoom", 10, 400, "%");
 	ladoALado = Deslizante(grade, linha, "Para os lados", -100, 100, "");
 	altoEBaixo = Deslizante(grade, linha, "Para cima e para baixo", -100, 100, "");
+	giro = Deslizante(grade, linha, "Girar", -180, 180, "°");
+	{
+		QHBoxLayout *l = new QHBoxLayout();
+		l->setSpacing(6);
+		const char *const nomes[2] = {"↺ 90°", "↻ 90°"};
+		for (int i = 0; i < 2; i++) {
+			QPushButton *b = new QPushButton(T(nomes[i]), miolo);
+			b->setAccessibleName(i ? T("Girar 90 graus para a direita") : T("Girar 90 graus para a esquerda"));
+			connect(b, &QPushButton::clicked, this, [this, i]() {
+				int g = giro->value() + (i ? 90 : -90);
+				g = g > 180 ? g - 360 : (g < -180 ? g + 360 : g);
+				giro->setValue(g);
+			});
+			l->addWidget(b, 1);
+		}
+		const char *const lados2[2] = {"Espelhar ↔", "Espelhar ↕"};
+		for (int i = 0; i < 2; i++) {
+			espelhos[i] = new QPushButton(T(lados2[i]), miolo);
+			espelhos[i]->setAccessibleName(i ? T("Espelhar de cima para baixo") : T("Espelhar da esquerda para a direita"));
+			espelhos[i]->setCheckable(true);
+			connect(espelhos[i], &QPushButton::clicked, this, [this, i](bool sim) {
+				(i ? atual.espelharV : atual.espelharH) = sim;
+				Mudou();
+			});
+			l->addWidget(espelhos[i], 1);
+		}
+		grade->addLayout(l, linha++, 0, 1, 2);
+		QHBoxLayout *v = new QHBoxLayout();
+		v->setSpacing(8);
+		emVolta = new QPushButton(T("Cor em volta"), miolo);
+		emVolta->setCheckable(true);
+		emVolta->setToolTip(T("Desligado, em volta da imagem encolhida (e do fundo recortado) fica transparente"));
+		connect(emVolta, &QPushButton::clicked, this, [this](bool sim) {
+			const QColor c(corEmVolta->property("cor").toString());
+			atual.pro.emVolta = sim ? int(c.rgb() & 0xFFFFFF) : -1;
+			Mudou();
+		});
+		corEmVolta = BWEstilos::BotaoDeCor(T("Cor em volta da imagem"), miolo, [this](const QString &c) {
+			BWEstilos::Colorir(corEmVolta, c);
+			atual.pro.emVolta = int(QColor(c).rgb() & 0xFFFFFF);
+			emVolta->setChecked(true);
+			Mudou();
+		});
+		BWEstilos::Colorir(corEmVolta, "#000000");
+		v->addWidget(emVolta);
+		v->addWidget(corEmVolta);
+		v->addStretch(1);
+		grade->addLayout(v, linha++, 0, 1, 2);
+	}
 	cortes[0] = Deslizante(grade, linha, "Cortar à esquerda", 0, 45, "%");
 	cortes[1] = Deslizante(grade, linha, "Cortar à direita", 0, 45, "%");
 	cortes[2] = Deslizante(grade, linha, "Cortar em cima", 0, 45, "%");
@@ -960,13 +1182,11 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	grade->setRowStretch(linha, 1);
 
 	/* ---- aba Cor */
-	miolo = pagina(grade);
-	linha = 0;
-	brilho = Deslizante(grade, linha, "Brilho", -100, 100, "");
-	contraste = Deslizante(grade, linha, "Contraste", -100, 100, "");
-	saturacao = Deslizante(grade, linha, "Saturação", -100, 100, "");
-	grade->setRowStretch(linha, 1);
-	Q_UNUSED(miolo);
+	{
+		QWidget *dono = new QWidget(paginas);
+		paginas->addWidget(dono);
+		MontarCor(dono);
+	}
 
 	original = new QPushButton(T("Voltar ao original"), painel);
 	original->setToolTip(T("Zera todos os ajustes aqui. Só vai para o ar em Aplicar no ar."));
@@ -1035,8 +1255,10 @@ void BWAjustar::Soltar()
 	barraDoVideo->hide();
 	vezDaConferencia++;
 	if (previa) {
-		previa->DefinirFonteDona(nullptr);
+		previa->DefinirImagens({});
+		previa->DefinirPecas({}, -1);
 	}
+	escopos->Olhar(nullptr);
 	moldura = nullptr;
 	copia = nullptr;
 	cena = nullptr;
@@ -1048,7 +1270,9 @@ void BWAjustar::Abrir(obs_source_t *cenaDaFonte)
 	aberta = true;
 	if (contaGotas) {
 		contaGotas->setChecked(false);
+		gotasDoBranco->setChecked(false);
 	}
+	RefazerLooks();
 	EncherFontes(cenaDaFonte);
 }
 
@@ -1190,7 +1414,8 @@ void BWAjustar::Escolher(obs_source_t *nova)
 		}
 		obs_scene_add(moldura, obs_scene_get_source(copia));
 	}
-	previa->DefinirFonteDona(moldura ? obs_scene_get_source(moldura) : (copia ? obs_scene_get_source(copia) : nullptr));
+	previa->DefinirImagens({OBSSource(moldura ? obs_scene_get_source(moldura) : (copia ? obs_scene_get_source(copia) : nullptr))});
+	escopos->Olhar(copia ? obs_scene_get_source(copia) : nullptr);
 
 	enchendo = true;
 	verAntes->setChecked(false);
@@ -1202,6 +1427,7 @@ void BWAjustar::Escolher(obs_source_t *nova)
 		BWTocador::IrPara(obs_scene_get_source(copia), midia.tocando || midia.pausada ? midia.posMs : 0);
 	}
 	AcertarVista();
+	AcertarCaixa();
 	blog(LOG_INFO, "[BW ajustar] aberta para '%s'", obs_source_get_name(nova));
 	AcertarAviso();
 	ConferirPrevia(0);
@@ -1223,8 +1449,381 @@ void BWAjustar::AcertarVideo()
 		larguraVista = largura;
 		if (largura >= 16) {
 			Por(copia, verAntes->isChecked() ? BWAjuste() : atual);
+			AcertarCaixa();
 		}
 	}
+}
+
+/* ---- arrastar na prévia: só na aba Enquadrar */
+void BWAjustar::AcertarCaixa()
+{
+	const bool pega = copia && paginas->currentIndex() == 1 && !verAntes->isChecked() && vista == 0;
+	previa->SoOlhar(!pega);
+	if (!pega) {
+		previa->DefinirPecas({}, -1);
+		return;
+	}
+	BWArraste::Peca peca;
+	peca.nome = T("Imagem");
+	peca.caixa = CaixaDa(copia, atual);
+	peca.sempre = true; /* imagem nunca estica */
+	previa->DefinirPecas({peca}, 0);
+}
+
+void BWAjustar::Arrastou(const QRectF &caixa)
+{
+	Enquadre e;
+	if (!copia || !Enquadrar(copia, atual, e)) {
+		return;
+	}
+	const int novo = std::clamp(int(std::lround(caixa.width() / e.fl * 100)), 10, 400);
+	const double z = novo / 100.0, l = e.fl * z, a = e.fa * z;
+	const double espacoL = z >= 1 ? e.fl : 100, espacoA = z >= 1 ? e.fa : 100;
+	const auto parte = [](double onde, double espaco, double tamanho) {
+		const double folga = (espaco - tamanho) / 2;
+		return std::fabs(folga) < 0.05 ? 0 : std::clamp(int(std::lround(((onde - (100 - espaco) / 2) / folga - 1) * 100)), -100, 100);
+	};
+	const int lado = parte(caixa.x(), espacoL, l), alto = parte(caixa.y(), espacoA, a);
+	enchendo = true;
+	zoom->setValue(novo);
+	ladoALado->setValue(lado);
+	altoEBaixo->setValue(alto);
+	enchendo = false;
+	Mudou();
+}
+
+/* ---- a aba Cor ---- */
+static BWCor::Look gCorCopiada;
+static bool gTemCorCopiada = false;
+
+void BWAjustar::Dizer(const QString &texto)
+{
+	AcertarAviso();
+	aviso->setText(texto);
+	aviso->setVisible(true);
+}
+
+void BWAjustar::MontarCor(QWidget *dono)
+{
+	QVBoxLayout *coluna = new QVBoxLayout(dono);
+	coluna->setContentsMargins(0, 0, 0, 0);
+	coluna->setSpacing(8);
+
+	QHBoxLayout *linhaL = new QHBoxLayout();
+	linhaL->setSpacing(6);
+	looks = new QComboBox(dono);
+	looks->setAccessibleName(T("Looks prontos"));
+	looks->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+	coluna->addWidget(looks);
+	QPushButton *salvar = new QPushButton(T("Salvar look"), dono);
+	salvar->setAccessibleName(T("Salvar look"));
+	salvar->setToolTip(T("Guarda esta cor com um nome, para usar em qualquer câmera e evento"));
+	linhaL->addWidget(salvar, 1);
+	apagarLook = new QPushButton(T("Apagar"), dono);
+	apagarLook->setAccessibleName(T("Apagar look"));
+	linhaL->addWidget(apagarLook, 1);
+	QPushButton *copiar = new QPushButton(T("Copiar cor"), dono);
+	copiar->setToolTip(T("Copia só a cor desta fonte"));
+	linhaL->addWidget(copiar, 1);
+	QPushButton *colar = new QPushButton(T("Colar"), dono);
+	colar->setAccessibleName(T("Colar cor"));
+	colar->setToolTip(T("Põe nesta fonte a cor copiada de outra"));
+	linhaL->addWidget(colar, 1);
+	coluna->addLayout(linhaL);
+	connect(looks, &QComboBox::activated, this, [this](int i) {
+		const auto todos = BWCor::Looks();
+		if (i >= 1 && i <= int(todos.size())) {
+			UsarLook(todos[size_t(i - 1)]);
+			apagarLook->setEnabled(todos[size_t(i - 1)].meu);
+		}
+	});
+	const auto daqui = [this]() {
+		DaTela();
+		BWCor::Look l;
+		l.cor = atual.pro;
+		l.cor.emVolta = -1;
+		l.brilho = atual.brilho;
+		l.contraste = atual.contraste;
+		l.saturacao = atual.saturacao;
+		return l;
+	};
+	connect(salvar, &QPushButton::clicked, this, [this, daqui]() {
+		QInputDialog *d = new QInputDialog(window());
+		d->setAttribute(Qt::WA_DeleteOnClose);
+		d->setWindowTitle(T("Salvar look"));
+		d->setLabelText(T("Nome do look"));
+		connect(d, &QInputDialog::textValueSelected, this, [this, daqui](const QString &t) {
+			BWCor::Look l = daqui();
+			l.nome = t.trimmed().left(40);
+			if (l.nome.isEmpty()) {
+				return;
+			}
+			const bool deu = BWCor::SalvarLook(l);
+			RefazerLooks();
+			if (deu) {
+				looks->setCurrentIndex(looks->count() - 1);
+				apagarLook->setEnabled(true);
+			}
+			Dizer(deu ? T("Look %1 guardado.").arg(l.nome) : T("Não consegui guardar o look."));
+		});
+		d->open();
+	});
+	connect(apagarLook, &QPushButton::clicked, this, [this]() {
+		const QString nome = looks->currentText();
+		BWCor::ApagarLook(nome);
+		RefazerLooks();
+		Dizer(T("Look %1 apagado. A imagem não mudou.").arg(nome));
+	});
+	connect(copiar, &QPushButton::clicked, this, [this, daqui]() {
+		gCorCopiada = daqui();
+		gTemCorCopiada = true;
+		Dizer(T("Cor copiada. Escolha outra fonte e toque em Colar."));
+	});
+	connect(colar, &QPushButton::clicked, this, [this]() {
+		if (!gTemCorCopiada) {
+			Dizer(T("Ainda não há cor copiada. Toque em Copiar cor numa fonte pronta."));
+			return;
+		}
+		UsarLook(gCorCopiada);
+		Dizer(T("Cor colada aqui. Só vai para o ar em Aplicar no ar."));
+	});
+
+	QHBoxLayout *linhaP = new QHBoxLayout();
+	linhaP->setSpacing(4);
+	folhasDaCor = new QStackedWidget(dono);
+	QButtonGroup *grupoDasPartes = new QButtonGroup(this), *grupoDosCanais = new QButtonGroup(this);
+	const char *const nomes[5] = {"Luz e cor", "Rodas", "Curvas", "LUT", "Detalhe"};
+	for (int i = 0; i < 5; i++) {
+		partesDaCor[i] = new QPushButton(T(nomes[i]), dono);
+		partesDaCor[i]->setObjectName("bwNivel");
+		partesDaCor[i]->setCheckable(true);
+		grupoDasPartes->addButton(partesDaCor[i]);
+		partesDaCor[i]->setAccessibleName(T("Cor: %1").arg(T(nomes[i])));
+		connect(partesDaCor[i], &QPushButton::clicked, this, [this, i]() { folhasDaCor->setCurrentIndex(i); });
+		linhaP->addWidget(partesDaCor[i], 1);
+	}
+	partesDaCor[0]->setChecked(true);
+	coluna->addLayout(linhaP);
+	coluna->addWidget(folhasDaCor, 1);
+
+	const auto folha = [this](QGridLayout *&grade) {
+		QScrollArea *rolagem = new QScrollArea(folhasDaCor);
+		rolagem->setWidgetResizable(true);
+		rolagem->setFrameShape(QFrame::NoFrame);
+		rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+		QWidget *miolo = new QWidget(rolagem);
+		miolo->setObjectName("bwAjustarMiolo");
+		rolagem->setWidget(miolo);
+		grade = new QGridLayout(miolo);
+		grade->setContentsMargins(0, 0, 8, 0);
+		grade->setHorizontalSpacing(10);
+		grade->setVerticalSpacing(6);
+		grade->setColumnStretch(0, 1);
+		folhasDaCor->addWidget(rolagem);
+		return miolo;
+	};
+	const auto numero = [this](QGridLayout *grade, int &linha, int qual, const char *nome, int de, int ate, const char *sufixo) {
+		numeros[qual] = Deslizante(grade, linha, nome, de, ate, sufixo);
+	};
+	QGridLayout *g = nullptr;
+	int linha = 0;
+	QWidget *miolo = folha(g);
+	gotasDoBranco = new QPushButton(T("Acertar o branco: toque em algo branco ou cinza"), miolo);
+	gotasDoBranco->setAccessibleName(T("Conta-gotas do branco"));
+	gotasDoBranco->setCheckable(true);
+	gotasDoBranco->setToolTip(T("Ligue e toque, na imagem, numa folha, camisa ou parede que deveria ser branca ou cinza"));
+	connect(gotasDoBranco, &QPushButton::toggled, this, [this](bool sim) {
+		if (sim) {
+			contaGotas->setChecked(false);
+		}
+		previa->PedirPonto(sim);
+		AcertarAviso();
+	});
+	g->addWidget(gotasDoBranco, linha++, 0, 1, 2);
+	numero(g, linha, BWCorPro::Exposicao, "Exposição (100 = 1 ponto)", -300, 300, "");
+	contraste = Deslizante(g, linha, "Contraste", -100, 100, "");
+	numero(g, linha, BWCorPro::Realces, "Realces", -100, 100, "");
+	numero(g, linha, BWCorPro::Sombras, "Sombras", -100, 100, "");
+	numero(g, linha, BWCorPro::Brancos, "Brancos", -100, 100, "");
+	numero(g, linha, BWCorPro::Pretos, "Pretos", -100, 100, "");
+	brilho = Deslizante(g, linha, "Brilho", -100, 100, "");
+	numero(g, linha, BWCorPro::Temperatura, "Temperatura (azul a laranja)", -100, 100, "");
+	numero(g, linha, BWCorPro::Matiz, "Matiz (verde a magenta)", -100, 100, "");
+	numero(g, linha, BWCorPro::Vibracao, "Vibração", -100, 100, "");
+	saturacao = Deslizante(g, linha, "Saturação", -100, 100, "");
+	g->setRowStretch(linha, 1);
+
+	miolo = folha(g);
+	linha = 0;
+	{
+		const char *const quais[3] = {"Sombras", "Meios-tons", "Realces"};
+		for (int i = 0; i < 3; i++) {
+			QHBoxLayout *l = new QHBoxLayout();
+			l->setSpacing(10);
+			rodas[i] = new BWRodaDeCor(T("Roda de cor: %1").arg(T(quais[i])), miolo);
+			rodas[i]->setFixedSize(112, 112);
+			l->addWidget(rodas[i]);
+			QWidget *ladoDaRoda = new QWidget(miolo);
+			QGridLayout *gl = new QGridLayout(ladoDaRoda);
+			gl->setContentsMargins(0, 0, 0, 0);
+			int li = 0;
+			QLabel *nome = new QLabel(T(quais[i]), ladoDaRoda);
+			nome->setObjectName("bwAjustarParte");
+			gl->addWidget(nome, li++, 0);
+			niveisDasRodas[i] = Deslizante(gl, li, "Nível", -100, 100, "");
+			niveisDasRodas[i]->setAccessibleName(T("Nível: %1").arg(T(quais[i])));
+			niveisDasRodas[i]->setMinimumWidth(120);
+			gl->setRowStretch(li, 1);
+			l->addWidget(ladoDaRoda, 1);
+			g->addLayout(l, linha++, 0, 1, 2);
+			connect(rodas[i], &BWRodaDeCor::Mudou, this, [this, i](int x, int y) {
+				atual.pro.rodas[size_t(i)].x = x;
+				atual.pro.rodas[size_t(i)].y = y;
+				Mudou();
+			});
+		}
+		g->setRowStretch(linha, 1);
+	}
+
+	miolo = folha(g);
+	linha = 0;
+	{
+		QHBoxLayout *l = new QHBoxLayout();
+		l->setSpacing(6);
+		const char *const quais[4] = {"RGB", "Vermelho", "Verde", "Azul"};
+		curva = new BWCurva(miolo);
+		for (int i = 0; i < 4; i++) {
+			canais[i] = new QPushButton(T(quais[i]), miolo);
+			canais[i]->setCheckable(true);
+			grupoDosCanais->addButton(canais[i]);
+			canais[i]->setAccessibleName(T("Curva: %1").arg(T(quais[i])));
+			connect(canais[i], &QPushButton::clicked, this, [this, i]() { curva->Canal(i); });
+			l->addWidget(canais[i], 1);
+		}
+		canais[0]->setChecked(true);
+		g->addLayout(l, linha++, 0, 1, 2);
+		curva->setMinimumHeight(260);
+		g->addWidget(curva, linha, 0, 1, 2);
+		g->setRowStretch(linha++, 1);
+		QHBoxLayout *b = new QHBoxLayout();
+		QPushButton *reta = new QPushButton(T("Voltar à reta"), miolo);
+		connect(reta, &QPushButton::clicked, this, [this]() {
+			for (int i = 0; i < 4; i++) {
+				if (canais[i]->isChecked()) {
+					atual.pro.curvas[size_t(i)].clear();
+				}
+			}
+			curva->Por(atual.pro.curvas);
+			Mudou();
+		});
+		b->addWidget(reta);
+		b->addStretch(1);
+		g->addLayout(b, linha++, 0, 1, 2);
+		connect(curva, &BWCurva::Mudou, this, [this](int canal, const QVector<QPointF> &pontos) {
+			atual.pro.curvas[size_t(canal)] = pontos;
+			Mudou();
+		});
+	}
+
+	miolo = folha(g);
+	linha = 0;
+	{
+		nomeDaLut = new QLabel(miolo);
+		nomeDaLut->setObjectName("bwAjustarNome");
+		nomeDaLut->setWordWrap(true);
+		g->addWidget(nomeDaLut, linha++, 0, 1, 2);
+		QHBoxLayout *l = new QHBoxLayout();
+		l->setSpacing(6);
+		QPushButton *abrir = new QPushButton(T("Abrir LUT (.cube)"), miolo);
+		QPushButton *tirar = new QPushButton(T("Tirar a LUT"), miolo);
+		l->addWidget(abrir, 1);
+		l->addWidget(tirar, 1);
+		g->addLayout(l, linha++, 0, 1, 2);
+		connect(abrir, &QPushButton::clicked, this, [this]() {
+			const QString escolhida = QFileDialog::getOpenFileName(window(), T("Escolher a LUT"), QString(), T("LUT (*.cube)"));
+			if (escolhida.isEmpty()) {
+				return;
+			}
+			QString erro;
+			const QString guardada = BWCor::TrazerLut(escolhida, &erro);
+			if (guardada.isEmpty()) {
+				Dizer(erro);
+				return;
+			}
+			atual.pro.lut = guardada;
+			AcertarCor();
+			Mudou();
+		});
+		connect(tirar, &QPushButton::clicked, this, [this]() {
+			atual.pro.lut.clear();
+			AcertarCor();
+			Mudou();
+		});
+		numero(g, linha, BWCorPro::LutForca, "Força da LUT", 0, 100, "%");
+		QLabel *nota = new QLabel(T("A LUT é copiada para a pasta do programa: pode tirar o pendrive."), miolo);
+		nota->setObjectName("bwAjustarNota");
+		nota->setWordWrap(true);
+		g->addWidget(nota, linha++, 0, 1, 2);
+		g->setRowStretch(linha, 1);
+	}
+
+	miolo = folha(g);
+	linha = 0;
+	numero(g, linha, BWCorPro::Nitidez, "Nitidez", 0, 100, "");
+	numero(g, linha, BWCorPro::Ruido, "Redução de ruído", 0, 100, "");
+	numero(g, linha, BWCorPro::Vinheta, "Escurecer as beiradas", 0, 100, "");
+	g->setRowStretch(linha, 1);
+	numeros[BWCorPro::LutForca]->setValue(100);
+	RefazerLooks();
+}
+
+void BWAjustar::RefazerLooks()
+{
+	if (!looks) {
+		return;
+	}
+	looks->clear();
+	looks->addItem(T("Looks prontos"));
+	for (const BWCor::Look &l : BWCor::Looks()) {
+		looks->addItem(l.nome);
+	}
+	apagarLook->setEnabled(false);
+}
+
+/* só a cor muda; recorte e enquadramento ficam */
+void BWAjustar::UsarLook(const BWCor::Look &look)
+{
+	const int emVoltaDeAntes = atual.pro.emVolta;
+	atual.pro = look.cor;
+	atual.pro.emVolta = emVoltaDeAntes;
+	const bool antes = enchendo;
+	enchendo = true;
+	brilho->setValue(look.brilho);
+	contraste->setValue(look.contraste);
+	saturacao->setValue(look.saturacao);
+	AcertarCor();
+	enchendo = antes;
+	Mudou();
+}
+
+/* os controles da cor profissional mostram o que está em "atual" */
+void BWAjustar::AcertarCor()
+{
+	const bool antes = enchendo;
+	enchendo = true;
+	for (int i = 0; i < BWCorPro::TotalDeNumeros; i++) {
+		numeros[i]->setValue(atual.pro.n[size_t(i)]);
+	}
+	for (int i = 0; i < 3; i++) {
+		rodas[i]->Por(atual.pro.rodas[size_t(i)].x, atual.pro.rodas[size_t(i)].y);
+		niveisDasRodas[i]->setValue(atual.pro.rodas[size_t(i)].nivel);
+	}
+	curva->Por(atual.pro.curvas);
+	const bool falta = !atual.pro.lut.isEmpty() && !QFile::exists(atual.pro.lut);
+	nomeDaLut->setText(atual.pro.lut.isEmpty() ? T("Nenhuma LUT")
+						   : (falta ? T("Falta o arquivo desta LUT: %1") : QString("%1"))
+							     .arg(QFileInfo(atual.pro.lut).completeBaseName().section('-', 0, -2)));
+	enchendo = antes;
 }
 
 /* Ver imagem ou máscara, e o fundo da prévia. Só mexe na cópia e na moldura: nada disto vai para o ar. */
@@ -1498,15 +2097,14 @@ void BWAjustar::PorNivel(int nivel)
 }
 
 /* Conta-gotas: com o botão ligado, o toque na prévia pega a cor daquele ponto na imagem ORIGINAL da fonte */
-void BWAjustar::PegarCor()
+void BWAjustar::PegarCor(double x, double y)
 {
-	if (!contaGotas || !contaGotas->isChecked() || !copia) {
+	const bool doBranco = gotasDoBranco && gotasDoBranco->isChecked();
+	if (!contaGotas || (!contaGotas->isChecked() && !doBranco) || !copia) {
 		return;
 	}
-	double x = 0.0, y = 0.0;
-	if (!previa->UltimoToque(x, y)) {
-		return;
-	}
+	/* o toque foi gasto; se o ponto não servir, a prévia volta a pedir */
+	previa->PedirPonto(true);
 	obs_sceneitem_t *peca = PecaDa(copia);
 	obs_source_t *entrada = peca ? obs_sceneitem_get_source(peca) : nullptr;
 	if (!entrada) {
@@ -1543,6 +2141,14 @@ void BWAjustar::PegarCor()
 		return;
 	}
 	blog(LOG_INFO, "[BW ajustar] conta-gotas: cor #%06X pega no ponto %.3f x %.3f da imagem", cor, px, py);
+	if (doBranco) {
+		BWCor::Equilibrar(cor, atual.pro.n[BWCorPro::Temperatura], atual.pro.n[BWCorPro::Matiz]);
+		gotasDoBranco->setChecked(false);
+		AcertarCor();
+		Mudou();
+		Dizer(T("Branco acertado: temperatura %1, matiz %2.").arg(atual.pro.n[BWCorPro::Temperatura]).arg(atual.pro.n[BWCorPro::Matiz]));
+		return;
+	}
 	if (ForcaDaCor(cor) < 0.06) {
 		/* cinza, preto ou branco não separa a pessoa do fundo: levaria a imagem inteira */
 		estadoDaImagem->setStyleSheet("color: #FFB547; font-weight: 600;");
@@ -1575,12 +2181,12 @@ void BWAjustar::ConferirPrevia(int tentativa)
 			return;
 		}
 		const uint32_t desenhos = previa->Desenhos() - antes;
-		OBSSource fonte = previa->Fonte();
-		const QSize tamanho = previa->TamanhoDaTela();
+		OBSSource fonte = copia ? OBSSource(obs_scene_get_source(copia)) : OBSSource();
+		const QSize tamanho = previa->size();
 		const bool bem = previa->TemTela() && desenhos > 0;
 		blog(bem ? LOG_INFO : LOG_WARNING,
 		     "[BW ajustar] previa: tela de video %s, %d x %d, %s; %u desenhos em 0,8 s; fonte %s de %u x %u; tentativa %d",
-		     previa->TemTela() ? "existe" : "NAO EXISTE", tamanho.width(), tamanho.height(), previa->TelaLigada() ? "ligada" : "DESLIGADA",
+		     previa->TemTela() ? "existe" : "NAO EXISTE", tamanho.width(), tamanho.height(), previa->isVisible() ? "ligada" : "DESLIGADA",
 		     desenhos, fonte ? "presente" : "AUSENTE", fonte ? obs_source_get_width(fonte) : 0, fonte ? obs_source_get_height(fonte) : 0,
 		     tentativa + 1);
 		if (bem) {
@@ -1624,8 +2230,19 @@ void BWAjustar::ParaATela(const BWAjuste &a)
 	brilho->setValue(a.brilho);
 	contraste->setValue(a.contraste);
 	saturacao->setValue(a.saturacao);
-	enchendo = antes;
+	giro->setValue(a.giro);
+	preencher[0]->setChecked(!a.preencher);
+	preencher[1]->setChecked(a.preencher);
+	espelhos[0]->setChecked(a.espelharH);
+	espelhos[1]->setChecked(a.espelharV);
+	emVolta->setChecked(a.pro.emVolta >= 0);
+	if (a.pro.emVolta >= 0) {
+		BWEstilos::Colorir(corEmVolta, QString("#%1").arg(a.pro.emVolta, 6, 16, QChar('0')).toUpper());
+	}
 	const BWAjuste guardado = atual;
+	atual.pro = a.pro;
+	AcertarCor();
+	enchendo = antes;
 	atual.fundo = a.fundo;
 	atual.corPega = a.corPega;
 	AcertarAmostra();
@@ -1649,6 +2266,13 @@ void BWAjustar::DaTela()
 	atual.brilho = brilho->value();
 	atual.contraste = contraste->value();
 	atual.saturacao = saturacao->value();
+	atual.giro = giro->value();
+	for (int i = 0; i < BWCorPro::TotalDeNumeros; i++) {
+		atual.pro.n[size_t(i)] = numeros[i]->value();
+	}
+	for (int i = 0; i < 3; i++) {
+		atual.pro.rodas[size_t(i)].nivel = niveisDasRodas[i]->value();
+	}
 }
 
 /* qualquer controle mexido: só a cópia muda */
@@ -1659,7 +2283,14 @@ void BWAjustar::Mudou()
 	}
 	DaTela();
 	AcertarAmostra();
-	Por(copia, verAntes->isChecked() ? BWAjuste() : atual);
+	{
+		BWAjuste mostrado = verAntes->isChecked() ? BWAjuste() : atual;
+		if (vista == 1) {
+			mostrado.pro.emVolta = -1; /* a cor em volta esconderia o recorte na máscara */
+		}
+		Por(copia, mostrado);
+	}
+	AcertarCaixa();
 	/* a máscara tem de ser sempre o último filtro a agir: um recorte que nasceu agora entraria depois dela */
 	if (OBSSourceAutoRelease daMascara = obs_source_get_filter_by_name(obs_scene_get_source(copia), kFiltroMascara)) {
 		obs_source_filter_set_index(obs_scene_get_source(copia), daMascara, 0);
@@ -1742,6 +2373,9 @@ void BWAjustar::AcertarAviso()
 	}
 	if (copia && verAntes->isChecked()) {
 		texto = T("Vendo a imagem sem ajustes, só para comparar. ") + texto;
+	}
+	if (copia && gotasDoBranco && gotasDoBranco->isChecked()) {
+		texto = T("Toque, na imagem, em algo que deveria ser branco ou cinza. ") + texto;
 	}
 	if (copia && contaGotas && contaGotas->isChecked()) {
 		texto = T("Conta-gotas ligado: toque no fundo, na imagem, para pegar a cor do recorte. ") + texto;

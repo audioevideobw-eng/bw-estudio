@@ -46,6 +46,10 @@ public:
 	/* conta-gotas: o próximo toque devolve o ponto (Tocou) e não arrasta */
 	void PedirPonto(bool sim);
 	QSize sizeHint() const override { return QSize(640, 360); }
+	/* para conferir de fora que está mesmo desenhando */
+	uint32_t Desenhos() const { return desenhos.load(); }
+	bool TemTela() const;
+	void RefazerTela();
 
 signals:
 	void Escolheu(int qual);

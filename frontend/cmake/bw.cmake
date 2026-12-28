@@ -74,6 +74,8 @@ target_sources(
     bw/BWOverlayTela.hpp
     bw/BWPorta.cpp
     bw/BWPorta.hpp
+    bw/BWCor.cpp
+    bw/BWCor.hpp
     bw/BWVinheta.cpp
     bw/BWVinheta.hpp
     bw/bw-marca.hpp
