@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: tela Adicionar fonte. Veja BWFontes.hpp.
 ******************************************************************************/
 #include "BWFontes.hpp"
+#include "BWArquivos.hpp"
 #include "BWCena.hpp"
 #include "BWMesa.hpp"
 #include "BWMidia.hpp"
@@ -1109,7 +1110,8 @@ void BWAdicionarFonte::PorArquivos(const QStringList &arquivos)
 /* Janela de escolher arquivo SEM travar o programa: a mesa continua funcionando por trás */
 void BWAdicionarFonte::EscolherArquivo()
 {
-	QFileDialog *janela = new QFileDialog(window(), T("Escolher vídeos, imagens e músicas"), ultimaPasta);
+	QFileDialog *janela = new QFileDialog(window(), T("Escolher vídeos, imagens e músicas"),
+					      BWArquivos::UltimaPasta("midia", ultimaPasta));
 	janela->setAttribute(Qt::WA_DeleteOnClose);
 	janela->setFileMode(QFileDialog::ExistingFiles);
 	janela->setNameFilters(
@@ -1119,7 +1121,7 @@ void BWAdicionarFonte::EscolherArquivo()
 	janela->setModal(false);
 	connect(janela, &QFileDialog::filesSelected, this, [this](const QStringList &arquivos) {
 		if (!arquivos.isEmpty()) {
-			ultimaPasta = QFileInfo(arquivos.first()).absolutePath();
+			BWArquivos::Lembrar("midia", arquivos.first());
 			PorArquivos(arquivos);
 		}
 	});

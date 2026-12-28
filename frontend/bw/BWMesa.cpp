@@ -31,6 +31,7 @@
 #include "BWVideosTela.hpp"
 #include "BWVinheta.hpp"
 #include "BWFila.hpp"
+#include "BWArquivos.hpp"
 #include "BWMultRec.hpp"
 #include "BWCapaAjustada.hpp"
 #include "BWAjustesBlocos.hpp"
@@ -1410,6 +1411,21 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	escolherMult->setToolTip(T("Quais inputs gravar em arquivos separados, e em que pasta"));
 	connect(escolherMult, &QPushButton::clicked, this, [this]() { BWMultRecTela::Abrir(this); });
 	blocos->Por(BWAjustesBlocos::RotasDeVideo, escolherMult);
+	/* tela externa ligada fica à vista, e desliga daqui (dono, 28/12: "como eu retiro esta extensão?") */
+	telasLigadas = new QPushButton(this);
+	telasLigadas->setObjectName("bwTelasLigadas");
+	telasLigadas->setToolTip(T("O que está saindo agora no HDMI, no telão e na câmera virtual. Toque para desligar ou trocar."));
+	telasLigadas->setStyleSheet("QPushButton { background: #0F2A2E; color: #7FE3EE; border: 1px solid #3FD0E0; font-weight: 700; }");
+	telasLigadas->hide();
+	connect(telasLigadas, &QPushButton::clicked, this, &BWMesa::MenuDasTelas);
+	fila->PorNaDireita(telasLigadas);
+	if (BWTelas::Motor()) {
+		connect(BWTelas::Motor(), &BWTelas::Mudou, this, &BWMesa::AcertarTelasLigadas);
+	}
+	if (BWCameraVirtual::Motor()) {
+		connect(BWCameraVirtual::Motor(), &BWCameraVirtual::Mudou, this, &BWMesa::AcertarTelasLigadas);
+	}
+	BWArquivos::Instalar();
 	fila->PorNaDireita(gravar);
 	fila->PorNaDireita(multRec);
 	fila->PorNaDireita(transmitir);
@@ -2394,6 +2410,11 @@ void BWMesa::MostrarAjustar(obs_source_t *cena)
 	if (!ajustar) {
 		ajustar = new BWAjustar(this);
 		ajustar->aoVoltar = [this]() { FecharJanela(JanelaAjustar); };
+		ajustar->aoPendente = [this](const QString &nome, std::function<void()> aplicar) {
+			if (!fechando) {
+				PedirConfirmacao(T("%1 está no ar com ajustes que o público não viu.").arg(nome.left(28)), T("Aplicar no ar"), std::move(aplicar));
+			}
+		};
 		Soltar(JanelaAjustar, "ajustar", T("Ajustar imagem"), ajustar);
 	}
 	if (AbrirJanela(JanelaAjustar)) {
@@ -3463,10 +3484,20 @@ bool MidiaTocando(const BWMidia::DaCena &midia)
 }
 
 /* devolve true se a capa deve ficar na frente */
-bool PorCapa(BWVideo *video, const BWMidia::DaCena &midia, obs_source_t *cena)
+bool PorCapa(BWVideo *video, const BWMidia::DaCena &lida, obs_source_t *cena)
 {
 	if (!video->Capa()) {
 		return false;
+	}
+	BWMidia::DaCena midia = lida;
+	/* a lista de Vídeos parada mostrava um quadro preto: mostra a capa do vídeo que vai entrar */
+	if (midia.tipo == BWMidia::Nenhum && cena && BWVideos::Motor() && BWVideos::Motor()->Cena().Get() == cena) {
+		const QString pronto = BWVideos::Motor()->Lista().value(BWVideos::Motor()->Atual());
+		if (!pronto.isEmpty()) {
+			midia.tipo = BWMidia::Video;
+			midia.caminho = pronto;
+			midia.entrada = BWVideos::Motor()->Entrada();
+		}
 	}
 	if (midia.tipo == BWMidia::Nenhum) {
 		video->MostrarCapa(false);
@@ -3700,6 +3731,28 @@ int BWMesa::IndiceDaSelecionada()
 	return -1;
 }
 
+/* o input tem som e nenhum pedaço dele está ligado na saída HDMI das Rotas de áudio? */
+static bool SomVaiParaOHdmi(obs_source_t *cena)
+{
+	struct Conta {
+		int comSom = 0, noHdmi = 0;
+	} conta;
+	if (obs_scene_t *c = obs_scene_from_source(cena)) {
+		obs_scene_enum_items(
+			c,
+			[](obs_scene_t *, obs_sceneitem_t *peca, void *dados) {
+				obs_source_t *f = obs_sceneitem_get_source(peca);
+				if (obs_source_get_output_flags(f) & OBS_SOURCE_AUDIO) {
+					static_cast<Conta *>(dados)->comSom++;
+					static_cast<Conta *>(dados)->noHdmi += (obs_source_get_audio_mixers(f) >> BWRotas::Telao) & 1;
+				}
+				return true;
+			},
+			&conta);
+	}
+	return !conta.comSom || conta.noHdmi;
+}
+
 /* Botão direito: só o que se aplica ao tipo. Abrir o menu seleciona a fonte e NUNCA muda o ar nem a prévia. */
 void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 {
@@ -3723,6 +3776,12 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 	menu->setAccessibleName(T("Menu do input"));
 	blog(LOG_INFO, "[BW mesa] menu da fonte aberto: '%s'", obs_source_get_name(cena));
 
+	{
+		OBSDataAutoRelease marcas = obs_source_get_private_settings(cena);
+		if (strcmp(obs_data_get_string(marcas, "bw_fonte_tipo"), "videos") == 0) {
+			connect(menu->addAction(T("Abrir a lista de vídeos")), &QAction::triggered, this, &BWMesa::MostrarVideos);
+		}
+	}
 	if (comPrevia) {
 		connect(menu->addAction(T("Pôr no preview")), &QAction::triggered, this, [this, indice]() { TocarFonte(indice); });
 	}
@@ -3755,7 +3814,7 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 			OBSSource nela = s.ligada && s.tipo == BWImagemDeSaida::Fonte ? BWTelas::Motor()->FonteDa(s) : OBSSource();
 			const bool esta = nela && nela.Get() == cena.Get();
 			const QString chave = s.chave, nome = s.nome;
-			QAction *em = mostrarEm->addAction(T("%1 · %2").arg(s.nome, s.onde) + (s.ligada && !esta ? T(" (agora: %1)").arg(BWTelas::Motor()->Mostra(s)) : QString()));
+			QAction *em = mostrarEm->addAction(T("%1 · %2").arg(s.nome, s.onde) + (esta ? T("  ·  toque para DESLIGAR") : (s.ligada ? T(" (agora: %1)").arg(BWTelas::Motor()->Mostra(s)) : QString())));
 			em->setCheckable(true);
 			em->setChecked(esta);
 			connect(em, &QAction::triggered, this, [this, cena, chave, nome, esta]() {
@@ -3769,7 +3828,8 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 				}
 				Avisar(!erro.isEmpty() ? erro
 						       : (esta ? T("%1 desligada.").arg(nome)
-							       : T("%1 em tela cheia em %2.").arg(QT_UTF8(obs_source_get_name(cena)), nome)));
+							       : T("%1 em tela cheia em %2.").arg(QT_UTF8(obs_source_get_name(cena)), nome) +
+									 (SomVaiParaOHdmi(cena) ? QString() : T(" O som dele não vai para o HDMI: ligue em Rotas de áudio."))));
 			});
 		}
 		if (mostrarEm->isEmpty()) {
@@ -4799,6 +4859,63 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 		menu->menuAction()->setVisible(false);
 		blog(LOG_INFO, "[BW mesa] menu Ferramentas vazio: escondido");
 	}
+}
+
+void BWMesa::AcertarTelasLigadas()
+{
+	if (!telasLigadas || fechando) {
+		return;
+	}
+	QStringList nomes;
+	if (BWTelas::Motor()) {
+		for (const BWTelas::Saida &s : BWTelas::Motor()->Saidas()) {
+			if (s.ligada) {
+				nomes << s.nome;
+			}
+		}
+	}
+	if (BWCameraVirtual::Motor() && BWCameraVirtual::Motor()->Ligada()) {
+		nomes << T("Câmera virtual");
+	}
+	const QString texto = nomes.isEmpty() ? QString()
+					      : (nomes.size() == 1 ? T("%1 LIGADA").arg(nomes.first().left(16).toUpper()) : T("%1 SAÍDAS LIGADAS").arg(nomes.size()));
+	if (telasLigadas->text() == texto && telasLigadas->isHidden() == nomes.isEmpty()) {
+		return;
+	}
+	telasLigadas->setText(texto);
+	telasLigadas->setAccessibleName(T("Saídas de imagem ligadas: %1").arg(nomes.join(", ")));
+	telasLigadas->setVisible(!nomes.isEmpty());
+	fila->Arrumar();
+}
+
+void BWMesa::MenuDasTelas()
+{
+	QMenu *menu = new QMenu(this);
+	menu->setAttribute(Qt::WA_DeleteOnClose);
+	menu->setAccessibleName(T("Saídas de imagem ligadas"));
+	if (BWTelas::Motor()) {
+		for (const BWTelas::Saida &s : BWTelas::Motor()->Saidas()) {
+			if (!s.ligada) {
+				continue;
+			}
+			const QString chave = s.chave, nome = s.nome;
+			connect(menu->addAction(T("Desligar %1  (mostra: %2)").arg(nome, BWTelas::Motor()->Mostra(s))), &QAction::triggered, this,
+				[this, chave, nome]() {
+					QString erro;
+					BWTelas::Motor()->Ligar(chave, false, erro);
+					Avisar(erro.isEmpty() ? T("%1 desligada.").arg(nome) : erro);
+				});
+		}
+	}
+	if (BWCameraVirtual::Motor() && BWCameraVirtual::Motor()->Ligada()) {
+		connect(menu->addAction(T("Desligar a câmera virtual")), &QAction::triggered, this, []() {
+			QString erro;
+			BWCameraVirtual::Motor()->Ligar(false, erro);
+		});
+	}
+	menu->addSeparator();
+	connect(menu->addAction(T("Trocar a imagem…")), &QAction::triggered, this, &BWMesa::MostrarRotasDeVideo);
+	menu->popup(telasLigadas->mapToGlobal(QPoint(0, telasLigadas->height() + 2)));
 }
 
 void BWMesa::AcertarMultRec()

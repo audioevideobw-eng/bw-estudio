@@ -49,6 +49,7 @@ struct ffmpeg_source {
 	bool is_clear_on_media_end;
 	/* BW Estudio: ao (re)comecar, nao mexe na imagem que esta na tela; o quadro atual fica ate chegar o primeiro do video novo */
 	bool bw_segurar_quadro;
+	volatile bool bw_trocando; /* fechando um arquivo para abrir outro */
 	/* BW Estudio: a proxima partida comeca neste ponto (ms) e segura o quadro da tela ate la; vale uma vez */
 	volatile long bw_comecar_em;
 	/* a imagem foi apagada (o video acabou) mas o ultimo quadro segue guardado na textura: o primeiro quadro novo
@@ -284,6 +285,10 @@ static void get_audio(void *opaque, struct obs_source_audio *a)
 static void media_stopped(void *opaque)
 {
 	struct ffmpeg_source *s = opaque;
+	/* BW Estudio (28/12/2026): fechar o arquivo antigo para por outro NAO e fim de video. Sem isto, a lista de videos lia
+	 * este "acabou" no meio da troca, pulava para o seguinte, que fechava de novo... e corria sozinha. */
+	if (os_atomic_load_bool(&s->bw_trocando))
+		return;
 	if (s->is_clear_on_media_end && !s->is_track_matte) {
 		obs_source_output_video(s->source, NULL);
 		os_atomic_set_bool(&s->bw_apagada, true);
@@ -496,8 +501,10 @@ static void ffmpeg_source_update(void *data, obs_data_t *settings)
 		s->speed_percent = 100;
 
 	if (s->media && should_restart_media) {
+		os_atomic_set_bool(&s->bw_trocando, true);
 		media_playback_destroy(s->media);
 		s->media = NULL;
+		os_atomic_set_bool(&s->bw_trocando, false);
 	}
 
 	/* directly set options if media is playing */

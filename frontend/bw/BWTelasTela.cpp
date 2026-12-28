@@ -188,7 +188,7 @@ BWTelasTela::BWTelasTela(QWidget *parent) : QWidget(parent)
 	topo->addWidget(Rotulo(T("Cada saída mostra o que você escolher"), "tlApoio", this));
 	topo->addStretch(1);
 	QPushButton *numeros = Botao(T("Mostrar o número em cada tela"), "tlTopo", this);
-	QPushButton *tudo = Botao(T("Tudo no Master"), "tlForte", this);
+	QPushButton *tudo = Botao(T("Tudo no PROGRAMA"), "tlForte", this);
 	QPushButton *voltar = Botao(T("Voltar para a mesa"), "tlTopo", this);
 	connect(numeros, &QPushButton::clicked, this, [this]() {
 		BWTelas::Motor()->MostrarNumeros();
@@ -196,7 +196,7 @@ BWTelasTela::BWTelasTela(QWidget *parent) : QWidget(parent)
 	});
 	connect(tudo, &QPushButton::clicked, this, [this]() {
 		BWTelas::Motor()->TudoNoMaster();
-		Dizer(T("Todas as saídas no Master."));
+		Dizer(T("Todas as saídas no PROGRAMA (NO AR)."));
 	});
 	connect(voltar, &QPushButton::clicked, this, [this]() { emit Voltar(); });
 	for (QPushButton *b : {numeros, tudo, voltar}) {

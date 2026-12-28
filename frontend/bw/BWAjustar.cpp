@@ -2,6 +2,8 @@
     BW Estúdio ao vivo: janela Ajustar imagem. Veja BWAjustar.hpp.
 ******************************************************************************/
 #include "BWAjustar.hpp"
+#include "BWRotasDeVideo.hpp"
+#include "BWTelas.hpp"
 #include "BWMesa.hpp"
 #include "BWArraste.hpp"
 #include "BWEstilo.hpp"
@@ -917,8 +919,18 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	verAntes->setToolTip(T("Mostra aqui a imagem sem nenhum ajuste, para comparar. Não muda o que está no ar."));
 	connect(verAntes, &QPushButton::toggled, this, [this](bool) { Mudou(); });
 	topo->addWidget(verAntes);
-	original = new QPushButton(T("Voltar ao original"), this);
-	original->setToolTip(T("Zera todos os ajustes aqui. Só vai para o ar em Aplicar no ar."));
+	/* fora do ar tudo é salvo na hora: este é o caminho de volta para como estava quando a janela abriu */
+	comoEstava = new QPushButton(T("Como estava"), this);
+	comoEstava->setToolTip(T("Desfaz tudo o que você mudou desde que abriu este input aqui"));
+	connect(comoEstava, &QPushButton::clicked, this, [this]() {
+		ParaATela(aoAbrir);
+		atual = aoAbrir;
+		Mudou();
+	});
+	topo->addWidget(comoEstava);
+	original = new QPushButton(T("Zerar"), this);
+	original->setAccessibleName(T("Voltar ao original"));
+	original->setToolTip(T("Tira todos os ajustes: volta à imagem original"));
 	connect(original, &QPushButton::clicked, this, [this]() {
 		ParaATela(BWAjuste());
 		atual = BWAjuste();
@@ -932,6 +944,27 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	aplicar->setStyleSheet(aplicar->styleSheet() + " QPushButton { height: 44px; min-height: 44px; max-height: 44px; }");
 	aplicar->setToolTip(T("Leva os ajustes para o input de verdade. Se ele estiver no ar, o público vê na hora."));
 	connect(aplicar, &QAbstractButton::clicked, this, [this]() { Aplicar(); });
+	/* Fora do ar não há o que proteger: salva sozinho, e o PREVIEW acompanha (dono, 28/12: "o ideal era o salvamento").
+	 * No ar continua esperando o Aplicar no ar. */
+	salvar = new QTimer(this);
+	salvar->setSingleShot(true);
+	salvar->setInterval(200);
+	connect(salvar, &QTimer::timeout, this, [this]() {
+		if (copia && atual != noAr && !NoArAgora()) {
+			Aplicar(true);
+		}
+	});
+	vigiaDoAr = new QTimer(this);
+	vigiaDoAr->setInterval(500);
+	connect(vigiaDoAr, &QTimer::timeout, this, [this]() {
+		if (aberta && copia && NoArAgora() != estavaNoAr) {
+			AcertarAviso();
+			if (!estavaNoAr && atual != noAr) {
+				salvar->start(); /* saiu do ar com ajuste esperando: agora pode salvar */
+			}
+		}
+	});
+	vigiaDoAr->start();
 	topo->addWidget(aplicar);
 
 	coluna->addLayout(topo);
@@ -1295,10 +1328,7 @@ void BWAjustar::Fechar()
 		return;
 	}
 	aberta = false;
-	/* sair sem aplicar joga fora o que não foi para o ar: a cópia some */
-	if (copia && atual != noAr) {
-		blog(LOG_INFO, "[BW ajustar] janela fechada com ajustes que nao foram para o ar: descartados");
-	}
+	SalvarPendente();
 	blog(LOG_INFO, "[BW ajustar] tela fechada");
 	Soltar();
 }
@@ -1333,7 +1363,10 @@ void BWAjustar::Abrir(obs_source_t *cenaDaFonte)
 void BWAjustar::TrocarPara(obs_source_t *cenaDaFonte)
 {
 	OBSSource agora = OBSGetStrongRef(cena);
-	if (!aberta || !cenaDaFonte || agora.Get() == cenaDaFonte || (copia && atual != noAr)) {
+	if (!aberta || !cenaDaFonte || agora.Get() == cenaDaFonte) {
+		return;
+	}
+	if (copia && atual != noAr && NoArAgora()) {
 		return; /* há ajuste que ainda não foi para o ar: não joga fora */
 	}
 	EncherFontes(cenaDaFonte);
@@ -1411,8 +1444,68 @@ void BWAjustar::EncherFontes(obs_source_t *preferida)
 	Escolher(escolhida);
 }
 
+/* Alguém está vendo este input agora? No programa, num overlay, no telão ou na câmera virtual. */
+bool BWAjustar::NoArAgora() const
+{
+	OBSSource dela = OBSGetStrongRef(cena);
+	obs_scene_t *c = dela ? obs_scene_from_source(dela) : nullptr;
+	if (!c) {
+		return false;
+	}
+	bool ativa = obs_source_active(dela);
+	obs_scene_enum_items(
+		c,
+		[](obs_scene_t *, obs_sceneitem_t *peca, void *dados) {
+			bool *a = static_cast<bool *>(dados);
+			*a = *a || obs_source_active(obs_sceneitem_get_source(peca));
+			return !*a;
+		},
+		&ativa);
+	if (BWTelas *telas = BWTelas::Motor()) {
+		for (const BWTelas::Saida &s : telas->Saidas()) {
+			ativa = ativa || (s.ligada && s.tipo == BWImagemDeSaida::Fonte && telas->FonteDa(s).Get() == dela.Get());
+		}
+	}
+	if (BWCameraVirtual *camera = BWCameraVirtual::Motor()) {
+		ativa = ativa || (camera->Ligada() && camera->Tipo() == BWImagemDeSaida::Fonte && camera->Fonte().Get() == dela.Get());
+	}
+	return ativa;
+}
+
+/* Antes de largar este input: fora do ar salva; no ar, pergunta na mesa em vez de jogar fora calado. */
+void BWAjustar::SalvarPendente()
+{
+	salvar->stop();
+	OBSSource dela = OBSGetStrongRef(cena);
+	if (!copia || !dela || obs_source_removed(dela)) {
+		return;
+	}
+	if (atual == noAr) {
+		return;
+	}
+	if (!NoArAgora()) {
+		Aplicar(true);
+		return;
+	}
+	double largura = 0.0, altura = 0.0;
+	Medida(copia, largura, altura);
+	OBSWeakSource fraca = OBSGetWeakRef(dela);
+	const BWAjuste guardado = atual;
+	const QString nome = QString::fromUtf8(obs_source_get_name(dela));
+	blog(LOG_INFO, "[BW ajustar] '%s': fechada com ajustes esperando; a mesa pergunta", obs_source_get_name(dela));
+	if (aoPendente) {
+		aoPendente(nome, [fraca, guardado, largura, altura]() {
+			OBSSource volta = OBSGetStrongRef(fraca);
+			if (volta && !obs_source_removed(volta)) {
+				AplicarEm(volta, guardado, largura, altura);
+			}
+		});
+	}
+}
+
 void BWAjustar::Escolher(obs_source_t *nova)
 {
+	SalvarPendente();
 	Soltar();
 	aplicadoAs.clear();
 	estadoDaImagem->setText(QString());
@@ -1426,6 +1519,7 @@ void BWAjustar::Escolher(obs_source_t *nova)
 	cena = OBSGetWeakRef(nova);
 	noAr = Guardado(nova);
 	atual = noAr;
+	aoAbrir = noAr;
 	corPegaAgora = atual.corPega;
 
 	/* a cópia particular usa a MESMA câmera (não abre o aparelho duas vezes) e não aparece em lugar nenhum */
@@ -2350,47 +2444,57 @@ void BWAjustar::Mudou()
 		obs_source_filter_set_index(obs_scene_get_source(copia), daMascara, 0);
 	}
 	AcertarAviso();
+	if (atual != noAr) {
+		salvar->start();
+	}
 }
 
-void BWAjustar::Aplicar()
+/* Põe os ajustes no input de verdade. Devolve true se o público já está vendo. */
+bool BWAjustar::AplicarEm(obs_source_t *deVerdade, const BWAjuste &ajuste, double largura, double altura)
+{
+	obs_scene_t *cenaDeVerdade = obs_scene_from_source(deVerdade);
+	/* 1) a cena de verdade (é o que fica salvo com o evento). Vídeo parado não sabe o próprio tamanho: vai o da cópia. */
+	if (largura > 0.0 && altura > 0.0) {
+		GuardarMedida(cenaDeVerdade, largura, altura);
+	}
+	Por(cenaDeVerdade, ajuste);
+	Guardar(deVerdade, ajuste);
+
+	/* 2) o que o público está vendo: com preview e programa, o que está no ar é uma cópia da cena.
+	 *    Se a cópia no ar é deste input, recebe os mesmos ajustes agora. */
+	OBSSourceAutoRelease saida = obs_get_output_source(0);
+	if (!saida) {
+		return false;
+	}
+	OBSSourceAutoRelease ativo = obs_source_get_type(saida) == OBS_SOURCE_TYPE_TRANSITION ? obs_transition_get_active_source(saida)
+											       : obs_source_get_ref(saida);
+	obs_scene_t *cenaNoAr = ativo ? obs_scene_from_source(ativo) : nullptr;
+	if (!cenaNoAr || strcmp(obs_source_get_name(ativo), obs_source_get_name(deVerdade)) != 0) {
+		return false;
+	}
+	if (ativo.Get() != deVerdade) {
+		if (largura > 0.0 && altura > 0.0) {
+			GuardarMedida(cenaNoAr, largura, altura);
+		}
+		Por(cenaNoAr, ajuste);
+		Guardar(ativo, ajuste);
+	}
+	return true;
+}
+
+void BWAjustar::Aplicar(bool sozinho)
 {
 	OBSSource deVerdade = OBSGetStrongRef(cena);
-	obs_scene_t *cenaDeVerdade = deVerdade ? obs_scene_from_source(deVerdade) : nullptr;
-	if (!cenaDeVerdade || !copia) {
+	if (!deVerdade || !obs_scene_from_source(deVerdade) || !copia) {
 		return;
 	}
 	DaTela();
-
-	/* 1) a cena de verdade da fonte (é o que fica salvo com o evento). Vídeo parado não sabe o próprio tamanho: vai o da
-	 * cópia que esta janela está mostrando. */
 	double largura = 0.0, altura = 0.0;
-	if (Medida(copia, largura, altura)) {
-		GuardarMedida(cenaDeVerdade, largura, altura);
-	}
-	Por(cenaDeVerdade, atual);
-	Guardar(deVerdade, atual);
-
-	/* 2) o que o público está vendo: com prévia e programa, o que está no ar é uma cópia da cena.
-	 *    Se a cópia no ar é desta fonte, recebe os mesmos ajustes agora. */
-	bool foiParaOAr = false;
-	OBSSourceAutoRelease saida = obs_get_output_source(0);
-	if (saida) {
-		OBSSourceAutoRelease ativo = obs_source_get_type(saida) == OBS_SOURCE_TYPE_TRANSITION
-						     ? obs_transition_get_active_source(saida)
-						     : obs_source_get_ref(saida);
-		obs_scene_t *cenaNoAr = ativo ? obs_scene_from_source(ativo) : nullptr;
-		if (cenaNoAr && strcmp(obs_source_get_name(ativo), obs_source_get_name(deVerdade)) == 0) {
-			foiParaOAr = true;
-			if (ativo.Get() != deVerdade.Get()) {
-				GuardarMedida(cenaNoAr, largura, altura);
-				Por(cenaNoAr, atual);
-				Guardar(ativo, atual);
-			}
-		}
-	}
+	Medida(copia, largura, altura);
+	const bool foiParaOAr = AplicarEm(deVerdade, atual, largura, altura);
 
 	/* quanto pesou: quadros atrasados no segundo seguinte, como a mesa faz na troca de formato */
-	{
+	if (!sozinho) {
 		static int aplicacoes = 0;
 		const int numero = ++aplicacoes;
 		const uint32_t desenhados = obs_get_total_frames();
@@ -2409,10 +2513,12 @@ void BWAjustar::Aplicar()
 
 	noAr = atual;
 	aplicadoAs = QDateTime::currentDateTime().toString("HH:mm:ss");
-	blog(LOG_INFO, "[BW ajustar] '%s': ajustes aplicados%s (fundo %d, zoom %d%%, cortes %d/%d/%d/%d, cor %d/%d/%d)",
-	     obs_source_get_name(deVerdade), foiParaOAr ? "; a fonte esta no ar, o publico ja ve" : "; a fonte nao esta no ar",
-	     atual.fundo, atual.zoom, atual.corte[0], atual.corte[1], atual.corte[2], atual.corte[3], atual.brilho,
-	     atual.contraste, atual.saturacao);
+	if (!sozinho) {
+		blog(LOG_INFO, "[BW ajustar] '%s': ajustes aplicados%s (fundo %d, zoom %d%%, cortes %d/%d/%d/%d, cor %d/%d/%d)",
+		     obs_source_get_name(deVerdade), foiParaOAr ? "; a fonte esta no ar, o publico ja ve" : "; a fonte nao esta no ar",
+		     atual.fundo, atual.zoom, atual.corte[0], atual.corte[1], atual.corte[2], atual.corte[3], atual.brilho,
+		     atual.contraste, atual.saturacao);
+	}
 	AcertarAviso();
 }
 
@@ -2420,16 +2526,26 @@ void BWAjustar::AcertarAviso()
 {
 	QString texto;
 	bool pendente = false;
+	estavaNoAr = copia && NoArAgora();
+	const bool falta = copia && atual != noAr;
+	const QString doBotao = estavaNoAr ? T("Aplicar no ar") : (falta ? T("Salvando") : T("Salvo"));
+	if (aplicar->text() != doBotao) {
+		aplicar->setText(doBotao);
+	}
+	aplicar->setEnabled(estavaNoAr && copia);
+	comoEstava->setEnabled(copia && atual != aoAbrir);
 
 	if (!copia) {
 		texto = QString();
+	} else if (!estavaNoAr) {
+		texto = T("Fora do ar: o que você muda aqui fica salvo na hora, e o PREVIEW acompanha.");
 	} else if (atual != noAr) {
 		pendente = true;
-		texto = T("Há ajustes que ainda NÃO foram para o ar. Eles aparecem só aqui; o público vê quando você tocar em Aplicar no ar.");
+		texto = T("Este input está NO AR: o público só vê a mudança quando você tocar em Aplicar no ar.");
 	} else if (!aplicadoAs.isEmpty()) {
 		texto = T("Aplicado às %1. O que está aqui é igual ao que vale para o ar.").arg(aplicadoAs);
 	} else {
-		texto = T("Os ajustes aparecem só aqui. O público vê quando você tocar em Aplicar no ar.");
+		texto = T("Este input está NO AR: mexa à vontade; o público só vê em Aplicar no ar.");
 	}
 	if (copia && verAntes->isChecked()) {
 		texto = T("Vendo a imagem sem ajustes, só para comparar. ") + texto;

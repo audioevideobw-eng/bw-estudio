@@ -45,10 +45,11 @@ bool obs_module_load(void)
 	RegisterDShowSource();
 	RegisterDShowEncoders();
 #ifdef VIRTUALCAM_AVAILABLE
-	/* BW 28/12/2026: Zoom, Teams e navegador são de 64 bits; basta esse registro. O original só olhava o de 32. */
-	if (vcam_installed(true) || vcam_installed(false)) {
-		obs_register_output(&virtualcam_info);
-	}
+	/* BW 28/12/2026: a saída existe sempre; quem diz se o Windows conhece a câmera é a tela Rotas de vídeo, que olha o
+	 * registro na hora. Assim ela pode ser registrada com o programa aberto, sem fechar e abrir. */
+	obs_register_output(&virtualcam_info);
+	blog(LOG_INFO, "[BW camera virtual] registro no Windows: 64 bits %s, 32 bits %s", vcam_installed(true) ? "sim" : "nao",
+	     vcam_installed(false) ? "sim" : "nao");
 #endif
 
 	return true;

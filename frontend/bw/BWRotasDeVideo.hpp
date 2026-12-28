@@ -42,6 +42,7 @@ public:
 
 	bool Existe() const;  /* a câmera está registrada neste Windows (o motor trouxe a saída) */
 	bool Ligada() const;
+	bool LigarNestePC(QString &erro); /* registra a câmera no Windows; o operador confirma na pergunta do próprio Windows */
 	bool Trocando() const { return reiniciando; }
 	int Tipo() const { return tipo; } /* BWImagemDeSaida::Master, Previa ou Fonte */
 	OBSSource Fonte() const;

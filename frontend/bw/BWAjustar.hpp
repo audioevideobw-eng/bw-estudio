@@ -80,6 +80,8 @@ public:
 	void MesaMudou();
 	/* a mesa diz o que fazer quando o operador toca em Voltar para a mesa */
 	std::function<void()> aoVoltar;
+	/* fechada com ajuste de um input NO AR: a mesa pergunta se aplica */
+	std::function<void(const QString &nome, std::function<void()> aplicar)> aoPendente;
 	/* confere se a prévia está sendo desenhada, anota no registro e DIZ NA TELA quando não está */
 	void ConferirPrevia(int tentativa);
 	int vezDaConferencia = 0;
@@ -104,7 +106,10 @@ private:
 	void DaTela();
 	void ParaATela(const BWAjuste &ajuste);
 	void Mudou();
-	void Aplicar();
+	void Aplicar(bool sozinho = false);
+	static bool AplicarEm(obs_source_t *deVerdade, const BWAjuste &ajuste, double largura, double altura);
+	bool NoArAgora() const;
+	void SalvarPendente();
 	void AcertarAviso();
 	void AcertarVista();
 	void AcertarAmostra();
@@ -143,6 +148,9 @@ private:
 	QPushButton *fundosDaPrevia[3] = {};
 	QPushButton *verAntes = nullptr;
 	QPushButton *original = nullptr;
+	QPushButton *comoEstava = nullptr;
+	QTimer *salvar = nullptr, *vigiaDoAr = nullptr;
+	bool estavaNoAr = false;
 	BWBotao *aplicar = nullptr;
 	QSlider *forca = nullptr, *borda = nullptr, *reflexo = nullptr, *opacidade = nullptr, *encolher = nullptr;
 	QWidget *caixaDosMeus = nullptr;
@@ -175,6 +183,7 @@ private:
 	OBSScene moldura;    /* o que a prévia mostra: o fundo (xadrez, branco) e, por cima, a cópia */
 	BWAjuste atual;      /* o que está na tela (e na cópia) */
 	BWAjuste noAr;       /* o que foi aplicado por último */
+	BWAjuste aoAbrir;    /* como o input estava ao ser aberto aqui */
 	bool enchendo = false;
 	bool aberta = false;
 	int corPegaAgora = 0x00B140;

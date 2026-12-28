@@ -121,6 +121,7 @@ private:
 	bool refazer = false;
 	quint64 fimEmCurso = 0; /* conta os fins de vídeo: resposta atrasada de um fim antigo é ignorada */
 	bool fimResolvido = true;
+	qint64 trocouEm = 0; /* quando a lista pôs outro arquivo na fonte */
 	void Religar();
 	void AoAcabar();
 	void Guardar(const QStringList &lista, int atual);

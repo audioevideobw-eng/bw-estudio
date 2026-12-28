@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: tela Vídeos (B2). Veja BWVideosTela.hpp.
 ******************************************************************************/
 #include "BWVideosTela.hpp"
+#include "BWArquivos.hpp"
 #include "BWMesa.hpp"
 #include "BWJanela.hpp"
 #include "BWMidia.hpp"
@@ -263,7 +264,7 @@ BWVideosTela::BWVideosTela(QWidget *parent) : QWidget(parent)
 	QHBoxLayout *topo = new QHBoxLayout();
 	topo->setSpacing(12);
 	topo->addWidget(rotulo("Vídeos", "vdTitulo"));
-	QLabel *apoioDoTopo = rotulo("Lista do evento: arraste para mudar a ordem", "vdApoio");
+	QLabel *apoioDoTopo = rotulo("Dois cliques tocam o vídeo. Arraste para mudar a ordem", "vdApoio");
 	topo->addWidget(apoioDoTopo);
 	topo->addStretch(1);
 	QPushButton *adicionar = botao("Adicionar vídeos", "vdAdicionar");
@@ -707,7 +708,18 @@ void BWVideosTela::Refazer()
 			linhas->insertWidget(i + 1, linha);
 			linha->show();
 			connect(linha, &BWLinhaDeVideo::Tocada, this, &BWVideosTela::Escolher);
-			connect(linha, &BWLinhaDeVideo::DoisToques, this, [this](int) { TocarConferencia(); });
+			/* dois cliques TOCAM aquele vídeo (dono, 28/12 16h33): com a lista no ar, na hora; fora do ar, ele fica pronto para
+			 * o corte. Conferir continua no botão Tocar da conferência. */
+			connect(linha, &BWLinhaDeVideo::DoisToques, this, [this](int qual) {
+				BWVideos *m = BWVideos::Motor();
+				if (!m || qual < 0 || qual >= int(m->Lista().size())) {
+					return;
+				}
+				const QString nome = QFileInfo(m->Lista().value(qual)).completeBaseName();
+				const bool noAr = m->NoAr();
+				m->Escolher(qual, noAr, noAr);
+				Dizer(noAr ? T("%1 está tocando no ar.").arg(nome) : T("%1 está pronto. Corte para Vídeos para pôr no ar.").arg(nome));
+			});
 			const auto destino = [this](int y) {
 				int d = 0;
 				while (d < int(todas.size()) && y > todas[size_t(d)]->geometry().center().y()) {
@@ -1062,12 +1074,15 @@ void BWVideosTela::Por(const QStringList &arquivos)
 void BWVideosTela::EscolherArquivos()
 {
 	QFileDialog *janela = new QFileDialog(window(), T("Escolher vídeos"),
-					      QStandardPaths::writableLocation(QStandardPaths::MoviesLocation));
+					      BWArquivos::UltimaPasta("midia", QStandardPaths::writableLocation(QStandardPaths::MoviesLocation)));
 	janela->setAttribute(Qt::WA_DeleteOnClose);
 	janela->setFileMode(QFileDialog::ExistingFiles);
 	janela->setNameFilters({T("Vídeos (%1)").arg(T(kFilme)), T("Todos os arquivos (*)")});
 	janela->setModal(false);
-	connect(janela, &QFileDialog::filesSelected, this, &BWVideosTela::Por);
+	connect(janela, &QFileDialog::filesSelected, this, [this](const QStringList &arquivos) {
+		BWArquivos::Lembrar("midia", arquivos.value(0));
+		Por(arquivos);
+	});
 	janela->show();
 }
 

@@ -575,6 +575,19 @@ void BWVideos::AoAcabar()
 		return;
 	}
 
+	/* Logo depois de trocar de arquivo a fonte ainda diz "acabou" (é o fim do vídeo ANTERIOR): acreditar nisso fez a lista
+	 * correr sozinha, dez vídeos por segundo (teste do dono, 28/12 16h07). Até meio segundo da troca, olha de novo depois. */
+	const qint64 desdeATroca = QDateTime::currentMSecsSinceEpoch() - trocouEm;
+	if (desdeATroca >= 0 && desdeATroca < 500) {
+		const qint64 desta = trocouEm;
+		QTimer::singleShot(int(520 - desdeATroca), this, [this, desta]() {
+			if (desta == trocouEm) {
+				AoAcabar();
+			}
+		});
+		return;
+	}
+
 	blog(LOG_INFO, "[BW videos] acabou o video %d de %d", Atual() + 1, int(Lista().size()));
 	/* Antes de escolher o próximo, confere os arquivos (fora da linha da tela). Enquanto isso o último quadro
 	 * fica na tela; com disco normal são poucos milésimos. */
@@ -1059,6 +1072,7 @@ void BWVideos::Escolher(int indice, bool tocar, bool pelaRegra)
 	MarcarProximo(-1);
 	Guardar(lista, indice);
 	preparo++;
+	trocouEm = QDateTime::currentMSecsSinceEpoch();
 	const int entrar = Regra(indice, AoEntrar);
 	pausarAoComecar = tocar && pelaRegra && NoAr() && entrar == EsperarToque;
 	irAoComecar = tocar && pelaRegra && entrar == ContinuarDeOndeParou ? Ponto(indice) : 0;

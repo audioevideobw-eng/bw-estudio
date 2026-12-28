@@ -12,6 +12,10 @@
 #include <utility/VCamConfig.hpp>
 
 #include <QApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
+#include <QSettings>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QMainWindow>
@@ -24,6 +28,13 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <shellapi.h>
+#endif
 
 namespace {
 QString T(const char *texto)
@@ -76,7 +87,52 @@ BWCameraVirtual *BWCameraVirtual::Motor()
 
 bool BWCameraVirtual::Existe() const
 {
-	return (obs_get_output_flags(VIRTUAL_CAM_ID) & OBS_OUTPUT_VIDEO) != 0;
+	if ((obs_get_output_flags(VIRTUAL_CAM_ID) & OBS_OUTPUT_VIDEO) == 0) {
+		return false;
+	}
+#ifdef _WIN32
+	/* O Windows conhece a câmera? E o arquivo dela ainda existe (a pasta do pacote pode ter sido apagada)? Olha 1 vez por segundo. */
+	static qint64 quando = 0;
+	static bool resposta = false;
+	const qint64 agora = QDateTime::currentMSecsSinceEpoch();
+	if (agora - quando > 900 || agora < quando) {
+		quando = agora;
+		const QSettings registro("HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\{A241F251-9EB7-48DC-90EE-43A72AAFE8AA}\\InprocServer32", QSettings::Registry64Format);
+		const QString arquivo = registro.value(".").toString();
+		resposta = !arquivo.isEmpty() && QFileInfo::exists(arquivo);
+	}
+	return resposta;
+#else
+	return true;
+#endif
+}
+
+/* Um toque do operador e o "Sim" dele na pergunta do Windows: registra a "BW Estudio Camera". Não mexe na do OBS nem na do vMix. */
+bool BWCameraVirtual::LigarNestePC(QString &erro)
+{
+#ifdef _WIN32
+	const QDir dados(QDir::cleanPath(QCoreApplication::applicationDirPath() + "/../../data/obs-plugins/win-dshow"));
+	const QString de64 = QDir::toNativeSeparators(dados.filePath("obs-virtualcam-module64.dll"));
+	const QString de32 = QDir::toNativeSeparators(dados.filePath("obs-virtualcam-module32.dll"));
+	if (!QFileInfo::exists(de64)) {
+		erro = QString::fromUtf8("Este pacote veio sem o arquivo da câmera virtual.");
+		return false;
+	}
+	const QString pasta = QDir::toNativeSeparators(qEnvironmentVariable("SystemRoot", "C:\\Windows"));
+	const QString comando = QString("/c \"\"%1\\System32\\regsvr32.exe\" /s \"%2\" & \"%1\\SysWOW64\\regsvr32.exe\" /s \"%3\"\"").arg(pasta, de64, de32);
+	const QString programa = pasta + "\\System32\\cmd.exe";
+	const auto deu = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"runas", reinterpret_cast<const wchar_t *>(programa.utf16()),
+								 reinterpret_cast<const wchar_t *>(comando.utf16()), nullptr, SW_HIDE));
+	blog(LOG_INFO, "[BW camera virtual] pedido de registro no Windows: %s", deu > 32 ? "aceito" : "recusado");
+	if (deu <= 32) {
+		erro = QString::fromUtf8("O Windows não recebeu a sua permissão. Nada mudou neste PC.");
+		return false;
+	}
+	return true;
+#else
+	erro = QString::fromUtf8("Só no Windows.");
+	return false;
+#endif
 }
 
 bool BWCameraVirtual::Ligada() const
@@ -259,7 +315,7 @@ bool BWCameraVirtual::Escolher(int novoTipo, obs_source_t *novaFonte, QString &e
 bool BWCameraVirtual::Ligar(bool ligar, QString &erro)
 {
 	if (!Existe()) {
-		erro = QString::fromUtf8("A câmera virtual não está registrada neste PC. O BW não instala sozinho.");
+		erro = QString::fromUtf8("Toque em Ligar neste PC, na coluna Câmera virtual.");
 		return false;
 	}
 	if (reiniciando) {
@@ -360,7 +416,7 @@ BWRotasDeVideo::BWRotasDeVideo(QWidget *parent) : QWidget(parent)
 	connect(paraRec, &QPushButton::clicked, this, [this]() { emit PedirRec(); });
 	alto->addWidget(paraRec);
 	tudo->addLayout(alto);
-	QLabel *apoio = new QLabel(T("Cada saída mostra uma imagem: marque a linha na coluna dela. Marcar não liga a tela; ligue no alto da coluna."), this);
+	QLabel *apoio = new QLabel(T("1. Marque a imagem na coluna da tela.  2. Ligue no alto da coluna. O mesmo botão desliga. Cada tela mostra uma imagem por vez."), this);
 	apoio->setObjectName("bwNota");
 	apoio->setWordWrap(true);
 	tudo->addWidget(apoio);
@@ -412,6 +468,9 @@ QString BWRotasDeVideo::Assinatura() const
 	QString a;
 	if (BWTelas *telas = BWTelas::Motor()) {
 		for (const BWTelas::Saida &s : telas->Saidas()) {
+			if (s.operador) {
+				continue;
+			}
 			a += s.chave + '=' + s.nome + '=' + s.onde + (s.operador ? "o" : "") + (s.tela ? "t" : "") + '|';
 		}
 	}
@@ -452,8 +511,15 @@ void BWRotasDeVideo::Refazer()
 	}
 
 	BWTelas *telas = BWTelas::Motor();
-	const std::vector<BWTelas::Saida> vazia;
-	const std::vector<BWTelas::Saida> &saidas = telas ? telas->Saidas() : vazia;
+	/* a tela da mesa nunca recebe imagem cheia: não vira coluna (dono, 28/12: coluna que não serve só confunde) */
+	std::vector<BWTelas::Saida> saidas;
+	if (telas) {
+		for (const BWTelas::Saida &s : telas->Saidas()) {
+			if (!s.operador) {
+				saidas.push_back(s);
+			}
+		}
+	}
 	const int deVideo = int(saidas.size());
 	/* uma coluna vazia separa as duas partes: os títulos não encostam */
 	const int separador = 1 + std::max(deVideo, 1);
@@ -571,7 +637,9 @@ void BWRotasDeVideo::Refazer()
 		connect(estadoExterno[e], &QPushButton::toggled, this, [this](bool quer) {
 			BWCameraVirtual *camera = BWCameraVirtual::Motor();
 			QString erro;
-			if (camera && !camera->Ligar(quer, erro)) {
+			if (camera && !camera->Existe()) {
+				Dizer(camera->LigarNestePC(erro) ? T("Se o Windows perguntar, toque em Sim. Em alguns segundos este botão passa a dizer Desligada.") : erro);
+			} else if (camera && !camera->Ligar(quer, erro)) {
 				Dizer(erro);
 			}
 			Acertar();
@@ -616,6 +684,23 @@ void BWRotasDeVideo::Refazer()
 	}
 	grade->setRowStretch(2 + int(linhas.size()), 1);
 	grade->setColumnStretch(primeiraExterna + 2, 1);
+	/* a tabela inteira à vista: a janela cresce até onde a tela deixa, para o botão de ligar não sumir rolando */
+	QTimer::singleShot(0, this, [this]() {
+		QWidget *janela = window();
+		QWidget *vista = miolo->parentWidget();
+		if (!janela || !vista || !janela->isVisible() || janela->isMaximized() || !janela->screen()) {
+			return;
+		}
+		const QRect livre = janela->screen()->availableGeometry();
+		const int faltaA = miolo->sizeHint().height() - vista->height(), faltaL = miolo->sizeHint().width() - vista->width();
+		const int a = std::min(janela->height() + std::max(0, faltaA), livre.height() - 60);
+		const int l = std::min(janela->width() + std::max(0, faltaL), livre.width() - 20);
+		if (a > janela->height() || l > janela->width()) {
+			janela->resize(std::max(l, janela->width()), std::max(a, janela->height()));
+			janela->move(std::clamp(janela->x(), livre.left(), std::max(livre.left(), livre.right() - janela->width())),
+				     std::clamp(janela->y(), livre.top(), std::max(livre.top(), livre.bottom() - janela->height() - 40)));
+		}
+	});
 }
 
 void BWRotasDeVideo::Acertar()
@@ -664,15 +749,15 @@ void BWRotasDeVideo::Acertar()
 	if (estadoExterno[1] && camera) {
 		const bool existe = camera->Existe();
 		const bool ligada = existe && camera->Ligada();
-		const QString texto = !existe ? T("Não registrada") : (camera->Trocando() ? T("Trocando…") : (ligada ? T("LIGADA") : T("Desligada")));
-		if (estadoExterno[1]->text() != texto || estadoExterno[1]->isChecked() != ligada || estadoExterno[1]->isEnabled() != existe) {
+		const QString texto = !existe ? T("Ligar neste PC") : (camera->Trocando() ? T("Trocando…") : (ligada ? T("LIGADA") : T("Desligada")));
+		if (estadoExterno[1]->text() != texto || estadoExterno[1]->isChecked() != ligada || !estadoExterno[1]->isEnabled()) {
 			QSignalBlocker calado(estadoExterno[1]);
 			estadoExterno[1]->setText(texto);
 			estadoExterno[1]->setChecked(ligada);
-			estadoExterno[1]->setEnabled(existe);
+			estadoExterno[1]->setEnabled(true);
 			estadoExterno[1]->setAccessibleName(T("Câmera virtual: %1").arg(!existe ? T("não registrada neste PC") : (ligada ? T("ligada") : T("desligada"))));
 		}
-		const QString nota = existe ? T("imagem própria") : T("não registrada neste PC");
+		const QString nota = existe ? T("aparece no Zoom e no Teams") : T("falta ligar neste PC (uma vez só)");
 		if (mostraDaCamera && mostraDaCamera->text() != nota) {
 			mostraDaCamera->setText(nota);
 		}
