@@ -47,6 +47,7 @@ jobs:
           Copy-Item C:\p\pacote\SHA256.txt C:\p\saida\pacote-SHA256.txt
       - name: Guardar as provas no ramo provas
         if: always()
+        timeout-minutes: 6
         shell: bash
         run: |
           git config user.name "provas (automação)"; git config user.email "actions@users.noreply.github.com"

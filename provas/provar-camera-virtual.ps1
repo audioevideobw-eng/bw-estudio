@@ -279,6 +279,7 @@ function Pulos { $s = (Pede 'GetStats' $null).responseData; return @([int]$s.ren
 $clsid = 'HKLM:\SOFTWARE\Classes\CLSID\{A241F251-9EB7-48DC-90EE-43A72AAFE8AA}'
 $modulo = Get-ChildItem $Bw -Recurse -Filter '*virtualcam-module64.dll' | Select-Object -First 1
 
+try {
 # ---------- 1. sem a camera registrada
 Diz "--- 1. Sem a camera registrada no Windows: a coluna diz e o programa NAO instala"
 Confere 'preparo: a camera do BW nao esta registrada nesta maquina' (-not (Test-Path $clsid))
@@ -408,5 +409,15 @@ Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | S
 try { $script:ws.Dispose() } catch {}
 Confere 'o programa fechou sozinho (4)' (FechaDizendo $pb 'camera-nao-fechou-4')
 if ($modulo) { Start-Process regsvr32.exe -ArgumentList '/u', '/s', "`"$($modulo.FullName)`"" -Wait }
+} catch {
+    Diz "A PROVA PAROU NO MEIO: $($_.Exception.Message) (linha $($_.InvocationInfo.ScriptLineNumber))"
+    $falhas.Add('a prova parou no meio')
+    try { Foto 'camera-parou-no-meio' } catch {}
+    try { Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content (Join-Path $Saida 'registro-camera-virtual.txt') -Encoding UTF8 } catch {}
+} finally {
+    # nada fica de pe segurando a maquina: o programa, o leitor da camera e o registro da camera
+    Get-Process bw-estudio, python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    if ($modulo) { Start-Process regsvr32.exe -ArgumentList '/u', '/s', "`"$($modulo.FullName)`"" -Wait }
+}
 Diz "pedidos recusados pelo controle remoto: $($script:recusados); controles nao achados: $($script:semControle)"
 Diz ("=== FIM: {0} falha(s) ===" -f $falhas.Count)
