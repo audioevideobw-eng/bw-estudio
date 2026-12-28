@@ -1,0 +1,35 @@
+rodada 52079108464, obs.dll
+== 0x4DFE
+audio_callback
+D:\a\bw-estudio\bw-estudio\libobs\obs-audio.c:632:0
+
+
+C:\p\bw\bin\64bit\obs.dll:	file format coff-x86-64
+
+Disassembly of section .text:
+
+0000000180003b60 <obs_hotkey_get_description>:
+180004d9e:     	pushq	%rsp
+180004d9f:     	andb	$0x30, %al
+180004da1:     	movss	%xmm3, 0x724(%r14,%r10,4)
+180004dab:     	incq	%r10
+180004dae:     	roll	%r11d
+180004db1:     	cmpq	$0x6, %r10
+180004db5:     	jb	0x180004ba0 <obs_hotkey_get_description+0x1040>
+180004dbb:     	movq	0x40(%rsp), %r12
+180004dc0:     	movq	0x38(%rsp), %r13
+180004dc5:     	movq	%r14, %rcx
+180004dc8:     	movq	0x50(%rsp), %r9
+180004dcd:     	movq	%r13, %r8
+180004dd0:     	movl	0x30(%rsp), %edx
+180004dd4:     	callq	0x18006c760 <obs_source_get_type_data+0x4e0>
+180004dd9:     	movb	$0x1, 0x721(%r14)
+180004de1:     	movb	$0x0, 0x332(%r14)
+180004de9:     	movq	0x58(%rsp), %rdx
+180004dee:     	movq	0xe0(%rdx), %rcx
+180004df5:     	testq	%rcx, %rcx
+180004df8:     	je	0x180004f6e <obs_hotkey_get_description+0x140e>
+180004dfe:     	movl	0x2f0(%rcx), %eax
+180004e04:     	testl	%eax, %eax
+180004e06:     	je	0x180004f6e <obs_hotkey_get_description+0x140e>
+180004e0c:     	cmpl	$0x1, 0xab0(%rcx)
