@@ -1702,7 +1702,7 @@ void BWAjustar::MontarCor(QWidget *dono)
 		}
 		canais[0]->setChecked(true);
 		g->addLayout(l, linha++, 0, 1, 2);
-		curva->setMinimumHeight(260);
+		curva->setMinimumHeight(190);
 		g->addWidget(curva, linha, 0, 1, 2);
 		g->setRowStretch(linha++, 1);
 		QHBoxLayout *b = new QHBoxLayout();
