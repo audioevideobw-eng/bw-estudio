@@ -170,9 +170,9 @@ function Escreve([int]$idProcesso, [string]$campo, [string]$texto) {
 function Grava { Pede 'StartRecord' $null | Out-Null; $script:t0 = Get-Date; Start-Sleep 3 }
 function ParaDeGravar { $g = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 4; return $g }
 
-function Janela([int]$idProcesso, [string]$titulo) {
+function Janela([int]$idProcesso, [string]$titulo, [int]$vezes = 10) {
     $c = New-Object System.Windows.Automation.AndCondition((New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $idProcesso)), (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $titulo)), (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)))
-    for ($v = 0; $v -lt 10; $v++) { try { $j = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c); if ($j) { return $j } } catch {}; Start-Sleep -Milliseconds 400 }
+    for ($v = 0; $v -lt $vezes; $v++) { try { $j = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c); if ($j) { return $j } } catch {}; Start-Sleep -Milliseconds 400 }
     return $null
 }
 function AchaComeco2([string]$comeco) { foreach ($e in (Elementos $id)) { try { if ($e.Current.Name -like "$comeco*" -and $e.Current.ControlType.ProgrammaticName -match 'Button|CheckBox') { return $e } } catch {} }; return $null }
@@ -277,8 +277,8 @@ $l = NoAr '50,50 50,92 5.3,85 88,85 50,8'; Confere 'Voltar ao original devolve a
 FechaJanela $j | Out-Null
 
 Diz '--- telas do som e do video'
-foreach ($par in @(@('Mistura da gravação', 'Som', 'Mistura da gravação', '10-mistura'), @('Reunião', 'Som', 'Reunião', '11-reuniao'), @('Rotas de áudio', 'Som', 'Rotas de áudio', '12-rotas-audio'), @('Rotas de vídeo', 'Saídas', 'Rotas de vídeo', '13-rotas-video'))) {
-    DaFila $par[0] $par[1]; $j = Janela $id $par[2]; Confere "a janela $($par[2]) abriu" ([bool]$j); Foto $par[3]; if ($j) { FechaJanela $j | Out-Null }
+foreach ($par in @(@('Mistura', 'Som', 'Mistura da gravação', '10-mistura'), @('Reunião', 'Som', 'Reunião', '11-reuniao'), @('Rotas de áudio', 'Som', 'Rotas de áudio', '12-rotas-audio'), @('Rotas de vídeo', 'Saídas', 'Rotas de vídeo', '13-rotas-video'))) {
+    DaFila $par[0] $par[1]; $j = Janela $id $par[2]; Confere "a janela $($par[2]) abriu" ([bool]$j); Foto $par[3]; if ($j) { FechaJanela $j | Out-Null; Confere "a janela $($par[2]) fecha no X" (-not (Janela $id $par[2] 2)) }
 }
 Clica (Acha $id 'Ajustes' 'Button') 1500 | Out-Null; $j = Janela $id 'Ajustes'; Confere 'a janela Ajustes abriu' ([bool]$j); Foto '14-ajustes'; if ($j) { FechaJanela $j | Out-Null }
 Foto '15-mesa-no-fim'
@@ -287,6 +287,7 @@ try { $script:ws.Dispose() } catch {}
 Confere 'fechou sozinho' (Fecha $pb)
 $reg = Registro; $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro.txt" -Encoding UTF8
 $ruins = @($reg | Where-Object { $_ -match 'nao pode ser montado|nao abriu:|error X\d|LUT nao aberta|sem a imagem|refazendo' })
+Confere 'a placa de video do Windows nao recusou nenhum desenho' (@($reg | Where-Object { $_ -match 'device_draw' }).Count -eq 0) "($(@($reg | Where-Object { $_ -match 'device_draw' }).Count) linhas)"
 Confere 'nenhum desenho da placa de video falhou' (@($ruins | Where-Object { $_ -match 'nao pode ser montado|nao abriu:|error X' }).Count -eq 0) "($($ruins -join ' ; '))"
 Confere 'o nome da pessoa nao aparece no registro' (@($reg | Where-Object { $_ -match 'Ana Souza|Diretora' }).Count -eq 0)
 
