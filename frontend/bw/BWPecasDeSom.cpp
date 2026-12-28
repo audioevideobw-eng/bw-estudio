@@ -127,9 +127,12 @@ BWConferir::~BWConferir()
 	Fechar();
 }
 
-void BWConferir::Por(const QString &texto, std::function<OBSSource()> abrir)
+void BWConferir::Por(const QString &texto, std::function<OBSSource()> abrir, bool temImagem)
 {
 	Fechar();
+	if (quadro) {
+		quadro->setVisible(temImagem);
+	}
 	comoAbrir = abrir;
 	nome->setText(texto);
 	tocar->setEnabled(bool(comoAbrir));

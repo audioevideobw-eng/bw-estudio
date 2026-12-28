@@ -204,8 +204,8 @@ void BWLinhaDeVideo::Marcar(bool escolhida, bool noAr, bool proxima)
 				  .arg(indice + 1)
 				  .arg(nome, existe ? aviso : T("arquivo não encontrado"),
 				       escolhida ? T("; escolhido") : QString(), noAr ? T("; no ar") : QString(),
-				       proxima ? T("; é o próximo") : QString()));
-	Escrever(rotulo, QString("%1. %2%3").arg(indice + 1).arg(nome, proxima ? T("  (próximo)") : QString()));
+				       proxima ? (capa->isHidden() ? T("; é a próxima") : T("; é o próximo")) : QString()));
+	Escrever(rotulo, QString("%1. %2%3").arg(indice + 1).arg(nome, proxima ? (capa->isHidden() ? T("  (próxima)") : T("  (próximo)")) : QString()));
 }
 
 void BWLinhaDeVideo::mousePressEvent(QMouseEvent *evento)

@@ -2531,6 +2531,7 @@ void BWAjustar::AcertarAviso()
 	const QString doBotao = estavaNoAr ? T("Aplicar no ar") : (falta ? T("Salvando") : T("Salvo"));
 	if (aplicar->text() != doBotao) {
 		aplicar->setText(doBotao);
+		aplicar->setAccessibleName(doBotao);
 	}
 	aplicar->setEnabled(estavaNoAr && copia);
 	comoEstava->setEnabled(copia && atual != aoAbrir);

@@ -287,13 +287,17 @@ static inline void discard_audio(struct obs_core_audio *audio, obs_source_t *sou
 	size = total_floats * sizeof(float);
 
 	if (source->audio_input_buf[0].size < size) {
-		if (discard_if_stopped(source, channels))
-			return;
-
-#if DEBUG_AUDIO == 1
-		if (is_audio_source)
-			blog(LOG_DEBUG, "can't discard, data still pending");
-#endif
+		/* BW Estudio (28/12/2026, versao modificada): a fonte atrasou e este pedaco de tempo saiu sem ela. O tempo dela anda
+		 * (audio_ts), mas o som que ficou na fila era DESTE pedaco: guardado, ele e tudo o que viesse depois tocariam 21 ms
+		 * fora do lugar ate a fonte parar. O que chegou tarde sai, e o que ainda vai chegar deste pedaco fica devendo. */
+		const size_t tem = source->audio_input_buf[0].size;
+		if (tem) {
+			for (size_t ch = 0; ch < channels; ch++)
+				deque_pop_front(&source->audio_input_buf[ch], NULL, source->audio_input_buf[ch].size);
+		}
+		source->bw_divida += total_floats - tem / sizeof(float);
+		source->last_audio_input_buf_size = 0;
+		source->pending_stop = false;
 		source->audio_ts = ts->end;
 		return;
 	}

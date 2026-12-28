@@ -42,7 +42,8 @@ public:
 	void Ler(obs_data_t *dados);
 
 	/* a mídia é particular e já está tocando; o som dela entra na mistura desta fonte */
-	Voz Por(obs_source_t *midia, float ganho, int subidaMs);
+	/* folgaMs: quanto junta antes de tocar. Botão: pouco, para sair logo. Música: mais, para nunca faltar. */
+	Voz Por(obs_source_t *midia, float ganho, int subidaMs, int folgaMs = 60);
 	Voz Por(std::shared_ptr<const BWSomPronto> som, float ganho, bool repetir);
 	static void Ganho(const Voz &voz, float ganho, int ms);
 	static void Pausar(const Voz &voz, bool sim); /* sem estalo nas duas pontas */

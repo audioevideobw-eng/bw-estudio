@@ -1465,6 +1465,7 @@ static void reset_audio_data(obs_source_t *source, uint64_t os_time)
 	}
 
 	source->last_audio_input_buf_size = 0;
+	source->bw_divida = 0;
 	source->audio_ts = os_time;
 	source->next_audio_sys_ts_min = os_time;
 }
@@ -1512,6 +1513,7 @@ static void source_output_audio_place(obs_source_t *source, const struct audio_d
 	size_t channels = audio_output_get_channels(audio);
 	size_t size = in->frames * sizeof(float);
 
+	source->bw_divida = 0; /* aqui o som vai para o lugar pelo proprio carimbo */
 	if (!source->audio_ts || in->timestamp < source->audio_ts)
 		reset_audio_data(source, in->timestamp);
 
@@ -1540,14 +1542,20 @@ static inline void source_output_audio_push_back(obs_source_t *source, const str
 {
 	audio_t *audio = obs->audio.audio;
 	size_t channels = audio_output_get_channels(audio);
-	size_t size = in->frames * sizeof(float);
+	/* BW Estudio: o comeco deste som pode ser de um tempo que ja saiu sem ele (ver discard_audio) */
+	const size_t tarde = source->bw_divida < in->frames ? source->bw_divida : in->frames;
+	size_t size = (in->frames - tarde) * sizeof(float);
+
+	source->bw_divida -= tarde;
+	if (!size)
+		return;
 
 	/* do not allow the circular buffers to become too big */
 	if ((source->audio_input_buf[0].size + size) > MAX_BUF_SIZE)
 		return;
 
 	for (size_t i = 0; i < channels; i++)
-		deque_push_back(&source->audio_input_buf[i], in->data[i], size);
+		deque_push_back(&source->audio_input_buf[i], in->data[i] ? in->data[i] + tarde * sizeof(float) : NULL, size);
 
 	/* reset audio input buffer size to ensure that audio doesn't get
 	 * perpetually cut */

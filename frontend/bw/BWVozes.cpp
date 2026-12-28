@@ -22,6 +22,8 @@ extern "C" {
 namespace {
 constexpr float kMeiaVolta = 1.57079632679f;
 const char *const kTipo = "bw_vozes";
+/* o som sai com 40 ms de folga antes da hora dele: um engasgo da máquina não vira buraco na gravação */
+constexpr uint64_t kFolga = 40000000ULL;
 uint32_t Taxa()
 {
 	return obs_get_audio() ? audio_output_get_sample_rate(obs_get_audio()) : 48000;
@@ -52,6 +54,8 @@ public:
 	float ganho = 0.0f; /* 0 a 1 em ângulo: na troca de uma música pela outra o volume não afunda no meio */
 	float porta = 0.0f; /* 10 ms em cada parada e em cada volta */
 	bool juntando = true;
+	uint32_t folgaMs = 60; /* quanto espera juntar antes de começar */
+	int secas = 0; /* quantas vezes a mídia não entregou a tempo */
 	uint64_t nasceu = os_gettime_ns();
 	bool jaTocou = false;
 	bool viuTocar = false; /* a mídia nasce dizendo que acabou: só vale depois de ela ter tocado */
@@ -94,7 +98,7 @@ public:
 		viuTocar = viuTocar || estado == OBS_MEDIA_STATE_PLAYING || tem > 0;
 		const bool fim = estado == OBS_MEDIA_STATE_ENDED && viuTocar;
 		if (juntando && !pronto) {
-			if (tem >= taxa * 60 / 1000 || (fim && tem > 0)) {
+			if (tem >= size_t(taxa) * folgaMs / 1000 || (fim && tem > 0)) {
 				juntando = false;
 				jaTocou = true;
 			} else if ((fim && agora > ignorarAte) || (!jaTocou && agora > nasceu + 8000000000ULL)) {
@@ -130,6 +134,7 @@ public:
 			} else {
 				if (!tem) {
 					acabouAqui = fim;
+					secas += !fim;
 					juntando = true;
 					porta = 0.0f;
 					break;
@@ -171,15 +176,15 @@ struct Mistura {
 		for (auto &d : dados) {
 			planos.push_back(d.data());
 		}
-		uint64_t comeco = os_gettime_ns(), feitos = 0;
+		uint64_t comeco = os_gettime_ns() + kFolga, feitos = 0;
 		std::vector<std::shared_ptr<BWVoz>> agoraTocam, saem;
 		while (!parar.load()) {
 			const uint64_t hora = comeco + feitos * 1000000000ULL / taxa;
 			const uint64_t agora = os_gettime_ns();
-			if (agora < hora) {
-				os_sleepto_ns(hora);
-			} else if (agora - hora > 300000000ULL) { /* o computador dormiu: recomeça a contar daqui */
-				comeco = agora;
+			if (agora + kFolga < hora) {
+				os_sleepto_ns(hora - kFolga);
+			} else if (agora > hora + 300000000ULL) { /* o computador dormiu: recomeça a contar daqui */
+				comeco = agora + kFolga;
 				feitos = 0;
 				continue;
 			}
@@ -199,6 +204,9 @@ struct Mistura {
 				std::lock_guard<std::mutex> guarda(trava);
 				for (auto &v : saem) {
 					v->acabou.store(true);
+					if (v->secas) {
+						blog(LOG_WARNING, "[BW vozes] um arquivo ficou sem som %d vez(es): disco ou processador nao deram conta", v->secas);
+					}
 					vozes.erase(std::remove(vozes.begin(), vozes.end(), v), vozes.end());
 				}
 			}
@@ -323,7 +331,7 @@ void BWVozes::Ler(obs_data_t *dados)
 	}
 }
 
-BWVozes::Voz BWVozes::Por(obs_source_t *midia, float ganho, int subidaMs)
+BWVozes::Voz BWVozes::Por(obs_source_t *midia, float ganho, int subidaMs, int folgaMs)
 {
 	if (!midia || !Garantir()) {
 		return nullptr;
@@ -331,6 +339,7 @@ BWVozes::Voz BWVozes::Por(obs_source_t *midia, float ganho, int subidaMs)
 	Mistura *m = static_cast<Mistura *>(obs_obj_get_data(fonte));
 	Voz v = std::make_shared<BWVoz>();
 	v->midia = midia;
+	v->folgaMs = uint32_t(folgaMs);
 	v->canais = Canais();
 	v->roda.resize(size_t(Taxa()) * 2 * v->canais);
 	v->ganho = subidaMs > 0 ? 0.0f : 1.0f;

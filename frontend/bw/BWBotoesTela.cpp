@@ -758,7 +758,7 @@ void BWBotoesTela::MostrarBotao()
 			      b.Vazio() ? std::function<OBSSource()>() : [b, temImagem]() {
 				      const QString som = BWBotoes::Arquivo(b.som);
 				      return temImagem ? BWBotoes::Abrir(b, false) : (som.isEmpty() ? OBSSource() : BWVozes::Tocadora(som, false, false));
-			      });
+			      }, temImagem);
 	}
 }
 

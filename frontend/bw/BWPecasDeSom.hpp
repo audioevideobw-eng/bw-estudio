@@ -30,7 +30,7 @@ public:
 	~BWConferir();
 
 	/* vazio fecha. abrir cria a mídia particular (com o fundo já tirado, se for o caso) */
-	void Por(const QString &nome, std::function<OBSSource()> abrir);
+	void Por(const QString &nome, std::function<OBSSource()> abrir, bool temImagem = false);
 	void Fechar();
 	void AcertarSaidas();
 

@@ -238,7 +238,7 @@ void BWMusicas::Por(int indice, int trocaMs)
 	const bool tinha = bool(voz);
 	BWVozes::Tirar(voz, tinha ? std::max(80, trocaMs) : 0);
 	OBSSource midia = BWVozes::Tocadora(arquivo, false, true);
-	voz = vozes.Por(midia, Volume(), tinha ? trocaMs : 0);
+	voz = vozes.Por(midia, Volume(), tinha ? trocaMs : 0, 250);
 	pausada = false;
 	faltaram = voz ? 0 : faltaram;
 	atual = indice;
