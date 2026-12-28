@@ -90,6 +90,8 @@ private:
 	QGridLayout *grade = nullptr;
 	QLabel *vazio = nullptr;
 	QComboBox *aparelhos[6] = {};
+	QPushButton *segueATela = nullptr; /* A: o OUT HDMI acompanha a tela ligada em Saídas */
+	bool ouvindoAvisos = false;
 	QLabel *estados[6] = {};
 	Saida saidas[6];
 	QLabel *tituloDaEscolhida = nullptr;

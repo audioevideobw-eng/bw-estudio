@@ -5,6 +5,11 @@
 ******************************************************************************/
 #include "BWSaidas.hpp"
 #include "BWRotas.hpp"
+#include "BWTelas.hpp"
+#include "BWReuniao.hpp"
+
+#include <QGuiApplication>
+#include <QScreen>
 
 #include <obs-frontend-api.h>
 #include <media-io/audio-io.h>
@@ -2028,6 +2033,24 @@ void BWSaidas::Ligar()
 			escolhidas++;
 		}
 	}
+	/* A: aparelho que já estava escolhido antes de existir o "acompanha a tela" foi escolhido à mão: fica como está */
+	if (!config_has_user_value(config, "BWEstudio", "SaidaTelaoAMao")) {
+		const char *jaTinha = config_get_string(config, "BWEstudio", kChaves[BWRotas::Telao]);
+		config_set_bool(config, "BWEstudio", "SaidaTelaoAMao", jaTinha && *jaTinha);
+	}
+	config_set_default_bool(config, "BWEstudio", "HdmiSegueATela", true);
+	if (BWTelas *telas = BWTelas::Motor()) {
+		if (!olhandoTelas) {
+			olhandoTelas = true;
+			connect(telas, &BWTelas::Mudou, this, &BWSaidas::OlharAsTelas);
+		}
+		/* o que já abre ligado não troca nada: só conta daqui para a frente */
+		for (const BWTelas::Saida &s : telas->Saidas()) {
+			if (s.ligada && s.tela && !s.operador) {
+				telasLigadas.append(s.chave);
+			}
+		}
+	}
 	blog(LOG_INFO,
 	     "[BW saidas] motor ligado; %d de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra %d aparelhos de saida de som; alvo da fila %u ms",
 	     escolhidas, int(Aparelhos().size()), alvoMs);
@@ -2237,6 +2260,136 @@ void BWSaidas::DefinirAparelho(int mistura, const std::string &id)
 	emit Mudou();
 }
 
+/* ---- A (28/12): o som do OUT HDMI acompanha a imagem ---- */
+bool BWSaidas::HdmiSegueATela() const
+{
+	config_t *config = obs_frontend_get_user_config();
+	return config ? config_get_bool(config, "BWEstudio", "HdmiSegueATela") : true;
+}
+
+void BWSaidas::DefinirHdmiSegueATela(bool segue)
+{
+	config_t *config = obs_frontend_get_user_config();
+	if (!config) {
+		return;
+	}
+	config_set_bool(config, "BWEstudio", "HdmiSegueATela", segue);
+	if (segue) {
+		/* ligar de novo é pedir para acompanhar: a escolha à mão deixa de travar */
+		config_set_bool(config, "BWEstudio", "SaidaTelaoAMao", false);
+	}
+	config_save_safe(config, "tmp", nullptr);
+	blog(LOG_INFO, "[BW saidas] OUT HDMI %s a tela ligada em Saidas", segue ? "acompanha" : "nao acompanha");
+	emit Mudou();
+}
+
+bool BWSaidas::EscolhidoAMao(int mistura) const
+{
+	config_t *config = obs_frontend_get_user_config();
+	return mistura == BWRotas::Telao && config && config_get_bool(config, "BWEstudio", "SaidaTelaoAMao");
+}
+
+void BWSaidas::EscolherAMao(int mistura, const std::string &id)
+{
+	config_t *config = obs_frontend_get_user_config();
+	if (mistura == BWRotas::Telao && config) {
+		/* "Sem aparelho" não é uma escolha de aparelho: a tela pode voltar a escolher */
+		config_set_bool(config, "BWEstudio", "SaidaTelaoAMao", !id.empty());
+	}
+	DefinirAparelho(mistura, id);
+}
+
+std::string BWSaidas::AparelhoDaTela(const QString &nomeDoMonitor, int iguais, const std::vector<Aparelho> &aparelhos, QString *porque)
+{
+	auto motivo = [porque](const char *texto) {
+		if (porque) {
+			*porque = QString::fromUtf8(texto);
+		}
+		return std::string();
+	};
+	const QString nome = nomeDoMonitor.trimmed();
+	const QString baixo = nome.toLower();
+	/* nomes que o Windows dá quando o monitor não diz quem é: não servem para casar */
+	if (nome.size() < 3 || baixo.contains("generic") || baixo.contains("genérico") || baixo.contains("generico") ||
+	    baixo.contains("default monitor") || baixo.contains("pnp")) {
+		return motivo("o Windows não diz o nome desta tela");
+	}
+	if (iguais > 1) {
+		return motivo("há duas telas com o mesmo nome");
+	}
+	std::string achado;
+	int quantos = 0;
+	for (const Aparelho &aparelho : aparelhos) {
+		if (QString::fromStdString(aparelho.nome).toLower().contains(baixo)) {
+			achado = aparelho.id;
+			quantos++;
+		}
+	}
+	if (quantos == 0) {
+		return motivo("esta tela não tem som, ou o som dela está desligado no Windows");
+	}
+	if (quantos > 1) {
+		return motivo("o Windows mostra mais de um aparelho de som com o nome desta tela");
+	}
+	return achado;
+}
+
+void BWSaidas::OlharAsTelas()
+{
+	BWTelas *telas = BWTelas::Motor();
+	if (!telas || !ligado) {
+		return;
+	}
+	QStringList agora;
+	const BWTelas::Saida *nova = nullptr;
+	for (const BWTelas::Saida &s : telas->Saidas()) {
+		if (s.ligada && s.tela && !s.operador) {
+			agora.append(s.chave);
+			if (!telasLigadas.contains(s.chave)) {
+				nova = &s; /* acabou de ser ligada */
+			}
+		}
+	}
+	telasLigadas = agora;
+	if (!nova || !HdmiSegueATela()) {
+		return;
+	}
+	const QString nomeDoSom = QString::fromUtf8(BWRotas::Nome(BWRotas::Telao));
+	if (EscolhidoAMao(BWRotas::Telao)) {
+		blog(LOG_INFO, "[BW saidas] tela ligada; o OUT HDMI foi escolhido a mao: nao troca");
+		return;
+	}
+	const QString monitor = nova->tela->model();
+	int iguais = 0;
+	for (QScreen *tela : QGuiApplication::screens()) {
+		if (tela && tela->model().trimmed().compare(monitor.trimmed(), Qt::CaseInsensitive) == 0) {
+			iguais++;
+		}
+	}
+	QString porque;
+	const std::vector<Aparelho> lista = Aparelhos();
+	const std::string id = AparelhoDaTela(monitor, iguais, lista, &porque);
+	if (id.empty()) {
+		blog(LOG_INFO, "[BW saidas] tela ligada ('%s'); o OUT HDMI nao trocou: %s (%d aparelhos de som)",
+		     monitor.toUtf8().constData(), porque.toUtf8().constData(), int(lista.size()));
+		emit Aviso(QString::fromUtf8("%1 não trocou de aparelho: %2. Escolha em Rotas de áudio.").arg(nomeDoSom, porque));
+		return;
+	}
+	if (AparelhoDa(BWRotas::Telao) == id) {
+		return;
+	}
+	QString nomeDoAparelho;
+	for (const Aparelho &aparelho : lista) {
+		if (aparelho.id == id) {
+			nomeDoAparelho = QString::fromStdString(aparelho.nome);
+		}
+	}
+	blog(LOG_INFO, "[BW saidas] tela ligada ('%s'); o OUT HDMI passou para o som dela: '%s'", monitor.toUtf8().constData(),
+	     nomeDoAparelho.toUtf8().constData());
+	DefinirAparelho(BWRotas::Telao, id);
+	emit Aviso(QString::fromUtf8("%1 agora toca em %2 (o som da tela que você ligou).").arg(nomeDoSom, nomeDoAparelho));
+}
+
 BWSaidas::Estado BWSaidas::EstadoDa(int mistura) const
 {
 	return (TemSaida(mistura) && saidas[mistura]) ? saidas[mistura]->Estado() : Desligada;
@@ -2249,12 +2402,23 @@ bool BWSaidas::DefinirEscuta(obs_source_t *fonte, int mistura, float volume)
 		blog(LOG_WARNING, "[BW saidas] escuta recusada: fonte do evento ou mistura que nao e saida de aparelho");
 		return false;
 	}
+	/* C: com a reunião ligada, a conferência não toca num aparelho que está indo para a mesa de som */
+	if (fonte && mistura >= 0 && motorDasSaidas && BWReuniao::AparelhoVaiParaAMesa(motorDasSaidas->AparelhoDa(mistura))) {
+		blog(LOG_INFO, "[BW saidas] escuta recusada: reuniao ligada e o aparelho vai para a mesa de som");
+		emit motorDasSaidas->Aviso(QString::fromUtf8("Reunião ligada: este aparelho vai para a mesa de som. Ouça no fone."));
+		return false;
+	}
 	BWTomadas::Unica().DefinirEscuta(fonte, mistura, volume);
 	return true;
 }
 
 bool BWSaidas::Ouvir(int mistura)
 {
+	if (mistura >= 0 && motorDasSaidas && BWReuniao::AparelhoVaiParaAMesa(motorDasSaidas->AparelhoDa(BWRotas::Fone))) {
+		blog(LOG_INFO, "[BW saidas] ouvir recusado: reuniao ligada e o aparelho do fone vai para a mesa de som");
+		emit motorDasSaidas->Aviso(QString::fromUtf8("Reunião ligada: o aparelho do OUT P2 FONE vai para a mesa de som. Ouvir não toca nele."));
+		return false;
+	}
 	const bool foi = BWTomadas::Unica().Ouvir(mistura);
 	blog(LOG_INFO, "[BW saidas] ouvir no Fone: %s%s", mistura >= 0 && mistura < 6 ? kNomesSemAcento[mistura] : "o de sempre",
 	     foi ? "" : " (o Fone nao tem aparelho)");

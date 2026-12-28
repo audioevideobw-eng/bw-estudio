@@ -4,6 +4,8 @@ target_sources(
   PRIVATE
     bw/BWAbertura.cpp
     bw/BWAbertura.hpp
+    bw/BWAjustes.cpp
+    bw/BWAjustes.hpp
     bw/BWAjustar.cpp
     bw/BWAjustar.hpp
     bw/BWCamadas.cpp
@@ -25,6 +27,8 @@ target_sources(
     bw/BWGC.cpp
     bw/BWGC.hpp
     bw/BWMesa.cpp
+    bw/BWMistura.cpp
+    bw/BWMistura.hpp
     bw/BWMidia.cpp
     bw/BWMidia.hpp
     bw/BWMesa.hpp
@@ -34,8 +38,12 @@ target_sources(
     bw/BWProjeto.hpp
     bw/BWProjetoArquivo.cpp
     bw/BWProjetoArquivo.hpp
+    bw/BWReuniao.cpp
+    bw/BWReuniao.hpp
     bw/BWRotas.cpp
     bw/BWRotas.hpp
+    bw/BWRotasDeVideo.cpp
+    bw/BWRotasDeVideo.hpp
     bw/BWRotasPainel.cpp
     bw/BWRotasPainel.hpp
     bw/BWRec.cpp

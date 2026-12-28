@@ -233,7 +233,7 @@ std::vector<Opcao> Opcoes()
 				 QString::fromUtf8("Só a entrada da interface, direto da mesa de som")});
 	}
 	lista.push_back({{Propria, ""}, QString::fromUtf8("Mistura própria"),
-			 QString::fromUtf8("Você escolhe fonte por fonte, em Som e rotas")});
+			 QString::fromUtf8("Você escolhe fonte por fonte, em Rotas de áudio")});
 	return lista;
 }
 

@@ -480,7 +480,7 @@ BWVideosTela::BWVideosTela(QWidget *parent) : QWidget(parent)
 		saidas.push_back(b);
 	}
 	dentro->addLayout(quatro);
-	semAparelho = rotulo("Escolha o aparelho de cada saída em Rotas.", "vdApoio");
+	semAparelho = rotulo("Escolha o aparelho de cada saída em Rotas de áudio.", "vdApoio");
 	semAparelho->setWordWrap(true);
 	dentro->addWidget(semAparelho);
 	QLabel *textoDoVolume = rotulo("Volume da escuta", "vdApoio");
@@ -981,7 +981,7 @@ void BWVideosTela::PedirEscuta(int onde)
 		pedindoEm = onde;
 		tempoDoPedido->start();
 		AcertarEscuta();
-		Dizer(T("A Sala é a caixa de som do público. Toque de novo em 5 segundos para ouvir a conferência lá."));
+		Dizer(T("O OUT PA SOM é a caixa de som do público. Toque de novo em 5 segundos para ouvir a conferência lá."));
 		return;
 	}
 	pedindoEm = -1;
@@ -1010,9 +1010,9 @@ void BWVideosTela::AcertarEscuta()
 			algum = algum || !id.empty();
 			b->setEnabled(!id.empty());
 			const bool pergunta = pedindoEm == onde;
-			b->setText(pergunta ? T("Tocar na Sala?") : T(BWRotas::Nome(onde)));
-			b->setToolTip(id.empty() ? T("Sem aparelho escolhido em Rotas") : nome);
-			b->setAccessibleName(pergunta ? T("Confirmar: ouvir a conferência na Sala")
+			b->setText(pergunta ? T("Tocar no PA?") : T(BWRotas::Nome(onde)));
+			b->setToolTip(id.empty() ? T("Sem aparelho escolhido em Rotas de áudio") : nome);
+			b->setAccessibleName(pergunta ? T("Confirmar: ouvir a conferência no OUT PA SOM")
 						      : T("Ouvir a conferência em %1").arg(T(BWRotas::Nome(onde))));
 			if (b->objectName() != (pergunta ? "vdPergunta" : "vdSaida")) {
 				b->setObjectName(pergunta ? "vdPergunta" : "vdSaida");
