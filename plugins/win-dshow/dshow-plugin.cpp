@@ -45,7 +45,8 @@ bool obs_module_load(void)
 	RegisterDShowSource();
 	RegisterDShowEncoders();
 #ifdef VIRTUALCAM_AVAILABLE
-	if (vcam_installed(false)) {
+	/* BW 28/12/2026: Zoom, Teams e navegador são de 64 bits; basta esse registro. O original só olhava o de 32. */
+	if (vcam_installed(true) || vcam_installed(false)) {
 		obs_register_output(&virtualcam_info);
 	}
 #endif

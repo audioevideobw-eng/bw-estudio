@@ -57,6 +57,8 @@ public:
 
 	static std::vector<Codificador> Codificadores();
 	static Codificador Qual(const QString &id);
+	/* também para o MULT REC: os mesmos ajustes, por placa */
+	static OBSData AjustesDoCodificador(const BWReceita &r, const Codificador &c);
 	static BWReceita Receita(Pronta qual);
 	/* a combinação existe? senão, por quê */
 	static bool Combina(const BWReceita &r, QString *motivo = nullptr);
@@ -103,7 +105,7 @@ private:
 	void PararCopia();
 	void Medir();
 	static double Som(const BWReceita &r);
-	static OBSData AjustesDoCodificador(const BWReceita &r, const Codificador &c);
+
 	QString Chave(const BWReceita &r) const;
 
 	OBSOutputAutoRelease copia;

@@ -438,6 +438,7 @@ QWidget#%1 { background: #06080D; }
 #%1 QPushButton:focus { border-color: #3FD0E0; }
 #%1 QPushButton:checked { color: #0B0D12; background: #F3EEE6; border-color: #F3EEE6; }
 #%1 QPushButton:disabled { color: #5B6478; border-color: #2A2F3A; background: #0B0E15; }
+#%1 QPushButton:checked:disabled { color: #0B0D12; background: #8D8A84; border-color: #8D8A84; }
 #%1 QPushButton#bwForte { color: #0B0D12; background: #FFB547; border-color: #FFB547; font-weight: 700; }
 #%1 QPushButton#bwForte:disabled { color: #5B6478; background: #1B1F29; border-color: #2A2F3A; }
 #%1 QPushButton#bwAoVivo { height: 44px; min-height: 44px; max-height: 44px; font-size: 15px; font-weight: 700; }

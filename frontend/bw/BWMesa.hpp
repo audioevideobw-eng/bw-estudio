@@ -230,6 +230,7 @@ protected:
 
 private slots:
 	void AtualizarEstado();
+	void AcertarMultRec();
 
 private:
 	static void Evento(enum obs_frontend_event evento, void *dados);
@@ -391,6 +392,7 @@ private:
 	QLabel *rede = nullptr;
 	QPushButton *gravar = nullptr;
 	QPushButton *transmitir = nullptr;
+	QPushButton *multRec = nullptr;
 	QPushButton *botoesFormato[TotalDeFormatos] = {};
 
 	QWidget *conteudo = nullptr;

@@ -31,6 +31,7 @@
 #include "BWVideosTela.hpp"
 #include "BWVinheta.hpp"
 #include "BWFila.hpp"
+#include "BWMultRec.hpp"
 #include "BWCapaAjustada.hpp"
 #include "BWAjustesBlocos.hpp"
 #include "BWOverlayTela.hpp"
@@ -111,7 +112,7 @@ const char *const kEstilo = R"(
 #bwMesa #bwFila > QPushButton { margin: 0; padding: 0 14px; min-height: 36px; max-height: 36px; }
 #bwMesa QPushButton#bwFormato { background: #11141B; border: none; border-radius: 6px; padding: 9px 14px; }
 #bwMesa QPushButton#bwFormato:checked { background: #F5F1EA; color: #06080D; }
-#bwMesa QPushButton#bwGravar[ativo="true"] { background: #F5F1EA; color: #06080D; border-color: #F5F1EA; }
+#bwMesa QPushButton#bwGravar[ativo="true"], #bwMesa QPushButton#bwMultRec[ativo="true"] { background: #F5F1EA; color: #06080D; border-color: #F5F1EA; }
 #bwMesa QPushButton#bwTransmitir[ativo="true"] { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa QPushButton#bwCortar {
 	background: #FFB547; color: #06080D; border: none; border-radius: 8px; font-size: 20px; font-weight: 800;
@@ -1375,7 +1376,42 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		fila->PorNoMeio(estado);
 	}
 	rede->setProperty("quer", false);
+	/* MULT REC (dono, 28/12 08h44): botão próprio, entre o GRAVAR e o TRANSMITIR. Liga e desliga num toque, sem perguntar:
+	 * é para pegar um momento. Botão direito abre a escolha dos inputs. */
+	multRec = new QPushButton(T("MULT REC"), this);
+	multRec->setObjectName("bwMultRec");
+	multRec->setAccessibleName(T("MULT REC: desligado"));
+	multRec->setToolTip(T("Grava os inputs marcados, um arquivo para cada. Botão direito: escolher os inputs."));
+	{
+		QFont letra = multRec->font();
+		letra.setFeature("tnum", 1);
+		multRec->setFont(letra);
+	}
+	if (BWMultRec *motor = BWMultRec::Instalar(janela)) {
+		connect(multRec, &QPushButton::clicked, this, [this, motor]() {
+			if (motor->Ligado()) {
+				motor->Desligar();
+			} else if (motor->Marcados() == 0) {
+				BWMultRecTela::Abrir(this); /* nada escolhido ainda: mostra a escolha */
+			} else {
+				QString erro;
+				if (!motor->Ligar(erro)) {
+					Avisar(erro);
+				}
+			}
+			AcertarMultRec();
+		});
+		connect(motor, &BWMultRec::Aviso, this, &BWMesa::Avisar);
+		connect(motor, &BWMultRec::Mudou, this, &BWMesa::AcertarMultRec);
+	}
+	multRec->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(multRec, &QPushButton::customContextMenuRequested, this, [this]() { BWMultRecTela::Abrir(this); });
+	QPushButton *escolherMult = new QPushButton(T("MULT REC: inputs"), this);
+	escolherMult->setToolTip(T("Quais inputs gravar em arquivos separados, e em que pasta"));
+	connect(escolherMult, &QPushButton::clicked, this, [this]() { BWMultRecTela::Abrir(this); });
+	blocos->Por(BWAjustesBlocos::RotasDeVideo, escolherMult);
 	fila->PorNaDireita(gravar);
+	fila->PorNaDireita(multRec);
 	fila->PorNaDireita(transmitir);
 	/* a fonte Vídeos nasce pelo motor da lista, que é instalado logo depois da mesa: liga o aviso no próximo giro */
 	QTimer::singleShot(0, this, [this]() {
@@ -4765,6 +4801,29 @@ void BWMesa::EsconderForaDaPrimeiraVersao()
 	}
 }
 
+void BWMesa::AcertarMultRec()
+{
+	BWMultRec *motor = BWMultRec::Motor();
+	if (!motor || !multRec || fechando) {
+		return;
+	}
+	const bool ligado = motor->Ligado();
+	const qint64 s = motor->HaQuantoMs() / 1000;
+	const QString texto = ligado ? T("MULT %1  %2:%3").arg(motor->Gravando()).arg(s / 60, 2, 10, QChar('0')).arg(s % 60, 2, 10, QChar('0')) : T("MULT REC");
+	if (multRec->text() != texto) {
+		multRec->setText(texto);
+	}
+	const QString dito = ligado ? T("MULT REC: GRAVANDO %1 input(s)").arg(motor->Gravando()) : T("MULT REC: desligado");
+	if (multRec->accessibleName() != dito) {
+		multRec->setAccessibleName(dito);
+	}
+	if (multRec->property("ativo").toBool() != ligado) {
+		multRec->setProperty("ativo", ligado);
+		Repintar(multRec);
+		fila->Arrumar();
+	}
+}
+
 /* Uma vez por segundo: quadros perdidos, disco, rede e os relógios dos botões */
 void BWMesa::AtualizarEstado()
 {
@@ -4945,6 +5004,7 @@ void BWMesa::AtualizarEstado()
 		}
 	}
 
+	AcertarMultRec();
 	/* botões */
 	if (gravando && !inicioGravacao) {
 		inicioGravacao = QDateTime::currentSecsSinceEpoch();

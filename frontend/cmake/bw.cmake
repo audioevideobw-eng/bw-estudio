@@ -10,6 +10,8 @@ target_sources(
     bw/BWAjustesBlocos.hpp
     bw/BWCapaAjustada.cpp
     bw/BWCapaAjustada.hpp
+    bw/BWMultRec.cpp
+    bw/BWMultRec.hpp
     bw/BWAjustar.cpp
     bw/BWAjustar.hpp
     bw/BWCamadas.cpp
