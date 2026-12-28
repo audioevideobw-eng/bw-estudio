@@ -210,7 +210,7 @@ $zero = NoAr '50,50 50,92 5.3,85 88,85 50,8'; $z = $zero -split ' '
 Diz "  no ar, sem nada por cima: $zero"
 
 Diz '--- mesa nova'
-foreach ($n in 'Adicionar input', 'Som', 'Ajustes', 'GRAVAR', 'TRANSMITIR', 'CORTAR', 'Volume do MASTER', 'Volume da gravação') { $e = Acha $id $n; Confere "na mesa, a vista: $n" ($e -and $e.Current.BoundingRectangle.Width -gt 8 -and $e.Current.BoundingRectangle.Height -gt 8) }
+foreach ($peca in 'Adicionar input', 'Som', 'Ajustes', 'GRAVAR', 'TRANSMITIR', 'CORTAR', 'Volume do MASTER', 'Volume da gravação') { $e = Acha $id $peca; Confere "na mesa, a vista: $peca" ($e -and $e.Current.BoundingRectangle.Width -gt 8 -and $e.Current.BoundingRectangle.Height -gt 8) }
 $g = Acha $id 'GRAVAR' 'Button'; $aj = Acha $id 'Ajustes' 'Button'
 if ($g -and $aj) { Confere 'GRAVAR na mesma linha de Ajustes, a direita' (([math]::Abs($g.Current.BoundingRectangle.Y - $aj.Current.BoundingRectangle.Y) -lt 6) -and $g.Current.BoundingRectangle.X -gt $aj.Current.BoundingRectangle.X + 300) }
 $velhos = @(Nomes $id | Where-Object { $_ -cmatch 'PRÉVIA|[Pp]révia|\bfonte|\bFonte' }); Confere 'nenhum nome antigo (previa, fonte) na mesa' ($velhos.Count -eq 0) "($(($velhos | Select-Object -First 4) -join ' ; '))"
@@ -258,7 +258,7 @@ Foto '06-pip'
 Clica (AchaComeco2 'Tirar o PIP do ar') 1000 | Out-Null; FechaJanela $j | Out-Null
 
 Diz '--- F. overlay'
-$v = 0; foreach ($n in 1..8) { if (AchaComeco2 "Overlay $n`: Livre") { $v++ } }
+$v = 0; foreach ($num in 1..8) { if (AchaComeco2 "Overlay $num`: Livre") { $v++ } }
 Confere 'evento sem overlay: os oito numeros comecam livres' ($v -eq 8) "($v)"
 Aperta $id 'Configurar overlay'; Start-Sleep 1
 $j = Janela $id 'Configurar overlay'; Confere 'a janela Configurar overlay abriu' ([bool]$j)
