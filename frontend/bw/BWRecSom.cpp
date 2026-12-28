@@ -210,7 +210,7 @@ QString Titulo(const Escolha &e)
 	default:
 		break;
 	}
-	return QString::fromUtf8("Mistura própria");
+	return QString::fromUtf8("Som da gravação");
 }
 
 std::vector<Opcao> Opcoes()
@@ -239,8 +239,8 @@ std::vector<Opcao> Opcoes()
 				 QString::fromUtf8("Interface: %1").arg(QString::fromUtf8(obs_source_get_name(fonte))),
 				 QString::fromUtf8("Só a entrada da interface, direto da mesa de som")});
 	}
-	lista.push_back({{Propria, ""}, QString::fromUtf8("Mistura própria"),
-			 QString::fromUtf8("Você escolhe fonte por fonte, em Rotas de áudio")});
+	lista.push_back({{Propria, ""}, QString::fromUtf8("Som da gravação"),
+			 QString::fromUtf8("Você escolhe fonte por fonte, na janela Som da gravação")});
 	return lista;
 }
 

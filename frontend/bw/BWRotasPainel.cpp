@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: tela Som e rotas. Veja BWRotasPainel.hpp.
 ******************************************************************************/
 #include "BWRotasPainel.hpp"
+#include "BWMistura.hpp"
 #include "BWJanela.hpp"
 #include "BWMedidor.hpp"
 #include "BWMesa.hpp"
@@ -45,6 +46,10 @@ const char *const kLinhaDeBaixo[6] = {"Arquivo", "Transmissão", "", "", "", ""}
 /* cor do risco em cima de cada coluna: claro (arquivo e reunião), vermelho (ao vivo), âmbar (aparelhos) */
 const char *const kRisco[6] = {"#F3EEE6", "#C4262E", "#F3EEE6", "#FFB547", "#FFB547", "#FFB547"};
 
+/* linha da fonte numa linha só; Mudo e chaves Envia/Não com a mesma altura (pedido do dono, 28/12) */
+const int kAlturaDoBotao = 32;
+const int kAlturaDaLinha = 40;
+
 /* o tema define a altura de todo botão: aqui vão as três medidas escritas */
 const char *const kEstilo = R"(
 QWidget#bwRotas { background: #06080D; }
@@ -66,6 +71,8 @@ QWidget#bwRotas { background: #06080D; }
 #bwRotas QPushButton#bwRotasSegue { height: 22px; min-height: 22px; max-height: 22px; padding: 0 6px; font-size: 11px; font-weight: 500;
 	color: #B4B8C2; border-color: #2A2F3A; }
 #bwRotas QPushButton#bwRotasSegue:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
+#bwRotas QPushButton#bwRotasAbre { height: 30px; min-height: 30px; max-height: 30px; padding: 0 12px; font-size: 12px; font-weight: 700;
+	color: #0B0D12; background: #FFB547; border-color: #FFB547; }
 #bwRotas QComboBox { height: 24px; min-height: 24px; max-height: 24px; font-size: 13px; font-weight: 700; }
 #bwRotas QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: #3A404D; }
 #bwRotas QSlider::sub-page:horizontal { height: 6px; border-radius: 3px; background: #FFB547; }
@@ -172,7 +179,38 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 	dica->setObjectName("bwRotasNota");
 	dica->setStyleSheet("font-size: 13px;");
 	dica->setWordWrap(true);
-	grade->addWidget(dica, 0, 0, Qt::AlignBottom);
+	{
+		/* pedido do dono (28/12): no espaço vazio à esquerda do cabeçalho, os botões das duas janelas de som */
+		QWidget *canto = new QWidget(miolo);
+		QVBoxLayout *noCanto = new QVBoxLayout(canto);
+		noCanto->setContentsMargins(0, 0, 0, 0);
+		noCanto->setSpacing(6);
+		QHBoxLayout *doisBotoes = new QHBoxLayout();
+		doisBotoes->setSpacing(8);
+		QPushButton *somDaGravacao = new QPushButton(T("SOM DA GRAVAÇÃO"), canto);
+		somDaGravacao->setObjectName("bwRotasAbre");
+		somDaGravacao->setFocusPolicy(Qt::NoFocus);
+		somDaGravacao->setAccessibleName(T("Abrir Som da gravação"));
+		somDaGravacao->setToolTip(T("Marcar, fonte por fonte, o que entra no arquivo gravado"));
+		connect(somDaGravacao, &QPushButton::clicked, this, [this, somDaGravacao]() {
+			BWMistura::Abrir(somDaGravacao);
+			emit PedirSomDaGravacao();
+		});
+		doisBotoes->addWidget(somDaGravacao);
+		QPushButton *reuniao = new QPushButton(T("REUNIÃO"), canto);
+		reuniao->setObjectName("bwRotasAbre");
+		reuniao->setFocusPolicy(Qt::NoFocus);
+		reuniao->setAccessibleName(T("Abrir Reunião"));
+		reuniao->setToolTip(T("Zoom, Teams e Meet: ouvir o remoto no fone e liberar para o PA"));
+		connect(reuniao, &QPushButton::clicked, this, [this]() { emit PedirReuniao(); });
+		doisBotoes->addWidget(reuniao);
+		doisBotoes->addStretch(1);
+		noCanto->addLayout(doisBotoes);
+		noCanto->addStretch(1);
+		noCanto->addWidget(dica);
+		cantoDosBotoes = canto;
+		grade->addWidget(canto, 0, 0);
+	}
 
 	for (int posicao = 0; posicao < 6; posicao++) {
 		const int mistura = kOrdem[posicao];
@@ -187,6 +225,11 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 		QVBoxLayout *dentro = new QVBoxLayout(caixa);
 		dentro->setContentsMargins(10, 8, 10, 8);
 		dentro->setSpacing(5);
+		/* as seis colunas têm as mesmas seis peças, cada uma com altura fixa: título (24), papel (22), medidor (8),
+		 * volume (16), estado (16) e o botão de baixo (22). Assim tudo cai na mesma linha de base (pedido do dono, 28/12). */
+		QHBoxLayout *linhaDoPapel = new QHBoxLayout();
+		linhaDoPapel->setContentsMargins(0, 0, 0, 0);
+		linhaDoPapel->setSpacing(6);
 
 		if (deAparelho) {
 			/* o título da coluna é o próprio aparelho, e é nele que se escolhe */
@@ -206,10 +249,12 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 				}
 			});
 			aparelhos[mistura] = aparelho;
+			aparelho->setFixedHeight(24);
 			dentro->addWidget(aparelho);
 			QLabel *papel = new QLabel(nome, caixa);
 			papel->setObjectName("bwRotasEstado");
-			dentro->addWidget(papel);
+			papel->setFixedHeight(22);
+			linhaDoPapel->addWidget(papel, 1);
 			if (mistura == BWRotas::Telao) {
 				/* A: o som do OUT HDMI acompanha a tela ligada em Saídas; aqui se desliga */
 				segueATela = new QPushButton(T("Som da tela"), caixa);
@@ -224,11 +269,13 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 					}
 					AcertarSaidas();
 				});
-				dentro->addWidget(segueATela);
+				/* ao lado do nome da saída, na mesma linha: não empurra mais a coluna do OUT HDMI para baixo */
+				linhaDoPapel->addWidget(segueATela);
 			}
 		} else {
 			QLabel *cabeca = new QLabel(T(kTitulos[mistura]), caixa);
 			cabeca->setObjectName("bwRotasCabeca");
+			cabeca->setFixedHeight(24);
 			dentro->addWidget(cabeca);
 			if (!BWRotas::Envia(mistura)) {
 				/* a coluna não finge que envia: diz por onde o som chega de verdade */
@@ -236,14 +283,21 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 				aviso->setObjectName("bwRotasEstado");
 				aviso->setAccessibleName(T("%1: %2").arg(nome, T(BWRotas::Aviso(mistura))));
 				aviso->setToolTip(T(BWRotas::Aviso(mistura)));
-				aviso->setWordWrap(true);
-				dentro->addWidget(aviso);
+				/* uma linha só (o texto inteiro fica na dica): com quebra de linha esta coluna ficava mais alta que as outras */
+				aviso->setFixedHeight(22);
+				aviso->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+				linhaDoPapel->addWidget(aviso, 1);
 			} else {
 				QLabel *papel = new QLabel(T(kLinhaDeBaixo[mistura]), caixa);
 				papel->setObjectName("bwRotasEstado");
-				dentro->addWidget(papel);
+				papel->setFixedHeight(22);
+				linhaDoPapel->addWidget(papel, 1);
 			}
 		}
+		QWidget *alturaDoPapel = new QWidget(caixa);
+		alturaDoPapel->setFixedHeight(22);
+		alturaDoPapel->setLayout(linhaDoPapel);
+		dentro->addWidget(alturaDoPapel);
 
 		Saida &saida = saidas[mistura];
 		saida.dona = this;
@@ -264,16 +318,20 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 			blog(LOG_INFO, "[BW rotas] volume da saida %s: %d%%", BWRotas::Nome(mistura),
 			     int(std::lround(BWMaster::VolumeDaSaida(mistura) * 100.0f)));
 		});
+		saida.volume->setFixedHeight(16);
 		dentro->addWidget(saida.volume);
 		QHBoxLayout *embaixo = new QHBoxLayout();
+		embaixo->setContentsMargins(0, 0, 0, 0);
 		embaixo->setSpacing(4);
 		saida.porcento = new QLabel(caixa);
 		saida.porcento->setObjectName("bwRotasEstado");
+		saida.porcento->setFixedHeight(16);
 		embaixo->addWidget(saida.porcento);
 		embaixo->addStretch(1);
 		if (deAparelho) {
 			estados[mistura] = new QLabel(caixa);
 			estados[mistura]->setObjectName("bwRotasEstado");
+			estados[mistura]->setFixedHeight(16);
 			embaixo->addWidget(estados[mistura]);
 		}
 		dentro->addLayout(embaixo);
@@ -299,10 +357,14 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 			connect(grava, &QPushButton::clicked, this, [this]() { BWMedidorDeMistura::EscolherSomDoRec(grava); });
 			dentro->addWidget(grava);
 		} else {
-			dentro->addSpacing(22 + 5);
+			/* sem botão embaixo (Reunião): um vão da mesma altura do botão das outras */
+			QWidget *vao = new QWidget(caixa);
+			vao->setFixedHeight(22);
+			dentro->addWidget(vao);
 		}
+		caixa->setFixedHeight(8 + 24 + 22 + 8 + 16 + 16 + 22 + 5 * 5 + 8 + 3); /* margens, as seis peças, cinco vãos e o risco de cima */
 		colunasDeSaida.push_back(caixa);
-		grade->addWidget(caixa, 0, posicao + 1);
+		grade->addWidget(caixa, 0, posicao + 1, Qt::AlignBottom);
 	}
 
 	vazio = new QLabel(T("Nenhuma fonte com som neste evento."), miolo);
@@ -563,15 +625,16 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 
 		QFrame *quadro = new QFrame(miolo);
 		quadro->setObjectName("bwRotasFonte");
-		quadro->setFixedHeight(58);
+		quadro->setFixedHeight(kAlturaDaLinha);
 		linha->quadro = quadro;
 		QHBoxLayout *deitado = new QHBoxLayout(quadro);
-		deitado->setContentsMargins(10, 6, 10, 6);
+		deitado->setContentsMargins(10, 4, 10, 4);
 		deitado->setSpacing(10);
 
-		QVBoxLayout *nomes = new QVBoxLayout();
+		/* nome e tipo na MESMA linha (pedido do dono, 28/12): a linha da fonte ficou da altura do Mudo */
+		QHBoxLayout *nomes = new QHBoxLayout();
 		nomes->setContentsMargins(0, 0, 0, 0);
-		nomes->setSpacing(1);
+		nomes->setSpacing(8);
 		/* o nome é um botão: tocar escolhe a fonte para os volumes lá de baixo */
 		linha->nome = new QPushButton(quadro);
 		linha->nome->setObjectName("bwRotasNome");
@@ -584,11 +647,12 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 			AcertarChaves();
 			AcertarEscolhida();
 		});
-		nomes->addWidget(linha->nome);
+		nomes->addWidget(linha->nome, 3);
 		linha->tipo = new QLabel(TipoDaFonte(fonte), quadro);
 		linha->tipo->setObjectName("bwRotasTipo");
 		linha->tipo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-		nomes->addWidget(linha->tipo);
+		linha->tipo->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+		nomes->addWidget(linha->tipo, 2);
 		deitado->addLayout(nomes, 13);
 
 		/* só aparece na fonte que teve a trava da Sala liberada: um toque trava de novo */
@@ -632,7 +696,7 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 		deitado->addWidget(linha->db);
 
 		linha->mudo = new BWBotao(QString(), false, quadro);
-		linha->mudo->setFixedSize(66, 40);
+		linha->mudo->setFixedSize(66, kAlturaDoBotao);
 		connect(linha->mudo, &QAbstractButton::clicked, this, [this, fraca]() {
 			OBSSource alvo = OBSGetStrongRef(fraca);
 			if (alvo) {
@@ -648,7 +712,7 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 		for (int posicao = 0; posicao < 6; posicao++) {
 			const int mistura = kOrdem[posicao];
 			BWBotao *chave = new BWBotao(QString(), false, miolo);
-			chave->setFixedHeight(58);
+			chave->setFixedHeight(kAlturaDoBotao); /* a mesma do Mudo */
 			chave->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
 			connect(chave, &QAbstractButton::clicked, this, [this, fraca, mistura]() {
 				BWRotas *motor = BWRotas::Motor();
@@ -678,7 +742,7 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 				AcertarEscolhida();
 			});
 			linha->chaves[mistura] = chave;
-			grade->addWidget(chave, fila, posicao + 1);
+			grade->addWidget(chave, fila, posicao + 1, Qt::AlignVCenter);
 		}
 
 		linha->medidor = obs_volmeter_create(OBS_FADER_LOG);
@@ -718,6 +782,9 @@ void BWRotasPainel::AcertarVista()
 	pe->setVisible(tudo);
 	notaDoTopo->setVisible(tudo);
 	dica->setVisible(tudo);
+	if (cantoDosBotoes) {
+		cantoDosBotoes->setVisible(verSaidas);
+	}
 	voltar->setVisible(tudo);
 	updateGeometry();
 }
