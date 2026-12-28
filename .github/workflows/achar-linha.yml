@@ -1,0 +1,48 @@
+# Diz em que linha do código um endereço de queda está. Pedido: "rodada-da-compilação arquivo rva [rva...]" na primeira linha.
+name: Achar a linha da queda
+on:
+  push:
+    branches: [main]
+    paths: ['pedidos/achar-linha.txt']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  achar:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Baixar e traduzir
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $p = (Get-Content pedidos/achar-linha.txt -TotalCount 1).Trim() -split '\s+'
+          $rodada, $arq = $p[0], $p[1]; $rvas = $p[2..($p.Count - 1)]
+          if ($rodada -notmatch '^\d+$' -or $arq -notmatch '^[\w.-]+\.(dll|exe)$' -or @($rvas | Where-Object { $_ -notmatch '^0x[0-9A-Fa-f]+$' }).Count) { throw 'pedido invalido' }
+          gh run download $rodada --repo $env:GITHUB_REPOSITORY --name bw-estudio-windows-x64 --dir C:\p\pacote
+          Expand-Archive (Get-ChildItem C:\p\pacote -Filter bw-estudio-*.zip).FullName C:\p\bw
+          gh run download $rodada --repo $env:GITHUB_REPOSITORY --name bw-estudio-depuracao --dir C:\p\dep
+          Expand-Archive (Get-ChildItem C:\p\dep -Filter *.zip).FullName C:\p\bw -Force
+          $alvo = (Get-ChildItem C:\p\bw -Recurse -Filter $arq)[0].FullName
+          $pdb = (Get-ChildItem C:\p\bw -Recurse -Filter ([IO.Path]::GetFileNameWithoutExtension($arq) + '.pdb'))[0]
+          if ($pdb -and $pdb.DirectoryName -ne (Split-Path $alvo)) { Copy-Item $pdb.FullName (Split-Path $alvo) }
+          $llvm = 'C:\Program Files\LLVM\bin'
+          New-Item C:\p\saida -ItemType Directory -Force | Out-Null
+          $s = @("rodada $rodada, $arq")
+          foreach ($r in $rvas) {
+            $s += "== $r"
+            $s += & "$llvm\llvm-symbolizer.exe" --obj=$alvo --relative-address --inlines --functions=linkage --print-source-context-lines=7 $r 2>&1
+            $n = [Convert]::ToInt64($r, 16) + 0x180000000
+            $s += & "$llvm\llvm-objdump.exe" -d --no-show-raw-insn ("--start-address=0x{0:x}" -f ($n - 96)) ("--stop-address=0x{0:x}" -f ($n + 16)) $alvo 2>&1
+          }
+          $s | Set-Content C:\p\saida\linha.txt -Encoding UTF8; $s
+      - name: Guardar no ramo provas
+        shell: bash
+        run: |
+          git config user.name "provas (automação)"; git config user.email "actions@users.noreply.github.com"
+          git fetch -q origin provas; git checkout -q -f -B provas origin/provas
+          mkdir -p queda/linhas; cp /c/p/saida/linha.txt "queda/linhas/${GITHUB_RUN_ID}.txt"
+          git add -f queda/linhas && git commit -q -m "Linha da queda, rodada ${GITHUB_RUN_ID}"
+          for vez in 1 2 3 4; do if git push -q origin provas; then break; fi; sleep $((vez * 5)); git fetch -q origin provas && git rebase -q origin/provas; done

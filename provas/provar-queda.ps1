@@ -241,6 +241,8 @@ function Caiu([int]$volta, [string]$passo, $p) {
     Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\quedas\registro-volta$volta.txt" -Encoding UTF8
     Get-Process | Where-Object { $_.ProcessName -match 'bw-estudio' } | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep 2
+    # sem isto a abertura seguinte para na pergunta "fechou com erro, abrir em modo seguro?" (rodada 52169827500, 27/12)
+    Remove-Item (Join-Path $appBW '.sentinel') -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 Diz "=== CACA A QUEDA em $(Get-Date -Format u) ==="
@@ -276,7 +278,12 @@ if ((GuardaQuedas 'montagem') -gt 0) { Confere 'nenhuma queda na montagem' $fals
 
 Diz "--- B. $Voltas voltas: abre, Adicionar fonte, volta (impares) ou fica (pares), fecha"
 $soltas = 0
+$comecoDasVoltas = Get-Date; $feitas = 0
 for ($k = 1; $k -le $Voltas; $k++) {
+    # tres quedas ja respondem; e a maquina tem 90 minutos ao todo
+    if (@($linhas | Where-Object { $_.caiu }).Count -ge 3) { Diz "  (tres quedas: parou na volta $($k - 1))"; break }
+    if (((Get-Date) - $comecoDasVoltas).TotalMinutes -gt 65) { Diz "  (65 minutos: parou na volta $($k - 1))"; break }
+    $feitas = $k
     $comVolta = ($k % 2) -eq 1; $pb = Abre; $caiuEm = ''
     Start-Sleep 14; $id = $pb.Id
     # o B6 conversava com o controle remoto ate dois segundos antes de fechar
@@ -307,9 +314,9 @@ foreach ($passo in 'abrir', 'adicionar', 'voltar', 'fechar', 'nao-fechou') {
     $i = @($linhas | Where-Object { $_.caiu -eq $passo -and $_.comVolta }).Count; $p = @($linhas | Where-Object { $_.caiu -eq $passo -and -not $_.comVolta }).Count
     Diz "  ${passo}: $i voltando para a mesa, $p com a tela aberta"
 }
-Diz "  voltas em que o registro diz 'telas soltas': $soltas de $Voltas (0 e o certo num pacote sem o conserto)"
+Diz "  voltas em que o registro diz 'telas soltas': $soltas de $feitas (0 e o certo num pacote sem o conserto)"
 $total = @($linhas | Where-Object { $_.caiu }).Count
-Confere "nenhuma queda em $Voltas voltas" ($total -eq 0) "($total)"
+Confere "nenhuma queda em $feitas voltas (pelo menos 20 para valer)" ($total -eq 0 -and $feitas -ge 20) "($total)"
 foreach ($p in $j) { try { Stop-Process -Id $p.Id -Force } catch {} }
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 Diz "  (controles que a prova nao achou: $($script:semControle))"
