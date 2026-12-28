@@ -1,0 +1,58 @@
+﻿=== PROVA DO MULT REC (item M) em 2026-12-28 16:15:34Z ===
+  maquina com 4 nucleos e sem placa de video: tudo no processador (x264), o pior caso
+[PASSOU] abriu, e o controle remoto respondeu 
+--- 1. a janela
+[PASSOU] botao proprio na linha de cima, entre GRAVAR e TRANSMITIR 
+[PASSOU] sem nada marcado, o botao abre a escolha e nao grava 
+[FALHOU] marcado: Claroes 
+[FALHOU] marcado: Plateia 
+[FALHOU] marcado: Voz do palco 
+--- 1b. controle: um REC sozinho, sem MULT REC
+  controle, REC sozinho: 60.0 s, 1 buracos na linha do tempo: 59.933(+67 ms)
+--- 2. um REC inteiro, com o MULT REC ligado tres vezes no meio
+[FALHOU] vez 1: o botao diz que grava 3 inputs ()
+[PASSOU] vez 1: desligou, e o REC continua 
+[FALHOU] vez 2: o botao diz que grava 3 inputs ()
+[PASSOU] vez 2: desligou, e o REC continua 
+[FALHOU] vez 3: o botao diz que grava 3 inputs ()
+[PASSOU] vez 3: desligou, e o REC continua 
+  o programa inteiro: quadros de desenho pulados 0 de 2450; de saida 0 de 529
+[FALHOU] tres rodadas de tres arquivos, numeradas 001, 002 e 003, nenhum por cima do outro (0)
+[PASSOU] o REC abriu inteiro, sem parar (77.7 s, 2329 quadros)
+[FALHOU] o REC nao perdeu quadro na linha do tempo (1 buracos: 77.567(+133 ms))
+[PASSOU] a imagem do REC andou sem falha: um clarao por segundo do comeco ao fim (78 claroes; intervalo de 1.000 a 1.000 s)
+[PASSOU] o som do REC andou sem falha (1 bipes)
+[FALHOU] a analise (trechos) terminou 
+--- 3. com ele ligado: tirar um so para aquele; apagar um input fecha o arquivo dele; fechar o programa fecha os outros
+[PASSOU] a escolha abre tambem pelos Ajustes, com ele gravando 
+  (nao achei 'Voz do palco: entra no MULT REC')
+[FALHOU] desmarcar a Voz do palco: os outros dois continuam 
+[FALHOU] marcar de novo: volta a gravar, em arquivo novo 
+[FALHOU] input apagado com ele ligado: o arquivo dele fecha e os outros seguem 
+[PASSOU] fechou sozinho com o MULT REC ligado 
+[FALHOU] a analise (inteiros) terminou 
+[PASSOU] sem vazamento de memoria (0)
+[PASSOU] nenhuma queda registrada 
+--- 4. aberto de novo: as marcas voltam com o evento; comecar junto com o REC
+[PASSOU] abriu desligado 
+[FALHOU] opcao "comecar junto com o REC": ligou com o GRAVAR, com os inputs marcados antes 
+[FALHOU] e parou com ele 
+[PASSOU] fechou sozinho (segunda abertura) 
+[FALHOU] todos os controles foram achados (1 nao achados)
+=== FIM: 16 falha(s) ===
+  falhou: marcado: Claroes
+  falhou: marcado: Plateia
+  falhou: marcado: Voz do palco
+  falhou: vez 1: o botao diz que grava 3 inputs
+  falhou: vez 2: o botao diz que grava 3 inputs
+  falhou: vez 3: o botao diz que grava 3 inputs
+  falhou: tres rodadas de tres arquivos, numeradas 001, 002 e 003, nenhum por cima do outro
+  falhou: o REC nao perdeu quadro na linha do tempo (1 buracos: 77.567(+133 ms))
+  falhou: a analise (trechos) terminou
+  falhou: desmarcar a Voz do palco: os outros dois continuam
+  falhou: marcar de novo: volta a gravar, em arquivo novo
+  falhou: input apagado com ele ligado: o arquivo dele fecha e os outros seguem
+  falhou: a analise (inteiros) terminou
+  falhou: opcao "comecar junto com o REC": ligou com o GRAVAR, com os inputs marcados antes
+  falhou: e parou com ele
+  falhou: todos os controles foram achados
