@@ -3,15 +3,18 @@
 # Limite (o da prova da noite): mudanca de mais de 1 dB num quarto de segundo. A linha que comeca com TOM e o resumo.
 import sys
 import numpy as np
-import av
 SR = 48000
 partes = []
-with av.open(sys.argv[1]) as c:
-    a = c.streams.audio[0]
-    r = av.AudioResampler(format='flt', layout='mono', rate=SR)
-    for q in c.decode(a):
-        for o in r.resample(q):
-            partes.append(o.to_ndarray().reshape(-1))
+if sys.argv[1].endswith('.npy'):   # so para conferir o analisador com som feito na conta
+    partes = [np.load(sys.argv[1])]
+else:
+    import av
+    with av.open(sys.argv[1]) as c:
+        a = c.streams.audio[0]
+        r = av.AudioResampler(format='flt', layout='mono', rate=SR)
+        for q in c.decode(a):
+            for o in r.resample(q):
+                partes.append(o.to_ndarray().reshape(-1))
 x = np.concatenate(partes) if partes else np.zeros(SR, dtype=np.float32)
 dur = len(x) / SR
 def nivel(f, i0, n):
@@ -41,3 +44,37 @@ if caiu4:
     print('440 Hz em volta do pior ponto (janelas de 20 ms): comeca a faltar aos %.3f s, volta aos %.3f s; o 1000 Hz no mesmo trecho nao passou de %.1f dB abaixo' % (min(baixo) if baixo else t4, (max(baixo) + 0.02) if baixo else t4, base1 - pior1))
 print('TOM A %s: 440 Hz de %.1f a %.1f dB (pior aos %.2f s; faltou por uns %.0f ms); TOM B %s: 1000 Hz de %.1f a %.1f dB; maior salto no trecho %.3f (normal %.3f); arquivo de %.1f s' % (
     'CAIU' if caiu4 else 'inteiro', float(a4.min()), float(a4.max()), t4, dur_ms, 'CAIU tambem' if caiu1 else 'inteiro', float(b1.min()), float(b1.max()), salto, normal, dur))
+
+# FASE: nivel caindo pode ser o som mais baixo OU o tom que escorregou no tempo (o antes e o depois se anulam dentro da janela).
+# Mede a fase de cada tom em janelas de 20 ms a cada 5 ms; um degrau que fica e escorregao de tempo, nao volume.
+def fases(f):
+    n = int(0.02 * SR); h = int(0.005 * SR); j = np.hanning(n); t = np.arange(n) / SR
+    ks = np.arange(int(1.0 * SR), len(x) - int(0.5 * SR) - n, h)
+    c = np.array([np.sum(x[k:k + n] * j * np.exp(-2j * np.pi * f * (t + k / SR))) for k in ks])
+    return ks / SR, np.unwrap(np.angle(c))
+def degraus(f):
+    tt, ph = fases(f)
+    if len(ph) < 400: return []
+    ph = ph - np.polyval(np.polyfit(tt, ph, 1), tt) * 0 - (np.median(np.diff(ph)) * np.arange(len(ph)))   # tira a inclinacao (tom um fio fora da nota)
+    achados = []; k = 40
+    i = k
+    while i < len(ph) - k:
+        d = float(np.median(ph[i + 8:i + k]) - np.median(ph[i - k:i - 8]))   # 40 a 200 ms antes contra 40 a 200 ms depois
+        d = (d + np.pi) % (2 * np.pi) - np.pi
+        if abs(d) > 0.2:
+            # o ponto de maior degrau nesta vizinhanca
+            viz = [(abs(float(np.median(ph[m + 8:m + k]) - np.median(ph[m - k:m - 8]))), m) for m in range(i, min(i + k, len(ph) - k))]
+            m = max(viz)[1]
+            d = float(np.median(ph[m + 8:m + k]) - np.median(ph[m - k:m - 8])); d = (d + np.pi) % (2 * np.pi) - np.pi
+            achados.append((float(tt[m]) + 0.01, d))
+            i = m + 2 * k
+        else:
+            i += 4
+    return achados
+for nome, f in (('Tom A (440 Hz)', 440.0), ('Tom B (1000 Hz)', 1000.0)):
+    ds = degraus(f)
+    if not ds:
+        print('FASE %s: sem degrau (o tom nao escorregou no tempo)' % nome)
+    for tq, d in ds[:6]:
+        ms = d / (2 * np.pi * f) * 1000.0
+        print('FASE %s: degrau de %+.0f graus aos %.2f s = o tom escorregou %+.2f ms (%+.0f amostras), a menos de voltas inteiras de %.2f ms' % (nome, np.degrees(d), tq, ms, ms * SR / 1000.0, 1000.0 / f))
