@@ -1,0 +1,69 @@
+# Trava para evento (líder, 28/12 06h35): o som gravado escorrega no tempo. Oficial x pacote 7 x pacote 8, gravações longas, na mesma máquina.
+# pedidos/provar-tom-longo.txt: linha 1 = compilação do pacote 8; linha 2 = compilação do pacote 7; linha 3 (opcional) = sem=Sala,Fone,Telao; depois, opcionais: quais=oficial,p7,p8 · minutos=15 · vezes=3
+name: Provar tom longo
+on:
+  push:
+    branches: [main]
+    paths: ['pedidos/provar-tom-longo.txt']
+permissions:
+  contents: write
+  actions: read
+env:
+  SHA_OFICIAL: 4d6e40e3ab155f56b30de517380566a206d74b63cdf5ad49aa596924768f97e1
+jobs:
+  provar:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Baixar o oficial e os dois pacotes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $l = @(Get-Content pedidos/provar-tom-longo.txt)
+          $p8 = $l[0].Trim(); $p7 = $l[1].Trim()
+          if ($p8 -notmatch '^\d+$' -or $p7 -notmatch '^\d+$') { throw 'rodada invalida' }
+          $sem = "$($l | Where-Object { $_ -match '^sem=' } | Select-Object -First 1)" -replace '^sem=', ''
+          $quais = "$($l | Where-Object { $_ -match '^quais=' } | Select-Object -First 1)" -replace '^quais=', ''
+          $min = "$($l | Where-Object { $_ -match '^minutos=' } | Select-Object -First 1)" -replace '^minutos=', ''
+          $vezes = "$($l | Where-Object { $_ -match '^vezes=' } | Select-Object -First 1)" -replace '^vezes=', ''
+          if ($sem -notmatch '^[A-Za-z,]*$' -or $quais -notmatch '^[a-z0-9,]*$' -or $min -notmatch '^\d*$' -or $vezes -notmatch '^\d*$') { throw 'pedido invalido' }
+          "P8=$p8" >> $env:GITHUB_ENV; "P7=$p7" >> $env:GITHUB_ENV; "SEM=$sem" >> $env:GITHUB_ENV; "QUAIS=$quais" >> $env:GITHUB_ENV; "MIN=$min" >> $env:GITHUB_ENV; "VEZES=$vezes" >> $env:GITHUB_ENV
+          New-Item C:\p -ItemType Directory -Force | Out-Null
+          foreach ($par in @(@('p8', $p8), @('p7', $p7))) {
+            gh run download $par[1] --repo $env:GITHUB_REPOSITORY --name bw-estudio-windows-x64 --dir "C:\p\pacote-$($par[0])"
+            $z = Get-ChildItem "C:\p\pacote-$($par[0])" -Filter bw-estudio-*.zip
+            if ((Get-Content "C:\p\pacote-$($par[0])\SHA256.txt" -Raw) -notmatch (Get-FileHash $z.FullName -Algorithm SHA256).Hash.ToLower()) { throw 'hash do pacote nao bate' }
+            Expand-Archive $z.FullName "C:\p\$($par[0])"
+          }
+          Invoke-WebRequest https://github.com/obsproject/obs-studio/releases/download/32.2.2/OBS-Studio-32.2.2-Windows-x64.zip -OutFile C:\p\oficial.zip
+          if ((Get-FileHash C:\p\oficial.zip -Algorithm SHA256).Hash.ToLower() -ne $env:SHA_OFICIAL) { throw 'Hash do oficial mudou' }
+          Expand-Archive C:\p\oficial.zip C:\p\oficial
+          try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "resolucao: $($_.Exception.Message)" }
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      - name: Bibliotecas da análise (numpy e PyAV)
+        shell: pwsh
+        run: python -m pip install --quiet numpy av
+      - name: Provar
+        shell: powershell
+        run: |
+          $a = @('-Oficial', 'C:\p\oficial', '-P7', 'C:\p\p7', '-P8', 'C:\p\p8', '-Saida', 'C:\p\saida')
+          if ($env:SEM) { $a += @('-SemSaida', $env:SEM) }
+          if ($env:QUAIS) { $a += @('-Quais', $env:QUAIS) }
+          if ($env:MIN) { $a += @('-Minutos', $env:MIN) }
+          if ($env:VEZES) { $a += @('-Vezes', $env:VEZES) }
+          powershell -NoProfile -ExecutionPolicy Bypass -File provas\provar-tom-longo.ps1 @a
+      - name: Guardar as provas no ramo provas
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "provas (automação)"; git config user.email "actions@users.noreply.github.com"
+          if git fetch -q origin provas 2>/dev/null; then git checkout -q -B provas origin/provas; else git checkout -q --orphan provas; git rm -rfq --cached . ; fi
+          dest="tom-longo/rodada-${GITHUB_RUN_ID}"; mkdir -p "$dest"; cp -r /c/p/saida/. "$dest"/ 2>/dev/null || true
+          echo "pacote 8: compilacao ${P8}; pacote 7: compilacao ${P7}; sem: ${SEM}; quais: ${QUAIS}" > "$dest/origem.txt"
+          git add -f tom-longo && git commit -q -m "Provas do tom longo, rodada ${GITHUB_RUN_ID}"
+          for vez in 1 2 3 4 5 6; do if git push -q origin provas; then break; fi; sleep $((vez * 7)); git fetch -q origin provas && git rebase -q origin/provas; done
+          ls -la "$dest"
