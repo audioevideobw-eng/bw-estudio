@@ -1,0 +1,215 @@
+﻿09:46:12.381: Command Line Arguments: --multi --disable-shutdown-check --disable-missing-files-check
+09:46:12.389: CPU Name: INTEL(R) XEON(R) PLATINUM 8573C
+09:46:12.389: CPU Speed: 2300MHz
+09:46:12.389: Physical Cores: 2, Logical Cores: 4
+09:46:12.389: Physical Memory: 16378MB Total, 13629MB Free
+09:46:12.389: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+09:46:12.390: Running as administrator: true
+09:46:12.390: Windows 10/11 Gaming Features:
+09:46:12.390: 	Game Mode: Probably On (no reg key set)
+09:46:12.390: Current Date/Time: 2026-12-28, 09:46:12
+09:46:12.392: Browser Hardware Acceleration: true
+09:46:12.392: Hide OBS windows from screen capture: false
+09:46:12.392: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+09:46:12.392: Portable mode: true
+09:46:15.118: OBS 32.2.2 (64-bit, windows)
+09:46:15.118: ---------------------------------
+09:46:15.126: ---------------------------------
+09:46:15.126: audio settings reset:
+09:46:15.126: 	samples per sec: 48000
+09:46:15.126: 	speakers:        2
+09:46:15.126: 	max buffering:   960 milliseconds
+09:46:15.126: 	buffering type:  dynamically increasing
+09:46:15.128: ---------------------------------
+09:46:15.128: Initializing D3D11...
+09:46:15.128: Available Video Adapters: 
+09:46:15.133: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+09:46:15.136: D3D11 loaded successfully, feature level used: b000
+09:46:15.136: DXGI increase maximum frame latency success
+09:46:15.136: D3D11 GPU priority setup success
+09:46:16.407: ---------------------------------
+09:46:16.407: video settings reset:
+09:46:16.407: 	base resolution:   1280x720
+09:46:16.407: 	output resolution: 640x360
+09:46:16.407: 	downscale filter:  Bicubic
+09:46:16.407: 	fps:               30/1
+09:46:16.407: 	format:            NV12
+09:46:16.407: 	YUV mode:          Rec. 709/Partial
+09:46:16.407: NV12 texture support not available
+09:46:16.407: P010 texture support not available
+09:46:16.407: Audio monitoring device:
+09:46:16.407: 	name: Padrão
+09:46:16.407: 	id: default
+09:46:16.417: ---------------------------------
+09:46:16.418: No AJA devices found, skipping loading AJA UI plugin
+09:46:16.418: Failed to initialize module 'aja-output-ui.dll'
+09:46:16.420: No AJA devices found, skipping loading AJA plugin
+09:46:16.420: Failed to initialize module 'aja.dll'
+09:46:16.420: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+09:46:16.421: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+09:46:16.422: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+09:46:16.423: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+09:46:16.426: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+09:46:16.426: Failed to initialize module 'decklink.dll'
+09:46:16.438: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+09:46:16.438: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+09:46:16.438: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+09:46:16.439: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+09:46:16.439: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+09:46:16.439: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+09:46:16.439: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+09:46:16.466: [obs-browser]: Version 2.26.9
+09:46:16.466: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+09:46:16.466: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+09:46:16.509: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+09:46:16.509:  (126)
+09:46:16.509: NVENC not supported
+09:46:16.509: Failed to initialize module 'obs-nvenc.dll'
+09:46:16.565: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+09:46:16.565: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+09:46:16.565: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+09:46:16.572: [obs-websocket] [obs_module_load] Module loaded.
+09:46:16.578: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+09:46:16.621: ---------------------------------
+09:46:16.621:   Loaded Modules:
+09:46:16.621:     win-wasapi.dll
+09:46:16.621:     win-dshow.dll
+09:46:16.621:     win-capture.dll
+09:46:16.621:     vlc-video.dll
+09:46:16.621:     text-freetype2.dll
+09:46:16.621:     rtmp-services.dll
+09:46:16.621:     obs-x264.dll
+09:46:16.621:     obs-websocket.dll
+09:46:16.621:     obs-webrtc.dll
+09:46:16.621:     obs-vst.dll
+09:46:16.621:     obs-transitions.dll
+09:46:16.621:     obs-text.dll
+09:46:16.621:     obs-qsv11.dll
+09:46:16.621:     obs-outputs.dll
+09:46:16.621:     obs-filters.dll
+09:46:16.621:     obs-ffmpeg.dll
+09:46:16.621:     obs-browser.dll
+09:46:16.621:     nv-filters.dll
+09:46:16.621:     image-source.dll
+09:46:16.621:     frontend-tools.dll
+09:46:16.621:     decklink-output-ui.dll
+09:46:16.621:     decklink-captions.dll
+09:46:16.621:     coreaudio-encoder.dll
+09:46:16.621: ---------------------------------
+09:46:16.621: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+09:46:16.622: [obs-websocket] [WebSocketServer::Start] Not locked to IPv4 bindings
+09:46:16.622: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+09:46:16.625: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455. Possible connect address: 10.1.0.5
+09:46:16.625: ---------------------------------
+09:46:16.625: Available Encoders:
+09:46:16.625:   Video Encoders:
+09:46:16.625: 	- ffmpeg_svt_av1 (SVT-AV1)
+09:46:16.625: 	- ffmpeg_aom_av1 (AOM AV1)
+09:46:16.625: 	- obs_x264 (x264)
+09:46:16.625:   Audio Encoders:
+09:46:16.625: 	- ffmpeg_aac (FFmpeg AAC)
+09:46:16.625: 	- ffmpeg_opus (FFmpeg Opus)
+09:46:16.625: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+09:46:16.625: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+09:46:16.625: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+09:46:16.625: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+09:46:16.625: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+09:46:16.625: ==== Startup complete ===============================================
+09:46:16.665: All scene data cleared
+09:46:16.665: ------------------------------------------------
+09:46:16.677: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+09:46:16.677: Deduplication logic is being applied to all monitored sources.
+09:46:16.677: [win-wasapi: 'Som do computador'] update settings:
+09:46:16.677: 	device id: default
+09:46:16.677: 	use device timing: 1
+09:46:16.677: [Loaded global audio device]: 'Som do computador'
+09:46:16.678: [win-wasapi: 'Mesa de som'] update settings:
+09:46:16.678: 	device id: default
+09:46:16.678: 	use device timing: 0
+09:46:16.678: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+09:46:16.678: WASAPI: Device 'default' failed to start (source: Som do computador)
+09:46:16.678: [Loaded global audio device]: 'Mesa de som'
+09:46:16.678: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+09:46:16.678: WASAPI: Device 'default' failed to start (source: Mesa de som)
+09:46:16.682: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+09:46:16.682: Deduplication logic is being applied to all monitored sources.
+09:46:16.682: Switched to scene 'Palco aberto'
+09:46:16.682: ------------------------------------------------
+09:46:16.682: Loaded scenes:
+09:46:16.682: - scene 'Palco aberto':
+09:46:16.683:     - source: 'Cor 1' (color_source_v3)
+09:46:16.683: - scene 'Câmera do púlpito':
+09:46:16.683:     - source: 'Cor 2' (color_source_v3)
+09:46:16.683: - scene 'Plateia':
+09:46:16.683:     - source: 'Cor 3' (color_source_v3)
+09:46:16.683: - scene 'Celular BW':
+09:46:16.683:     - source: 'Cor 4' (color_source_v3)
+09:46:16.683: - scene 'Slides':
+09:46:16.683:     - source: 'Cor 5' (color_source_v3)
+09:46:16.683: - scene 'Reunião Teams':
+09:46:16.683:     - source: 'Cor 6' (color_source_v3)
+09:46:16.683: - scene 'Vídeo de abertura':
+09:46:16.683:     - source: 'Cor 7' (color_source_v3)
+09:46:16.683: - scene 'Notebook do palco':
+09:46:16.683:     - source: 'Cor 8' (color_source_v3)
+09:46:16.683: ------------------------------------------------
+09:46:17.177: [rtmp-services plugin] Successfully updated file 'services.json' (version 296)
+09:46:17.177: [rtmp-services plugin] Successfully updated package (version 296)
+09:46:37.351: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from [::ffff:127.0.0.1]:53376
+09:46:37.477: [Media Source 'Tom A']: settings:
+09:46:37.477: 	input:                   C:\Users\RUNNER~1\AppData\Local\Temp\bw-tom-longo\tom-a.wav
+09:46:37.477: 	input_format:            (null)
+09:46:37.477: 	speed:                   100
+09:46:37.477: 	is_looping:              yes
+09:46:37.477: 	is_linear_alpha:         no
+09:46:37.477: 	is_hw_decoding:          no
+09:46:37.477: 	is_clear_on_media_end:   yes
+09:46:37.477: 	restart_on_activate:     yes
+09:46:37.477: 	close_when_inactive:     no
+09:46:37.477: 	full_decode:             no
+09:46:37.477: 	ffmpeg_options:          
+09:46:37.482: User added source 'Tom A' (ffmpeg_source) to scene 'Plateia'
+09:46:37.484: [Media Source 'Tom B']: settings:
+09:46:37.484: 	input:                   C:\Users\RUNNER~1\AppData\Local\Temp\bw-tom-longo\tom-b.wav
+09:46:37.484: 	input_format:            (null)
+09:46:37.484: 	speed:                   100
+09:46:37.484: 	is_looping:              yes
+09:46:37.484: 	is_linear_alpha:         no
+09:46:37.484: 	is_hw_decoding:          no
+09:46:37.484: 	is_clear_on_media_end:   yes
+09:46:37.484: 	restart_on_activate:     yes
+09:46:37.484: 	close_when_inactive:     no
+09:46:37.484: 	full_decode:             no
+09:46:37.484: 	ffmpeg_options:          
+09:46:37.498: User added source 'Tom B' (ffmpeg_source) to scene 'Plateia'
+09:46:37.518: User switched to scene 'Plateia'
+09:47:07.522: ---------------------------------
+09:47:07.522: [x264 encoder: 'simple_video_recording'] preset: veryfast
+09:47:07.522: [x264 encoder: 'simple_video_recording'] profile: high
+09:47:07.522: [x264 encoder: 'simple_video_recording'] settings:
+09:47:07.522: 	rate_control: CRF
+09:47:07.522: 	bitrate:      0
+09:47:07.522: 	buffer size:  0
+09:47:07.522: 	crf:          17
+09:47:07.522: 	fps_num:      30
+09:47:07.522: 	fps_den:      1
+09:47:07.522: 	width:        640
+09:47:07.522: 	height:       360
+09:47:07.522: 	keyint:       250
+09:47:07.522: 
+09:47:07.524: ---------------------------------
+09:47:07.524: [FFmpeg aac encoder: 'simple_aac_recording0'] bitrate: 192, channels: 2, channel_layout: stereo, track: 1
+09:47:07.524: 
+09:47:07.539: ==== Recording Start ===============================================
+09:47:07.539: [mp4 output: 'simple_file_output'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-tom-longo/gravacoes/2026-12-28 09-47-07.mp4'...
+10:02:08.391: [mp4 muxer: 'simple_file_output'] Flushing final fragment...
+10:02:08.391: [mp4 muxer: 'simple_file_output'] Number of fragments: 109
+10:02:08.396: [mp4 muxer: 'simple_file_output'] Full moov size: 484 KiB
+10:02:08.396: [mp4 muxer: 'simple_file_output'] Final mdat size: 22043 KiB
+10:02:08.396: Output 'simple_file_output': stopping
+10:02:08.396: Output 'simple_file_output': Total frames output: 27006
+10:02:08.396: Output 'simple_file_output': Total drawn frames: 27026 (27027 attempted)
+10:02:08.396: Output 'simple_file_output': Number of lagged frames due to rendering lag/stalls: 1 (0.0%)
+10:02:08.396: [mp4 output: 'simple_file_output'] Waiting for file writer to finish...
+10:02:08.397: [mp4 output: 'simple_file_output'] File output complete. Finalization took 6 ms.
+10:02:08.398: ==== Recording Stop ================================================
