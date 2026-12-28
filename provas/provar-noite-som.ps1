@@ -348,8 +348,8 @@ Diz "--- K. Rotas de video: uma coluna por saida, escolha unica, marcar nao liga
 DaFila 'Rotas de vídeo' 'Saídas'; Start-Sleep 3
 $nomes = Nomes $id
 Confere 'as duas partes estao la: SAÍDAS DE VÍDEO e EXTERNO' ([bool](@($nomes | Where-Object { $_ -like '*SAÍDAS DE VÍDEO*' }).Count) -and [bool](@($nomes | Where-Object { $_ -like '*EXTERNO*' }).Count))
-Confere 'EXTERNO nao finge escolha: Transmissão e Câmera virtual mostram sempre o PROGRAMA, com o estado' ((Frase $id 'Transmissão: mostra sempre o PROGRAMA') -and (Frase $id 'Câmera virtual: mostra sempre o PROGRAMA') -and (Frase $id 'Transmissão: parada'))
-$colunas = @($nomes | ForEach-Object { if ($_ -match '\|PROGRAMA \(NO AR\) em (.+): (escolhida|na tela|não)$') { $Matches[1] } } | Sort-Object -Unique)
+Confere 'EXTERNO: a Transmissão mostra sempre o PROGRAMA e esta parada; a Câmera virtual diz que nao esta registrada' ((Frase $id 'Transmissão: mostra sempre o PROGRAMA') -and (Frase $id 'Transmissão: parada') -and (Frase $id 'Câmera virtual: não registrada neste PC'))
+$colunas = @($nomes | ForEach-Object { if ($_ -match '\|PROGRAMA \(NO AR\) em (.+): (escolhida|na tela|não)$') { $Matches[1] } } | Where-Object { $_ -ne 'Câmera virtual' } | Sort-Object -Unique)
 Diz "  colunas de saida de video: $($colunas -join ', ')"
 $daMesa = $colunas | Select-Object -First 1; $cabeca = $colunas | Select-Object -Last 1   # a primeira e a tela da mesa; a ultima, o canto de bancada
 if ($colunas.Count -ge 2) {

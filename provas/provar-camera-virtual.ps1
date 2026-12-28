@@ -120,7 +120,7 @@ function PoeCursor([int]$idp, [string]$nome, [int]$valor) {
     Diz "  (nao achei o cursor '$nome')"; $script:semControle++; return $false
 }
 function Aperta([int]$idp, [string]$nome) { $e = Acha $idp $nome; if (-not $e) { Diz "  (nao achei '$nome')"; $script:semControle++; return }; Clica $e | Out-Null }
-function Escolhe([int]$idp, [string]$fonte) { foreach ($e in (Elementos $idp)) { try { if ($e.Current.Name -like "Fonte de som: $fonte*") { Clica $e | Out-Null; return } } catch {} }; Diz "  (nao achei a fonte '$fonte')"; $script:semControle++ }
+function Escolhe([int]$idp, [string]$fonte) { foreach ($e in (Elementos $idp)) { try { if ($e.Current.Name -like "Input de som: $fonte*") { Clica $e | Out-Null; return } } catch {} }; Diz "  (nao achei a fonte '$fonte')"; $script:semControle++ }
 function Frase([int]$idp, [string]$pedaco) { return [bool](@(Nomes $idp | Where-Object { $_ -like "*$pedaco*" }).Count) }
 function Foto([string]$nome) {
     $w = [BW.Mouse]::GetSystemMetrics(0); $h = [BW.Mouse]::GetSystemMetrics(1)
@@ -168,19 +168,16 @@ function Espera([scriptblock]$ate, [int]$segundos = 6) { for ($i = 0; $i -lt $se
 # Na maquina de teste a fila da mesa fica estreita e os botoes moram nos menus Som e Saidas (funcao DaFila do lider,
 # com o nome do item do menu a parte: o botao "Mistura da gravação" aparece no menu como "Mistura").
 function DaFila([string]$nome, [string]$grupo, [string[]]$noMenu = @()) {
-    $b = Acha $id $nome 'Button'
-    if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { Clica $b | Out-Null; return }
-    $m = Acha $id "Menu: $grupo"; if (-not $m) { Diz "  (nem o botao '$nome' nem o menu '$grupo')"; $script:semControle++; return }
-    Clica $m | Out-Null
-    foreach ($n in (@($nome) + $noMenu)) { $i = Acha $id $n 'MenuItem'; if ($i) { Clica $i | Out-Null; return } }
-    Diz "  (sem '$nome' no menu '$grupo'; itens: $((@(Nomes $id | Where-Object { $_ -like 'MenuItem|*' }) -join ' ; '))"; $script:semControle++
-    [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+    $m = Acha $id 'Ajustes' 'Button'; if (-not $m) { Diz "  (sem o botao Ajustes)"; $script:semControle++; return }
+    Clica $m 900 | Out-Null
+    foreach ($um in (@($nome) + $noMenu)) { $b = Acha $id $um 'Button'; if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { Clica $b | Out-Null; return } }
+    Diz "  (sem '$nome' no painel Ajustes)"; $script:semControle++; [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
 }
-# o texto do botao da fila (ou do item do menu, se a fila esta estreita) e este?
+# este texto esta no painel Ajustes (ou, a vista, na linha de cima)?
 function NaFila([string]$texto, [string]$grupo) {
     $b = Acha $id $texto 'Button'; if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { return $true }
-    $m = Acha $id "Menu: $grupo"; if (-not $m) { return $false }
-    Clica $m | Out-Null; $tem = [bool](Acha $id $texto 'MenuItem'); [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1; return $tem
+    $m = Acha $id 'Ajustes' 'Button'; if (-not $m) { return $false }
+    Clica $m 900 | Out-Null; $b = Acha $id $texto 'Button'; $tem = [bool]($b -and $b.Current.BoundingRectangle.Width -gt 2); [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1; return $tem
 }
 # fecha a janela solta pelo X dela (o rato e de verdade: janela aberta por cima da mesa rouba o clique do que esta embaixo)
 function FechaJanela([string]$titulo) {
@@ -233,7 +230,9 @@ def diz(q, n, como):
     d = q.reshape(-1, 3).std(axis=0).max()
     print('COR %d %d %d %dx%d quadros=%d variacao=%.1f pelo %s' % (m[0], m[1], m[2], w, h, n, d, como))
 erros = []
+quem = sys.argv[1]
 try:
+    if quem != 'av': raise RuntimeError('pulado')
     import av
     c = av.open('video=BW Estudio Camera', format='dshow', options={'rtbufsize': '64M'})
     q = None; n = 0; t0 = time.time()
@@ -247,6 +246,7 @@ try:
 except Exception as e:
     erros.append('ffmpeg: %s' % str(e)[:120])
 try:
+    if quem != 'cv': raise RuntimeError('pulado')
     import cv2
     for i in (0, 1):
         cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
@@ -265,7 +265,19 @@ print('SEM CAMERA: ' + ' | '.join(erros))
 "@
 [System.IO.File]::WriteAllText((Join-Path $pasta 'ler-camera.py'), $ler, $utf8)
 # o que o leitor escreve no canal de erro (avisos das bibliotecas) nao pode parar a prova: vai para o nada dentro do cmd
-function LeCamera { $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { return "$(@(cmd /c "python `"$(Join-Path $pasta 'ler-camera.py')`" 2>nul" | Where-Object { "$_" -match '^(COR|SEM)' }) | Select-Object -Last 1)" } finally { $ErrorActionPreference = $antes } }
+function LeCamera {
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        $ditos = @()
+        foreach ($quem in 'av', 'cv') {
+            $err = Join-Path $pasta 'leitor.txt'
+            $l = "$(@(cmd /c "python `"$(Join-Path $pasta 'ler-camera.py')`" $quem 2>`"$err`"" | Where-Object { "$_" -match '^(COR|SEM)' }) | Select-Object -Last 1)"
+            if ($l -match '^COR') { return $l }
+            $ditos += "$quem codigo ${LASTEXITCODE}: $l $((Get-Content $err -Tail 1 -ErrorAction SilentlyContinue))"
+        }
+        return "SEM ($($ditos -join ' / '))"
+    } finally { $ErrorActionPreference = $antes }
+}
 function EhCor([string]$lido, [string]$cena) {
     if ($lido -notmatch '^COR (\d+) (\d+) (\d+)') { return $false }
     $e = $cores[$cenaCor[$cena]]
@@ -278,6 +290,15 @@ function Ativa { return [bool](Pede 'GetVirtualCamStatus' $null).responseData.ou
 function Pulos { $s = (Pede 'GetStats' $null).responseData; return @([int]$s.renderSkippedFrames, [int]$s.outputSkippedFrames, [int]$s.renderTotalFrames) }
 $clsid = 'HKLM:\SOFTWARE\Classes\CLSID\{A241F251-9EB7-48DC-90EE-43A72AAFE8AA}'
 $modulo = Get-ChildItem $Bw -Recurse -Filter '*virtualcam-module64.dll' | Select-Object -First 1
+$modulo32 = Get-ChildItem $Bw -Recurse -Filter '*virtualcam-module32.dll' | Select-Object -First 1
+# os DOIS modulos: Zoom, Teams e navegador leem o de 64 bits; programa antigo de 32 bits le o outro
+function Registra([switch]$tirar) {
+    foreach ($par in @(@($modulo, "$env:SystemRoot\System32\regsvr32.exe"), @($modulo32, "$env:SystemRoot\SysWOW64\regsvr32.exe"))) {
+        if (-not $par[0]) { continue }
+        $a = @('/s'); if ($tirar) { $a = @('/u', '/s') }
+        $r = Start-Process $par[1] -ArgumentList ($a + "`"$($par[0].FullName)`"") -Wait -PassThru; Diz "  regsvr32 $($a -join ' ') $($par[0].Name): codigo $($r.ExitCode)"
+    }
+}
 
 try {
 # ---------- 1. sem a camera registrada
@@ -290,7 +311,7 @@ Confere 'controle remoto ligou em 127.0.0.1 com senha' (Liga)
 DaFila 'Rotas de vídeo' 'Saídas'; Start-Sleep 3
 Maximiza 'Rotas de vídeo'
 Confere 'a coluna diz: Câmera virtual não registrada neste PC' (Tem $id 'Câmera virtual: não registrada neste PC')
-Confere 'as linhas da coluna existem (PROGRAMA, PRÉVIA e as fontes) e as duas que o motor nao tem dizem isso' ((Frase $id 'PROGRAMA (NO AR) em Câmera virtual:') -and (Frase $id 'PRÉVIA em Câmera virtual:') -and (Frase $id 'Plateia em Câmera virtual:') -and (Tem $id 'PROGRAMA sem GC em Câmera virtual: não tem') -and (Tem $id 'TELA PRETA em Câmera virtual: não tem'))
+Confere 'as linhas da coluna existem (PROGRAMA, PREVIEW e as fontes) e as duas que o motor nao tem dizem isso' ((Frase $id 'PROGRAMA (NO AR) em Câmera virtual:') -and (Frase $id 'PREVIEW em Câmera virtual:') -and (Frase $id 'Plateia em Câmera virtual:') -and (Tem $id 'PROGRAMA sem GC em Câmera virtual: não tem') -and (Tem $id 'TELA PRETA em Câmera virtual: não tem'))
 Vira $id 'Câmera virtual: não registrada neste PC'; Start-Sleep 2
 Confere 'tentar ligar sem registro nao liga nada e nao instala' ((-not (Test-Path $clsid)) -and (Tem $id 'Câmera virtual: não registrada neste PC'))
 Foto 'camera-sem-registro'
@@ -300,7 +321,8 @@ Confere 'o programa fechou sozinho' (FechaDizendo $pb 'camera-nao-fechou-1')
 
 # ---------- 2. registrada (so nesta maquina)
 Diz "--- 2. Camera registrada nesta maquina de teste (regsvr32 do modulo do pacote: $($modulo.Name))"
-if ($modulo) { Start-Process regsvr32.exe -ArgumentList '/s', "`"$($modulo.FullName)`"" -Wait }
+Confere 'o pacote traz os dois modulos da camera (64 e 32 bits)' ([bool]$modulo -and [bool]$modulo32)
+Registra
 Confere 'camera registrada (so aqui, na maquina do GitHub)' (Test-Path $clsid)
 Diz "  antes de o BW ligar, outro programa le a camera assim: $(LeCamera)"
 $pb = Abre; Start-Sleep 25
@@ -328,9 +350,9 @@ Foto 'camera-ligada-na-plateia'
 
 # trocar sem cair: fonte -> PREVIA -> outra fonte
 $paradas = Conta 'Virtual Camera Stop'; $reinicios = Conta 'BW camera virtual\] reiniciada'
-Vira $id 'PRÉVIA em Câmera virtual: não'; Start-Sleep 2
+Vira $id 'PREVIEW em Câmera virtual: não'; Start-Sleep 2
 $l = LeCamera
-Confere 'trocar para a PRÉVIA com ela ligada: a camera NAO cai e mostra a previa (Slides)' ((Ativa) -and (Conta 'Virtual Camera Stop') -eq $paradas -and (EhCor $l 'Slides') -and (Tem $id 'PRÉVIA em Câmera virtual: na câmera')) "(lido: $l = $(Qual $l); esperado $(Esperado 'Slides'))"
+Confere 'trocar para a PREVIEW com ela ligada: a camera NAO cai e mostra a previa (Slides)' ((Ativa) -and (Conta 'Virtual Camera Stop') -eq $paradas -and (EhCor $l 'Slides') -and (Tem $id 'PREVIEW em Câmera virtual: na câmera')) "(lido: $l = $(Qual $l); esperado $(Esperado 'Slides'))"
 Pede 'SetCurrentPreviewScene' @{ sceneName = 'Reunião Teams' } | Out-Null; Start-Sleep 3
 $l = LeCamera
 Confere 'a previa mudou na mesa: a camera acompanha (Reunião Teams), sem cair' ((Ativa) -and (Conta 'Virtual Camera Stop') -eq $paradas -and (EhCor $l 'Reunião Teams')) "(lido: $l = $(Qual $l); esperado $(Esperado 'Reunião Teams'))"
@@ -371,7 +393,7 @@ $l2 = LeCamera
 Confere 'e nao ficou a imagem da fonte apagada parada' (-not (EhCor $l2 'Vídeo de abertura')) "(lido: $l2)"
 
 # guardada no evento
-Vira $id 'PRÉVIA em Câmera virtual: não'; Start-Sleep 3
+Vira $id 'PREVIEW em Câmera virtual: não'; Start-Sleep 3
 Vira $id 'Câmera virtual: ligada'
 [void](Espera { -not (Ativa) } 8)
 Confere 'desligar no alto da coluna: a camera desliga' ((-not (Ativa)) -and (Tem $id 'Câmera virtual: desligada'))
@@ -386,7 +408,7 @@ $id = $pb.Id
 Confere 'controle remoto ligou (3)' (Liga)
 DaFila 'Rotas de vídeo' 'Saídas'; Start-Sleep 3
 Maximiza 'Rotas de vídeo'
-Confere 'evento reaberto: a PRÉVIA continua escolhida e a camera NAO liga sozinha' ((Tem $id 'PRÉVIA em Câmera virtual: escolhida') -and (Tem $id 'Câmera virtual: desligada') -and -not (Ativa))
+Confere 'evento reaberto: a PREVIEW continua escolhida e a camera NAO liga sozinha' ((Tem $id 'PREVIEW em Câmera virtual: escolhida') -and (Tem $id 'Câmera virtual: desligada') -and -not (Ativa))
 Vira $id 'Plateia em Câmera virtual: não'; Start-Sleep 2
 [void](FechaJanela 'Rotas de vídeo')
 try { $script:ws.Dispose() } catch {}
@@ -408,7 +430,7 @@ Registro | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | S
 [void](FechaJanela 'Rotas de vídeo')
 try { $script:ws.Dispose() } catch {}
 Confere 'o programa fechou sozinho (4)' (FechaDizendo $pb 'camera-nao-fechou-4')
-if ($modulo) { Start-Process regsvr32.exe -ArgumentList '/u', '/s', "`"$($modulo.FullName)`"" -Wait }
+Registra -tirar
 } catch {
     Diz "A PROVA PAROU NO MEIO: $($_.Exception.Message) (linha $($_.InvocationInfo.ScriptLineNumber))"
     $falhas.Add('a prova parou no meio')
@@ -417,7 +439,7 @@ if ($modulo) { Start-Process regsvr32.exe -ArgumentList '/u', '/s', "`"$($modulo
 } finally {
     # nada fica de pe segurando a maquina: o programa, o leitor da camera e o registro da camera
     Get-Process bw-estudio, python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    if ($modulo) { Start-Process regsvr32.exe -ArgumentList '/u', '/s', "`"$($modulo.FullName)`"" -Wait }
+    Registra -tirar
 }
 Diz "pedidos recusados pelo controle remoto: $($script:recusados); controles nao achados: $($script:semControle)"
 Diz ("=== FIM: {0} falha(s) ===" -f $falhas.Count)

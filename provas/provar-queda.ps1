@@ -260,7 +260,7 @@ Confere 'controle remoto da prova ligou' (Liga)
 Pede 'CreateScene' @{ sceneName = 'No ar da prova' } | Out-Null
 Pede 'CreateInput' @{ sceneName = 'No ar da prova'; inputName = 'Fundo da prova'; inputKind = 'image_source'; inputSettings = @{ file = ((Join-Path $arqs 'palco.png') -replace '\\', '/') } } | Out-Null
 Pede 'SetCurrentProgramScene' @{ sceneName = 'No ar da prova' } | Out-Null; Start-Sleep 2
-Aperta $id 'Adicionar fonte'; Start-Sleep 6
+Aperta $id 'Adicionar input'; Start-Sleep 6
 Toca 'Adicionar Tela 1 (principal)' 4000 | Out-Null
 for ($k = 0; $k -lt 2; $k++) {
     $janela = @(Elementos $id | Where-Object { try { $_.Current.Name -eq 'Adicionar Powershell' } catch { $false } })[0]
@@ -276,7 +276,7 @@ $foi = Fecha $pb
 Confere 'fechou sozinho depois de montar' $foi
 if ((GuardaQuedas 'montagem') -gt 0) { Confere 'nenhuma queda na montagem' $false }
 
-Diz "--- B. $Voltas voltas: abre, Adicionar fonte, volta (impares) ou fica (pares), fecha"
+Diz "--- B. $Voltas voltas: abre, Adicionar input, volta (impares) ou fica (pares), fecha"
 $soltas = 0
 $comecoDasVoltas = Get-Date; $feitas = 0
 for ($k = 1; $k -le $Voltas; $k++) {
@@ -289,8 +289,8 @@ for ($k = 1; $k -le $Voltas; $k++) {
     # o B6 conversava com o controle remoto ate dois segundos antes de fechar
     $ligou = Liga; if ($ligou) { Cenas | Out-Null }
     if ((Situacao $pb) -ne 'vivo') { $caiuEm = 'abrir' }
-    if (-not $caiuEm) { Aperta $id 'Adicionar fonte'; Start-Sleep 6; if ((Situacao $pb) -ne 'vivo') { $caiuEm = 'adicionar' } }
-    if (-not $caiuEm) { if (-not (Tem $id 'Voltar para a mesa')) { $script:semControle++; Diz "  (volta ${k}: a tela Adicionar fonte nao abriu)" } }
+    if (-not $caiuEm) { Aperta $id 'Adicionar input'; Start-Sleep 6; if ((Situacao $pb) -ne 'vivo') { $caiuEm = 'adicionar' } }
+    if (-not $caiuEm) { if (-not (Tem $id 'Voltar para a mesa')) { $script:semControle++; Diz "  (volta ${k}: a tela Adicionar input nao abriu)" } }
     if (-not $caiuEm -and $comVolta) { Aperta $id 'Voltar para a mesa'; Start-Sleep 2; if ((Situacao $pb) -ne 'vivo') { $caiuEm = 'voltar' } }
     try { $script:ws.Dispose() } catch {}
     if (-not $caiuEm) {
