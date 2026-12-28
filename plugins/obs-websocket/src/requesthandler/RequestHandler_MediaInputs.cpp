@@ -253,7 +253,7 @@ RequestResult RequestHandler::TriggerMediaInputAction(const Request &request)
 	std::string comment;
 	/* BW Estudio (versao modificada): tocar, pausar e voltar ao comeco de uma midia da mesa passam pela barra da mesa
 	 * (a pausa no ar cala o som com rampa, sem estalo). Repetir nao existe no OBS: sao duas acoes nossas, que so valem
-	 * para midia da mesa. Parar, proxima e anterior ficam como no OBS. */
+	 * para midia da mesa. Parar, em midia da mesa, pausa com rampa e volta ao comeco (a imagem nao some). Proxima e anterior ficam como no OBS. */
 	if (request.RequestData.is_object() && request.RequestData.contains("mediaAction") &&
 	    request.RequestData["mediaAction"].is_string()) {
 		const std::string pedida = request.RequestData["mediaAction"].get<std::string>();
@@ -264,6 +264,8 @@ RequestResult RequestHandler::TriggerMediaInputAction(const Request &request)
 			acao = "pausar";
 		else if (pedida == "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART")
 			acao = "inicio";
+		else if (pedida == "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP")
+			acao = "parar"; /* em midia da mesa, parar nao descarrega: pausa com rampa e volta ao comeco */
 		else if (pedida == "BW_MEDIA_INPUT_ACTION_REPEAT_ON")
 			acao = "repetir_ligar";
 		else if (pedida == "BW_MEDIA_INPUT_ACTION_REPEAT_OFF")

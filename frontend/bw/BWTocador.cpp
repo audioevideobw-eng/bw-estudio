@@ -173,8 +173,25 @@ bool Aberta(obs_media_state estado);
  * de mídia que está dentro dela.
  *   resultado: 0 = não é mídia da mesa (o pedido segue como no OBS); 1 = feito; 2 = é fonte da mesa, mas não é mídia
  *   acao: ler, tocar, pausar, inicio, ir (ms), andar (ms a mais ou a menos), repetir_ligar, repetir_desligar */
+/* dúvida 14 (líder, 28/12): com o programa fechando, o pedido de fora é recusado em vez de esperar a linha da tela */
+std::atomic<bool> gFechando{false};
+
+void OuvirOFechamento(enum obs_frontend_event evento, void *)
+{
+	if (evento == OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN || evento == OBS_FRONTEND_EVENT_EXIT) {
+		gFechando.store(true);
+	}
+}
+
 void ControleDaMidia(void *, calldata_t *cd)
 {
+	if (gFechando.load()) {
+		calldata_set_int(cd, "resultado", 2);
+		calldata_set_string(cd, "entrada", "");
+		calldata_set_bool(cd, "repete", false);
+		calldata_set_int(cd, "entra_ms", 0);
+		return;
+	}
 	const char *nomeCru = nullptr, *acaoCrua = nullptr;
 	calldata_get_string(cd, "nome", &nomeCru);
 	calldata_get_string(cd, "acao", &acaoCrua);
@@ -188,6 +205,10 @@ void ControleDaMidia(void *, calldata_t *cd)
 		long long entraMs = 0;
 	} r;
 	auto fazer = [&r, nome, acao, ms]() {
+		if (gFechando.load()) {
+			r.resultado = 2;
+			return;
+		}
 		OBSSourceAutoRelease achada = obs_get_source_by_name(nome.constData());
 		if (!achada) {
 			return;
@@ -230,6 +251,13 @@ void ControleDaMidia(void *, calldata_t *cd)
 			if (e.tocando) {
 				BWTocador::TocarPausar(cena);
 			}
+		} else if (acao == "parar") {
+			/* dúvida 13 (líder, 28/12): "Parar" de fora não descarrega a mídia (a imagem sumiria do ar): pausa com a
+			 * rampa e volta ao começo */
+			if (e.tocando) {
+				BWTocador::TocarPausar(cena);
+			}
+			BWTocador::IrPara(cena, 0);
 		} else if (acao == "inicio") {
 			BWTocador::Inicio(cena);
 		} else if (acao == "ir") {
@@ -291,6 +319,7 @@ void Registrar()
 	info.filter_audio = RampaSom;
 	obs_register_source(&info);
 
+	obs_frontend_add_event_callback(OuvirOFechamento, nullptr);
 	proc_handler_add(obs_get_proc_handler(),
 			 "void bw_midia(in string nome, in string acao, in int ms, out int resultado, out string entrada, out bool repete, out int entra_ms)",
 			 ControleDaMidia, nullptr);
