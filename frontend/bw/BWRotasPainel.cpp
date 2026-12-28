@@ -123,7 +123,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 
 	QHBoxLayout *topo = new QHBoxLayout();
 	topo->setSpacing(18);
-	QLabel *titulo = new QLabel(T("Som e rotas"), this);
+	QLabel *titulo = new QLabel(T("Rotas de áudio"), this);
 	titulo->setObjectName("bwRotasTitulo");
 	topo->addWidget(titulo);
 	QLabel *nota = new QLabel(T("Cada fonte vai só para onde você ligar"), this);
@@ -154,7 +154,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 	rolagem->setWidgetResizable(true);
 	rolagem->setFrameShape(QFrame::NoFrame);
 	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	rolagem->setAccessibleName(T("Tabela de som e rotas"));
+	rolagem->setAccessibleName(T("Tabela das rotas de áudio"));
 	QWidget *miolo = new QWidget(rolagem);
 	miolo->setObjectName("bwRotasMiolo");
 	rolagem->setWidget(miolo);

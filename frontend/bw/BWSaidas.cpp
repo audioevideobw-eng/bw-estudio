@@ -2371,7 +2371,7 @@ void BWSaidas::OlharAsTelas()
 	if (id.empty()) {
 		blog(LOG_INFO, "[BW saidas] tela ligada ('%s'); o OUT HDMI nao trocou: %s (%d aparelhos de som)",
 		     monitor.toUtf8().constData(), porque.toUtf8().constData(), int(lista.size()));
-		emit Aviso(QString::fromUtf8("%1 não trocou de aparelho: %2. Escolha em Som e rotas.").arg(nomeDoSom, porque));
+		emit Aviso(QString::fromUtf8("%1 não trocou de aparelho: %2. Escolha em Rotas de áudio.").arg(nomeDoSom, porque));
 		return;
 	}
 	if (AparelhoDa(BWRotas::Telao) == id) {

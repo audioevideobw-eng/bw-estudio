@@ -337,7 +337,7 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 		volumeDoRec->setPageStep(5);
 		volumeDoRec->setFocusPolicy(Qt::NoFocus);
 		volumeDoRec->setAccessibleName(QString::fromUtf8("Volume da gravação"));
-		volumeDoRec->setToolTip(QString::fromUtf8("Volume do que vai para o arquivo. É o mesmo da coluna Gravação, em Rotas."));
+		volumeDoRec->setToolTip(QString::fromUtf8("Volume do que vai para o arquivo. É o mesmo da coluna Gravação, em Rotas de áudio."));
 		volumeDoRec->setValue(int(std::lround(BWMaster::VolumeDaSaida(mistura) * 100.0f)));
 		porCento = new QLabel(this);
 		porCento->setStyleSheet("font-size: 12px; font-weight: 600; color: #B4B8C2;");
@@ -384,7 +384,7 @@ void BWMedidorDeMistura::AcertarOuvir()
 		ouvir->setAccessibleName(sim ? QString::fromUtf8("Ouvindo no OUT P2 FONE o que o REC grava")
 					     : QString::fromUtf8("Ouvir no OUT P2 FONE o que o REC grava"));
 		ouvir->setToolTip(temFone ? QString::fromUtf8("O OUT P2 FONE toca só o que vai para o arquivo, até você tocar de novo")
-					  : QString::fromUtf8("Escolha o aparelho do OUT P2 FONE em Som e rotas"));
+					  : QString::fromUtf8("Escolha o aparelho do OUT P2 FONE em Rotas de áudio"));
 	}
 }
 
