@@ -1,0 +1,803 @@
+﻿21:00:49.415: CPU Name: AMD EPYC 9V45 96-Core Processor                
+21:00:49.415: CPU Speed: 2596MHz
+21:00:49.415: Physical Cores: 2, Logical Cores: 4
+21:00:49.415: Physical Memory: 16378MB Total, 13636MB Free
+21:00:49.415: Windows Version: 10.0 Build 26100 (release: 24H2; revision: 34034; 64-bit)
+21:00:49.415: Running as administrator: true
+21:00:49.415: Windows 10/11 Gaming Features:
+21:00:49.415: 	Game Mode: Probably On (no reg key set)
+21:00:49.416: Current Date/Time: 2026-12-28, 21:00:49
+21:00:49.416: Browser Hardware Acceleration: true
+21:00:49.416: Hide OBS windows from screen capture: false
+21:00:49.417: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+21:00:49.417: Portable mode: false
+21:00:52.475: BW Estudio 0.2.0 teste (versao modificada do OBS Studio)
+21:00:52.475: OBS 32.2.2-260-g55d2026ce (64-bit, windows)
+21:00:52.475: ---------------------------------
+21:00:52.484: ---------------------------------
+21:00:52.484: audio settings reset:
+21:00:52.484: 	samples per sec: 48000
+21:00:52.484: 	speakers:        2
+21:00:52.484: 	max buffering:   960 milliseconds
+21:00:52.484: 	buffering type:  dynamically increasing
+21:00:52.486: ---------------------------------
+21:00:52.486: Initializing D3D11...
+21:00:52.486: Available Video Adapters: 
+21:00:52.490: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+21:00:52.493: D3D11 loaded successfully, feature level used: b000
+21:00:52.493: DXGI increase maximum frame latency success
+21:00:53.585: ---------------------------------
+21:00:53.586: video settings reset:
+21:00:53.586: 	base resolution:   1280x720
+21:00:53.586: 	output resolution: 640x360
+21:00:53.586: 	downscale filter:  Bicubic
+21:00:53.586: 	fps:               30/1
+21:00:53.586: 	format:            NV12
+21:00:53.586: 	YUV mode:          Rec. 709/Partial
+21:00:53.586: NV12 texture support not available
+21:00:53.586: P010 texture support not available
+21:00:53.586: Audio monitoring device:
+21:00:53.586: 	name: Padrão
+21:00:53.586: 	id: default
+21:00:53.594: ---------------------------------
+21:00:53.596: No AJA devices found, skipping loading AJA UI plugin
+21:00:53.596: Failed to initialize module 'aja-output-ui.dll'
+21:00:53.597: No AJA devices found, skipping loading AJA plugin
+21:00:53.597: Failed to initialize module 'aja.dll'
+21:00:53.597: Skipping module '../../obs-plugins/64bit/chrome_elf.dll', not an OBS plugin
+21:00:53.598: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+21:00:53.599: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+21:00:53.600: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+21:00:53.603: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+21:00:53.603: Failed to initialize module 'decklink.dll'
+21:00:53.614: Skipping module '../../obs-plugins/64bit/libcef.dll', not an OBS plugin
+21:00:53.614: Skipping module '../../obs-plugins/64bit/libEGL.dll', not an OBS plugin
+21:00:53.614: Skipping module '../../obs-plugins/64bit/libGLESv2.dll', not an OBS plugin
+21:00:53.615: [Move Transition] loaded version 3.2.2
+21:00:53.616: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+21:00:53.616: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+21:00:53.616: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+21:00:53.616: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+21:00:53.638: [obs-browser]: Version 2.26.9
+21:00:53.638: [obs-browser]: CEF Version 127.0.6533.120 (runtime), 127.145.7+g2b7d20b+chromium-127.0.6533.120 (compiled)
+21:00:53.638: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+21:00:53.643: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+21:00:53.643:  (126)
+21:00:53.643: NVENC not supported
+21:00:53.643: Failed to initialize module 'obs-nvenc.dll'
+21:00:53.698: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.4 | RPC Version: 1)
+21:00:53.698: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+21:00:53.698: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+21:00:53.705: [obs-websocket] [obs_module_load] Module loaded.
+21:00:53.708: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+21:00:53.720: [win-capture plugin] Remote update of URL "/v1/package.json" failed: URL rejected: No host part in the URL
+21:00:53.750: [BW camera virtual] registro no Windows: 64 bits nao, 32 bits nao
+21:00:53.752: ---------------------------------
+21:00:53.752:   Loaded Modules:
+21:00:53.752:     win-wasapi.dll
+21:00:53.752:     win-dshow.dll
+21:00:53.752:     win-capture.dll
+21:00:53.752:     vlc-video.dll
+21:00:53.752:     text-freetype2.dll
+21:00:53.752:     rtmp-services.dll
+21:00:53.752:     obs-x264.dll
+21:00:53.752:     obs-websocket.dll
+21:00:53.752:     obs-webrtc.dll
+21:00:53.752:     obs-vst.dll
+21:00:53.752:     obs-transitions.dll
+21:00:53.752:     obs-text.dll
+21:00:53.752:     obs-qsv11.dll
+21:00:53.752:     obs-outputs.dll
+21:00:53.752:     obs-filters.dll
+21:00:53.752:     obs-ffmpeg.dll
+21:00:53.752:     obs-browser.dll
+21:00:53.752:     nv-filters.dll
+21:00:53.752:     move-transition.dll
+21:00:53.752:     image-source.dll
+21:00:53.752:     frontend-tools.dll
+21:00:53.752:     decklink-output-ui.dll
+21:00:53.752:     decklink-captions.dll
+21:00:53.752:     coreaudio-encoder.dll
+21:00:53.752: ---------------------------------
+21:00:53.752: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+21:00:53.752: [obs-websocket] [WebSocketServer::Start] BW: so neste computador (127.0.0.1)
+21:00:53.753: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4455 (127.0.0.1)
+21:00:53.753: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+21:00:53.753: ---------------------------------
+21:00:53.753: Available Encoders:
+21:00:53.753:   Video Encoders:
+21:00:53.753: 	- ffmpeg_svt_av1 (SVT-AV1)
+21:00:53.753: 	- ffmpeg_aom_av1 (AOM AV1)
+21:00:53.753: 	- obs_x264 (x264)
+21:00:53.753:   Audio Encoders:
+21:00:53.753: 	- ffmpeg_aac (FFmpeg AAC)
+21:00:53.753: 	- ffmpeg_opus (FFmpeg Opus)
+21:00:53.753: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+21:00:53.753: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+21:00:53.753: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+21:00:53.753: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+21:00:53.753: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+21:00:53.753: ==== Startup complete ===============================================
+21:00:53.809: All scene data cleared
+21:00:53.809: ------------------------------------------------
+21:00:53.820: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+21:00:53.820: Deduplication logic is being applied to all monitored sources.
+21:00:53.820: [win-wasapi: 'Som do computador'] update settings:
+21:00:53.820: 	device id: default
+21:00:53.820: 	use device timing: 1
+21:00:53.820: [Loaded global audio device]: 'Som do computador'
+21:00:53.821: [Media Source 'Voz do palco']: settings:
+21:00:53.821: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/voz.wav
+21:00:53.821: 	input_format:            (null)
+21:00:53.821: 	speed:                   100
+21:00:53.821: 	is_looping:              yes
+21:00:53.821: 	is_linear_alpha:         no
+21:00:53.821: 	is_hw_decoding:          no
+21:00:53.821: 	is_clear_on_media_end:   yes
+21:00:53.821: 	restart_on_activate:     no
+21:00:53.821: 	close_when_inactive:     no
+21:00:53.821: 	full_decode:             no
+21:00:53.821: 	ffmpeg_options:          
+21:00:53.821: [Loaded global audio device]: 'Voz do palco'
+21:00:53.821: [WASAPISource::TryInitialize]:[default] Failed GetDefaultAudioEndpoint: 80070490
+21:00:53.821: WASAPI: Device 'default' failed to start (source: Som do computador)
+21:00:53.823: [Media Source 'Claroes (entrada)']: settings:
+21:00:53.823: 	input:                   C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/claroes.mp4
+21:00:53.823: 	input_format:            (null)
+21:00:53.823: 	speed:                   100
+21:00:53.823: 	is_looping:              yes
+21:00:53.823: 	is_linear_alpha:         no
+21:00:53.823: 	is_hw_decoding:          no
+21:00:53.823: 	is_clear_on_media_end:   yes
+21:00:53.823: 	restart_on_activate:     no
+21:00:53.823: 	close_when_inactive:     no
+21:00:53.823: 	full_decode:             no
+21:00:53.823: 	ffmpeg_options:          
+21:00:53.825: Switched to scene 'Palco aberto'
+21:00:53.825: [BW ajustar] meus ajustes do evento: 0
+21:00:53.825: [BW reuniao] evento aberto: reuniao desligada; remoto NAO liberado para o PA (sempre abre assim)
+21:00:53.826: [BW rec] evento aberto: o REC grava Som da gravação
+21:00:53.826: [BW master] evento aberto: volume 0.0 dB, sem mudo
+21:00:53.826: ------------------------------------------------
+21:00:53.826: Loaded scenes:
+21:00:53.826: - scene 'Palco aberto':
+21:00:53.826:     - source: 'Cor 1' (color_source_v3)
+21:00:53.826: - scene 'Câmera do púlpito':
+21:00:53.826:     - source: 'Cor 2' (color_source_v3)
+21:00:53.826: - scene 'Plateia':
+21:00:53.826:     - source: 'Cor 3' (color_source_v3)
+21:00:53.826: - scene 'Celular BW':
+21:00:53.826:     - source: 'Cor 4' (color_source_v3)
+21:00:53.826: - scene 'Slides':
+21:00:53.826:     - source: 'Cor 5' (color_source_v3)
+21:00:53.826: - scene 'Reunião Teams':
+21:00:53.826:     - source: 'Cor 6' (color_source_v3)
+21:00:53.826: - scene 'Vídeo de abertura':
+21:00:53.826:     - source: 'Cor 7' (color_source_v3)
+21:00:53.826: - scene 'Notebook do palco':
+21:00:53.826:     - source: 'Cor 8' (color_source_v3)
+21:00:53.826: - scene 'Claroes':
+21:00:53.826:     - source: 'Claroes (entrada)' (ffmpeg_source)
+21:00:53.826: ------------------------------------------------
+21:00:53.826: Device for 'Audio Output Capture' source Som do computador is also used for audio monitoring.
+21:00:53.826: Deduplication logic is being applied to all monitored sources.
+21:00:53.827: [BW overlay] evento de antes de 28/12: 0 fonte(s) com numero trazidas; 1 = Livre, 2 = Livre
+21:00:53.964: [BW mesa] tela de montagem do OBS: ao alcance (bancada de provas)
+21:00:53.983: [BW medidor] MASTER ligado na mistura 2
+21:00:53.983: [BW medidor] REC ligado na mistura 1
+21:00:54.057: [BW saidas] motor ligado; 0 de 3 saidas com aparelho escolhido (Sala, Fone, Telao); o Windows mostra 0 aparelhos de saida de som; alvo da fila 60 ms
+21:00:54.057: [BW rotas] motor ligado; subida e descida de 15 ms
+21:00:54.057: [BW rotas] fonte nova 'Som do computador': som do PC inteiro, nada ligado ate o operador ligar
+21:00:54.057: [BW rotas] fonte nova 'Voz do palco': Gravacao e Transmissao ligadas, o resto desligado
+21:00:54.057: [BW rotas] fonte nova 'Claroes (entrada)': Gravacao e Transmissao ligadas, o resto desligado
+21:00:54.057: [BW rotas] fontes de som preparadas: 3
+21:00:54.060: [BW mesa] menu de colecao de cenas escondido
+21:00:54.060: [BW mesa] ferramentas fora da primeira versao escondidas: 4
+21:00:54.060: [BW mesa] menu Ferramentas vazio: escondido
+21:00:54.061: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+21:00:54.061: Switched to Preview/Program mode
+21:00:54.061: ------------------------------------------------
+21:00:54.142: [BW mesa] no ar: 'Palco aberto'
+21:00:54.152: [BW mesa] aviso de saida de som sem aparelho: na tela
+21:00:54.154: [BW mesa] aviso de microfone aberto: na tela
+21:00:54.154: [BW mesa] mesa na tela
+21:00:54.170: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+21:00:54.307: [BW midia] capa tirada (arquivo aberto 1 vez(es) nesta sessao, somando todos)
+21:00:54.456: [BW abertura] evento salvo antes desta versao: sem registro do que estava no ar; fica como abriu
+21:00:54.567: [BW mesa] a janela passava da tela: agora 1280 x 821
+21:00:56.761: [BW abertura] evento aberto
+21:00:57.066: [BW abertura] evento aberto
+21:01:02.056: [BW medida] mesa: a janela pede no minimo 814 x 233 e esta com 1280 x 821
+21:01:02.056: [BW medida] mesa: BWMesa 'bwMesa' pede 806 x 199 (esta com 1272 x 787)
+21:01:02.056: [BW medida] mesa:   QWidget '' pede 806 x 199 (esta com 1272 x 787)
+21:01:02.056: [BW medida] mesa:     BWFila 'bwFila' pede 1200 x 40 (esta com 1240 x 40)
+21:01:02.056: [BW medida] mesa:     QWidget 'Aviso das saídas de som' pede 774 x 52 (esta com 1240 x 52)
+21:01:02.056: [BW medida] mesa:       QLabel 'Nenhuma saída de som tem apare' pede 487 x 17 (esta com 487 x 44)
+21:01:02.056: [BW medida] mesa:       QPushButton 'bwPainelBotao' pede 171 x 44 (esta com 171 x 44)
+21:01:02.056: [BW medida] mesa:     QWidget 'Aviso de microfone aberto' pede 769 x 52 (esta com 1240 x 52)
+21:01:02.056: [BW medida] mesa:       QLabel 'Microfone aberto: Voz do palco' pede 551 x 17 (esta com 551 x 44)
+21:01:02.056: [BW medida] mesa:     QWidget '' pede 353 x 380 (esta com 1240 x 589)
+21:01:02.056: [BW medida] mesa:       QWidget 'MASTER e REC' pede 190 x 0 (esta com 190 x 209)
+21:01:02.056: [BW medida] mesa:         QFrame 'REC' pede 92 x 126 (esta com 92 x 209)
+21:01:02.056: [BW medida] mesa:       BWVideo 'Quadro do PREVIEW' pede 177 x 274 (esta com 614 x 274)
+21:01:02.056: [BW medida] mesa:         QWidget 'bwFaixa' pede 169 x 26 (esta com 606 x 26)
+21:01:02.056: [BW medida] mesa:       BWVideo 'Quadro NO AR' pede 159 x 274 (esta com 614 x 274)
+21:01:02.056: [BW medida] mesa:           QWidget '' pede 228 x 639 (esta com 1028 x 639)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 1: Palco aberto; NO AR' pede 48 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 2: Câmera do púlpito; livre' pede 48 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 3: Plateia; livre' pede 48 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 4: Celular BW; livre' pede 48 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 5: Slides; livre' pede 48 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 6: Reunião Teams; livre' pede 48 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 7: Vídeo de abertura; livre' pede 48 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 8: Notebook do palco; livre' pede 48 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:             BWVideo 'Input 9: Claroes; livre; vídeo; imagem v' pede 130 x 205 (esta com 248 x 205)
+21:01:02.056: [BW medida] mesa:       QWidget 'bwSuporteDoTamanho' pede 293 x 22 (esta com 293 x 22)
+21:01:04.138: [BW mesa] quadros perdidos: a conta comeca agora; 0 quadros atrasados no arranque ficaram fora
+21:01:14.368: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from 127.0.0.1:49614
+21:01:14.508: User switched to scene 'Plateia'
+21:01:14.509: Attempted to add Scene without specifying a canvas! Using default canvas instead.
+21:01:14.509: User switched Program to scene 'Claroes'
+21:01:14.517: [BW mesa] barra do NO AR dentro da PREVIA: na tela
+21:01:14.829: [BW mesa] no ar: 'Claroes'
+21:01:14.845: User switched to scene 'Palco aberto'
+21:01:49.956: ---------------------------------
+21:01:49.957: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+21:01:49.957: [x264 encoder: 'advanced_video_recording'] settings:
+21:01:49.957: 	rate_control: CBR
+21:01:49.957: 	bitrate:      6000
+21:01:49.957: 	buffer size:  6000
+21:01:49.957: 	crf:          23
+21:01:49.957: 	fps_num:      30
+21:01:49.957: 	fps_den:      1
+21:01:49.957: 	width:        640
+21:01:49.957: 	height:       360
+21:01:49.957: 	keyint:       250
+21:01:49.957: 
+21:01:49.958: ---------------------------------
+21:01:49.958: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+21:01:49.958: 
+21:01:49.972: ==== Recording Start ===============================================
+21:01:49.973: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/rec/2026-12-28 21-01-49.mkv'...
+21:02:50.702: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/rec/2026-12-28 21-01-49.mkv' stopped
+21:02:50.702: Output 'adv_file_output': stopping
+21:02:50.702: Output 'adv_file_output': Total frames output: 1801
+21:02:50.702: Output 'adv_file_output': Total drawn frames: 1822
+21:02:50.703: ==== Recording Stop ================================================
+21:02:55.224: ---------------------------------
+21:02:55.224: [x264 encoder: 'advanced_video_recording'] preset: veryfast
+21:02:55.224: [x264 encoder: 'advanced_video_recording'] settings:
+21:02:55.224: 	rate_control: CBR
+21:02:55.224: 	bitrate:      6000
+21:02:55.224: 	buffer size:  6000
+21:02:55.224: 	crf:          23
+21:02:55.224: 	fps_num:      30
+21:02:55.224: 	fps_den:      1
+21:02:55.224: 	width:        640
+21:02:55.224: 	height:       360
+21:02:55.224: 	keyint:       250
+21:02:55.224: 
+21:02:55.225: ---------------------------------
+21:02:55.225: [FFmpeg pcm_s24le encoder: 'Track1'] bitrate: 0, channels: 2, channel_layout: stereo, track: 1
+21:02:55.225: 
+21:02:55.243: ==== Recording Start ===============================================
+21:02:55.243: [ffmpeg muxer: 'adv_file_output'] Writing file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/rec/2026-12-28 21-02-55.mkv'...
+21:03:04.480: NV12 texture support not available
+21:03:04.480: P010 texture support not available
+21:03:04.480: ---------------------------------
+21:03:04.480: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+21:03:04.480: [x264 encoder: 'BW MULT REC imagem'] profile: high
+21:03:04.480: [x264 encoder: 'BW MULT REC imagem'] settings:
+21:03:04.480: 	rate_control: CRF
+21:03:04.480: 	bitrate:      0
+21:03:04.480: 	buffer size:  0
+21:03:04.480: 	crf:          22
+21:03:04.480: 	fps_num:      30
+21:03:04.480: 	fps_den:      1
+21:03:04.480: 	width:        640
+21:03:04.480: 	height:       360
+21:03:04.480: 	keyint:       60
+21:03:04.480: 
+21:03:04.482: ---------------------------------
+21:03:04.482: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:04.482: 
+21:03:04.482: ---------------------------------
+21:03:04.483: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:04.483: 
+21:03:04.483: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 001 - 2026-12-28 21-03-04 - Plateia.mp4'...
+21:03:04.483: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+21:03:04.484: NV12 texture support not available
+21:03:04.484: P010 texture support not available
+21:03:04.484: ---------------------------------
+21:03:04.484: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+21:03:04.484: [x264 encoder: 'BW MULT REC imagem'] profile: high
+21:03:04.484: [x264 encoder: 'BW MULT REC imagem'] settings:
+21:03:04.484: 	rate_control: CRF
+21:03:04.484: 	bitrate:      0
+21:03:04.484: 	buffer size:  0
+21:03:04.484: 	crf:          22
+21:03:04.484: 	fps_num:      30
+21:03:04.484: 	fps_den:      1
+21:03:04.484: 	width:        640
+21:03:04.484: 	height:       360
+21:03:04.484: 	keyint:       60
+21:03:04.484: 
+21:03:04.485: ---------------------------------
+21:03:04.486: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:04.486: 
+21:03:04.486: ---------------------------------
+21:03:04.486: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:04.486: 
+21:03:04.487: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 001 - 2026-12-28 21-03-04 - Claroes.mp4'...
+21:03:04.487: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+21:03:04.489: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+21:03:04.489: [BW mult rec] LIGADO, rodada 1: 3 input(s)
+21:03:22.940: [BW mult rec] DESLIGADO, rodada 1, depois de 18 s
+21:03:23.716: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+21:03:23.716: [mp4 muxer: 'BW MULT REC'] Number of fragments: 10
+21:03:23.716: [mp4 muxer: 'BW MULT REC'] Full moov size: 15 KiB
+21:03:23.716: [mp4 muxer: 'BW MULT REC'] Final mdat size: 573 KiB
+21:03:23.716: Output 'BW MULT REC': stopping
+21:03:23.716: Output 'BW MULT REC': Total frames output: 555
+21:03:23.716: Output 'BW MULT REC': Total drawn frames: 436 (576 attempted)
+21:03:23.716: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 140 (24.3%)
+21:03:23.716: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+21:03:23.718: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 2 ms.
+21:03:23.760: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+21:03:23.760: [mp4 muxer: 'BW MULT REC'] Number of fragments: 19
+21:03:23.761: [mp4 muxer: 'BW MULT REC'] Full moov size: 15 KiB
+21:03:23.761: [mp4 muxer: 'BW MULT REC'] Final mdat size: 664 KiB
+21:03:23.761: Output 'BW MULT REC': stopping
+21:03:23.761: Output 'BW MULT REC': Total frames output: 555
+21:03:23.761: Output 'BW MULT REC': Total drawn frames: 437 (577 attempted)
+21:03:23.761: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 140 (24.3%)
+21:03:23.761: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+21:03:23.763: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 2 ms.
+21:03:31.880: NV12 texture support not available
+21:03:31.880: P010 texture support not available
+21:03:31.880: ---------------------------------
+21:03:31.880: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+21:03:31.880: [x264 encoder: 'BW MULT REC imagem'] profile: high
+21:03:31.880: [x264 encoder: 'BW MULT REC imagem'] settings:
+21:03:31.880: 	rate_control: CRF
+21:03:31.880: 	bitrate:      0
+21:03:31.880: 	buffer size:  0
+21:03:31.880: 	crf:          22
+21:03:31.880: 	fps_num:      30
+21:03:31.880: 	fps_den:      1
+21:03:31.880: 	width:        640
+21:03:31.880: 	height:       360
+21:03:31.880: 	keyint:       60
+21:03:31.880: 
+21:03:31.881: ---------------------------------
+21:03:31.882: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:31.882: 
+21:03:31.882: ---------------------------------
+21:03:31.882: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:31.882: 
+21:03:31.882: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 002 - 2026-12-28 21-03-31 - Plateia.mp4'...
+21:03:31.882: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+21:03:31.883: NV12 texture support not available
+21:03:31.883: P010 texture support not available
+21:03:31.883: ---------------------------------
+21:03:31.883: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+21:03:31.883: [x264 encoder: 'BW MULT REC imagem'] profile: high
+21:03:31.883: [x264 encoder: 'BW MULT REC imagem'] settings:
+21:03:31.883: 	rate_control: CRF
+21:03:31.883: 	bitrate:      0
+21:03:31.883: 	buffer size:  0
+21:03:31.883: 	crf:          22
+21:03:31.883: 	fps_num:      30
+21:03:31.883: 	fps_den:      1
+21:03:31.883: 	width:        640
+21:03:31.883: 	height:       360
+21:03:31.883: 	keyint:       60
+21:03:31.883: 
+21:03:31.884: ---------------------------------
+21:03:31.885: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:31.885: 
+21:03:31.885: ---------------------------------
+21:03:31.885: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:31.885: 
+21:03:31.885: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 002 - 2026-12-28 21-03-31 - Claroes.mp4'...
+21:03:31.885: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+21:03:31.886: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+21:03:31.886: [BW mult rec] LIGADO, rodada 2: 3 input(s)
+21:03:50.611: [BW mult rec] DESLIGADO, rodada 2, depois de 18 s
+21:03:51.387: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+21:03:51.387: [mp4 muxer: 'BW MULT REC'] Number of fragments: 10
+21:03:51.388: [mp4 muxer: 'BW MULT REC'] Full moov size: 15 KiB
+21:03:51.388: [mp4 muxer: 'BW MULT REC'] Final mdat size: 580 KiB
+21:03:51.388: Output 'BW MULT REC': stopping
+21:03:51.388: Output 'BW MULT REC': Total frames output: 563
+21:03:51.388: Output 'BW MULT REC': Total drawn frames: 446 (585 attempted)
+21:03:51.388: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 139 (23.8%)
+21:03:51.388: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+21:03:51.388: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+21:03:51.407: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+21:03:51.408: [mp4 muxer: 'BW MULT REC'] Number of fragments: 19
+21:03:51.408: [mp4 muxer: 'BW MULT REC'] Full moov size: 16 KiB
+21:03:51.408: [mp4 muxer: 'BW MULT REC'] Final mdat size: 669 KiB
+21:03:51.408: Output 'BW MULT REC': stopping
+21:03:51.408: Output 'BW MULT REC': Total frames output: 563
+21:03:51.408: Output 'BW MULT REC': Total drawn frames: 446 (585 attempted)
+21:03:51.408: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 139 (23.8%)
+21:03:51.408: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+21:03:51.409: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+21:03:59.707: NV12 texture support not available
+21:03:59.707: P010 texture support not available
+21:03:59.707: ---------------------------------
+21:03:59.707: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+21:03:59.707: [x264 encoder: 'BW MULT REC imagem'] profile: high
+21:03:59.707: [x264 encoder: 'BW MULT REC imagem'] settings:
+21:03:59.707: 	rate_control: CRF
+21:03:59.707: 	bitrate:      0
+21:03:59.707: 	buffer size:  0
+21:03:59.707: 	crf:          22
+21:03:59.707: 	fps_num:      30
+21:03:59.707: 	fps_den:      1
+21:03:59.707: 	width:        640
+21:03:59.707: 	height:       360
+21:03:59.707: 	keyint:       60
+21:03:59.707: 
+21:03:59.709: ---------------------------------
+21:03:59.709: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:59.709: 
+21:03:59.709: ---------------------------------
+21:03:59.709: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:59.709: 
+21:03:59.710: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 003 - 2026-12-28 21-03-59 - Plateia.mp4'...
+21:03:59.710: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+21:03:59.710: NV12 texture support not available
+21:03:59.710: P010 texture support not available
+21:03:59.711: ---------------------------------
+21:03:59.711: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+21:03:59.711: [x264 encoder: 'BW MULT REC imagem'] profile: high
+21:03:59.711: [x264 encoder: 'BW MULT REC imagem'] settings:
+21:03:59.711: 	rate_control: CRF
+21:03:59.711: 	bitrate:      0
+21:03:59.711: 	buffer size:  0
+21:03:59.711: 	crf:          22
+21:03:59.711: 	fps_num:      30
+21:03:59.711: 	fps_den:      1
+21:03:59.711: 	width:        640
+21:03:59.711: 	height:       360
+21:03:59.711: 	keyint:       60
+21:03:59.711: 
+21:03:59.712: ---------------------------------
+21:03:59.712: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:59.712: 
+21:03:59.712: ---------------------------------
+21:03:59.712: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:03:59.712: 
+21:03:59.715: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 003 - 2026-12-28 21-03-59 - Claroes.mp4'...
+21:03:59.715: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+21:03:59.716: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+21:03:59.716: [BW mult rec] LIGADO, rodada 3: 3 input(s)
+21:04:18.035: [BW mult rec] DESLIGADO, rodada 3, depois de 18 s
+21:04:18.826: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+21:04:18.826: [mp4 muxer: 'BW MULT REC'] Number of fragments: 10
+21:04:18.826: [mp4 muxer: 'BW MULT REC'] Full moov size: 15 KiB
+21:04:18.826: [mp4 muxer: 'BW MULT REC'] Final mdat size: 569 KiB
+21:04:18.826: Output 'BW MULT REC': stopping
+21:04:18.826: Output 'BW MULT REC': Total frames output: 551
+21:04:18.826: Output 'BW MULT REC': Total drawn frames: 441 (573 attempted)
+21:04:18.826: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 132 (23.0%)
+21:04:18.826: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+21:04:18.827: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+21:04:18.827: [mp4 muxer: 'BW MULT REC'] Number of fragments: 20
+21:04:18.827: [mp4 muxer: 'BW MULT REC'] Full moov size: 15 KiB
+21:04:18.827: [mp4 muxer: 'BW MULT REC'] Final mdat size: 663 KiB
+21:04:18.827: Output 'BW MULT REC': stopping
+21:04:18.827: Output 'BW MULT REC': Total frames output: 551
+21:04:18.827: Output 'BW MULT REC': Total drawn frames: 441 (573 attempted)
+21:04:18.827: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 132 (23.0%)
+21:04:18.827: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+21:04:18.828: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 2 ms.
+21:04:18.828: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+21:04:25.825: [ffmpeg muxer: 'adv_file_output'] Output of file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/rec/2026-12-28 21-02-55.mkv' stopped
+21:04:25.825: Output 'adv_file_output': stopping
+21:04:25.825: Output 'adv_file_output': Total frames output: 2696
+21:04:25.825: Output 'adv_file_output': Total drawn frames: 2304 (2717 attempted)
+21:04:25.825: Output 'adv_file_output': Number of lagged frames due to rendering lag/stalls: 413 (15.2%)
+21:04:25.826: ==== Recording Stop ================================================
+21:04:43.048: NV12 texture support not available
+21:04:43.049: P010 texture support not available
+21:04:43.049: ---------------------------------
+21:04:43.049: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+21:04:43.049: [x264 encoder: 'BW MULT REC imagem'] profile: high
+21:04:43.049: [x264 encoder: 'BW MULT REC imagem'] settings:
+21:04:43.049: 	rate_control: CRF
+21:04:43.049: 	bitrate:      0
+21:04:43.049: 	buffer size:  0
+21:04:43.049: 	crf:          22
+21:04:43.049: 	fps_num:      30
+21:04:43.049: 	fps_den:      1
+21:04:43.049: 	width:        640
+21:04:43.049: 	height:       360
+21:04:43.049: 	keyint:       60
+21:04:43.049: 
+21:04:43.050: ---------------------------------
+21:04:43.050: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:04:43.050: 
+21:04:43.050: ---------------------------------
+21:04:43.050: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:04:43.050: 
+21:04:43.051: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 004 - 2026-12-28 21-04-43 - Plateia.mp4'...
+21:04:43.051: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+21:04:43.051: NV12 texture support not available
+21:04:43.051: P010 texture support not available
+21:04:43.052: ---------------------------------
+21:04:43.052: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+21:04:43.052: [x264 encoder: 'BW MULT REC imagem'] profile: high
+21:04:43.052: [x264 encoder: 'BW MULT REC imagem'] settings:
+21:04:43.052: 	rate_control: CRF
+21:04:43.052: 	bitrate:      0
+21:04:43.052: 	buffer size:  0
+21:04:43.052: 	crf:          22
+21:04:43.052: 	fps_num:      30
+21:04:43.052: 	fps_den:      1
+21:04:43.052: 	width:        640
+21:04:43.052: 	height:       360
+21:04:43.052: 	keyint:       60
+21:04:43.052: 
+21:04:43.053: ---------------------------------
+21:04:43.053: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:04:43.053: 
+21:04:43.053: ---------------------------------
+21:04:43.053: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+21:04:43.053: 
+21:04:43.054: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 004 - 2026-12-28 21-04-43 - Claroes.mp4'...
+21:04:43.054: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+21:04:43.054: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+21:04:43.054: [BW mult rec] LIGADO, rodada 4: 3 input(s)
+21:04:49.710: [BW mesa] painel Ajustes aberto (719 x 454)
+21:05:18.158: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+21:05:25.113: [obs-websocket] [BW controle] BANCADA: o controle remoto aceita os pedidos de montar cena (so para prova)
+21:05:25.113: User Removed scene 'Plateia'
+21:05:26.167: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+21:05:26.167: [mp4 muxer: 'BW MULT REC'] Number of fragments: 22
+21:05:26.168: [mp4 muxer: 'BW MULT REC'] Full moov size: 32 KiB
+21:05:26.168: [mp4 muxer: 'BW MULT REC'] Final mdat size: 1310 KiB
+21:05:26.168: Output 'BW MULT REC': stopping
+21:05:26.168: Output 'BW MULT REC': Total frames output: 1271
+21:05:26.168: Output 'BW MULT REC': Total drawn frames: 901 (1293 attempted)
+21:05:26.168: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 392 (30.3%)
+21:05:26.168: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+21:05:26.169: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+21:05:36.703: [obs-websocket] [WebSocketServer::onClose] WebSocket client `127.0.0.1:49614` has disconnected with code `1006` and reason: End of File
+21:05:36.719: ==== Shutting down ==================================================
+21:05:36.741: [BW mesa] fechando: telas soltas
+21:05:36.760: [BW mult rec] DESLIGADO, rodada 4, depois de 53 s
+21:05:37.496: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+21:05:37.496: [mp4 muxer: 'BW MULT REC'] Number of fragments: 54
+21:05:37.509: [mp4 muxer: 'BW MULT REC'] Full moov size: 42 KiB
+21:05:37.509: [mp4 muxer: 'BW MULT REC'] Final mdat size: 1914 KiB
+21:05:37.509: Output 'BW MULT REC': stopping
+21:05:37.509: Output 'BW MULT REC': Total frames output: 1612
+21:05:37.509: Output 'BW MULT REC': Total drawn frames: 1242 (1634 attempted)
+21:05:37.509: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 392 (24.0%)
+21:05:37.509: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+21:05:37.512: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 16 ms.
+21:05:37.577: WASAPI: Device '' Terminated
+21:05:37.643: Tried to sort VolumeControl for 'Som do computador' but source is null
+21:05:37.643: Tried to sort VolumeControl for 'Voz do palco' but source is null
+21:05:37.674: All scene data cleared
+21:05:37.674: ------------------------------------------------
+21:05:37.706: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.708: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.708: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.718: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.723: Tried to call obs_frontend_remove_save_callback with no callbacks!
+21:05:37.724: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.726: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.726: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.726: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.802: [obs-websocket] [obs_module_unload] Shutting down...
+21:05:37.803: [obs-websocket] [WebSocketServer::ServerRunner] IO thread exited.
+21:05:37.803: [obs-websocket] [WebSocketServer::Stop] Server stopped successfully
+21:05:37.803: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.803: [obs-websocket] [obs_module_unload] Finished shutting down.
+21:05:37.804: Tried to call obs_frontend_remove_event_callback with no callbacks!
+21:05:37.804: [Scripting] Total detached callbacks: 0
+21:05:37.805: Freeing OBS context data
+21:05:37.832: == Profiler Results =============================
+21:05:37.832: run_program_init: 4876.88 ms
+21:05:37.832:  ┣OBSApp::AppInit: 20.192 ms
+21:05:37.832:  ┃ ┗OBSApp::InitLocale: 1.669 ms
+21:05:37.832:  ┗OBSApp::OBSInit: 4746.7 ms
+21:05:37.832:    ┣obs_startup: 7.054 ms
+21:05:37.832:    ┗OBSBasic::OBSInit: 1679.52 ms
+21:05:37.832:      ┣OBSBasic::InitBasicConfig: 8.233 ms
+21:05:37.832:      ┣OBSBasic::ResetAudio: 0.216 ms
+21:05:37.832:      ┣OBSBasic::ResetVideo: 1101.88 ms
+21:05:37.832:      ┃ ┗obs_init_graphics: 1101.37 ms
+21:05:37.832:      ┃   ┗shader compilation: 1092.29 ms
+21:05:37.832:      ┣OBSBasic::InitOBSCallbacks: 0.006 ms
+21:05:37.832:      ┣OBSBasic::InitHotkeys: 0.054 ms
+21:05:37.832:      ┣obs_load_all_modules2: 157.951 ms
+21:05:37.832:      ┃ ┣obs_init_module(aja-output-ui.dll): 0.143 ms
+21:05:37.832:      ┃ ┣obs_init_module(aja.dll): 0.135 ms
+21:05:37.832:      ┃ ┣obs_init_module(coreaudio-encoder.dll): 0.352 ms
+21:05:37.832:      ┃ ┣obs_init_module(decklink-captions.dll): 0 ms
+21:05:37.832:      ┃ ┣obs_init_module(decklink-output-ui.dll): 0 ms
+21:05:37.832:      ┃ ┣obs_init_module(decklink.dll): 2.578 ms
+21:05:37.832:      ┃ ┣obs_init_module(frontend-tools.dll): 8.199 ms
+21:05:37.832:      ┃ ┣obs_init_module(image-source.dll): 0.01 ms
+21:05:37.832:      ┃ ┣obs_init_module(move-transition.dll): 0.029 ms
+21:05:37.832:      ┃ ┣obs_init_module(nv-filters.dll): 0.168 ms
+21:05:37.832:      ┃ ┣obs_init_module(obs-browser.dll): 0.523 ms
+21:05:37.832:      ┃ ┣obs_init_module(obs-ffmpeg.dll): 1.301 ms
+21:05:37.832:      ┃ ┣obs_init_module(obs-filters.dll): 0.037 ms
+21:05:37.832:      ┃ ┣obs_init_module(obs-nvenc.dll): 0.154 ms
+21:05:37.832:      ┃ ┃ ┗nvenc_check: 0.096 ms
+21:05:37.832:      ┃ ┣obs_init_module(obs-outputs.dll): 0.015 ms
+21:05:37.832:      ┃ ┣obs_init_module(obs-qsv11.dll): 46.649 ms
+21:05:37.832:      ┃ ┣obs_init_module(obs-text.dll): 0.291 ms
+21:05:37.833:      ┃ ┣obs_init_module(obs-transitions.dll): 0.01 ms
+21:05:37.833:      ┃ ┣obs_init_module(obs-vst.dll): 0.006 ms
+21:05:37.833:      ┃ ┣obs_init_module(obs-webrtc.dll): 0.011 ms
+21:05:37.833:      ┃ ┣obs_init_module(obs-websocket.dll): 6.567 ms
+21:05:37.833:      ┃ ┣obs_init_module(obs-x264.dll): 0.001 ms
+21:05:37.833:      ┃ ┣obs_init_module(rtmp-services.dll): 0.014 ms
+21:05:37.833:      ┃ ┣obs_init_module(text-freetype2.dll): 0.188 ms
+21:05:37.833:      ┃ ┣obs_init_module(vlc-video.dll): 0.059 ms
+21:05:37.833:      ┃ ┣obs_init_module(win-capture.dll): 6.82 ms
+21:05:37.833:      ┃ ┣obs_init_module(win-dshow.dll): 32.762 ms
+21:05:37.833:      ┃ ┣obs_init_module(win-wasapi.dll): 0.718 ms
+21:05:37.833:      ┃ ┗reset_win32_symbol_paths: 0.212 ms
+21:05:37.833:      ┣OBSBasic::InitService: 1.926 ms
+21:05:37.833:      ┣OBSBasic::ResetOutputs: 0.288 ms
+21:05:37.833:      ┣OBSBasic::CreateHotkeys: 0.054 ms
+21:05:37.833:      ┣OBSBasic::InitPrimitives: 0.226 ms
+21:05:37.833:      ┗OBSBasic::Load: 71.401 ms
+21:05:37.833: obs_hotkey_thread(25 ms): min=0.002 ms, median=0.009 ms, max=75.448 ms, 99th percentile=6.31 ms, 99.9051% below 25 ms
+21:05:37.833: audio_thread(Audio): min=0.006 ms, median=0.66 ms, max=148.062 ms, 99th percentile=53.426 ms
+21:05:37.833:  ┗receive_audio: min=0.001 ms, median=0.489 ms, max=12.226 ms, 99th percentile=8.293 ms, 1.27853 calls per parent call
+21:05:37.833:    ┣buffer_audio: min=0 ms, median=0.001 ms, max=0.105 ms, 99th percentile=0.002 ms
+21:05:37.833:    ┗do_encode: min=0.003 ms, median=0.487 ms, max=12.222 ms, 99th percentile=8.289 ms
+21:05:37.833:      ┣encode(Track1): min=0.003 ms, median=0.014 ms, max=0.13 ms, 99th percentile=0.028 ms, 0.415057 calls per parent call
+21:05:37.833:      ┣send_packet: min=0 ms, median=0.005 ms, max=12.209 ms, 99th percentile=8.271 ms
+21:05:37.833:      ┣encode(BW MULT REC som do REC): min=0.034 ms, median=0.547 ms, max=3.597 ms, 99th percentile=1.92 ms, 0.0528627 calls per parent call
+21:05:37.833:      ┣encode(BW MULT REC som do REC): min=0.007 ms, median=0.488 ms, max=3.502 ms, 99th percentile=1.668 ms, 0.0528627 calls per parent call
+21:05:37.833:      ┣encode(BW MULT REC som do REC): min=0.016 ms, median=0.547 ms, max=3.18 ms, 99th percentile=2.001 ms, 0.0536237 calls per parent call
+21:05:37.833:      ┣encode(BW MULT REC som do REC): min=0.006 ms, median=0.486 ms, max=3.118 ms, 99th percentile=1.977 ms, 0.0535066 calls per parent call
+21:05:37.833:      ┣encode(BW MULT REC som do REC): min=0.014 ms, median=0.539 ms, max=3.827 ms, 99th percentile=0.826 ms, 0.0523943 calls per parent call
+21:05:37.833:      ┣encode(BW MULT REC som do REC): min=0.008 ms, median=0.48 ms, max=3.748 ms, 99th percentile=0.706 ms, 0.0523943 calls per parent call
+21:05:37.833:      ┣encode(BW MULT REC som do REC): min=0.013 ms, median=0.546 ms, max=3.531 ms, 99th percentile=2.153 ms, 0.149338 calls per parent call
+21:05:37.833:      ┗encode(BW MULT REC som do REC): min=0.006 ms, median=0.481 ms, max=3.392 ms, 99th percentile=2.075 ms, 0.11796 calls per parent call
+21:05:37.833: obs_graphics_thread(33.3333 ms): min=0.089 ms, median=14.351 ms, max=164.327 ms, 99th percentile=77.763 ms, 76.5315% below 33.333 ms
+21:05:37.833:  ┣tick_sources: min=0.002 ms, median=0.019 ms, max=21.04 ms, 99th percentile=0.732 ms
+21:05:37.833:  ┣output_frame: min=0.049 ms, median=3.824 ms, max=163.061 ms, 99th percentile=66.168 ms
+21:05:37.833:  ┃ ┣gs_context(video->graphics): min=0.015 ms, median=4.087 ms, max=156.655 ms, 99th percentile=33.52 ms, 1.62608 calls per parent call
+21:05:37.833:  ┃ ┃ ┣render_video: min=0.007 ms, median=0.281 ms, max=54.673 ms, 99th percentile=27.419 ms
+21:05:37.833:  ┃ ┃ ┃ ┣render_main_texture: min=0.003 ms, median=0.188 ms, max=54.671 ms, 99th percentile=26.818 ms
+21:05:37.833:  ┃ ┃ ┃ ┣render_output_texture: min=0.014 ms, median=0.026 ms, max=23.793 ms, 99th percentile=4.644 ms, 0.710155 calls per parent call
+21:05:37.833:  ┃ ┃ ┃ ┣render_convert_texture: min=0.022 ms, median=0.042 ms, max=24.328 ms, 99th percentile=9.959 ms, 0.710155 calls per parent call
+21:05:37.833:  ┃ ┃ ┃ ┗stage_output_texture: min=0.004 ms, median=0.009 ms, max=10.099 ms, 99th percentile=0.813 ms, 0.710155 calls per parent call
+21:05:37.833:  ┃ ┃ ┣gs_flush: min=0.006 ms, median=0.043 ms, max=31.026 ms, 99th percentile=10.781 ms
+21:05:37.833:  ┃ ┃ ┗download_frame: min=0 ms, median=0.039 ms, max=156.216 ms, 99th percentile=25.547 ms, 0.710155 calls per parent call
+21:05:37.833:  ┃ ┗output_video_data: min=0.01 ms, median=0.038 ms, max=42.5 ms, 99th percentile=13.98 ms, 1.15348 calls per parent call
+21:05:37.833:  ┗render_displays: min=0 ms, median=0.658 ms, max=50.715 ms, 99th percentile=21.024 ms
+21:05:37.833: video_thread(video): min=0.216 ms, median=0.425 ms, max=19.072 ms, 99th percentile=10.828 ms
+21:05:37.833:  ┗receive_video: min=0.182 ms, median=0.311 ms, max=17.315 ms, 99th percentile=10.631 ms, 1.10015 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.181 ms, median=0.31 ms, max=17.313 ms, 99th percentile=10.63 ms
+21:05:37.833:      ┣encode(advanced_video_recording): min=0.151 ms, median=0.213 ms, max=17.246 ms, 99th percentile=10.504 ms
+21:05:37.833:      ┗send_packet: min=0.018 ms, median=0.072 ms, max=10.595 ms, 99th percentile=9.649 ms
+21:05:37.833: audio_thread(BW MULT REC Plateia): min=0.015 ms, median=0.128 ms, max=0.368 ms, 99th percentile=0.159 ms
+21:05:37.833:  ┗receive_audio: min=0.002 ms, median=0.109 ms, max=0.349 ms, 99th percentile=0.136 ms
+21:05:37.833:    ┣buffer_audio: min=0.001 ms, median=0.001 ms, max=0.057 ms, 99th percentile=0.007 ms
+21:05:37.833:    ┗do_encode: min=0.019 ms, median=0.106 ms, max=0.346 ms, 99th percentile=0.134 ms
+21:05:37.833:      ┣encode(BW MULT REC som do input): min=0.014 ms, median=0.101 ms, max=0.232 ms, 99th percentile=0.121 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.004 ms, max=0.251 ms, 99th percentile=0.01 ms
+21:05:37.833: audio_thread(BW MULT REC Claroes): min=0.014 ms, median=0.137 ms, max=6.371 ms, 99th percentile=3.111 ms
+21:05:37.833:  ┗receive_audio: min=0.002 ms, median=0.119 ms, max=6.352 ms, 99th percentile=3.093 ms
+21:05:37.833:    ┣buffer_audio: min=0.001 ms, median=0.001 ms, max=0.039 ms, 99th percentile=0.007 ms
+21:05:37.833:    ┗do_encode: min=0.013 ms, median=0.115 ms, max=6.349 ms, 99th percentile=3.155 ms
+21:05:37.833:      ┣encode(BW MULT REC som do input): min=0.009 ms, median=0.109 ms, max=6.34 ms, 99th percentile=3.145 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.005 ms, max=0.142 ms, 99th percentile=0.094 ms
+21:05:37.833: audio_thread(BW MULT REC Voz do palco): min=0.013 ms, median=0.045 ms, max=3.656 ms, 99th percentile=0.219 ms
+21:05:37.833: video_thread(video): min=0.14 ms, median=0.193 ms, max=11.683 ms, 99th percentile=10.234 ms
+21:05:37.833:  ┗receive_video: min=0.118 ms, median=0.165 ms, max=10.228 ms, 99th percentile=5.769 ms, 1.32184 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.118 ms, median=0.164 ms, max=10.226 ms, 99th percentile=5.768 ms
+21:05:37.833:      ┣encode(BW MULT REC imagem): min=0.114 ms, median=0.157 ms, max=10.217 ms, 99th percentile=5.764 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.005 ms, max=4.79 ms, 99th percentile=0.043 ms
+21:05:37.833: video_thread(video): min=0.147 ms, median=0.296 ms, max=18.937 ms, 99th percentile=13.637 ms
+21:05:37.833:  ┗receive_video: min=0.12 ms, median=0.183 ms, max=18.721 ms, 99th percentile=12.757 ms, 1.3211 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.12 ms, median=0.182 ms, max=18.72 ms, 99th percentile=12.755 ms
+21:05:37.833:      ┣encode(BW MULT REC imagem): min=0.115 ms, median=0.173 ms, max=18.713 ms, 99th percentile=12.754 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.005 ms, max=10.375 ms, 99th percentile=3.439 ms
+21:05:37.833: audio_thread(BW MULT REC Plateia): min=0.014 ms, median=0.136 ms, max=0.409 ms, 99th percentile=0.244 ms
+21:05:37.833:  ┗receive_audio: min=0.002 ms, median=0.118 ms, max=0.391 ms, 99th percentile=0.225 ms
+21:05:37.833:    ┣buffer_audio: min=0.001 ms, median=0.001 ms, max=0.049 ms, 99th percentile=0.007 ms
+21:05:37.833:    ┗do_encode: min=0.014 ms, median=0.114 ms, max=0.387 ms, 99th percentile=0.225 ms
+21:05:37.833:      ┣encode(BW MULT REC som do input): min=0.009 ms, median=0.108 ms, max=0.28 ms, 99th percentile=0.131 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.005 ms, max=0.29 ms, 99th percentile=0.017 ms
+21:05:37.833: audio_thread(BW MULT REC Claroes): min=0.014 ms, median=0.131 ms, max=10.006 ms, 99th percentile=3.014 ms
+21:05:37.833:  ┗receive_audio: min=0.002 ms, median=0.112 ms, max=9.988 ms, 99th percentile=2.997 ms
+21:05:37.833:    ┣buffer_audio: min=0.001 ms, median=0.001 ms, max=0.05 ms, 99th percentile=0.007 ms
+21:05:37.833:    ┗do_encode: min=0.015 ms, median=0.109 ms, max=9.984 ms, 99th percentile=3.064 ms
+21:05:37.833:      ┣encode(BW MULT REC som do input): min=0.011 ms, median=0.103 ms, max=9.979 ms, 99th percentile=2.99 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.004 ms, max=3.035 ms, 99th percentile=0.102 ms
+21:05:37.833: audio_thread(BW MULT REC Voz do palco): min=0.016 ms, median=0.047 ms, max=4.746 ms, 99th percentile=0.221 ms
+21:05:37.833: video_thread(video): min=0.143 ms, median=0.187 ms, max=10.16 ms, 99th percentile=9.846 ms
+21:05:37.833:  ┗receive_video: min=0.114 ms, median=0.165 ms, max=10.115 ms, 99th percentile=4.485 ms, 1.31236 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.114 ms, median=0.164 ms, max=10.115 ms, 99th percentile=4.484 ms
+21:05:37.833:      ┣encode(BW MULT REC imagem): min=0.111 ms, median=0.156 ms, max=10.107 ms, 99th percentile=4.472 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.005 ms, max=0.295 ms, 99th percentile=0.029 ms
+21:05:37.833: video_thread(video): min=0.141 ms, median=0.302 ms, max=13.932 ms, 99th percentile=10.927 ms
+21:05:37.833:  ┗receive_video: min=0.111 ms, median=0.181 ms, max=13.926 ms, 99th percentile=10.466 ms, 1.31236 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.111 ms, median=0.18 ms, max=13.925 ms, 99th percentile=10.465 ms
+21:05:37.833:      ┣encode(BW MULT REC imagem): min=0.108 ms, median=0.17 ms, max=13.919 ms, 99th percentile=10.459 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.005 ms, max=9.394 ms, 99th percentile=0.085 ms
+21:05:37.833: audio_thread(BW MULT REC Plateia): min=0.014 ms, median=0.132 ms, max=2.475 ms, 99th percentile=0.266 ms
+21:05:37.833:  ┗receive_audio: min=0.002 ms, median=0.114 ms, max=2.457 ms, 99th percentile=0.227 ms
+21:05:37.833:    ┣buffer_audio: min=0.001 ms, median=0.001 ms, max=0.088 ms, 99th percentile=0.012 ms
+21:05:37.833:    ┗do_encode: min=0.026 ms, median=0.111 ms, max=2.452 ms, 99th percentile=0.223 ms
+21:05:37.833:      ┣encode(BW MULT REC som do input): min=0.02 ms, median=0.105 ms, max=0.222 ms, 99th percentile=0.16 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.004 ms, max=2.346 ms, 99th percentile=0.039 ms
+21:05:37.833: audio_thread(BW MULT REC Claroes): min=0.014 ms, median=0.125 ms, max=7.703 ms, 99th percentile=3.032 ms
+21:05:37.833:  ┗receive_audio: min=0.002 ms, median=0.107 ms, max=7.684 ms, 99th percentile=3.022 ms
+21:05:37.833:    ┣buffer_audio: min=0.001 ms, median=0.001 ms, max=0.063 ms, 99th percentile=0.011 ms
+21:05:37.833:    ┗do_encode: min=0.008 ms, median=0.104 ms, max=7.681 ms, 99th percentile=3.019 ms
+21:05:37.833:      ┣encode(BW MULT REC som do input): min=0.006 ms, median=0.098 ms, max=7.672 ms, 99th percentile=3.01 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.004 ms, max=2.151 ms, 99th percentile=0.094 ms
+21:05:37.833: audio_thread(BW MULT REC Voz do palco): min=0.014 ms, median=0.049 ms, max=6.021 ms, 99th percentile=0.241 ms
+21:05:37.833: video_thread(video): min=0.143 ms, median=0.192 ms, max=10.965 ms, 99th percentile=9.852 ms
+21:05:37.833:  ┗receive_video: min=0.114 ms, median=0.164 ms, max=9.771 ms, 99th percentile=4.738 ms, 1.3 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.113 ms, median=0.163 ms, max=9.77 ms, 99th percentile=4.738 ms
+21:05:37.833:      ┣encode(BW MULT REC imagem): min=0.111 ms, median=0.155 ms, max=9.762 ms, 99th percentile=4.733 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.005 ms, max=0.191 ms, 99th percentile=0.03 ms
+21:05:37.833: video_thread(video): min=0.001 ms, median=0.31 ms, max=15.101 ms, 99th percentile=13.769 ms
+21:05:37.833:  ┗receive_video: min=0.114 ms, median=0.184 ms, max=14.955 ms, 99th percentile=13.004 ms, 1.29773 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.114 ms, median=0.183 ms, max=14.954 ms, 99th percentile=13.004 ms
+21:05:37.833:      ┣encode(BW MULT REC imagem): min=0.111 ms, median=0.173 ms, max=14.95 ms, 99th percentile=12.999 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.004 ms, max=9.64 ms, 99th percentile=0.105 ms
+21:05:37.833: audio_thread(BW MULT REC Plateia): min=0.013 ms, median=0.126 ms, max=0.323 ms, 99th percentile=0.228 ms
+21:05:37.833:  ┗receive_audio: min=0.001 ms, median=0.108 ms, max=0.303 ms, 99th percentile=0.206 ms
+21:05:37.833:    ┣buffer_audio: min=0.001 ms, median=0.001 ms, max=0.066 ms, 99th percentile=0.004 ms
+21:05:37.833:    ┗do_encode: min=0.028 ms, median=0.105 ms, max=0.299 ms, 99th percentile=0.184 ms
+21:05:37.833:      ┣encode(BW MULT REC som do input): min=0.022 ms, median=0.1 ms, max=0.268 ms, 99th percentile=0.134 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.003 ms, max=0.206 ms, 99th percentile=0.011 ms
+21:05:37.833: audio_thread(BW MULT REC Claroes): min=0.013 ms, median=0.123 ms, max=16.285 ms, 99th percentile=2.599 ms
+21:05:37.833:  ┗receive_audio: min=0.001 ms, median=0.105 ms, max=16.266 ms, 99th percentile=2.582 ms
+21:05:37.833:    ┣buffer_audio: min=0.001 ms, median=0.001 ms, max=0.05 ms, 99th percentile=0.002 ms
+21:05:37.833:    ┗do_encode: min=0.013 ms, median=0.102 ms, max=16.262 ms, 99th percentile=2.58 ms
+21:05:37.833:      ┣encode(BW MULT REC som do input): min=0.01 ms, median=0.097 ms, max=5.982 ms, 99th percentile=2.534 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.003 ms, max=14.559 ms, 99th percentile=0.033 ms
+21:05:37.833: audio_thread(BW MULT REC Voz do palco): min=0.015 ms, median=0.044 ms, max=0.328 ms, 99th percentile=0.19 ms
+21:05:37.833: video_thread(video): min=0.148 ms, median=0.293 ms, max=31.675 ms, 99th percentile=14.639 ms
+21:05:37.833:  ┗receive_video: min=0.116 ms, median=0.174 ms, max=31.669 ms, 99th percentile=9.928 ms, 1.43556 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.116 ms, median=0.173 ms, max=31.668 ms, 99th percentile=9.926 ms
+21:05:37.833:      ┣encode(BW MULT REC imagem): min=0.112 ms, median=0.166 ms, max=31.66 ms, 99th percentile=9.917 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.004 ms, max=1.587 ms, 99th percentile=0.033 ms
+21:05:37.833: video_thread(video): min=0.142 ms, median=0.286 ms, max=33.65 ms, 99th percentile=19.398 ms
+21:05:37.833:  ┗receive_video: min=0.115 ms, median=0.186 ms, max=32.755 ms, 99th percentile=17.548 ms, 1.31587 calls per parent call
+21:05:37.833:    ┗do_encode: min=0.115 ms, median=0.185 ms, max=32.755 ms, 99th percentile=17.547 ms
+21:05:37.833:      ┣encode(BW MULT REC imagem): min=0.113 ms, median=0.176 ms, max=32.745 ms, 99th percentile=17.543 ms
+21:05:37.833:      ┗send_packet: min=0.001 ms, median=0.004 ms, max=16.591 ms, 99th percentile=0.121 ms
+21:05:37.833: audio_thread(H�h/�): min=0.014 ms, median=0.045 ms, max=2.964 ms, 99th percentile=0.233 ms
+21:05:37.833: =================================================
+21:05:37.833: == Profiler Time Between Calls ==================
+21:05:37.833: obs_hotkey_thread(25 ms): min=24.071 ms, median=29.956 ms, max=151.716 ms, 13.9589% within ±2% of 25 ms (1.08593% lower, 84.9552% higher)
+21:05:37.833: obs_graphics_thread(33.3333 ms): min=4.832 ms, median=33.334 ms, max=164.36 ms, 70.4922% within ±2% of 33.333 ms (5.34974% lower, 24.158% higher)
+21:05:37.833: =================================================
+21:05:37.902: Number of memory leaks: 0
