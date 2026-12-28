@@ -150,7 +150,10 @@ void BWJanela::Caber()
 		return;
 	}
 	const QRect livre = screen()->availableGeometry();
-	const int l = std::min(std::max(width(), painel->minimumSizeHint().width() + 14), livre.width() - 20);
+	/* o que vale é o que a tela mostra: painel mais largo que a vista = botão cortado na direita */
+	QWidget *vista = painel->parentWidget();
+	const int falta = vista ? std::max(0, painel->width() - vista->width()) : 0;
+	const int l = std::min(std::max(width() + falta, painel->minimumSizeHint().width() + 14), livre.width() - 20);
 	const int topo = std::max(livre.top(), std::min(y(), livre.bottom() - height() - Barra() - 8));
 	if (l != width()) {
 		resize(l, height());
@@ -170,7 +173,7 @@ void BWJanela::Mostrar()
 		/* restoreGeometry já traz para a tela que existe a janela de um monitor que foi desligado */
 		if (!guardado || !*guardado || !restoreGeometry(QByteArray::fromBase64(guardado))) {
 			PrimeiroLugar();
-			for (int ms : {0, 200, 700}) {
+			for (int ms : {0, 200, 900, 1600}) {
 				QTimer::singleShot(ms, this, &BWJanela::Caber);
 			}
 		}

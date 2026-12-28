@@ -912,7 +912,6 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		});
 		linhaVer->addWidget(fundosDaPrevia[i]);
 	}
-	linhaVer->addStretch(1);
 	medidores = new QPushButton(T("Medidores"), this);
 	medidores->setCheckable(true);
 	medidores->setToolTip(T("Forma de onda e vetorscópio da imagem ajustada"));
@@ -921,7 +920,9 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	estadoDaImagem = new QLabel(this);
 	estadoDaImagem->setObjectName("bwAjustarNota");
 	/* sem nome próprio: o leitor de tela (e a prova) lê o próprio texto */
-	linhaVer->addWidget(estadoDaImagem);
+	/* o texto chega quase um segundo depois de abrir: ele cabe no que sobrar, sem alargar a tela */
+	estadoDaImagem->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+	linhaVer->addWidget(estadoDaImagem, 1);
 	esquerda->addLayout(linhaVer);
 
 	previa = new BWArraste(this);
