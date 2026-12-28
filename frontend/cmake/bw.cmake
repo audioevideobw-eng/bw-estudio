@@ -42,6 +42,8 @@ target_sources(
     bw/BWReuniao.hpp
     bw/BWRotas.cpp
     bw/BWRotas.hpp
+    bw/BWRotasDeVideo.cpp
+    bw/BWRotasDeVideo.hpp
     bw/BWRotasPainel.cpp
     bw/BWRotasPainel.hpp
     bw/BWRec.cpp
