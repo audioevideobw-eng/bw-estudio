@@ -1,0 +1,17 @@
+﻿=== PROVA INPUT DE JANELA E MOSAICO em 2026-12-28 23:27:14Z ===
+maquina do GitHub, sem aparelho de som e com uma tela so: Fone e Telao saem para arquivos de bancada; um canto da tela faz as vezes de saida de video
+[PASSOU] o Explorador de Arquivos abriu (Windows - File Explorer)
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+  sem input de janela, a mesa por cima: Chrome diz 'OCLU visible 2758 - Google Chrome'
+[FALHOU] controle: coberto por janela opaca, o Chrome para de desenhar 
+--- 1. Explorador de Arquivos: a janela inteira, com as abas e a barra
+[PASSOU] o alto da janela (abas e barra) nao sai preto (1600 x 852; 0% de pontos pretos nos primeiros 130)
+--- 2. Chrome todo coberto pela mesa
+[PASSOU] com o input de janela na mesa, o Chrome continua desenhando mesmo coberto (OCLU visible 4486 - Google Chrome | OCLU visible 4678 - Google Chrome)
+[PASSOU] a imagem do Chrome no input esta viva (a cor da pagina muda) (Color [A=255, R=200, G=98, B=90] -> Color [A=255, R=200, G=103, B=90])
+[PASSOU] com a mesa a 254 de 255, o NO AR continua com imagem na tela (216 pontos)
+--- 3. Adicionar input: ampliado vira mosaico
+[PASSOU] todos os controles foram achados e aceitaram o comando (0 falhas)
+[PASSOU] fechou sozinho com UM pedido 
+=== FIM: 1 falha(s) ===
+  falhou: controle: coberto por janela opaca, o Chrome para de desenhar
