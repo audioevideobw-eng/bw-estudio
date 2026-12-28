@@ -8,6 +8,7 @@
 #include <qt-wrappers.hpp>
 #include <util/base.h>
 
+#include <QCoreApplication>
 #include <QTimer>
 
 #include <algorithm>
@@ -263,7 +264,7 @@ void BWOverlay::Instalar(QObject *dono)
 	}
 	DeFabrica();
 	sinais = new BWOverlaySinais(dono);
-	QObject::connect(sinais, &QObject::destroyed, []() {
+	QObject::connect(sinais, &QObject::destroyed, qApp, []() {
 		obs_frontend_remove_event_callback(Evento, nullptr);
 		obs_frontend_remove_save_callback(Guardar, nullptr);
 		sinais = nullptr;
