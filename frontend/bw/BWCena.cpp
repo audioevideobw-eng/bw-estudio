@@ -605,9 +605,13 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 		PorPar("uv_tam", uvL * dl / L, uvA * da / A);
 		const char *como = escala < 0.3f ? "Muitos" : (escala < 0.95f ? "RetoQuatro" : "Reto");
 		if (escala < 0.3f) {
+			/* "Muitos" usa todos os valores: no Windows, um que nunca foi posto faz a placa recusar o desenho inteiro */
 			PorNumero("raio", 0.0f);
 			PorNumero("borda", 0.0f);
+			gs_effect_set_vec4(gs_effect_get_param_by_name(efeito, "cor_borda"), &d.corDaBorda);
 			PorNumero("sombra", 0.0f);
+			PorNumero("sombra_tam", 1.0f);
+			PorNumero("sombra_desce", 0.0f);
 			PorNumero("suave", 0.0f);
 			PorNumero("opacidade", 1.0f);
 		}

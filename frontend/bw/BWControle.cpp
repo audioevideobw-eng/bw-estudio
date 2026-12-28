@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: controle remoto e atalhos (ver BWControle.hpp).
 ******************************************************************************/
 #include "BWControle.hpp"
+#include "BWEstilo.hpp"
 #include "BWCamadas.hpp"
 #include "BWPip.hpp"
 #include "BWVideos.hpp"
@@ -180,6 +181,8 @@ BWControlePainel::BWControlePainel(QWidget *parent) : QDialog(parent)
 {
 	setWindowTitle(T("Controle remoto"));
 	setObjectName("bwControle");
+	setAttribute(Qt::WA_StyledBackground, true);
+	setStyleSheet(BWEstilos::Folha("bwControle"));
 	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
 	setMinimumWidth(520);
 

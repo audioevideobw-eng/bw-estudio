@@ -41,8 +41,10 @@ public:
 	void Abrir();
 	void Fechar();
 	std::function<void()> aoVoltar;
+	QSize sizeHint() const override;
 
 private:
+	QWidget *miolo = nullptr;
 	struct Linha {
 		OBSWeakSource fonte;
 		QWidget *quadro = nullptr;

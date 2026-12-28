@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: vinheta animada na troca (ver BWVinheta.hpp).
 ******************************************************************************/
 #include "BWVinheta.hpp"
+#include "BWEstilo.hpp"
 #include "BWTocador.hpp"
 
 #include <qt-wrappers.hpp>
@@ -466,6 +467,8 @@ BWVinhetaPainel::BWVinhetaPainel(QWidget *parent) : QDialog(parent)
 {
 	setWindowTitle(T("Vinheta"));
 	setObjectName("bwVinheta");
+	setAttribute(Qt::WA_StyledBackground, true);
+	setStyleSheet(BWEstilos::Folha("bwVinheta"));
 	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
 	setMinimumWidth(460);
 

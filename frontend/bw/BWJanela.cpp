@@ -15,6 +15,8 @@
 #include <QScrollArea>
 #include <QSplitter>
 #include <QSplitterHandle>
+#include <QStyle>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -89,7 +91,7 @@ QSplitter *BWDivisorDeLados(QWidget *esquerda, QWidget *direita, QWidget *dono)
 BWJanela::BWJanela(const QByteArray &chave_, const QString &titulo, QWidget *painel_, QWidget *dona)
 	: QWidget(dona, Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint | Qt::WindowSystemMenuHint |
 				Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint),
-	  chave("Janela." + chave_),
+	  chave("Janela2." + chave_),
 	  painel(painel_)
 {
 	setObjectName("bwJanela");
@@ -120,12 +122,43 @@ void BWJanela::PrimeiroLugar()
 	const QWidget *mesa = parentWidget() ? parentWidget()->window() : nullptr;
 	QScreen *tela = mesa ? mesa->screen() : screen();
 	const QRect livre = tela ? tela->availableGeometry() : QRect(0, 0, 1366, 728);
+	/* as letras do estilo só valem depois de "polir": medir antes dava uma janela estreita, com botão cortado na direita */
+	ensurePolished();
+	for (QWidget *w : painel->findChildren<QWidget *>()) {
+		w->ensurePolished();
+	}
 	const QSize minimo = painel->minimumSizeHint(), pede = minimo.expandedTo(painel->sizeHint());
-	/* o que o painel pede, sem tomar a tela: até 8 décimos da largura e 7 da altura */
-	const int l = std::min(std::clamp(pede.width() + 20, 900, std::max(900, livre.width() * 8 / 10)), livre.width() - 20);
-	const int a = std::min(std::clamp(pede.height(), 480, std::max(480, livre.height() * 7 / 10)), livre.height() - 60);
+	/* o que o painel pede, sem tomar a tela: até 8 décimos dela, ou mais se o mínimo do painel precisar */
+	const int l = std::min(std::max(std::clamp(pede.width() + 20, 900, std::max(900, livre.width() * 9 / 10)), minimo.width() + 14),
+			       livre.width() - 20);
+	const int a = std::min(std::clamp(pede.height(), 480, std::max(480, livre.height() * 8 / 10)), livre.height() - 60);
 	resize(l, a);
-	move(livre.left() + (livre.width() - l) / 2, livre.bottom() - a - 12);
+	move(livre.left() + (livre.width() - l) / 2, livre.bottom() - a - Barra() - 8);
+}
+
+/* altura da barra de título do sistema: o lugar da janela conta a barra, o tamanho não conta */
+int BWJanela::Barra() const
+{
+	const int real = frameGeometry().height() - height();
+	return real > 0 ? real : style()->pixelMetric(QStyle::PM_TitleBarHeight) + 8;
+}
+
+/* aberta pela primeira vez, a janela cresce se alguma parte ainda ficou de fora, sem sair da tela */
+void BWJanela::Caber()
+{
+	if (!aberta || isMaximized() || !screen()) {
+		return;
+	}
+	const QRect livre = screen()->availableGeometry();
+	const int l = std::min(std::max(width(), painel->minimumSizeHint().width() + 14), livre.width() - 20);
+	const int topo = std::max(livre.top(), std::min(y(), livre.bottom() - height() - Barra() - 8));
+	if (l != width()) {
+		resize(l, height());
+	}
+	const int x0 = std::clamp(x(), livre.left(), std::max(livre.left(), livre.right() - l));
+	if (x0 != x() || topo != y()) {
+		move(x0, topo);
+	}
 }
 
 void BWJanela::Mostrar()
@@ -137,6 +170,9 @@ void BWJanela::Mostrar()
 		/* restoreGeometry já traz para a tela que existe a janela de um monitor que foi desligado */
 		if (!guardado || !*guardado || !restoreGeometry(QByteArray::fromBase64(guardado))) {
 			PrimeiroLugar();
+			for (int ms : {0, 200, 700}) {
+				QTimer::singleShot(ms, this, &BWJanela::Caber);
+			}
 		}
 	}
 	aberta = true;
@@ -168,6 +204,8 @@ void BWJanela::closeEvent(QCloseEvent *evento)
 	evento->ignore();
 	if (aoFechar) {
 		aoFechar();
+	} else {
+		Esconder(); /* sem dono que cuide, o X fecha assim mesmo */
 	}
 }
 

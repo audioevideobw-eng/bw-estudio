@@ -49,6 +49,8 @@ protected:
 
 private:
 	void PrimeiroLugar();
+	void Caber();
+	int Barra() const;
 
 	QByteArray chave;
 	QWidget *painel = nullptr;

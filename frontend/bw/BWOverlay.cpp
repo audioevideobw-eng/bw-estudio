@@ -435,7 +435,7 @@ bool BWOverlay::PorNaCasa(int numero, int tipo, obs_source_t *fonte, QString *po
 		}
 	}
 	antesDeZerar.clear();
-	blog(LOG_INFO, "[BW overlay] numero %d: %s", numero, QT_TO_UTF8(tipo == Vazio ? T("vazio") : NomeDaCasa(numero)));
+	blog(LOG_INFO, "[BW overlay] numero %d: %s", numero, QT_TO_UTF8((tipo == Vazio ? T("vazio") : NomeDaCasa(numero))));
 	Avisar();
 	return true;
 }

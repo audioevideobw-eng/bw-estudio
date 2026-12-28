@@ -523,6 +523,8 @@ BWCronometro::BWCronometro(QWidget *parent) : QWidget(parent)
 	comecar->setObjectName("bwForte");
 	linha->addWidget(comecar);
 	QPushButton *zerar = new QPushButton(T("Voltar ao começo"), this);
+	comecar->setMinimumWidth(150); /* cabe "Começar a contar" e "Parar a contagem" */
+	zerar->setMinimumWidth(140);
 	linha->addWidget(zerar);
 	meio->addLayout(linha);
 	tela = new BWArraste(this);

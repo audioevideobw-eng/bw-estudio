@@ -153,9 +153,10 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 	QScrollArea *rolagem = new QScrollArea(this);
 	rolagem->setWidgetResizable(true);
 	rolagem->setFrameShape(QFrame::NoFrame);
-	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	/* sem a barra, numa janela estreita as últimas saídas (OUT HDMI, OUT P2 FONE) sumiam sem aviso */
+	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 	rolagem->setAccessibleName(T("Tabela das rotas de áudio"));
-	QWidget *miolo = new QWidget(rolagem);
+	miolo = new QWidget(rolagem);
 	miolo->setObjectName("bwRotasMiolo");
 	rolagem->setWidget(miolo);
 	coluna->addWidget(rolagem, 1);
@@ -1050,4 +1051,11 @@ void BWRotasPainel::EncherAparelhos(bool forcar)
 		caixa->setCurrentIndex(indice);
 		caixa->setToolTip(T("Aparelho de som da saída %1: %2").arg(T(BWRotas::Nome(mistura)), caixa->currentText()));
 	}
+}
+
+/* a janela abre do tamanho da tabela inteira, se a tela deixar */
+QSize BWRotasPainel::sizeHint() const
+{
+	const QSize base = QWidget::sizeHint();
+	return miolo ? QSize(std::max(base.width(), miolo->sizeHint().width() + 56), base.height() + 60) : base;
 }
