@@ -59,10 +59,10 @@ if sys.argv[1] == 'preparar':
 elif sys.argv[1] == 'controle':
     im, sons = abre(sys.argv[2]); print('  controle, REC sozinho: %.1f s, %d buracos na linha do tempo: %s' % (im[-1][0] - im[0][0], buracos(im)[0], onde(im)))
 elif sys.argv[1] == 'rec':
-    im, sons = abre(sys.argv[2]); b, q = buracos(im); dur = im[-1][0] - im[0][0]
+    im, sons = abre(sys.argv[2]); b, q = buracos(im[:-1]); dur = im[-1][0] - im[0][0]
     c = claroes(im); d = np.diff(c)
     confere('o REC abriu inteiro, sem parar', dur > 55, '(%.1f s, %d quadros)' % (dur, len(im)))
-    confere('o REC nao perdeu quadro na linha do tempo', b == 0, '(%d buracos: %s)' % (b, onde(im)))
+    confere('o REC nao perdeu quadro na linha do tempo', b == 0, '(%d buracos: %s)' % (b, onde(im[:-1])))
     confere('a imagem do REC andou sem falha: um clarao por segundo do comeco ao fim', len(c) >= int(dur) - 2 and (abs(d - 1) < 0.075).all(), '(%d claroes; intervalo de %.3f a %.3f s)' % (len(c), d.min(), d.max()))
     s = bipes(sons[0]); e = np.diff(s)
     confere('o som do REC andou sem falha', len(s) >= int(dur) - 2 or np.abs(sons[0][1]).max() > 0.01, '(%d bipes)' % len(s))

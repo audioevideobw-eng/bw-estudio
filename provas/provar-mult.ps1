@@ -209,12 +209,19 @@ $perf = Join-Path $appBW 'basic\profiles\Rotas\basic.ini'
 $arqCenas = Join-Path $appBW 'basic\scenes\Convencao.json'
 & python $py preparar $arqCenas (Join-Path $pasta 'claroes.mp4') (Join-Path $pasta 'voz.wav')
 function Alvo([string]$comeco) { foreach ($e in (Elementos $id)) { try { if ($e.Current.Name -like "$comeco*" -and $e.Current.ControlType.ProgrammaticName -match 'Button|CheckBox') { return $e } } catch {} }; return $null }
-# vira a marca pelo proprio botao: a lista rola, e o rato so alcanca o que esta a vista
+# rola a lista com a roda do rato ate o botao ficar a vista, e clica: como o operador faz
 function Vira([string]$nome) {
-    $e = Acha $id $nome; $tp = $null
-    if ($e -and $e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$tp)) { $tp.Toggle(); Start-Sleep -Milliseconds 700; return }
-    Diz "  (nao achei '$nome')"; $script:semControle++
+    for ($v = 0; $v -lt 25; $v++) {
+        $e = Acha $id $nome; $lista = Acha $id 'Inputs do MULT REC'
+        if (-not $e -or -not $lista) { break }
+        $r = $e.Current.BoundingRectangle; $l = $lista.Current.BoundingRectangle
+        if ($r.Top -ge $l.Top - 1 -and $r.Bottom -le $l.Bottom + 1) { Clica $e 800 | Out-Null; return }
+        [BW.Mouse]::SetCursorPos([int]($l.X + $l.Width / 2), [int]($l.Y + $l.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 150
+        [Rodinha]::Gira($(if ($r.Bottom -gt $l.Bottom) { -120 } else { 120 })); Start-Sleep -Milliseconds 300
+    }
+    Diz "  (nao alcancei '$nome')"; $script:semControle++
 }
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class Rodinha { [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, int d, UIntPtr e); public static void Gira(int d) { mouse_event(0x0800, 0, 0, d, UIntPtr.Zero); } }'
 function Ligados { return @(Registro | Where-Object { $_ -match 'BW mult rec\] LIGADO' }).Count }
 function Arquivos { return @(Get-ChildItem $mult -File | Sort-Object Name) }
 function Estat { return (Pede 'GetStats' $null).responseData }
