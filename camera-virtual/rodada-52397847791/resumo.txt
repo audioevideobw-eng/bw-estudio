@@ -1,0 +1,52 @@
+﻿=== PROVA da tela SOM E ROTAS (3.14 no desenho) em 2026-12-28 22:21:15Z ===
+=== PROVA NOITE SOM (A nomes, B Mistura, C Reuniao, I Ajustes, K Rotas de video) em 2026-12-28 22:21:15Z ===
+maquina do GitHub, sem aparelho de som e com uma tela so: Fone e Telao saem para arquivos de bancada; um canto da tela faz as vezes de saida de video
+=== ITEM L: camera virtual com imagem propria, em 2026-12-28 22:21:16Z ===
+--- 1. Sem a camera registrada no Windows: um toque no botao liga neste PC (aqui a maquina nao pergunta; no PC do dono o Windows pede o Sim)
+[PASSOU] preparo: a camera do BW nao esta registrada nesta maquina 
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+[PASSOU] a coluna diz: Câmera virtual não registrada neste PC 
+[PASSOU] as linhas da coluna existem (PROGRAMA, PREVIEW e as fontes) e as duas que o motor nao tem dizem isso 
+[PASSOU] um toque registra a camera, com o programa aberto, e nao liga sozinha 
+[PASSOU] na mesma abertura, OUTRO programa ja le a camera (lido: COR 31 56 116 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow))
+[PASSOU] a mesa mostra a camera virtual ligada 
+[PASSOU] o programa fechou sozinho 
+--- 2. Camera registrada nesta maquina de teste (regsvr32 do modulo do pacote: obs-virtualcam-module64.dll)
+[PASSOU] o pacote traz os dois modulos da camera (64 e 32 bits) 
+[PASSOU] camera registrada (so aqui, na maquina do GitHub) 
+  antes de o BW ligar, outro programa le a camera assim: COR 16 18 19 640x360 quadros=30 variacao=25.2 pelo ffmpeg (DirectShow)
+[PASSOU] controle remoto ligou de novo 
+[PASSOU] de fabrica: desligada e no PROGRAMA 
+  30 s com a camera DESLIGADA: quadros de desenho pulados 0 de 900; de saida pulados 0
+[PASSOU] marcar Plateia: fica escolhida, PROGRAMA desmarca, e a camera NAO liga sozinha 
+[PASSOU] ligar no alto da coluna: a camera liga 
+[PASSOU] OUTRO programa le a camera: e a Plateia, com o Palco aberto NO AR (lido: COR 89 33 73 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow) = Plateia; esperado 94 42 74; no ar: Palco aberto, que seria 31 59 122)
+[PASSOU] trocar para a PREVIEW com ela ligada: a camera NAO cai e mostra a previa (Slides) (lido: COR 232 232 232 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow) = Slides; esperado 234 234 234)
+[PASSOU] a previa mudou na mesa: a camera acompanha (Reunião Teams), sem cair (lido: COR 45 101 56 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow) = Reunião Teams; esperado 42 94 58)
+[PASSOU] trocar para outra fonte: sem cair, mostra o Notebook do palco (lido: COR 93 97 42 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow) = Notebook do palco; esperado 94 94 42)
+[PASSOU] voltar ao PROGRAMA com ela ligada: reinicia sozinha, volta ligada e mostra o que esta NO AR (lido: COR 31 56 116 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow) = Celular BW; esperado 31 59 122)
+  MEDIDA: do pedido ate a camera voltar (PROGRAMA <- fonte): 127 ms sem sinal
+[PASSOU] o aviso do reinicio aparece na tela 
+  30 s com a camera LIGADA (no PROGRAMA): quadros de desenho pulados 0 de 900; de saida pulados 0
+  MEDIDA: do pedido ate a camera voltar (PROGRAMA -> fonte): 137 ms sem sinal
+[PASSOU] preparo: a camera mostra o Vídeo de abertura (lido: COR 15 15 15 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow) = Vídeo de abertura)
+  30 s com a camera LIGADA (numa FONTE, imagem propria): quadros de desenho pulados 8 de 900; de saida pulados 0
+[PASSOU] fonte apagada com a camera ligada: volta ao PROGRAMA, continua ligada e avisa (lido: COR 31 56 116 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow) = Celular BW; esperado 31 59 122)
+[PASSOU] e nao ficou a imagem da fonte apagada parada (lido: COR 31 56 116 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow))
+[PASSOU] desligar no alto da coluna: a camera desliga 
+[PASSOU] o programa fechou sozinho (2) 
+[PASSOU] a escolha esta no arquivo do evento (modules/bw_camera_virtual) 
+[PASSOU] controle remoto ligou (3) 
+[PASSOU] evento reaberto: a PREVIEW continua escolhida e a camera NAO liga sozinha 
+[PASSOU] o programa fechou sozinho (3) 
+[PASSOU] controle remoto ligou (4) 
+[PASSOU] evento reaberto com uma FONTE escolhida: a Plateia continua escolhida 
+[PASSOU] ligada depois de reabrir: mostra a Plateia (lido: COR 89 33 73 640x360 quadros=30 variacao=0.0 pelo ffmpeg (DirectShow) = Plateia; esperado 94 42 74)
+[PASSOU] nenhuma troca recusada pelo motor nem camera que nao voltou (0)
+[PASSOU] o programa fechou sozinho (4) 
+  regsvr32 /u /s obs-virtualcam-module64.dll: codigo 0
+  regsvr32 /u /s obs-virtualcam-module32.dll: codigo 0
+  regsvr32 /u /s obs-virtualcam-module64.dll: codigo 0
+  regsvr32 /u /s obs-virtualcam-module32.dll: codigo 0
+pedidos recusados pelo controle remoto: 0; controles nao achados: 0
+=== FIM: 0 falha(s) ===
