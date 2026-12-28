@@ -8,8 +8,13 @@
 #include "BWTelas.hpp"
 
 #include <obs-frontend-api.h>
+#include <util/platform.h>
+#include <utility/VCamConfig.hpp>
 
+#include <QApplication>
 #include <QGridLayout>
+#include <QMainWindow>
+#include <QMetaObject>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
@@ -26,6 +31,302 @@ QString T(const char *texto)
 }
 const char *const kFixas[4] = {"PROGRAMA (NO AR)", "PROGRAMA sem GC", "PRÉVIA", "TELA PRETA"};
 } // namespace
+
+
+/* ===================== CÂMERA VIRTUAL com imagem própria (item L) ===================== */
+
+namespace {
+BWCameraVirtual *gCamera = nullptr;
+
+/* o motor guarda a escolha em OBSBasic::vcamConfig e só a troca por estes dois caminhos (os mesmos da janela do OBS) */
+bool MandarAoMotor(const VCamConfig &escolha, bool reiniciar)
+{
+	QMainWindow *principal = static_cast<QMainWindow *>(obs_frontend_get_main_window());
+	if (!principal) {
+		return false;
+	}
+	return QMetaObject::invokeMethod(principal, reiniciar ? "RestartVirtualCam" : "UpdateVirtualCamConfig", Qt::DirectConnection,
+					 Q_ARG(VCamConfig, escolha));
+}
+} // namespace
+
+BWCameraVirtual::BWCameraVirtual(QObject *dono) : QObject(dono)
+{
+	vigia = new QTimer(this);
+	vigia->setInterval(1000);
+	connect(vigia, &QTimer::timeout, this, [this]() { Vigiar(); });
+	vigia->start();
+}
+
+BWCameraVirtual *BWCameraVirtual::Instalar(QObject *dono)
+{
+	if (!gCamera) {
+		gCamera = new BWCameraVirtual(dono);
+		obs_frontend_add_event_callback(BWCameraVirtual::Evento, gCamera);
+		obs_frontend_add_save_callback(BWCameraVirtual::GuardarOuCarregar, gCamera);
+	}
+	return gCamera;
+}
+
+BWCameraVirtual *BWCameraVirtual::Motor()
+{
+	return gCamera;
+}
+
+bool BWCameraVirtual::Existe() const
+{
+	return (obs_get_output_flags(VIRTUAL_CAM_ID) & OBS_OUTPUT_VIDEO) != 0;
+}
+
+bool BWCameraVirtual::Ligada() const
+{
+	return obs_frontend_virtualcam_active();
+}
+
+OBSSource BWCameraVirtual::Fonte() const
+{
+	return OBSGetStrongRef(fonte);
+}
+
+void BWCameraVirtual::GuardarOuCarregar(obs_data_t *modulos, bool guardando, void *dados)
+{
+	BWCameraVirtual *eu = static_cast<BWCameraVirtual *>(dados);
+	if (guardando) {
+		OBSDataAutoRelease d = obs_data_create();
+		obs_data_set_int(d, "tipo", eu->tipo);
+		obs_data_set_string(d, "fonte", eu->tipo == BWImagemDeSaida::Fonte ? eu->nomeDaFonte.c_str() : "");
+		obs_data_set_string(d, "fonte_uuid", eu->tipo == BWImagemDeSaida::Fonte ? eu->uuidDaFonte.c_str() : "");
+		obs_data_set_obj(modulos, "bw_camera_virtual", d);
+		return;
+	}
+	/* abrindo o evento: só lê; quem aplica é o fim da abertura (as fontes já estão todas de pé) */
+	OBSDataAutoRelease d = obs_data_get_obj(modulos, "bw_camera_virtual");
+	eu->tipo = BWImagemDeSaida::Master; /* de fábrica, e em evento salvo antes de isto existir */
+	eu->motorSabe = false;
+	eu->fonte = nullptr;
+	eu->nomeDaFonte.clear();
+	eu->uuidDaFonte.clear();
+	if (!d) {
+		return;
+	}
+	const int lido = int(obs_data_get_int(d, "tipo"));
+	if (lido == BWImagemDeSaida::Previa) {
+		eu->tipo = lido;
+	} else if (lido == BWImagemDeSaida::Fonte) {
+		OBSSourceAutoRelease f = obs_get_source_by_uuid(obs_data_get_string(d, "fonte_uuid"));
+		if (!f) {
+			f = obs_get_source_by_name(obs_data_get_string(d, "fonte"));
+		}
+		if (f) {
+			eu->tipo = lido;
+			eu->fonte = OBSGetWeakRef(f);
+			eu->nomeDaFonte = obs_source_get_name(f);
+			eu->uuidDaFonte = obs_source_get_uuid(f);
+		} else {
+			blog(LOG_WARNING, "[BW camera virtual] a fonte guardada no evento nao existe mais: fica no PROGRAMA");
+		}
+	}
+}
+
+void BWCameraVirtual::Evento(enum obs_frontend_event evento, void *dados)
+{
+	BWCameraVirtual *eu = static_cast<BWCameraVirtual *>(dados);
+	switch (evento) {
+	case OBS_FRONTEND_EVENT_FINISHED_LOADING:
+	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
+		eu->pronto = true;
+		eu->Aplicar();
+		emit eu->Mudou();
+		break;
+	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP:
+		/* as fontes do evento vão embora. O próprio motor põe a câmera no PROGRAMA ao limpar o evento; aqui só
+		 * paramos de vigiar e soltamos a fonte. O evento novo traz a escolha dele e ela é aplicada no fim da abertura. */
+		eu->pronto = false;
+		eu->motorSabe = false;
+		eu->fonte = nullptr;
+		break;
+	case OBS_FRONTEND_EVENT_VIRTUALCAM_STARTED:
+		if (eu->reiniciando) {
+			const uint64_t ms = (os_gettime_ns() - eu->pedidoDeReinicio) / 1000000ULL;
+			eu->reiniciando = false;
+			blog(LOG_INFO, "[BW camera virtual] reiniciada para trocar de imagem: %llu ms sem sinal", (unsigned long long)ms);
+			emit eu->Aviso(QString::fromUtf8("A câmera virtual reiniciou para trocar de imagem: ficou %1 ms sem sinal.").arg(ms));
+			if (eu->trocaPendente) {
+				eu->trocaPendente = false;
+				eu->Aplicar();
+			}
+		} else {
+			blog(LOG_INFO, "[BW camera virtual] ligada");
+		}
+		emit eu->Mudou();
+		break;
+	case OBS_FRONTEND_EVENT_VIRTUALCAM_STOPPED:
+		if (!eu->reiniciando) {
+			blog(LOG_INFO, "[BW camera virtual] desligada");
+		}
+		emit eu->Mudou();
+		break;
+	case OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN:
+	case OBS_FRONTEND_EVENT_EXIT:
+		eu->saindo = true;
+		eu->pronto = false;
+		eu->vigia->stop();
+		break;
+	default:
+		break;
+	}
+}
+
+/* leva a escolha ao motor. Entre PROGRAMA e as outras o motor pede reinício da câmera (a imagem vem de outro lugar):
+ * faz sozinho e mede quanto tempo ficou sem sinal. Entre PRÉVIA e fontes, troca sem cair. */
+void BWCameraVirtual::Aplicar()
+{
+	if (saindo || !Existe()) {
+		return;
+	}
+	if (reiniciando) {
+		trocaPendente = true; /* a câmera está no meio de um reinício: a troca nova entra quando ela voltar */
+		return;
+	}
+	VCamConfig escolha;
+	std::string nome;
+	if (tipo == BWImagemDeSaida::Previa) {
+		escolha.type = VCamOutputType::PreviewOutput;
+	} else if (tipo == BWImagemDeSaida::Fonte) {
+		escolha.type = VCamOutputType::SourceOutput;
+		escolha.source = nomeDaFonte;
+		nome = nomeDaFonte;
+	} else {
+		escolha.type = VCamOutputType::ProgramView;
+	}
+	const bool ligada = Ligada();
+	const bool eraPrograma = tipoNoMotor == BWImagemDeSaida::Master;
+	const bool seraPrograma = tipo == BWImagemDeSaida::Master;
+	if (motorSabe && tipoNoMotor == tipo && fonteNoMotor == nome) {
+		return; /* nada mudou */
+	}
+	/* logo depois de abrir um evento não dá para saber o que o motor tinha: com a câmera ligada, reinicia (serve nos dois casos) */
+	const bool reiniciar = ligada && (!motorSabe || eraPrograma != seraPrograma);
+	if (reiniciar) {
+		reiniciando = true;
+		pedidoDeReinicio = os_gettime_ns();
+	}
+	if (!MandarAoMotor(escolha, reiniciar)) {
+		reiniciando = false;
+		blog(LOG_ERROR, "[BW camera virtual] o motor nao aceitou a troca de imagem");
+		emit Aviso(QString::fromUtf8("A câmera virtual não aceitou a troca de imagem."));
+		return;
+	}
+	tipoNoMotor = tipo;
+	fonteNoMotor = nome;
+	motorSabe = true;
+	blog(LOG_INFO, "[BW camera virtual] imagem: %s%s%s",
+	     tipo == BWImagemDeSaida::Previa ? "PREVIA" : (tipo == BWImagemDeSaida::Fonte ? "fonte" : "PROGRAMA"),
+	     ligada ? " (ligada" : " (desligada", reiniciar ? ", reiniciando)" : ")");
+}
+
+bool BWCameraVirtual::Escolher(int novoTipo, obs_source_t *novaFonte, QString &erro)
+{
+	if (novoTipo != BWImagemDeSaida::Master && novoTipo != BWImagemDeSaida::Previa && novoTipo != BWImagemDeSaida::Fonte) {
+		erro = QString::fromUtf8("A câmera virtual mostra o PROGRAMA, a PRÉVIA ou uma fonte.");
+		return false;
+	}
+	if (novoTipo == BWImagemDeSaida::Fonte && (!novaFonte || obs_source_removed(novaFonte))) {
+		erro = QString::fromUtf8("Essa fonte não está mais na mesa.");
+		return false;
+	}
+	if (!pronto) {
+		erro = QString::fromUtf8("O evento ainda está abrindo.");
+		return false;
+	}
+	tipo = novoTipo;
+	if (novoTipo == BWImagemDeSaida::Fonte) {
+		fonte = OBSGetWeakRef(novaFonte);
+		nomeDaFonte = obs_source_get_name(novaFonte);
+		uuidDaFonte = obs_source_get_uuid(novaFonte);
+	} else {
+		fonte = nullptr;
+		nomeDaFonte.clear();
+		uuidDaFonte.clear();
+	}
+	Aplicar();
+	obs_frontend_save(); /* fica no evento já, não só ao fechar */
+	emit Mudou();
+	return true;
+}
+
+bool BWCameraVirtual::Ligar(bool ligar, QString &erro)
+{
+	if (!Existe()) {
+		erro = QString::fromUtf8("A câmera virtual não está registrada neste PC. O BW não instala sozinho.");
+		return false;
+	}
+	if (reiniciando) {
+		erro = QString::fromUtf8("A câmera virtual está trocando de imagem. Espere um instante.");
+		return false;
+	}
+	if (ligar == Ligada()) {
+		return true;
+	}
+	if (ligar) {
+		Vigiar(); /* nunca liga apontando para uma fonte que já foi embora */
+		obs_frontend_start_virtualcam();
+	} else {
+		obs_frontend_stop_virtualcam();
+	}
+	return true;
+}
+
+void BWCameraVirtual::VoltarAoPrograma(const QString &porque)
+{
+	tipo = BWImagemDeSaida::Master;
+	fonte = nullptr;
+	nomeDaFonte.clear();
+	uuidDaFonte.clear();
+	Aplicar();
+	blog(LOG_WARNING, "[BW camera virtual] a fonte escolhida saiu: voltou para o PROGRAMA");
+	emit Aviso(porque);
+	emit Mudou();
+}
+
+/* uma vez por segundo: fonte apagada ou tirada da mesa nunca deixa a câmera com imagem parada */
+void BWCameraVirtual::Vigiar()
+{
+	if (saindo || !pronto) {
+		return;
+	}
+	if (reiniciando && os_gettime_ns() - pedidoDeReinicio > 6000000000ULL) {
+		reiniciando = false;
+		trocaPendente = false;
+		blog(LOG_ERROR, "[BW camera virtual] nao voltou em 6 s depois da troca de imagem");
+		emit Aviso(QString::fromUtf8("A câmera virtual não voltou depois da troca de imagem. Ligue de novo."));
+		emit Mudou();
+	}
+	if (tipo != BWImagemDeSaida::Fonte) {
+		return;
+	}
+	OBSSource f = OBSGetStrongRef(fonte);
+	bool naMesa = false;
+	if (f && !obs_source_removed(f)) {
+		for (const OBSSource &daMesa : BWCena::FontesDaMesa()) {
+			if (daMesa.Get() == f.Get()) {
+				naMesa = true;
+				break;
+			}
+		}
+	}
+	if (!naMesa) {
+		VoltarAoPrograma(QString::fromUtf8("A fonte da câmera virtual saiu da mesa: ela voltou para o PROGRAMA."));
+		return;
+	}
+	const char *nome = obs_source_get_name(f);
+	if (nome && nomeDaFonte != nome) {
+		nomeDaFonte = nome; /* trocaram o nome da fonte: o motor acha pelo nome */
+		Aplicar();
+	}
+}
+
+/* ===================== a tela ===================== */
 
 BWRotasDeVideo::BWRotasDeVideo(QWidget *parent) : QWidget(parent)
 {
@@ -65,6 +366,10 @@ BWRotasDeVideo::BWRotasDeVideo(QWidget *parent) : QWidget(parent)
 	if (BWTelas *telas = BWTelas::Motor()) {
 		connect(telas, &BWTelas::Mudou, this, [this]() { Acertar(); });
 		connect(telas, &BWTelas::Aviso, this, [this](const QString &texto) { Dizer(texto); });
+	}
+	if (BWCameraVirtual *camera = BWCameraVirtual::Motor()) {
+		connect(camera, &BWCameraVirtual::Mudou, this, [this]() { Acertar(); });
+		connect(camera, &BWCameraVirtual::Aviso, this, [this](const QString &texto) { Dizer(texto); });
 	}
 	relogio = new QTimer(this);
 	relogio->setInterval(1000);
@@ -109,6 +414,8 @@ void BWRotasDeVideo::Refazer()
 	colunas.clear();
 	celulas.clear();
 	estadoExterno[0] = estadoExterno[1] = nullptr;
+	mostraDaCamera = nullptr;
+	celulasDaCamera.clear();
 
 	for (int i = 0; i < 4; i++) {
 		Linha l;
@@ -209,7 +516,8 @@ void BWRotasDeVideo::Refazer()
 		}
 	}
 
-	/* EXTERNO: nesta versão as duas mostram sempre o PROGRAMA; a coluna não finge escolha */
+	/* EXTERNO: a transmissão mostra sempre o PROGRAMA (coluna fixa, sem fingir escolha);
+	 * a câmera virtual tem imagem própria (item L): PROGRAMA, PRÉVIA ou uma fonte, e liga no alto da coluna */
 	const char *const externas[2] = {"Transmissão", "Câmera virtual"};
 	for (int e = 0; e < 2; e++) {
 		/* a mesma cabeça das saídas de vídeo: nome, o que mostra e o estado, nas mesmas alturas */
@@ -220,21 +528,65 @@ void BWRotasDeVideo::Refazer()
 		QLabel *nome = new QLabel(T(externas[e]), cabeca);
 		nome->setObjectName("bwParte");
 		dentro->addWidget(nome);
-		QLabel *mostra = new QLabel(T("mostra o PROGRAMA"), cabeca);
+		QLabel *mostra = new QLabel(e == 0 ? T("mostra o PROGRAMA") : T("imagem própria"), cabeca);
 		mostra->setObjectName("bwNota");
 		dentro->addWidget(mostra);
 		estadoExterno[e] = new QPushButton(cabeca);
 		estadoExterno[e]->setCheckable(true);
-		estadoExterno[e]->setEnabled(false); /* só mostra: ligar a transmissão e a câmera virtual é na mesa */
 		estadoExterno[e]->setFocusPolicy(Qt::NoFocus);
 		dentro->addWidget(estadoExterno[e]);
 		grade->addWidget(cabeca, 1, primeiraExterna + e);
-		QLabel *fixa = new QLabel(T("sempre"), miolo);
-		fixa->setObjectName("bwNota");
-		fixa->setAlignment(Qt::AlignCenter);
-		fixa->setAccessibleName(T("%1: mostra sempre o PROGRAMA").arg(T(externas[e])));
-		grade->addWidget(fixa, 2, primeiraExterna + e);
 		grade->setColumnMinimumWidth(primeiraExterna + e, 128);
+		if (e == 0) {
+			estadoExterno[e]->setEnabled(false); /* só mostra: pôr a transmissão no ar é na mesa */
+			QLabel *fixa = new QLabel(T("sempre"), miolo);
+			fixa->setObjectName("bwNota");
+			fixa->setAlignment(Qt::AlignCenter);
+			fixa->setAccessibleName(T("Transmissão: mostra sempre o PROGRAMA"));
+			grade->addWidget(fixa, 2, primeiraExterna + e);
+			continue;
+		}
+		mostraDaCamera = mostra;
+		estadoExterno[e]->setObjectName("bwLigarSaida");
+		connect(estadoExterno[e], &QPushButton::toggled, this, [this](bool quer) {
+			BWCameraVirtual *camera = BWCameraVirtual::Motor();
+			QString erro;
+			if (camera && !camera->Ligar(quer, erro)) {
+				Dizer(erro);
+			}
+			Acertar();
+		});
+		for (int l = 0; l < int(linhas.size()); l++) {
+			const int tipoDaLinha = linhas[size_t(l)].tipo;
+			if (tipoDaLinha == BWImagemDeSaida::MasterSemGC || tipoDaLinha == BWImagemDeSaida::Preta) {
+				/* o motor da câmera virtual não tem estas duas: a coluna diz, em vez de fingir */
+				QLabel *naoTem = new QLabel(T("—"), miolo);
+				naoTem->setObjectName("bwNota");
+				naoTem->setAlignment(Qt::AlignCenter);
+				naoTem->setAccessibleName(T("%1 em Câmera virtual: não tem").arg(linhas[size_t(l)].nome));
+				grade->addWidget(naoTem, 2 + l, primeiraExterna + e);
+				continue;
+			}
+			Celula celula;
+			celula.linha = l;
+			celula.botao = new QPushButton(miolo);
+			celula.botao->setCheckable(true);
+			celula.botao->setFocusPolicy(Qt::NoFocus);
+			connect(celula.botao, &QPushButton::toggled, this, [this, l](bool marcar) {
+				BWCameraVirtual *camera = BWCameraVirtual::Motor();
+				if (marcar && camera && l >= 0 && l < int(linhas.size())) {
+					const Linha &linha = linhas[size_t(l)];
+					OBSSource fonte = OBSGetStrongRef(linha.fonte);
+					QString erro;
+					if (!camera->Escolher(linha.tipo, fonte, erro)) {
+						Dizer(erro);
+					}
+				}
+				Acertar();
+			});
+			grade->addWidget(celula.botao, 2 + l, primeiraExterna + e);
+			celulasDaCamera.push_back(celula);
+		}
 	}
 
 	for (int l = 0; l < int(linhas.size()); l++) {
@@ -278,18 +630,53 @@ void BWRotasDeVideo::Acertar()
 			coluna.ligar->setAccessibleName(T("%1: %2").arg(s.nome, s.ligada ? T("ligada") : T("desligada")));
 		}
 	}
-	const bool externos[2] = {obs_frontend_streaming_active(), obs_frontend_virtualcam_active()};
-	const char *const ligados[2] = {"NO AR", "LIGADA"};
-	const char *const parados[2] = {"Parada", "Desligada"};
-	for (int e = 0; e < 2; e++) {
-		if (!estadoExterno[e]) {
-			continue;
+	if (estadoExterno[0]) {
+		const bool noAr = obs_frontend_streaming_active();
+		const QString texto = noAr ? T("NO AR") : T("Parada");
+		if (estadoExterno[0]->text() != texto) {
+			QSignalBlocker calado(estadoExterno[0]);
+			estadoExterno[0]->setText(texto);
+			estadoExterno[0]->setChecked(noAr);
+			estadoExterno[0]->setAccessibleName(T("Transmissão: %1").arg(texto.toLower()));
 		}
-		const QString texto = T(externos[e] ? ligados[e] : parados[e]);
-		if (estadoExterno[e]->text() != texto) {
-			estadoExterno[e]->setText(texto);
-			estadoExterno[e]->setChecked(externos[e]);
-			estadoExterno[e]->setAccessibleName(T(e == 0 ? "Transmissão: %1" : "Câmera virtual: %1").arg(texto.toLower()));
+	}
+	BWCameraVirtual *camera = BWCameraVirtual::Motor();
+	if (estadoExterno[1] && camera) {
+		const bool existe = camera->Existe();
+		const bool ligada = existe && camera->Ligada();
+		const QString texto = !existe ? T("Não registrada") : (camera->Trocando() ? T("Trocando…") : (ligada ? T("LIGADA") : T("Desligada")));
+		if (estadoExterno[1]->text() != texto || estadoExterno[1]->isChecked() != ligada || estadoExterno[1]->isEnabled() != existe) {
+			QSignalBlocker calado(estadoExterno[1]);
+			estadoExterno[1]->setText(texto);
+			estadoExterno[1]->setChecked(ligada);
+			estadoExterno[1]->setEnabled(existe);
+			estadoExterno[1]->setAccessibleName(T("Câmera virtual: %1").arg(!existe ? T("não registrada neste PC") : (ligada ? T("ligada") : T("desligada"))));
+		}
+		const QString nota = existe ? T("imagem própria") : T("não registrada neste PC");
+		if (mostraDaCamera && mostraDaCamera->text() != nota) {
+			mostraDaCamera->setText(nota);
+		}
+		for (Celula &celula : celulasDaCamera) {
+			if (celula.linha >= int(linhas.size())) {
+				continue;
+			}
+			const Linha &linha = linhas[size_t(celula.linha)];
+			bool marcada = camera->Tipo() == linha.tipo;
+			if (marcada && linha.tipo == BWImagemDeSaida::Fonte) {
+				OBSSource daLinha = OBSGetStrongRef(linha.fonte);
+				OBSSource daCamera = camera->Fonte();
+				marcada = daLinha && daCamera.Get() == daLinha.Get();
+			}
+			const QString dito = marcada ? (ligada ? T("NA CÂMERA") : T("Escolhida")) : QString();
+			const QString falado = T("%1 em Câmera virtual: %2").arg(linha.nome, marcada ? (ligada ? T("na câmera") : T("escolhida")) : T("não"));
+			if (celula.botao->isChecked() != marcada || celula.botao->text() != dito || celula.botao->accessibleName() != falado ||
+			    celula.botao->isEnabled() != existe) {
+				QSignalBlocker calado(celula.botao);
+				celula.botao->setChecked(marcada);
+				celula.botao->setText(dito);
+				celula.botao->setAccessibleName(falado);
+				celula.botao->setEnabled(existe);
+			}
 		}
 	}
 	for (Celula &celula : celulas) {
