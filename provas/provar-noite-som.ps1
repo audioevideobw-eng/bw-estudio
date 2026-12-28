@@ -205,6 +205,19 @@ function FechaDizendo($p, [string]$foto) {
     $ult = @(Registro | Select-Object -Last 6); $ult | ForEach-Object { Diz ("    registro: " + ($_ -replace '^[\d:.]+ ', '')) }
     try { Stop-Process -Id $p.Id -Force } catch {}; return $false
 }
+# vira um botao de marcar pelo proprio controle (sem rato): serve para o que esta fora da vista numa lista que rola
+function Vira([int]$idp, [string]$nome) {
+    $e = Acha $idp $nome; if (-not $e) { Diz "  (nao achei '$nome')"; $script:semControle++; return }
+    $p = $null
+    if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { $p.Toggle() }
+    elseif ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke() }
+    else { Diz "  ('$nome' nao aceita o comando)"; $script:semControle++; return }
+    Start-Sleep -Milliseconds 1500
+}
+function Maximiza([string]$titulo) {
+    $j = Acha $id $titulo 'Window'; $wp = $null
+    try { if ($j -and $j.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized); Start-Sleep 2 } } catch {}
+}
 function Seis([string]$fonte, [int[]]$ligadas) { $t = @{}; foreach ($n in 1..6) { $t["$n"] = ($ligadas -contains $n) }; Pede 'SetInputAudioTracks' @{ inputName = $fonte; inputAudioTracks = $t } | Out-Null }
 
 Prepara $saidas
@@ -222,10 +235,12 @@ Start-Sleep 4
 # ---------- A. nomes das saidas e o botao Som da tela
 Diz "--- A. nomes: OUT PA SOM, OUT HDMI, OUT P2 FONE; Rotas de audio; o OUT HDMI acompanha a tela"
 DaFila 'Rotas de áudio' 'Som'; Start-Sleep 3
+Maximiza 'Rotas de áudio'   # a janela nasce estreita e rola de lado: cheia, todas as colunas ficam a vista do rato
 $nomes = Nomes $id
 Confere 'a janela chama Rotas de áudio' ($nomes -contains 'Text|Rotas de áudio')
 Confere 'as tres saidas de aparelho tem os nomes novos' ((Tem $id 'Aparelho de OUT PA SOM') -and (Tem $id 'Aparelho de OUT HDMI') -and (Tem $id 'Aparelho de OUT P2 FONE'))
-$velhos = @($nomes | Where-Object { $_ -match '(^|[^A-Za-zÀ-ú])(Sala|Telão|Fone)([^A-Za-zÀ-ú]|$)' -and $_ -notmatch 'OUT P2 FONE' })
+# maiusculas contam: "Só no fone" (nome de modelo, com minuscula) nao e o nome antigo da saida
+$velhos = @($nomes | Where-Object { $_ -cmatch '(^|[^A-Za-zÀ-ú])(Sala|Telão|Fone)([^A-Za-zÀ-ú]|$)' })
 Confere 'nenhum nome antigo (Sala, Telão, Fone) sobrou na tela' ($velhos.Count -eq 0) "($($velhos.Count): $(($velhos | Select-Object -First 4) -join ' ; '))"
 Confere 'as chaves guardadas NAO mudaram (SaidaSala, SaidaFone, SaidaTelao continuam no arquivo)' ((Ini 'SaidaSala') -eq $naoExiste -and (Ini 'SaidaTelao') -eq $idTelao -and (Ini 'SaidaFone') -like 'arquivo:*')
 Confere 'OUT HDMI que ja tinha aparelho antes desta versao conta como escolhido a mao' (Tem $id 'OUT HDMI acompanha a tela: sim, mas o aparelho foi escolhido à mão')
@@ -250,12 +265,12 @@ Confere 'o estado diz que o REC grava a mistura propria' (Frase $id 'O REC grava
 Foto 'noite-mistura'
 Pede 'StartRecord' $null | Out-Null; $t0 = Get-Date; Start-Sleep 5
 $tb0 = Trilhas 'Tom B'
-Aperta $id 'Tom B: entra na gravação'; $tFora = ((Get-Date) - $t0).TotalSeconds; Start-Sleep 5
+$bt = Acha $id 'Tom B: entra na gravação'; $tFora = ((Get-Date) - $t0).TotalSeconds; Clica $bt | Out-Null; Start-Sleep 5   # a marca e batida ANTES do clique
 $tb1 = Trilhas 'Tom B'
 Confere 'desmarcar Tom B gravando: sai so da Gravacao (mistura 1); a Transmissao (2) fica' ($tb0 -match '^1,2' -and $tb1 -notmatch '^1' -and $tb1 -match '(^|,)2(,|$)' -and (Tem $id 'Tom B: fora da gravação')) "($tb0 -> $tb1)"
 Confere 'a gravacao NAO parou' ([bool](Pede 'GetRecordStatus' $null).responseData.outputActive)
 Confere 'a tela conta: 1 fonte a menos no arquivo, e diz que esta gravando' ((Frase $id 'GRAVANDO a mistura própria') -and (Frase $id 'fontes entram no arquivo'))
-Aperta $id 'Tom B: fora da gravação'; $tVolta = ((Get-Date) - $t0).TotalSeconds; Start-Sleep 5
+$bt = Acha $id 'Tom B: fora da gravação'; $tVolta = ((Get-Date) - $t0).TotalSeconds; Clica $bt | Out-Null; Start-Sleep 5
 Confere 'marcar de novo: Tom B volta para a Gravacao' ((Trilhas 'Tom B') -match '^1,2' -and (Tem $id 'Tom B: entra na gravação'))
 $grav = (Pede 'StopRecord' $null).responseData.outputPath
 Start-Sleep 4
@@ -338,23 +353,29 @@ DaFila 'Rotas de vídeo' 'Saídas'; Start-Sleep 3
 $nomes = Nomes $id
 Confere 'as duas partes estao la: SAÍDAS DE VÍDEO e EXTERNO' ([bool](@($nomes | Where-Object { $_ -like '*SAÍDAS DE VÍDEO*' }).Count) -and [bool](@($nomes | Where-Object { $_ -like '*EXTERNO*' }).Count))
 Confere 'EXTERNO nao finge escolha: Transmissão e Câmera virtual mostram sempre o PROGRAMA, com o estado' ((Frase $id 'Transmissão: mostra sempre o PROGRAMA') -and (Frase $id 'Câmera virtual: mostra sempre o PROGRAMA') -and (Frase $id 'Transmissão: parada'))
-$cabeca = @($nomes | ForEach-Object { if ($_ -match '\|PROGRAMA \(NO AR\) em (.+): (escolhida|na tela|não)$') { $Matches[1] } }) | Select-Object -First 1
-Confere 'a saida de bancada aparece como coluna, desligada' ([bool]$cabeca) "($cabeca)"
+$colunas = @($nomes | ForEach-Object { if ($_ -match '\|PROGRAMA \(NO AR\) em (.+): (escolhida|na tela|não)$') { $Matches[1] } } | Sort-Object -Unique)
+Diz "  colunas de saida de video: $($colunas -join ', ')"
+$daMesa = $colunas | Select-Object -First 1; $cabeca = $colunas | Select-Object -Last 1   # a primeira e a tela da mesa; a ultima, o canto de bancada
+if ($colunas.Count -ge 2) {
+    Vira $id "${daMesa}: desligada"; Start-Sleep 1
+    Confere 'a tela da MESA aparece dita, e ligar nela e recusado com o motivo' ((Tem $id "${daMesa}: desligada") -and (Frase $id 'Esta é a tela da mesa')) "($daMesa)"
+}
+Confere 'a saida de bancada aparece como coluna, desligada' ([bool]$cabeca -and (Tem $id "${cabeca}: desligada")) "($cabeca)"
 if ($cabeca) {
     Confere 'a coluna nasce com o PROGRAMA escolhido e nao ligada' (Tem $id "PROGRAMA (NO AR) em ${cabeca}: escolhida")
-    Aperta $id "Slides em ${cabeca}: não"; Start-Sleep 2
+    Vira $id "Slides em ${cabeca}: não"; Start-Sleep 1
     $marcadas = @(Nomes $id | Where-Object { $_ -like "* em ${cabeca}: *" -and $_ -notlike '*: não' })
     Confere 'marcar Slides: so ela fica marcada na coluna (escolha unica) e a tela NAO liga' ($marcadas.Count -eq 1 -and $marcadas[0] -like "*Slides em ${cabeca}: escolhida" -and (Tem $id "${cabeca}: desligada")) "($($marcadas -join ' ; '))"
     $hdmiAntes = Ini 'SaidaTelao'
-    Aperta $id "${cabeca}: desligada"; Start-Sleep 3
+    Vira $id "${cabeca}: desligada"; Start-Sleep 2
     Confere 'ligar no alto da coluna: a saida liga e a celula passa a dizer na tela' ((Tem $id "${cabeca}: ligada") -and (Tem $id "Slides em ${cabeca}: na tela"))
     Foto 'noite-rotas-de-video'
-    Aperta $id "PRÉVIA em ${cabeca}: não"; Start-Sleep 2
+    Vira $id "PRÉVIA em ${cabeca}: não"; Start-Sleep 1
     Confere 'trocar com a tela ligada: PRÉVIA na tela, Slides desmarcada' ((Tem $id "PRÉVIA em ${cabeca}: na tela") -and (Tem $id "Slides em ${cabeca}: não"))
     # item A: a tela ligada nao tem aparelho de som com o nome dela: avisa e NAO troca o OUT HDMI
     $linhaHdmi = @(Registro | Where-Object { $_ -match '\[BW saidas\] tela ligada' })
     Confere 'item A: ao ligar a tela, o OUT HDMI procurou o som dela, nao achou (bancada) e NAO trocou de aparelho' ($linhaHdmi.Count -ge 1 -and "$($linhaHdmi[-1])" -match 'nao trocou' -and (Ini 'SaidaTelao') -eq $hdmiAntes) "($(("$($linhaHdmi | Select-Object -Last 1)") -replace '^[\d:.]+ ', ''))"
-    Aperta $id "${cabeca}: ligada"; Start-Sleep 2
+    Vira $id "${cabeca}: ligada"; Start-Sleep 1
     Confere 'desligar no alto da coluna' (Tem $id "${cabeca}: desligada")
 }
 Confere 'fechou a janela Rotas de vídeo pelo X' (FechaJanela 'Rotas de vídeo')

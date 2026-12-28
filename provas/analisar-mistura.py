@@ -40,23 +40,29 @@ passo = 0.25
 tempos = np.arange(1.0, dur - 0.5, passo)
 b = np.array([nivel(1000.0, t, t + passo) for t in tempos])
 a4 = np.array([nivel(440.0, t, t + passo) for t in tempos])
+# As marcas sao batidas ANTES de cada clique (o clique sai 0,2 s depois). A queda e a volta sao achadas NO ARQUIVO; o trecho
+# "fora" e o que fica entre as duas, com 0,5 s de folga de cada lado (a primeira versao media ate depois do clique de voltar).
 dentro = float(np.median(b[tempos < saiu - 1.0])) if np.any(tempos < saiu - 1.0) else -120.0
-fora = (tempos > saiu + 1.5) & (tempos < voltou - 0.5)
-volta = tempos > voltou + 1.5
-print('  1000 Hz: dentro %.1f dB; pior no trecho fora %.1f dB; depois de voltar %.1f dB' % (dentro, float(b[fora].max()) if fora.any() else 0, float(np.median(b[volta])) if volta.any() else 0))
-diz(fora.any() and float(b[fora].max()) <= dentro - 40.0, 'NO ARQUIVO: desmarcado, o Tom B (1000 Hz) fica pelo menos 40 dB abaixo', '(%.1f dB abaixo)' % (dentro - (float(b[fora].max()) if fora.any() else dentro)))
+caiu = tempos[(b < dentro - 20.0) & (tempos > saiu - 1.0)]
+tCaiu = float(caiu[0]) if len(caiu) else None
+subiu = tempos[(b > dentro - 3.0) & (tempos > (tCaiu if tCaiu is not None else saiu) + 1.0)]
+tSubiu = float(subiu[0]) if len(subiu) else None
+fora = (tempos > (tCaiu if tCaiu is not None else saiu) + 0.5) & (tempos < (tSubiu if tSubiu is not None else dur) - 0.5)
+volta = tempos > (tSubiu if tSubiu is not None else voltou) + 1.0
+print('  1000 Hz: dentro %.1f dB; caiu em %s s; voltou em %s s; pior no trecho fora %.1f dB' % (dentro, '%.2f' % tCaiu if tCaiu is not None else '-', '%.2f' % tSubiu if tSubiu is not None else '-', float(b[fora].max()) if fora.any() else 0))
+diz(tCaiu is not None and fora.any() and float(b[fora].max()) <= dentro - 40.0, 'NO ARQUIVO: desmarcado, o Tom B (1000 Hz) fica pelo menos 40 dB abaixo', '(%.1f dB abaixo, em %.1f s medidos)' % (dentro - (float(b[fora].max()) if fora.any() else dentro), float(fora.sum()) * passo))
 diz(volta.any() and abs(float(np.median(b[volta])) - dentro) <= 1.0, 'NO ARQUIVO: marcado de novo, o Tom B volta no mesmo nivel (ate 1 dB)', '(%.1f contra %.1f dB)' % (float(np.median(b[volta])) if volta.any() else 0, dentro))
-caiu = tempos[b < dentro - 20.0]
-subiu = [t for t in tempos if t > voltou - 1.5 and nivel(1000.0, t, t + passo) > dentro - 3.0]
-diz(len(caiu) > 0 and abs(float(caiu[0]) - saiu) <= 1.5, 'NO ARQUIVO: a saida acontece ate 1,5 s do toque', '(toque em %.2f s; caiu em %.2f s)' % (saiu, float(caiu[0]) if len(caiu) else -1))
-diz(len(subiu) > 0 and abs(float(subiu[0]) - voltou) <= 1.5, 'NO ARQUIVO: a volta acontece ate 1,5 s do toque', '(toque em %.2f s; voltou em %.2f s)' % (voltou, float(subiu[0]) if subiu else -1))
+diz(tCaiu is not None and -0.3 <= tCaiu - saiu <= 1.5, 'NO ARQUIVO: a saida acontece ate 1,5 s do toque', '(toque em %.2f s; caiu em %s s)' % (saiu, '%.2f' % tCaiu if tCaiu is not None else '-'))
+diz(tSubiu is not None and -0.3 <= tSubiu - voltou <= 1.5, 'NO ARQUIVO: a volta acontece ate 1,5 s do toque', '(toque em %.2f s; voltou em %s s)' % (voltou, '%.2f' % tSubiu if tSubiu is not None else '-'))
 diz(float(a4.max() - a4.min()) <= 1.0, 'NO ARQUIVO: o Tom A (440 Hz), que ficou marcado, nao muda de nivel em nenhum trecho (ate 1 dB)', '(de %.1f a %.1f dB)' % (float(a4.min()), float(a4.max())))
+caiu = [tCaiu] if tCaiu is not None else []
+subiu = [tSubiu] if tSubiu is not None else []
 # estalo: maior salto entre amostras na virada, contra o maior salto com os dois tons tocando (limite da casa: 1,5 vez)
 def salto(t0, t1):
     s = x[int(max(t0, 0) * SR):int(min(t1, dur) * SR)]
     return float(np.max(np.abs(np.diff(s)))) if len(s) > 1 else 0.0
 normal = salto(saiu - 3.0, saiu - 1.0)
-if len(caiu) and subiu:
+if len(caiu) and len(subiu):
     diz(normal > 0 and salto(float(caiu[0]) - 0.5, float(caiu[0]) + 0.5) <= normal * 1.5, 'NO ARQUIVO: tirar a fonte gravando nao da estalo (maior salto ate 1,5 vez o normal)', '(%.2f vez)' % (salto(float(caiu[0]) - 0.5, float(caiu[0]) + 0.5) / normal if normal else 0))
     diz(normal > 0 and salto(float(subiu[0]) - 0.5, float(subiu[0]) + 0.5) <= normal * 1.5, 'NO ARQUIVO: por a fonte de volta gravando nao da estalo', '(%.2f vez)' % (salto(float(subiu[0]) - 0.5, float(subiu[0]) + 0.5) / normal if normal else 0))
 print('FIM DA LEITURA')
