@@ -1660,6 +1660,10 @@ static void source_output_audio_data(obs_source_t *source, const struct audio_da
 			source_output_audio_push_back(source, &in);
 		else
 			source_output_audio_place(source, &in);
+		/* onde este som ficou de verdade: a hora em que ele acaba na fila menos o carimbo do fim dele */
+		source->bw_som_lugar = source->audio_ts +
+				       conv_frames_to_time(sample_rate, source->audio_input_buf[0].size / sizeof(float)) -
+				       conv_frames_to_time(sample_rate, source->bw_divida) - source->next_audio_ts_min - (uint64_t)sync_offset;
 	}
 
 	pthread_mutex_unlock(&source->audio_buf_mutex);
@@ -4196,10 +4200,29 @@ static bool ready_async_frame(obs_source_t *source, uint64_t sys_time)
 	return frame != NULL;
 }
 
+/* BW Estudio (28/12/2026, versao modificada): num arquivo de midia, o relogio da imagem segue o do som. De fabrica a imagem
+ * e contada a partir do PRIMEIRO quadro desenhado: se o programa engasga nesse instante, ela fica atrasada em relacao ao som ate
+ * o fim do arquivo (o som so se mexe para acompanhar a imagem quando a diferenca passa de 70 ms). Aqui, passando de 12 ms de diferenca, a imagem pula (ou espera) os quadros que faltam, uma vez so. */
+static inline void bw_imagem_segue_o_som(obs_source_t *source, uint64_t sys_time)
+{
+	if (!source->last_frame_ts || !source->audio_ts || !source->bw_som_lugar || source->async_unbuffered ||
+	    !source->info.id || strcmp(source->info.id, "ffmpeg_source") != 0)
+		return;
+
+	const uint64_t agora = source->last_frame_ts + (sys_time - source->last_sys_timestamp);
+	const uint64_t devia = sys_time - source->bw_som_lugar + obs->video.video_half_frame_interval_ns; /* o quadro mais perto */
+	const int64_t falta = (int64_t)(devia - agora);
+
+	if ((falta > 12000000LL || falta < -12000000LL) && falta < 400000000LL && falta > -400000000LL)
+		source->last_frame_ts += falta;
+}
+
 static inline struct obs_source_frame *get_closest_frame(obs_source_t *source, uint64_t sys_time)
 {
 	if (!source->async_frames.num)
 		return NULL;
+
+	bw_imagem_segue_o_som(source, sys_time);
 
 	if (!source->last_frame_ts || ready_async_frame(source, sys_time)) {
 		struct obs_source_frame *frame = source->async_frames.array[0];
