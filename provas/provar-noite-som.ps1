@@ -357,25 +357,25 @@ $colunas = @($nomes | ForEach-Object { if ($_ -match '\|PROGRAMA \(NO AR\) em (.
 Diz "  colunas de saida de video: $($colunas -join ', ')"
 $daMesa = $colunas | Select-Object -First 1; $cabeca = $colunas | Select-Object -Last 1   # a primeira e a tela da mesa; a ultima, o canto de bancada
 if ($colunas.Count -ge 2) {
-    Vira $id "${daMesa}: desligada"; Start-Sleep 1
+    Aperta $id "${daMesa}: desligada"; Start-Sleep 1
     Confere 'a tela da MESA aparece dita, e ligar nela e recusado com o motivo' ((Tem $id "${daMesa}: desligada") -and (Frase $id 'Esta é a tela da mesa')) "($daMesa)"
 }
 Confere 'a saida de bancada aparece como coluna, desligada' ([bool]$cabeca -and (Tem $id "${cabeca}: desligada")) "($cabeca)"
 if ($cabeca) {
     Confere 'a coluna nasce com o PROGRAMA escolhido e nao ligada' (Tem $id "PROGRAMA (NO AR) em ${cabeca}: escolhida")
-    Vira $id "Slides em ${cabeca}: não"; Start-Sleep 1
+    Aperta $id "Palco aberto em ${cabeca}: não"; Start-Sleep 1
     $marcadas = @(Nomes $id | Where-Object { $_ -like "* em ${cabeca}: *" -and $_ -notlike '*: não' })
-    Confere 'marcar Slides: so ela fica marcada na coluna (escolha unica) e a tela NAO liga' ($marcadas.Count -eq 1 -and $marcadas[0] -like "*Slides em ${cabeca}: escolhida" -and (Tem $id "${cabeca}: desligada")) "($($marcadas -join ' ; '))"
+    Confere 'marcar Palco aberto (linha a vista do rato): so ela fica marcada na coluna (escolha unica) e a tela NAO liga' ($marcadas.Count -eq 1 -and $marcadas[0] -like "*Palco aberto em ${cabeca}: escolhida" -and (Tem $id "${cabeca}: desligada")) "($($marcadas -join ' ; '))"
     $hdmiAntes = Ini 'SaidaTelao'
-    Vira $id "${cabeca}: desligada"; Start-Sleep 2
-    Confere 'ligar no alto da coluna: a saida liga e a celula passa a dizer na tela' ((Tem $id "${cabeca}: ligada") -and (Tem $id "Slides em ${cabeca}: na tela"))
+    Aperta $id "${cabeca}: desligada"; Start-Sleep 2
+    Confere 'ligar no alto da coluna: a saida liga e a celula passa a dizer na tela' ((Tem $id "${cabeca}: ligada") -and (Tem $id "Palco aberto em ${cabeca}: na tela"))
     Foto 'noite-rotas-de-video'
-    Vira $id "PRÉVIA em ${cabeca}: não"; Start-Sleep 1
-    Confere 'trocar com a tela ligada: PRÉVIA na tela, Slides desmarcada' ((Tem $id "PRÉVIA em ${cabeca}: na tela") -and (Tem $id "Slides em ${cabeca}: não"))
+    Aperta $id "PRÉVIA em ${cabeca}: não"; Start-Sleep 1
+    Confere 'trocar com a tela ligada: PRÉVIA na tela, Palco aberto desmarcada' ((Tem $id "PRÉVIA em ${cabeca}: na tela") -and (Tem $id "Palco aberto em ${cabeca}: não"))
     # item A: a tela ligada nao tem aparelho de som com o nome dela: avisa e NAO troca o OUT HDMI
     $linhaHdmi = @(Registro | Where-Object { $_ -match '\[BW saidas\] tela ligada' })
     Confere 'item A: ao ligar a tela, o OUT HDMI procurou o som dela, nao achou (bancada) e NAO trocou de aparelho' ($linhaHdmi.Count -ge 1 -and "$($linhaHdmi[-1])" -match 'nao trocou' -and (Ini 'SaidaTelao') -eq $hdmiAntes) "($(("$($linhaHdmi | Select-Object -Last 1)") -replace '^[\d:.]+ ', ''))"
-    Vira $id "${cabeca}: ligada"; Start-Sleep 1
+    Aperta $id "${cabeca}: ligada"; Start-Sleep 1
     Confere 'desligar no alto da coluna' (Tem $id "${cabeca}: desligada")
 }
 Confere 'fechou a janela Rotas de vídeo pelo X' (FechaJanela 'Rotas de vídeo')
