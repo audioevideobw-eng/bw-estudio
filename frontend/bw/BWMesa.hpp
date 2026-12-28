@@ -44,6 +44,7 @@ class BWGC;
 class BWJanela;
 class BWLinhaDaMidia;
 class BWVinhetaPainel;
+class BWFila;
 class OBSQTDisplay;
 class QAction;
 class QContextMenuEvent;
@@ -459,6 +460,7 @@ private:
 	int quadrosNaFila = 0;
 
 	/* confirmação dentro da mesa: não trava o corte e some sozinha em 5 s */
+	BWFila *fila = nullptr;
 	QWidget *barraConfirma = nullptr;
 	QLabel *textoConfirma = nullptr;
 	QPushButton *botaoSim = nullptr;

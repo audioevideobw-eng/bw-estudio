@@ -64,6 +64,8 @@ target_sources(
     bw/BWTelaPreta.hpp
     bw/BWJanela.cpp
     bw/BWJanela.hpp
+    bw/BWFila.cpp
+    bw/BWFila.hpp
     bw/BWVinheta.cpp
     bw/BWVinheta.hpp
     bw/bw-marca.hpp

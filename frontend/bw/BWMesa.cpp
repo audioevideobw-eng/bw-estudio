@@ -29,6 +29,7 @@
 #include "BWTelasTela.hpp"
 #include "BWVideosTela.hpp"
 #include "BWVinheta.hpp"
+#include "BWFila.hpp"
 
 #include <bw/bw-marca.hpp>
 #include <widgets/OBSQTDisplay.hpp>
@@ -143,7 +144,7 @@ const char *const kEstilo = R"(
 	background: #06080D; color: #F5F1EA; border: 1px solid #FFB547; border-radius: 4px;
 	padding: 0 6px; font-size: 14px; font-weight: 600;
 }
-#bwMesa #bwPergunta { color: #FFB547; font-size: 14px; font-weight: 700; }
+#bwMesa #bwPergunta { color: #FFB547; font-size: 12px; font-weight: 700; }
 #bwMesa QPushButton#bwSim { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }
 #bwMesa #bwAviso {
 	background: #11141B; border-radius: 8px; padding: 16px; font-size: 17px; font-weight: 600;
@@ -1212,8 +1213,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	coluna->addLayout(topo);
 
 	/* ----- formatos ----- */
-	QHBoxLayout *linhaFormatos = new QHBoxLayout();
-	linhaFormatos->setSpacing(2);
+	fila = new BWFila(this);
 
 	const char *const nomes[TotalDeFormatos] = {"Lado a lado", "Programa grande", "Mosaico", "Corte direto"};
 	for (int i = 0; i < TotalDeFormatos; i++) {
@@ -1223,16 +1223,15 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		botao->setAutoExclusive(true);
 		connect(botao, &QPushButton::clicked, this, [this, i]() { DefinirFormato(Formato(i)); });
 		botoesFormato[i] = botao;
-		linhaFormatos->addWidget(botao);
 	}
+	fila->PorFormatos(std::vector<QPushButton *>(std::begin(botoesFormato), std::end(botoesFormato)));
 	/* painéis que ligam e desligam em qualquer formato (na primeira versão: Som) */
 	botaoSom = new QPushButton(T("Som"), this);
 	botaoSom->setObjectName("bwPainelBotao");
 	botaoSom->setCheckable(true);
 	botaoSom->setToolTip(T("Mostra ou esconde o painel Som"));
 	connect(botaoSom, &QPushButton::clicked, this, [this](bool marcado) { LigarPainelSom(marcado); });
-	linhaFormatos->addSpacing(16);
-	linhaFormatos->addWidget(botaoSom);
+	fila->Por(BWFila::Som, botaoSom);
 	/* Som e rotas: uma tela dentro da janela da mesa (a tabela não cabe ao lado das imagens) */
 	botaoRotas = new QPushButton(T("Rotas"), this);
 	botaoRotas->setObjectName("bwPainelBotao");
@@ -1240,7 +1239,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	connect(botaoRotas, &QPushButton::clicked, this, [this]() {
 		MostrarRotas();
 	});
-	linhaFormatos->addWidget(botaoRotas);
+	fila->Por(BWFila::Som, botaoRotas);
 	/* Ajustar imagem: corte, zoom, cor e recorte de fundo da fonte que está na prévia */
 	botaoAjustar = new QPushButton(T("Ajustar imagem"), this);
 	botaoAjustar->setObjectName("bwPainelBotao");
@@ -1249,15 +1248,15 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		OBSSourceAutoRelease naPrevia = obs_frontend_get_current_preview_scene();
 		MostrarAjustar(naPrevia);
 	});
-	linhaFormatos->addWidget(botaoAjustar);
+	fila->Por(BWFila::Imagem, botaoAjustar);
 	/* Vídeos: a lista que toca pela fonte Vídeos da mesa */
 	botaoVideos = new QPushButton(T("Vídeos"), this);
 	botaoVideos->setObjectName("bwPainelBotao");
 	botaoVideos->setToolTip(T("Abre a lista de vídeos"));
 	connect(botaoVideos, &QPushButton::clicked, this, &BWMesa::MostrarVideos);
-	linhaFormatos->addWidget(botaoVideos);
-	linhaFormatos->addWidget(botaoTelas);
-	linhaFormatos->addWidget(botaoRec);
+	fila->Por(BWFila::Midia, botaoVideos);
+	fila->Por(BWFila::Saidas, botaoTelas);
+	fila->Por(BWFila::Saidas, botaoRec);
 	/* PIP: uma fonte pequena por cima do que está no ar */
 	botaoPip = new QPushButton(T("PIP"), this);
 	botaoPip->setObjectName("bwPainelBotao");
@@ -1270,7 +1269,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		pip->raise();
 		pip->activateWindow();
 	});
-	linhaFormatos->addWidget(botaoPip);
+	fila->Por(BWFila::Imagem, botaoPip);
 	/* Nome e cargo, logo e cronômetro: por cima do programa, cada um com o seu botão de pôr no ar */
 	botaoCamadas = new QPushButton(T("Nome e logo"), this);
 	botaoCamadas->setObjectName("bwPainelBotao");
@@ -1283,13 +1282,13 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		camadas->raise();
 		camadas->activateWindow();
 	});
-	linhaFormatos->addWidget(botaoCamadas);
+	fila->Por(BWFila::Imagem, botaoCamadas);
 	/* 3.16: GC, a tela dos oito números (nomes e artes por cima) */
 	QPushButton *botaoGC = new QPushButton(T("GC"), this);
 	botaoGC->setObjectName("bwPainelBotao");
 	botaoGC->setToolTip(T("Nomes e artes por cima: pessoas do evento, modelo, entrada e saída, e os oito números"));
 	connect(botaoGC, &QPushButton::clicked, this, [this]() { MostrarGC(); });
-	linhaFormatos->addWidget(botaoGC);
+	fila->Por(BWFila::Imagem, botaoGC);
 	/* Vinheta: vídeo curto que passa por cima na troca da prévia para o ar */
 	botaoVinheta = new QPushButton(T("Vinheta"), this);
 	botaoVinheta->setObjectName("bwPainelBotao");
@@ -1302,7 +1301,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		vinheta->raise();
 		vinheta->activateWindow();
 	});
-	linhaFormatos->addWidget(botaoVinheta);
+	fila->Por(BWFila::Imagem, botaoVinheta);
 	/* Controle remoto: Stream Deck e outros programas deste computador, com senha */
 	/* a fila tem de caber em 1366 de largura; o nome inteiro fica para o leitor de tela e a dica */
 	botaoControle = new QPushButton(T("Controle"), this);
@@ -1317,7 +1316,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		controle->raise();
 		controle->activateWindow();
 	});
-	linhaFormatos->addWidget(botaoControle);
+	fila->Por(BWFila::Controle, botaoControle);
 	/* a fonte Vídeos nasce pelo motor da lista, que é instalado logo depois da mesa: liga o aviso no próximo giro */
 	QTimer::singleShot(0, this, [this]() {
 		if (BWVideos *motor = BWVideos::Motor()) {
@@ -1346,7 +1345,6 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 			connect(motorDaVinheta, &BWVinheta::Aviso, this, [this](const QString &texto) { Avisar(texto); });
 		}
 	});
-	linhaFormatos->addStretch(1);
 
 	barraConfirma = new QWidget(this);
 	QHBoxLayout *linhaConfirma = new QHBoxLayout(barraConfirma);
@@ -1365,10 +1363,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	linhaConfirma->addWidget(textoConfirma, 1);
 	linhaConfirma->addWidget(botaoSim);
 	linhaConfirma->addWidget(botaoNao);
-	/* fica com o que sobra da linha (4 partes de 5), sem pedir largura própria */
 	barraConfirma->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 	textoConfirma->setAlignment(Qt::AlignLeft | Qt::AlignVCenter); /* se não couber, corta o fim, não o começo */
-	linhaFormatos->addWidget(barraConfirma, 4);
+	/* 28/12: o aviso rápido tem lugar reservado no fim da fila, com até duas linhas; pergunta que precisa de resposta
+	 * não passa mais por aqui: toma a fila inteira (BWFila::Perguntar) */
+	textoConfirma->setWordWrap(true);
+	fila->PorAviso(barraConfirma);
 	barraConfirma->hide();
 
 	tempoDeVolta = new QTimer(this);
@@ -1404,7 +1404,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		}
 	});
 
-	coluna->addLayout(linhaFormatos);
+	coluna->addWidget(fila);
 
 	/* ----- alertas que ficam: nenhuma saída de som com aparelho, microfone aberto (3.12a) ----- */
 	auto fazAlerta = [this, coluna](const char *nomeDoObjeto, const QString &textoDoBotao, QLabel *&texto, QPushButton *&abrir,
@@ -4300,13 +4300,7 @@ void BWMesa::dropEvent(QDropEvent *evento)
 
 void BWMesa::PedirConfirmacao(const QString &pergunta, const QString &botao, std::function<void()> acao)
 {
-	acaoConfirma = std::move(acao);
-	textoConfirma->setText(pergunta);
-	botaoSim->setText(botao);
-	botaoSim->show();
-	botaoNao->show();
-	barraConfirma->show();
-	tempoConfirma->start(5000);
+	fila->Perguntar(pergunta, botao, std::move(acao));
 }
 
 /* Alertas que ficam na mesa até mudar a causa ou o operador tocar em Entendi (vale até fechar o programa).
@@ -4416,6 +4410,7 @@ void BWMesa::Avisar(const QString &texto)
 void BWMesa::FecharConfirmacao()
 {
 	acaoConfirma = nullptr;
+	fila->FecharPergunta();
 	tempoConfirma->stop();
 	barraConfirma->hide();
 }
