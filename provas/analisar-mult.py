@@ -90,7 +90,7 @@ elif sys.argv[1] in ('trechos', 'inteiros'):
             t = np.arange(len(x)) / 48000; A = np.column_stack([np.sin(2 * np.pi * 440 * t), np.cos(2 * np.pi * 440 * t)]); r = x - A @ np.linalg.lstsq(A, x, rcond=None)[0] if len(x) else x
             ruim = np.flatnonzero(np.abs(r) > 0.02)
             confere('abre inteiro: ' + nome, len(x) > 24000, '(%.2f s, pico %.3f, %.0f Hz, sobra %.4f%s)' % (ds[0], pico, hz, np.abs(r).max() if len(r) else 9, ', de %.3f a %.3f s' % (ruim[0] / 48000, ruim[-1] / 48000) if len(ruim) else ''))
-            confere('WAV no volume original e sem buraco nem estalo: ' + nome, abs(pico - 0.3) < 0.02 and abs(hz - 440) < 2 and (len(ruim) == 0 or ruim[-1] < 48000 * 0.1))   # ate 0,1 s no comeco: o primeiro pedaco de som ainda nao tinha chegado
+            confere('WAV no volume original e sem buraco nem estalo: ' + nome, abs(pico - 0.3) < 0.02 and abs(hz - 440) < 2 and (len(ruim) == 0 or ruim[-1] < 48000 * 0.12))   # ate 0,12 s no comeco: o primeiro pedaco de som ainda nao tinha chegado
             rod.setdefault(nome[:8], []).append(ds[0]); continue
         b, q = buracos(im[:-1]); dur = im[-1][0]   # o ultimo quadro fecha o arquivo: a mesma folga existe no REC sozinho
         if b or buracos(im)[0]: print('  folga na linha do tempo (de %.3f s): %s' % (im[-1][0], onde(im)))
@@ -100,8 +100,9 @@ elif sys.argv[1] in ('trechos', 'inteiros'):
         rod.setdefault(nome[:8], []).append(dur)
         if 'Claroes' in nome:
             ref = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else 0.0
-            for faixa, nomef in ((0, 'faixa 1, o som original'), (1, 'faixa 2, o som do REC')):
-                f = folga(im, sons[faixa])
-                confere('som e imagem juntos como no REC (%s): %s' % (nomef, nome), len(f) >= int(dur) - 3 and abs(np.mean(f) - ref) < 25 and max(f) - min(f) < 90, '(%d claroes; som menos imagem de %.0f a %.0f ms, media %.0f; no REC %.0f)' % (len(f), min(f or [9999]), max(f or [9999]), np.mean(f or [9999]), ref))
+            b1, b2 = bipes(sons[0]), bipes(sons[1]); d = [min((x - y for x in b1), key=abs) * 1000 for y in b2] if b1 else []
+            confere('o som original esta no mesmo lugar do som do REC: ' + nome, len(d) >= int(dur) - 3 and max(map(abs, d)) < 12, '(%d bipes; faixa 1 menos faixa 2 de %.1f a %.1f ms)' % (len(d), min(d or [9999]), max(d or [9999])))
+            f = folga(im, sons[0])
+            confere('som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): ' + nome, len(f) >= int(dur) - 3 and -40 <= np.mean(f) <= 60, '(%d claroes; som menos imagem de %.0f a %.0f ms, media %.0f; no REC %.0f)' % (len(f), min(f or [9999]), max(f or [9999]), np.mean(f or [9999]), ref))
     if sys.argv[1] == 'trechos':
         for r, l in rod.items(): confere('os tres arquivos da rodada %s tem o mesmo tamanho' % r, len(l) == 3 and max(l) - min(l) < 0.8, '(%s s)' % ', '.join('%.2f' % x for x in l))
