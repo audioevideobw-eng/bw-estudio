@@ -1,0 +1,15 @@
+name: Experiencia oclusao do Chrome
+on:
+  push:
+    branches: [main]
+    paths: ['pedidos/oclusao-chrome.txt']
+permissions:
+  contents: read
+jobs:
+  ver:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File provas\oclusao-chrome.ps1 -Saida C:\p\oc
