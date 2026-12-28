@@ -225,24 +225,47 @@ Diz "=== ITEM L: camera virtual com imagem propria, em $(Get-Date -Format u) ===
 $cores = @{}; (Get-Content (Join-Path $PSScriptRoot 'cenas-de-exemplo.json') -Raw -Encoding UTF8 | ConvertFrom-Json).sources | Where-Object { $_.id -eq 'color_source' } | ForEach-Object { $c = [uint32]$_.settings.color; $cores[$_.name] = @([int]($c -band 255), [int](($c -shr 8) -band 255), [int](($c -shr 16) -band 255)) }
 $cenaCor = @{ 'Palco aberto' = 'Cor 1'; 'Câmera do púlpito' = 'Cor 2'; 'Plateia' = 'Cor 3'; 'Celular BW' = 'Cor 4'; 'Slides' = 'Cor 5'; 'Reunião Teams' = 'Cor 6'; 'Vídeo de abertura' = 'Cor 7'; 'Notebook do palco' = 'Cor 8' }
 $ler = @"
-import cv2, sys, time
-cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-if not cap.isOpened():
-    print('SEM CAMERA'); sys.exit(0)
-q = None; t0 = time.time(); n = 0
-while time.time() - t0 < 6 and n < 45:
-    ok, f = cap.read()
-    if ok and f is not None: q = f; n += 1
-cap.release()
-if q is None:
-    print('SEM QUADRO'); sys.exit(0)
-h, w = q.shape[:2]
-m = q[h // 4:3 * h // 4, w // 4:3 * w // 4].reshape(-1, 3).mean(axis=0)
-d = q.reshape(-1, 3).std(axis=0).max()
-print('COR %d %d %d %dx%d quadros=%d variacao=%.1f' % (m[2], m[1], m[0], w, h, n, d))
+import sys, time, os
+os.environ['OPENCV_LOG_LEVEL'] = 'OFF'
+def diz(q, n, como):
+    h, w = q.shape[:2]
+    m = q[h // 4:3 * h // 4, w // 4:3 * w // 4].reshape(-1, 3).mean(axis=0)
+    d = q.reshape(-1, 3).std(axis=0).max()
+    print('COR %d %d %d %dx%d quadros=%d variacao=%.1f pelo %s' % (m[0], m[1], m[2], w, h, n, d, como))
+erros = []
+try:
+    import av
+    c = av.open('video=BW Estudio Camera', format='dshow', options={'rtbufsize': '64M'})
+    q = None; n = 0; t0 = time.time()
+    for f in c.decode(video=0):
+        q = f.to_ndarray(format='rgb24'); n += 1
+        if n >= 30 or time.time() - t0 > 6: break
+    c.close()
+    if q is not None:
+        diz(q, n, 'ffmpeg (DirectShow)'); sys.exit(0)
+    erros.append('ffmpeg: sem quadro')
+except Exception as e:
+    erros.append('ffmpeg: %s' % str(e)[:120])
+try:
+    import cv2
+    for i in (0, 1):
+        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+        if not cap.isOpened(): erros.append('opencv %d: nao abriu' % i); continue
+        q = None; n = 0; t0 = time.time()
+        while time.time() - t0 < 6 and n < 45:
+            ok, f = cap.read()
+            if ok and f is not None: q = f; n += 1
+        cap.release()
+        if q is not None:
+            diz(q[:, :, ::-1], n, 'OpenCV (DirectShow)'); sys.exit(0)
+        erros.append('opencv %d: sem quadro' % i)
+except Exception as e:
+    erros.append('opencv: %s' % str(e)[:120])
+print('SEM CAMERA: ' + ' | '.join(erros))
 "@
 [System.IO.File]::WriteAllText((Join-Path $pasta 'ler-camera.py'), $ler, $utf8)
-function LeCamera { return "$(@(& python (Join-Path $pasta 'ler-camera.py') 2>&1 | Where-Object { "$_" -match '^(COR|SEM)' }) | Select-Object -Last 1)" }
+# o que o leitor escreve no canal de erro (avisos das bibliotecas) nao pode parar a prova: vai para o nada dentro do cmd
+function LeCamera { $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { return "$(@(cmd /c "python `"$(Join-Path $pasta 'ler-camera.py')`" 2>nul" | Where-Object { "$_" -match '^(COR|SEM)' }) | Select-Object -Last 1)" } finally { $ErrorActionPreference = $antes } }
 function EhCor([string]$lido, [string]$cena) {
     if ($lido -notmatch '^COR (\d+) (\d+) (\d+)') { return $false }
     $e = $cores[$cenaCor[$cena]]
