@@ -286,7 +286,7 @@ FechaJanela $j | Out-Null
 Diz '--- defeito 2: zoom num video PARADO'
 Pede 'SetCurrentPreviewScene' @{ sceneName = 'Filme' } | Out-Null; Start-Sleep 3; Foto '09b-filme-parado'
 DoPainel 'Ajustar imagem'; $j = Janela $id 'Ajustar imagem'; Start-Sleep 3
-Aperta $id 'Aba: Enquadrar'; Regua 'Zoom' 50 | Out-Null; Start-Sleep 1; Aperta $id 'Aplicar no ar'; Start-Sleep 2; FechaJanela $j | Out-Null; Start-Sleep 2
+Aperta $id 'Aba: Enquadrar'; Regua 'Zoom' 50 | Out-Null; Start-Sleep 2; Confere 'fora do ar o ajuste salva sozinho (botao diz Salvo)' ([bool](Acha $id 'Salvo')); FechaJanela $j | Out-Null; Start-Sleep 2
 Foto '09c-filme-capa-ajustada'
 $t = Acha $id 'Quadro do PREVIEW'
 if ($t) { $c1 = CorNaTela $t 0.5 0.45; $c2 = CorNaTela $t 0.24 0.2; Confere 'a capa no PREVIEW ja mostra o zoom (meio com imagem, canto vazio)' ($c1.R -gt 180 -and $c1.G -lt 100 -and $c2.R -lt 60) "($($c1.R),$($c1.G),$($c1.B) e $($c2.R),$($c2.G),$($c2.B))" } else { $script:semControle++ }

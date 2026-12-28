@@ -302,7 +302,7 @@ function Registra([switch]$tirar) {
 
 try {
 # ---------- 1. sem a camera registrada
-Diz "--- 1. Sem a camera registrada no Windows: a coluna diz e o programa NAO instala"
+Diz "--- 1. Sem a camera registrada no Windows: um toque no botao liga neste PC (aqui a maquina nao pergunta; no PC do dono o Windows pede o Sim)"
 Confere 'preparo: a camera do BW nao esta registrada nesta maquina' (-not (Test-Path $clsid))
 Prepara $saidas
 $pb = Abre; Start-Sleep 25
@@ -312,8 +312,13 @@ DaFila 'Rotas de vídeo' 'Saídas'; Start-Sleep 3
 Maximiza 'Rotas de vídeo'
 Confere 'a coluna diz: Câmera virtual não registrada neste PC' (Tem $id 'Câmera virtual: não registrada neste PC')
 Confere 'as linhas da coluna existem (PROGRAMA, PREVIEW e as fontes) e as duas que o motor nao tem dizem isso' ((Frase $id 'PROGRAMA (NO AR) em Câmera virtual:') -and (Frase $id 'PREVIEW em Câmera virtual:') -and (Frase $id 'Plateia em Câmera virtual:') -and (Tem $id 'PROGRAMA sem GC em Câmera virtual: não tem') -and (Tem $id 'TELA PRETA em Câmera virtual: não tem'))
-Vira $id 'Câmera virtual: não registrada neste PC'; Start-Sleep 2
-Confere 'tentar ligar sem registro nao liga nada e nao instala' ((-not (Test-Path $clsid)) -and (Tem $id 'Câmera virtual: não registrada neste PC'))
+Foto 'camera-ligar-neste-pc'
+Vira $id 'Câmera virtual: não registrada neste PC'; [void](Espera { (Test-Path $clsid) -and (Tem $id 'Câmera virtual: desligada') } 20)
+Confere 'um toque registra a camera, com o programa aberto, e nao liga sozinha' ((Test-Path $clsid) -and (Tem $id 'Câmera virtual: desligada') -and -not (Ativa))
+Vira $id 'Câmera virtual: desligada'; [void](Espera { Ativa } 8); Start-Sleep 2
+$l = LeCamera; Confere 'na mesma abertura, OUTRO programa ja le a camera' ((Ativa) -and $l -match '^COR') "(lido: $l)"
+Confere 'a mesa mostra a camera virtual ligada' (Frase $id 'Saídas de imagem ligadas: Câmera virtual')
+Vira $id 'Câmera virtual: ligada'; [void](Espera { -not (Ativa) } 8)
 Foto 'camera-sem-registro'
 [void](FechaJanela 'Rotas de vídeo')
 try { $script:ws.Dispose() } catch {}
@@ -322,7 +327,6 @@ Confere 'o programa fechou sozinho' (FechaDizendo $pb 'camera-nao-fechou-1')
 # ---------- 2. registrada (so nesta maquina)
 Diz "--- 2. Camera registrada nesta maquina de teste (regsvr32 do modulo do pacote: $($modulo.Name))"
 Confere 'o pacote traz os dois modulos da camera (64 e 32 bits)' ([bool]$modulo -and [bool]$modulo32)
-Registra
 Confere 'camera registrada (so aqui, na maquina do GitHub)' (Test-Path $clsid)
 Diz "  antes de o BW ligar, outro programa le a camera assim: $(LeCamera)"
 $pb = Abre; Start-Sleep 25

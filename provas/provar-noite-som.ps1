@@ -365,6 +365,7 @@ if ($cabeca) {
     $hdmiAntes = Ini 'SaidaTelao'
     Aperta $id "${cabeca}: desligada"; Start-Sleep 2
     Confere 'ligar no alto da coluna: a saida liga e a celula passa a dizer na tela' ((Tem $id "${cabeca}: ligada") -and (Tem $id "Palco aberto em ${cabeca}: na tela"))
+    Confere 'a mesa mostra que ha saida ligada' (Frase $id 'Saídas de imagem ligadas:')
     Foto 'noite-rotas-de-video'
     Aperta $id "PREVIEW em ${cabeca}: não"; Start-Sleep 1
     Confere 'trocar com a tela ligada: PRÉVIA na tela, Palco aberto desmarcada' ((Tem $id "PREVIEW em ${cabeca}: na tela") -and (Tem $id "Palco aberto em ${cabeca}: não"))
