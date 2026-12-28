@@ -119,7 +119,7 @@ function PoeCursor([int]$idp, [string]$nome, [int]$valor) {
     Diz "  (nao achei o cursor '$nome')"; $script:semControle++; return $false
 }
 function Aperta([int]$idp, [string]$nome) { $e = Acha $idp $nome; if (-not $e) { Diz "  (nao achei '$nome')"; $script:semControle++; return }; Clica $e | Out-Null }
-function Escolhe([int]$idp, [string]$fonte) { foreach ($e in (Elementos $idp)) { try { if ($e.Current.Name -like "Fonte de som: $fonte*") { Clica $e | Out-Null; return } } catch {} }; Diz "  (nao achei a fonte '$fonte')"; $script:semControle++ }
+function Escolhe([int]$idp, [string]$fonte) { foreach ($e in (Elementos $idp)) { try { if ($e.Current.Name -like "Input de som: $fonte*") { Clica $e | Out-Null; return } } catch {} }; Diz "  (nao achei a fonte '$fonte')"; $script:semControle++ }
 function Frase([int]$idp, [string]$pedaco) { return [bool](@(Nomes $idp | Where-Object { $_ -like "*$pedaco*" }).Count) }
 function Foto([string]$nome) {
     $w = [BW.Mouse]::GetSystemMetrics(0); $h = [BW.Mouse]::GetSystemMetrics(1)
@@ -164,22 +164,18 @@ $saidas = "SaidasDeBancada=true`nSaidaFone=arquivo:$($arqFone -replace '\\','/')
 function Ini([string]$chave) { $l = @(Get-Content (Join-Path $appBW 'user.ini') -Encoding UTF8 | Where-Object { $_ -like "$chave=*" }); if ($l.Count) { return ($l[-1] -replace "^$chave=", '') }; return '(nao tem)' }
 function Perfil([string]$chave) { $l = @(Get-Content (Join-Path $appBW 'basic\profiles\Rotas\basic.ini') -Encoding UTF8 | Where-Object { $_ -like "$chave=*" }); if ($l.Count) { return ($l[-1] -replace "^$chave=", '') }; return '(nao tem)' }
 function Espera([scriptblock]$ate, [int]$segundos = 6) { for ($i = 0; $i -lt $segundos * 2; $i++) { if (& $ate) { return $true }; Start-Sleep -Milliseconds 500 }; return $false }
-# Na maquina de teste a fila da mesa fica estreita e os botoes moram nos menus Som e Saidas (funcao DaFila do lider,
-# com o nome do item do menu a parte: o botao "Mistura da gravação" aparece no menu como "Mistura").
+# mesa nova (28/12): as telas moram no painel Ajustes, em blocos. O grupo e os nomes de menu ficam so para nao mexer nas chamadas.
 function DaFila([string]$nome, [string]$grupo, [string[]]$noMenu = @()) {
-    $b = Acha $id $nome 'Button'
-    if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { Clica $b | Out-Null; return }
-    $m = Acha $id "Menu: $grupo"; if (-not $m) { Diz "  (nem o botao '$nome' nem o menu '$grupo')"; $script:semControle++; return }
-    Clica $m | Out-Null
-    foreach ($n in (@($nome) + $noMenu)) { $i = Acha $id $n 'MenuItem'; if ($i) { Clica $i | Out-Null; return } }
-    Diz "  (sem '$nome' no menu '$grupo'; itens: $((@(Nomes $id | Where-Object { $_ -like 'MenuItem|*' }) -join ' ; '))"; $script:semControle++
-    [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+    $m = Acha $id 'Ajustes' 'Button'; if (-not $m) { Diz "  (sem o botao Ajustes)"; $script:semControle++; return }
+    Clica $m 900 | Out-Null
+    foreach ($um in (@($nome) + $noMenu)) { $b = Acha $id $um 'Button'; if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { Clica $b | Out-Null; return } }
+    Diz "  (sem '$nome' no painel Ajustes)"; $script:semControle++; [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
 }
-# o texto do botao da fila (ou do item do menu, se a fila esta estreita) e este?
+# este texto esta no painel Ajustes (ou, a vista, na linha de cima)?
 function NaFila([string]$texto, [string]$grupo) {
     $b = Acha $id $texto 'Button'; if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { return $true }
-    $m = Acha $id "Menu: $grupo"; if (-not $m) { return $false }
-    Clica $m | Out-Null; $tem = [bool](Acha $id $texto 'MenuItem'); [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1; return $tem
+    $m = Acha $id 'Ajustes' 'Button'; if (-not $m) { return $false }
+    Clica $m 900 | Out-Null; $b = Acha $id $texto 'Button'; $tem = [bool]($b -and $b.Current.BoundingRectangle.Width -gt 2); [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1; return $tem
 }
 # fecha a janela solta pelo X dela (o rato e de verdade: janela aberta por cima da mesa rouba o clique do que esta embaixo)
 function FechaJanela([string]$titulo) {
@@ -259,9 +255,9 @@ Confere 'preparo do item C: Mesa de som liberada e ligada no OUT PA SOM (mistura
 # ---------- B. Mistura da gravacao
 Diz "--- B. Mistura da gravacao: marcar e desmarcar GRAVANDO, sem parar o arquivo"
 Confere 'fechou a janela Rotas de áudio pelo X' (FechaJanela 'Rotas de áudio')
-DaFila 'Mistura da gravação' 'Som' @('Mistura'); Start-Sleep 3
+DaFila 'Som da gravação' 'Som'; Start-Sleep 3
 Confere 'a janela abre com uma linha por fonte de som, marcadas as que entram no arquivo' ((Tem $id 'Tom A: entra na gravação') -and (Tem $id 'Tom B: entra na gravação'))
-Confere 'o estado diz que o REC grava a mistura propria' (Frase $id 'O REC grava a mistura própria')
+Confere 'o estado diz que o REC grava a mistura propria' (Frase $id 'O REC grava o que está marcado aqui')
 Foto 'noite-mistura'
 Pede 'StartRecord' $null | Out-Null; $t0 = Get-Date; Start-Sleep 5
 $tb0 = Trilhas 'Tom B'
@@ -269,7 +265,7 @@ $bt = Acha $id 'Tom B: entra na gravação'; $tFora = ((Get-Date) - $t0).TotalSe
 $tb1 = Trilhas 'Tom B'
 Confere 'desmarcar Tom B gravando: sai so da Gravacao (mistura 1); a Transmissao (2) fica' ($tb0 -match '^1,2' -and $tb1 -notmatch '^1' -and $tb1 -match '(^|,)2(,|$)' -and (Tem $id 'Tom B: fora da gravação')) "($tb0 -> $tb1)"
 Confere 'a gravacao NAO parou' ([bool](Pede 'GetRecordStatus' $null).responseData.outputActive)
-Confere 'a tela conta: 1 fonte a menos no arquivo, e diz que esta gravando' ((Frase $id 'GRAVANDO a mistura própria') -and (Frase $id 'fontes entram no arquivo'))
+Confere 'a tela conta: 1 fonte a menos no arquivo, e diz que esta gravando' ((Frase $id 'GRAVANDO o que está marcado aqui') -and (Frase $id 'inputs entram no arquivo'))
 $bt = Acha $id 'Tom B: fora da gravação'; $tVolta = ((Get-Date) - $t0).TotalSeconds; Clica $bt | Out-Null; Start-Sleep 5
 Confere 'marcar de novo: Tom B volta para a Gravacao' ((Trilhas 'Tom B') -match '^1,2' -and (Tem $id 'Tom B: entra na gravação'))
 $grav = (Pede 'StopRecord' $null).responseData.outputPath
@@ -281,12 +277,12 @@ if ($grav -and (Test-Path $grav)) {
     Confere 'a analise do arquivo gravado terminou' ([bool](@($saidaPy | Where-Object { "$_" -match '^FIM DA LEITURA' }).Count))
     Remove-Item $grav -Force -ErrorAction SilentlyContinue
 } else { Confere 'o arquivo da gravacao existe' $false }
-Aperta $id 'Desmarcar todas'; Start-Sleep 2
-Confere 'Desmarcar todas: a tela avisa que o arquivo sai sem som, e nenhuma fonte fica na Gravacao' ((Frase $id 'Nenhuma fonte marcada: o arquivo sai sem som') -and (Trilhas 'Tom A') -notmatch '^1' -and (Trilhas 'Tom B') -notmatch '^1')
+Aperta $id 'Desmarcar todos'; Start-Sleep 2
+Confere 'Desmarcar todas: a tela avisa que o arquivo sai sem som, e nenhuma fonte fica na Gravacao' ((Frase $id 'Nenhum input marcado: o arquivo sai sem som') -and (Trilhas 'Tom A') -notmatch '^1' -and (Trilhas 'Tom B') -notmatch '^1')
 Aperta $id 'Marcar todos'; Start-Sleep 2
 Confere 'Marcar todas: voltam' ((Trilhas 'Tom A') -match '^1' -and (Trilhas 'Tom B') -match '^1')
 
-Confere 'fechou a janela Mistura da gravação pelo X' (FechaJanela 'Mistura da gravação')
+Confere 'fechou a janela Mistura da gravação pelo X' (FechaJanela 'Som da gravação')
 
 # ---------- C. Reuniao
 Diz "--- C. Reuniao: LIBERAR PARA O PA comeca desligado; o remoto nao vai ao PA nem ao HDMI; a mesa de som nao volta ao PA"
@@ -321,7 +317,7 @@ Diz "  (a janela Reunião fica aberta, com a reuniao ligada e o remoto no PA, at
 
 # ---------- I. Ajustes
 Diz "--- I. Ajustes: perfis, mesmas chaves das Configuracoes, trava gravando"
-Clica (Acha $id 'Ajustes' 'Button') | Out-Null; Start-Sleep 3
+DaFila 'Ajustes do programa' ''; Start-Sleep 3
 Confere 'a janela Ajustes abre com os tres perfis e as partes' ((Tem $id 'Perfil: Evento com transmissão') -and (Tem $id 'Perfil: Só gravação') -and (Tem $id 'Perfil: Reunião') -and (Tem $id 'Tamanho da imagem'))
 $v0 = (Pede 'GetVideoSettings' $null).responseData
 Aperta $id 'Perfil: Só gravação'; Start-Sleep 1
@@ -370,8 +366,8 @@ if ($cabeca) {
     Aperta $id "${cabeca}: desligada"; Start-Sleep 2
     Confere 'ligar no alto da coluna: a saida liga e a celula passa a dizer na tela' ((Tem $id "${cabeca}: ligada") -and (Tem $id "Palco aberto em ${cabeca}: na tela"))
     Foto 'noite-rotas-de-video'
-    Aperta $id "PRÉVIA em ${cabeca}: não"; Start-Sleep 1
-    Confere 'trocar com a tela ligada: PRÉVIA na tela, Palco aberto desmarcada' ((Tem $id "PRÉVIA em ${cabeca}: na tela") -and (Tem $id "Palco aberto em ${cabeca}: não"))
+    Aperta $id "PREVIEW em ${cabeca}: não"; Start-Sleep 1
+    Confere 'trocar com a tela ligada: PRÉVIA na tela, Palco aberto desmarcada' ((Tem $id "PREVIEW em ${cabeca}: na tela") -and (Tem $id "Palco aberto em ${cabeca}: não"))
     # item A: a tela ligada nao tem aparelho de som com o nome dela: avisa e NAO troca o OUT HDMI
     $linhaHdmi = @(Registro | Where-Object { $_ -match '\[BW saidas\] tela ligada' })
     Confere 'item A: ao ligar a tela, o OUT HDMI procurou o som dela, nao achou (bancada) e NAO trocou de aparelho' ($linhaHdmi.Count -ge 1 -and "$($linhaHdmi[-1])" -match 'nao trocou' -and (Ini 'SaidaTelao') -eq $hdmiAntes) "($(("$($linhaHdmi | Select-Object -Last 1)") -replace '^[\d:.]+ ', ''))"
