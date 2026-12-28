@@ -321,6 +321,7 @@ public:
 				return false;
 			}
 			soSom = true;
+			inicioDoWav = os_gettime_ns();
 			if (!audio_output_connect(som.Linha(), 0, nullptr, EscreverWav, this)) {
 				erro = T("%1: não consegui abrir o som.").arg(nome);
 				return false;
@@ -393,14 +394,13 @@ public:
 	{
 		parou = QDateTime::currentMSecsSinceEpoch();
 		if (soSom) {
-			std::lock_guard<std::mutex> guarda(travaDoWav);
-			wav.Fechar();
-			fechado = true;
+			/* a linha de som anda 400 ms atrás: ela mesma fecha o arquivo quando chega neste instante */
+			fimDoWav = os_gettime_ns();
 		} else if (saida) {
 			obs_output_stop(saida);
 		}
 	}
-	bool Ativo() const { return soSom ? !fechado : (saida && obs_output_active(saida)); }
+	bool Ativo() const { return soSom ? !fechado.load() : (saida && obs_output_active(saida)); }
 	void Forcar()
 	{
 		if (!soSom && saida && obs_output_active(saida)) {
@@ -445,11 +445,32 @@ private:
 			const QString parte = QString(eu->caminho).replace(QRegularExpression("\\.wav$"), QString(" parte %1.wav").arg(++eu->parte));
 			if (!eu->wav.Abrir(parte, eu->som.Taxa(), eu->som.Canais())) {
 				eu->falhou = true;
+				eu->fechado = true;
 				return;
 			}
 		}
-		if (!eu->wav.Escrever(dados)) {
-			eu->falhou = true;
+		/* só o que aconteceu entre ligar e parar: assim o WAV tem o mesmo começo e o mesmo fim dos MP4 */
+		const uint64_t hora = dados->timestamp, taxa = eu->som.Taxa(), fim = eu->fimDoWav;
+		const uint64_t antes = hora < eu->inicioDoWav ? (eu->inicioDoWav - hora) * taxa / 1000000000ULL : 0;
+		uint64_t ate = dados->frames;
+		if (fim) {
+			ate = std::min<uint64_t>(ate, fim > hora ? (fim - hora) * taxa / 1000000000ULL : 0);
+		}
+		if (antes < ate) {
+			struct audio_data parte = *dados;
+			parte.frames = uint32_t(ate - antes);
+			for (size_t c = 0; c < eu->som.Canais(); c++) {
+				if (parte.data[c]) {
+					parte.data[c] += antes * sizeof(float);
+				}
+			}
+			if (!eu->wav.Escrever(&parte)) {
+				eu->falhou = true;
+			}
+		}
+		if (eu->falhou || (fim && ate < dados->frames)) {
+			eu->wav.Fechar();
+			eu->fechado = true;
 		}
 	}
 	void Desmontar()
@@ -485,8 +506,9 @@ private:
 	bool soSom = false;
 	mutable std::mutex travaDoWav;
 	ArquivoWav wav;
-	bool fechado = false;
-	std::atomic<bool> falhou{false};
+	std::atomic<bool> fechado{false}, falhou{false};
+	uint64_t inicioDoWav = 0;
+	std::atomic<uint64_t> fimDoWav{0};
 	int parte = 1;
 	qint64 comecou = 0, parou = 0;
 };
@@ -1066,7 +1088,7 @@ void BWMultRecTela::Acertar()
 			l.marca->setFocusPolicy(Qt::NoFocus);
 			l.marca->setFixedWidth(96);
 			const QString uuid = i.uuid;
-			connect(l.marca, &QPushButton::clicked, this, [uuid](bool sim) {
+			connect(l.marca, &QPushButton::toggled, this, [uuid](bool sim) { /* toggled: vale também pelo leitor de tela */
 				if (BWMultRec::Motor()) {
 					BWMultRec::Motor()->Marcar(uuid, sim);
 				}

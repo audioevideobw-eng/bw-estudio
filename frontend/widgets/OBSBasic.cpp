@@ -25,6 +25,7 @@
 #include "OBSBasicStats.hpp"
 #include "plugin-manager/PluginManager.hpp"
 #include <bw/BWMesa.hpp>
+#include <bw/BWMultRec.hpp>
 #include <bw/BWRotas.hpp>
 #include <bw/BWSaidas.hpp>
 #include <bw/BWAjustar.hpp>
@@ -1194,6 +1195,7 @@ void OBSBasic::OBSInit()
 	BWAjustar::InstalarMeusAjustes();
 	/* as saídas de vídeo guardadas com o evento também precisam estar de pé antes de ele abrir */
 	BWTelas::Instalar(this);
+	BWMultRec::Instalar(this); /* antes de o evento ser lido: as marcas moram nele */
 
 	{
 		ProfileScope("OBSBasic::Load");

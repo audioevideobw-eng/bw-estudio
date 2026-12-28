@@ -1387,7 +1387,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		letra.setFeature("tnum", 1);
 		multRec->setFont(letra);
 	}
-	if (BWMultRec *motor = BWMultRec::Instalar(janela)) {
+	if (BWMultRec *motor = BWMultRec::Motor()) {
 		connect(multRec, &QPushButton::clicked, this, [this, motor]() {
 			if (motor->Ligado()) {
 				motor->Desligar();
