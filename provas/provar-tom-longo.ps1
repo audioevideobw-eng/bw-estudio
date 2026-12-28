@@ -140,7 +140,7 @@ Diz "=== TOM LONGO: o som gravado escorrega no tempo? Oficial x pacote 7 x pacot
 Diz "maquina do GitHub (sem placa de som, sem placa de video). $Vezes gravacoes de $Minutos min em cada programa, alternadas. Dois tons parados; ninguem toca em nada."
 if ($SemSaida) { Diz "NESTA RODADA, no BW: sem a(s) saida(s) $SemSaida (nenhum aparelho escolhido)" }
 $lista = @($Quais -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $programas.ContainsKey($_) })
-foreach ($n in 1..$Vezes) { foreach ($q in $lista) { Grava $q $n } }
+foreach ($volta in 1..$Vezes) { foreach ($q in $lista) { Grava $q $volta } }
 Diz "--- CONTA ---"
 foreach ($q in $lista) {
     $l = @($script:tabela | Where-Object { $_.qual -eq $q })
