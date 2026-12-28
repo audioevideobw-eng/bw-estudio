@@ -4847,9 +4847,10 @@ void BWMesa::AcertarAlertas()
 			return !*static_cast<bool *>(dados);
 		},
 		&temJanela);
-	const double opaca = temJanela ? 254.4 / 255.0 : 1.0;
-	if (std::fabs(window()->windowOpacity() - opaca) > 0.0005) {
-		window()->setWindowOpacity(opaca);
+	static int comoEsta = -1;
+	if (comoEsta != int(temJanela) && (temJanela || comoEsta >= 0)) {
+		comoEsta = int(temJanela);
+		window()->setWindowOpacity(temJanela ? 254.4 / 255.0 : 1.0);
 		blog(LOG_INFO, "[BW mesa] ha input de janela: a mesa %s", temJanela ? "nao conta mais como cobertura" : "voltou a ser opaca");
 	}
 #endif

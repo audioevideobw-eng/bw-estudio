@@ -237,6 +237,10 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 		 * aparecia por cima do bloco de baixo (gravação do dono, 27/12 16h27). */
 		rolagem->viewport()->setAttribute(Qt::WA_DontCreateNativeAncestors, true);
 		rolagem->viewport()->setAttribute(Qt::WA_NativeWindow, true);
+		/* e cada degrau entre ela e o bloco também: assim a janelinha anda junto com o cartão dela. Sem isto, no PC do dono (tela em
+		 * 125%) a imagem de um programa aparecia na linha de outro (gravação de 28/12 19h05). */
+		parte.miolo->setAttribute(Qt::WA_DontCreateNativeAncestors, true);
+		parte.miolo->setAttribute(Qt::WA_NativeWindow, true);
 		dentro->addWidget(rolagem, 1);
 
 		QHBoxLayout *pe = new QHBoxLayout();
@@ -774,6 +778,8 @@ void BWAdicionarFonte::CriarLinha(Bloco bloco, const Item &item)
 	linha.bloco = bloco;
 	linha.quadro = new QWidget(partes[bloco].miolo);
 	linha.quadro->setObjectName("fonteCartao");
+	linha.quadro->setAttribute(Qt::WA_DontCreateNativeAncestors, true);
+	linha.quadro->setAttribute(Qt::WA_NativeWindow, true);
 	linha.quadro->setAttribute(Qt::WA_StyledBackground, true);
 	QBoxLayout *caixa = new QBoxLayout(QBoxLayout::LeftToRight, linha.quadro);
 	linha.caixa = caixa;
