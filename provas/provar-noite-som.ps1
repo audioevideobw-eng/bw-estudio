@@ -271,6 +271,10 @@ Confere 'marcar de novo: Tom B volta para a Gravacao' ((Trilhas 'Tom B') -match 
 $grav = (Pede 'StopRecord' $null).responseData.outputPath
 Start-Sleep 4
 Confere 'registro: a troca foi com rampa e gravando, sem parar o arquivo' (@(Registro | Where-Object { $_ -match "\[BW mistura\] 'Tom B' (sai|entra) da gravacao \(com rampa\); GRAVANDO, sem parar o arquivo" }).Count -eq 2)
+# a hora do toque vem do registro do programa: numa maquina lenta, a resposta do StartRecord chega segundos depois de a gravacao comecar
+function HoraDe([string]$oque, [int]$qual = -1) { $l = @(Registro | Where-Object { $_ -match $oque }); if ($l.Count) { return [TimeSpan]::Parse(($l[$qual] -split ': ')[0]).TotalSeconds }; return $null }
+$h0 = HoraDe 'Recording Start'; $h1 = HoraDe "'Tom B' em 1: desligada"; $h2 = HoraDe "'Tom B' em 1: ligada"
+if ($h0 -and $h1 -and $h2) { Diz ("  toques pelo registro: {0:F2} e {1:F2} s (pelo relogio da prova: {2:F2} e {3:F2})" -f ($h1 - $h0), ($h2 - $h0), $tFora, $tVolta); $tFora = $h1 - $h0; $tVolta = $h2 - $h0 }
 if ($grav -and (Test-Path $grav)) {
     $saidaPy = & python (Join-Path $PSScriptRoot 'analisar-mistura.py') $grav ("{0:F2}" -f $tFora) ("{0:F2}" -f $tVolta) 2>&1
     foreach ($l in $saidaPy) { $l = "$l"; Diz "  $l"; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }

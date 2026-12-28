@@ -263,7 +263,7 @@ modo, arq = sys.argv[1], sys.argv[2]
 c = av.open(arq); r = av.AudioResampler(format='fltp', layout='mono', rate=48000); p = []
 for q in c.decode(audio=0):
     for s in r.resample(q): p.append(s.to_ndarray()[0])
-x = np.concatenate(p) / 2 ** .5; S = 48000   # o leitor soma os dois canais com raiz de 2; n = 4800
+x = np.concatenate(p) / 2 ** .5; S = 48000; n = 4800   # o leitor soma os dois canais com raiz de 2
 def f(fr):
     w = np.exp(-2j * np.pi * fr * np.arange(n) / S)
     return np.array([2 * abs((x[i:i + n] * w).sum()) / n for i in range(0, len(x) - n, n)])
