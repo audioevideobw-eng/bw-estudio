@@ -268,7 +268,7 @@ for ($k = 0; $k -lt 2; $k++) {
     if ($janela) {
         # a lista de janelas rola: o rato so alcanca o que esta a vista (a roda leva ate la)
         for ($v = 0; $v -lt 12; $v++) {
-            $r = $janela.Current.BoundingRectangle; if ($r.Bottom -lt [BW.Mouse]::GetSystemMetrics(1) * 0.86 -and -not $janela.Current.IsOffscreen) { break }
+            $r = $janela.Current.BoundingRectangle; if ($r.Bottom -lt [BW.Mouse]::GetSystemMetrics(1) * 0.62 -and -not $janela.Current.IsOffscreen) { break }
             [BW.Mouse]::SetCursorPos([int]($r.X - 60), [int]([BW.Mouse]::GetSystemMetrics(1) * 0.6)) | Out-Null; Start-Sleep -Milliseconds 150
             [Rodinha]::Gira(-120); Start-Sleep -Milliseconds 300
         }
