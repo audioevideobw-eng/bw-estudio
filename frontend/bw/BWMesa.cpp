@@ -29,6 +29,10 @@
 #include "BWTelas.hpp"
 #include "BWTelasTela.hpp"
 #include "BWVideosTela.hpp"
+#include "BWMusicas.hpp"
+#include "BWMusicasTela.hpp"
+#include "BWBotoes.hpp"
+#include "BWBotoesTela.hpp"
 #include "BWVinheta.hpp"
 #include "BWFila.hpp"
 #include "BWArquivos.hpp"
@@ -1312,7 +1316,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		MostrarAjustar(naPrevia);
 	});
 	/* Vídeos: a lista que toca pela fonte Vídeos da mesa */
-	botaoVideos = new QPushButton(T("Vídeos"), this);
+	botaoVideos = new QPushButton(T("Lista de vídeos"), this);
+	botaoVideos->setAccessibleName(T("Vídeos"));
 	botaoVideos->setObjectName("bwPainelBotao");
 	botaoVideos->setToolTip(T("Abre a lista de vídeos"));
 	connect(botaoVideos, &QPushButton::clicked, this, &BWMesa::MostrarVideos);
@@ -1361,9 +1366,21 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		controle->activateWindow();
 	});
 	/* o painel Ajustes, em blocos (dono, 28/12) */
-	for (QPushButton *botao : {botaoAjustar, botaoCena, botaoPip, botaoGC, botaoCronometro, botaoVinheta, botaoVideos}) {
+	for (QPushButton *botao : {botaoAjustar, botaoCena, botaoPip, botaoGC, botaoCronometro, botaoVinheta}) {
 		blocos->Por(BWAjustesBlocos::Imagem, botao);
 	}
+	/* as listas e os botões (dono, 28/12 16h51) */
+	QPushButton *botaoMusicas = new QPushButton(T("Lista de áudio"), this);
+	botaoMusicas->setObjectName("bwPainelBotao");
+	botaoMusicas->setToolTip(T("As músicas do intervalo, que tocam sozinhas uma depois da outra"));
+	connect(botaoMusicas, &QPushButton::clicked, this, &BWMesa::MostrarMusicas);
+	QPushButton *botaoBotoes = new QPushButton(T("Abrir botões"), this);
+	botaoBotoes->setObjectName("bwPainelBotao");
+	botaoBotoes->setToolTip(T("Risada, efeito de som ou vídeo por cima da imagem, cada um no seu botão e na sua tecla"));
+	connect(botaoBotoes, &QPushButton::clicked, this, &BWMesa::MostrarBotoes);
+	blocos->Por(BWAjustesBlocos::CriarListas, botaoVideos);
+	blocos->Por(BWAjustesBlocos::CriarListas, botaoMusicas);
+	blocos->Por(BWAjustesBlocos::Botoes, botaoBotoes, true);
 	blocos->Por(BWAjustesBlocos::RotasDeAudio, botaoRotas, true);
 	blocos->Por(BWAjustesBlocos::RotasDeAudio, botaoMistura);
 	blocos->Por(BWAjustesBlocos::RotasDeAudio, botaoReuniao);
@@ -1419,6 +1436,22 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	telasLigadas->hide();
 	connect(telasLigadas, &QPushButton::clicked, this, &BWMesa::MenuDasTelas);
 	fila->PorNaDireita(telasLigadas);
+	/* a lista de áudio toca com a janela fechada: a mesa mostra, e o toque abre a janela */
+	musicaTocando = new QPushButton(this);
+	musicaTocando->setObjectName("bwMusicaTocando");
+	musicaTocando->setToolTip(T("A lista de áudio está tocando. Toque para abrir."));
+	musicaTocando->setStyleSheet("QPushButton { background: #0F2A1D; color: #8CE0B4; border: 1px solid #2FA36B; font-weight: 700; }");
+	musicaTocando->hide();
+	connect(musicaTocando, &QPushButton::clicked, this, &BWMesa::MostrarMusicas);
+	fila->PorNaDireita(musicaTocando);
+	if (BWMusicas *motor = BWMusicas::Motor()) {
+		connect(motor, &BWMusicas::Mudou, this, &BWMesa::AcertarMusica);
+		connect(motor, &BWMusicas::Aviso, this, [this](const QString &texto) {
+			if (!JanelaAberta(JanelaMusicas)) {
+				Avisar(texto);
+			}
+		});
+	}
 	if (BWTelas::Motor()) {
 		connect(BWTelas::Motor(), &BWTelas::Mudou, this, &BWMesa::AcertarTelasLigadas);
 	}
@@ -2021,6 +2054,12 @@ void BWMesa::SoltarTelas()
 	if (videos) {
 		videos->Fechar();
 	}
+	if (musicas) {
+		musicas->Fechar();
+	}
+	if (botoes) {
+		botoes->Fechar();
+	}
 	if (telas) {
 		telas->Fechar();
 	}
@@ -2266,6 +2305,12 @@ void BWMesa::FecharJanela(Qual qual)
 	case JanelaVideos:
 		videos->Fechar();
 		break;
+	case JanelaMusicas:
+		musicas->Fechar();
+		break;
+	case JanelaBotoes:
+		botoes->Fechar();
+		break;
 	case JanelaRec:
 		rec->Fechar();
 		break;
@@ -2335,6 +2380,46 @@ void BWMesa::MostrarVideos()
 		videos->Abrir();
 		blog(LOG_INFO, "[BW mesa] tela Videos");
 	}
+}
+
+void BWMesa::MostrarMusicas()
+{
+	if (!musicas) {
+		musicas = new BWMusicasTela(this);
+		Soltar(JanelaMusicas, "musicas", T("Lista de áudio"), musicas);
+		connect(musicas, &BWMusicasTela::Voltar, this, [this]() { FecharJanela(JanelaMusicas); });
+	}
+	if (AbrirJanela(JanelaMusicas)) {
+		musicas->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela Lista de audio");
+	}
+}
+
+void BWMesa::MostrarBotoes()
+{
+	if (!botoes) {
+		botoes = new BWBotoesTela(this);
+		Soltar(JanelaBotoes, "botoes", T("Botões"), botoes);
+		connect(botoes, &BWBotoesTela::MudouTamanho, this, [this]() { soltas[JanelaBotoes]->Ajustar(); });
+	}
+	if (AbrirJanela(JanelaBotoes)) {
+		botoes->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela Botoes");
+	}
+}
+
+void BWMesa::AcertarMusica()
+{
+	BWMusicas *m = BWMusicas::Motor();
+	if (!m || !musicaTocando || fechando) {
+		return;
+	}
+	const bool toca = m->Tocando();
+	const QString nome = toca ? QFileInfo(m->Lista().value(m->Atual())).completeBaseName() : QString();
+	musicaTocando->setText(T("\xE2\x99\xAA %1").arg(musicaTocando->fontMetrics().elidedText(nome, Qt::ElideRight, 130)));
+	musicaTocando->setAccessibleName(T("Música tocando: %1").arg(nome));
+	musicaTocando->setVisible(toca);
+	fila->Arrumar();
 }
 
 void BWMesa::MostrarRec()

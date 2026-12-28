@@ -19,7 +19,7 @@ class BWAjustesBlocos : public QFrame {
 	Q_OBJECT
 
 public:
-	enum Bloco { Imagem = 0, RotasDeAudio, RotasDeVideo, Evento, TotalDeBlocos };
+	enum Bloco { Imagem = 0, CriarListas, Botoes, RotasDeAudio, RotasDeVideo, Evento, TotalDeBlocos };
 
 	explicit BWAjustesBlocos(QWidget *mesa);
 

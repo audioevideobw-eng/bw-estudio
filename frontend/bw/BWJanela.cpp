@@ -164,6 +164,28 @@ void BWJanela::Caber()
 	}
 }
 
+void BWJanela::Ajustar()
+{
+	if (!aberta || isMaximized() || !screen()) {
+		return;
+	}
+	const QRect livre = screen()->availableGeometry();
+	const QSize precisa = painel->minimumSizeHint() + QSize(14, 0);
+	setMinimumWidth(std::max(320, std::min(precisa.width(), livre.width() - 20)));
+	QSize fica = size();
+	if (precisa.width() > width() || precisa.height() > height()) {
+		antes = size();
+		fica = fica.expandedTo(precisa);
+	} else if (antes.isValid()) {
+		fica = antes;
+		antes = QSize();
+	}
+	fica = fica.boundedTo(QSize(livre.width() - 20, livre.height() - 60));
+	resize(fica);
+	move(std::clamp(x(), livre.left(), std::max(livre.left(), livre.right() - fica.width())),
+	     std::clamp(y(), livre.top(), std::max(livre.top(), livre.bottom() - fica.height() - Barra() - 8)));
+}
+
 void BWJanela::Mostrar()
 {
 	/* nunca mais estreita que o conteúdo: estreitada pelo dono, a Ajustar imagem ficou sem o "Aplicar no ar" (28/12) */

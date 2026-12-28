@@ -16,8 +16,8 @@
 #include <algorithm>
 
 namespace {
-const char *const kNomes[BWAjustesBlocos::TotalDeBlocos] = {"Imagem", "Rotas de áudio", "Rotas de vídeo", "Evento"};
-const char *const kFrases[BWAjustesBlocos::TotalDeBlocos] = {"O que aparece e como", "Que som vai para cada saída", "Que imagem vai para cada saída",
+const char *const kNomes[BWAjustesBlocos::TotalDeBlocos] = {"Imagem", "Criar listas", "Botões", "Rotas de áudio", "Rotas de vídeo", "Evento"};
+const char *const kFrases[BWAjustesBlocos::TotalDeBlocos] = {"O que aparece e como", "O que toca em sequência", "Efeitos num toque ou numa tecla", "Que som vai para cada saída", "Que imagem vai para cada saída",
 							     "Guardar, levar e controlar"};
 } // namespace
 
@@ -35,7 +35,8 @@ BWAjustesBlocos::BWAjustesBlocos(QWidget *mesa) : QFrame(mesa, Qt::Popup | Qt::F
 		      " background: #06080D; color: #F5F1EA; font-size: 13px; font-weight: 600; }"
 		      "#bwAjustesBlocos QPushButton:hover { border-color: #FFB547; }"
 		      "#bwAjustesBlocos QPushButton[principal=\"true\"] { border-color: #FFB547; color: #FFB547; }");
-	QHBoxLayout *linha = new QHBoxLayout(this);
+	/* seis blocos em duas fileiras de três: cabe em qualquer tela */
+	QGridLayout *linha = new QGridLayout(this);
 	linha->setContentsMargins(12, 12, 12, 12);
 	linha->setSpacing(10);
 	for (int b = 0; b < TotalDeBlocos; b++) {
@@ -56,7 +57,8 @@ BWAjustesBlocos::BWAjustesBlocos(QWidget *mesa) : QFrame(mesa, Qt::Popup | Qt::F
 		grades[b]->setSpacing(6);
 		coluna->addLayout(grades[b]);
 		coluna->addStretch(1);
-		linha->addWidget(bloco);
+		linha->addWidget(bloco, b / 3, b % 3);
+		linha->setColumnStretch(b % 3, 1);
 	}
 	hide();
 }

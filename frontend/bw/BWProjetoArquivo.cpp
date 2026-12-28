@@ -517,6 +517,18 @@ BWConteudoDoProjeto BWProjetoArquivo::Limpar(const QJsonObject &colecao, const B
 			QJsonObject limpo = limpeza.SemArquivo(v);
 			limpo["arquivo"] = limpeza.Midia(v["arquivo"].toString());
 			nossos[it.key()] = limpo;
+		} else if (it.key() == "bw_musicas") {
+			QJsonObject musicas = it.value().toObject();
+			QJsonArray todas;
+			for (const QJsonValue &uma : musicas["lista"].toArray()) {
+				const QString arquivo = limpeza.Midia(uma.toObject()["arquivo"].toString());
+				if (!arquivo.isEmpty()) {
+					todas.append(QJsonObject{{"arquivo", arquivo}});
+				}
+			}
+			musicas = limpeza.SemArquivo(musicas);
+			musicas["lista"] = todas;
+			nossos[it.key()] = musicas;
 		} else if (it.key() == "bw_atalhos") {
 			if (escolhas.saidas) {
 				nossos[it.key()] = SemCaminho(it.value());

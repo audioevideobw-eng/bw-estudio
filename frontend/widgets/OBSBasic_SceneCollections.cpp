@@ -837,6 +837,10 @@ void OBSBasic::Save(SceneCollection &collection)
 		if (obs_source_is_group(source) || obs_source_is_scene(source)) {
 			return false;
 		}
+		/* BW: a lista de áudio e os botões guardam a fonte deles junto com a própria lista */
+		if (strcmp(obs_source_get_id(source), "bw_vozes") == 0) {
+			return false;
+		}
 
 		return std::find(begin(audioSources), end(audioSources), source) == end(audioSources);
 	};

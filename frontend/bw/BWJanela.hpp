@@ -33,6 +33,8 @@ public:
 	BWJanela(const QByteArray &chave, const QString &titulo, QWidget *painel, QWidget *dona);
 
 	void Mostrar();
+	/* a tela mudou o que precisa: cresce se faltar lugar, e volta ao tamanho de antes quando ela pede menos */
+	void Ajustar();
 	/* guarda o lugar e some */
 	void Esconder();
 	/* aberta pela mesa. Não se pergunta à janela se está escondida: no Windows, na primeira vez, ela respondia que não. */
@@ -56,4 +58,5 @@ private:
 	QWidget *painel = nullptr;
 	bool posta = false;
 	bool aberta = false;
+	QSize antes;
 };

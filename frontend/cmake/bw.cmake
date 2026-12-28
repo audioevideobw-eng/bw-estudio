@@ -94,6 +94,18 @@ target_sources(
     bw/BWCor.hpp
     bw/BWVinheta.cpp
     bw/BWVinheta.hpp
+    bw/BWVozes.cpp
+    bw/BWVozes.hpp
+    bw/BWMusicas.cpp
+    bw/BWMusicas.hpp
+    bw/BWMusicasTela.cpp
+    bw/BWMusicasTela.hpp
+    bw/BWBotoes.cpp
+    bw/BWBotoes.hpp
+    bw/BWBotoesTela.cpp
+    bw/BWBotoesTela.hpp
+    bw/BWPecasDeSom.cpp
+    bw/BWPecasDeSom.hpp
     bw/bw-marca.hpp
 )
 

@@ -1104,9 +1104,9 @@ private:
 	 * canais de som fixos e vinheta valem 1; em fusão, quem sai vale 1 - t e quem entra vale t. */
 	void OlharOPrograma(NoAr &noAr)
 	{
-		/* 1 a 6: som fixo (microfones e som do PC); 21 a 28: overlays; 30: vinheta. (O PIP, no 20, é só imagem.) Sem os overlays aqui, o som deles ia
+		/* 1 a 6: som fixo (microfones e som do PC); 21 a 28: overlays; 30: vinheta; 32: lista de áudio; 33: botões. (O PIP, no 20, é só imagem.) Sem os overlays aqui, o som deles ia
 		 * para a gravação e a transmissão mas não saía no Fone, na Sala nem no Telão (gravação do dono, 27/12 15h22). */
-		for (uint32_t canal : {1u, 2u, 3u, 4u, 5u, 6u, 21u, 22u, 23u, 24u, 25u, 26u, 27u, 28u, 30u}) {
+		for (uint32_t canal : {1u, 2u, 3u, 4u, 5u, 6u, 21u, 22u, 23u, 24u, 25u, 26u, 27u, 28u, 30u, 32u, 33u}) {
 			OBSSourceAutoRelease fonte = obs_get_output_source(canal);
 			Somar(&noAr, fonte, 1.0f);
 		}

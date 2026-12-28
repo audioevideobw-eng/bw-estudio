@@ -29,6 +29,9 @@ class QSlider;
 class QTimer;
 class QVBoxLayout;
 
+/* a aparência desta tela, para as telas irmãs (lista de áudio, botões) */
+QString BWFolhaDaLista(const char *tela);
+
 /* uma linha da lista: capa, nome, regra e duração; arrasta para mudar a ordem */
 class BWLinhaDeVideo : public QWidget {
 	Q_OBJECT
@@ -36,6 +39,7 @@ class BWLinhaDeVideo : public QWidget {
 public:
 	BWLinhaDeVideo(int indice, QWidget *parent);
 	void Definir(const QString &arquivo, const QString &regra, bool existe);
+	void SemCapa(); /* lista de áudio: linha baixa, só texto */
 	void Marcar(bool escolhida, bool noAr, bool proxima);
 	QString Nome() const { return nome; }
 	const QString &Arquivo() const { return caminho; }

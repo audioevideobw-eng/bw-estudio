@@ -123,6 +123,11 @@ void Escrever(QLabel *rotulo, const QString &texto)
 }
 } // namespace
 
+QString BWFolhaDaLista(const char *tela)
+{
+	return T(kEstiloDaTela).replace("bwVideosTela", tela);
+}
+
 /* ----- a linha da lista ----- */
 
 BWLinhaDeVideo::BWLinhaDeVideo(int indice_, QWidget *parent) : QWidget(parent), indice(indice_)
@@ -159,6 +164,14 @@ BWLinhaDeVideo::BWLinhaDeVideo(int indice_, QWidget *parent) : QWidget(parent), 
 	caixa->addWidget(duracao);
 }
 
+void BWLinhaDeVideo::SemCapa()
+{
+	capa->hide();
+	regra->hide();
+	layout()->setContentsMargins(14, 2, 14, 2);
+	setFixedHeight(44);
+}
+
 void BWLinhaDeVideo::Definir(const QString &arquivo, const QString &textoDaRegra, bool existe_)
 {
 	caminho = arquivo;
@@ -167,6 +180,9 @@ void BWLinhaDeVideo::Definir(const QString &arquivo, const QString &textoDaRegra
 	aviso = textoDaRegra;
 	Escrever(rotulo, QString("%1. %2").arg(indice + 1).arg(nome));
 	Escrever(regra, existe ? textoDaRegra : T("Arquivo não encontrado neste computador"));
+	if (capa->isHidden()) {
+		regra->setVisible(!existe);
+	}
 	regra->setStyleSheet(existe ? QString() : "color: #FF8A8F;");
 	setToolTip(arquivo);
 	AcertarCapa();
@@ -174,8 +190,10 @@ void BWLinhaDeVideo::Definir(const QString &arquivo, const QString &textoDaRegra
 
 void BWLinhaDeVideo::AcertarCapa()
 {
-	const BWCapas::Capa c = BWCapas::Motor()->Pedir(caminho, BWMidia::Video);
-	capa->Definir(BWMidia::Video, c, QFileInfo(caminho).fileName());
+	/* a lista de áudio usa a mesma linha */
+	const BWMidia::Tipo tipo = BWMidia::TipoDoArquivo(caminho) == BWMidia::Audio ? BWMidia::Audio : BWMidia::Video;
+	const BWCapas::Capa c = BWCapas::Motor()->Pedir(caminho, tipo);
+	capa->Definir(tipo, c, QFileInfo(caminho).fileName());
 	Escrever(duracao, c.duracaoMs > 0 ? Relogio(c.duracaoMs) : QString());
 }
 

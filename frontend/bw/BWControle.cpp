@@ -5,6 +5,7 @@
 #include "BWEstilo.hpp"
 #include "BWCamadas.hpp"
 #include "BWPip.hpp"
+#include "BWMusicas.hpp"
 #include "BWVideos.hpp"
 #include "BWVinheta.hpp"
 
@@ -58,6 +59,10 @@ BWControle::BWControle(QObject *dono) : QObject(dono)
 		{"BW.Videos.TocarDoComeco", "BW: vídeos, tocar do começo", OBS_INVALID_HOTKEY_ID},
 		{"BW.Videos.PausarContinuar", "BW: vídeos, pausar / continuar", OBS_INVALID_HOTKEY_ID},
 		{"BW.Videos.Proximo", "BW: vídeos, próximo", OBS_INVALID_HOTKEY_ID},
+		{"BW.Musicas.TocarPausar", "BW: lista de áudio, tocar / pausar", OBS_INVALID_HOTKEY_ID},
+		{"BW.Musicas.Proxima", "BW: lista de áudio, próxima", OBS_INVALID_HOTKEY_ID},
+		{"BW.Musicas.Baixar", "BW: lista de áudio, baixar para falar / voltar", OBS_INVALID_HOTKEY_ID},
+		{"BW.Musicas.BaixarEParar", "BW: lista de áudio, baixar e parar", OBS_INVALID_HOTKEY_ID},
 	};
 	for (Atalho &a : atalhos) {
 		a.id = obs_hotkey_register_frontend(a.nome, a.descricao, BWControle::Apertou, this);
@@ -147,6 +152,16 @@ void BWControle::Fazer(const QString &nome)
 		videos->Pausar(videos->Estado() == OBS_MEDIA_STATE_PLAYING);
 	} else if (nome == QLatin1String("BW.Videos.Proximo") && videos) {
 		videos->Proximo();
+	} else if (BWMusicas *musicas = nome.startsWith(QLatin1String("BW.Musicas.")) ? BWMusicas::Motor() : nullptr) {
+		if (nome.endsWith(QLatin1String(".TocarPausar"))) {
+			musicas->TocarPausar();
+		} else if (nome.endsWith(QLatin1String(".Proxima"))) {
+			musicas->Proxima();
+		} else if (nome.endsWith(QLatin1String(".Baixar"))) {
+			musicas->Baixar(!musicas->Baixa());
+		} else {
+			musicas->BaixarEParar();
+		}
 	}
 }
 

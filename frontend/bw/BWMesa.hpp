@@ -282,6 +282,8 @@ private:
 		JanelaReuniao,
 		JanelaRotasDeVideo,
 		JanelaAjustes,
+		JanelaMusicas,
+		JanelaBotoes,
 		TotalDeJanelas
 	};
 	BWJanela *soltas[TotalDeJanelas] = {};
@@ -297,6 +299,9 @@ private:
 	void MostrarPip();
 	void MostrarReuniao();
 	void MostrarRotasDeVideo();
+	void MostrarMusicas();
+	void MostrarBotoes();
+	void AcertarMusica();
 	void MostrarAjustes();
 	void MostrarOverlay(int numero);
 	void MostrarRotas();
@@ -396,6 +401,9 @@ private:
 	QPushButton *transmitir = nullptr;
 	QPushButton *multRec = nullptr;
 	QPushButton *telasLigadas = nullptr;
+	QPushButton *musicaTocando = nullptr;
+	class BWMusicasTela *musicas = nullptr;
+	class BWBotoesTela *botoes = nullptr;
 	QPushButton *botoesFormato[TotalDeFormatos] = {};
 
 	QWidget *conteudo = nullptr;
