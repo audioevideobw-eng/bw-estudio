@@ -164,6 +164,47 @@ $saidas = "SaidasDeBancada=true`nSaidaFone=arquivo:$($arqFone -replace '\\','/')
 function Ini([string]$chave) { $l = @(Get-Content (Join-Path $appBW 'user.ini') -Encoding UTF8 | Where-Object { $_ -like "$chave=*" }); if ($l.Count) { return ($l[-1] -replace "^$chave=", '') }; return '(nao tem)' }
 function Perfil([string]$chave) { $l = @(Get-Content (Join-Path $appBW 'basic\profiles\Rotas\basic.ini') -Encoding UTF8 | Where-Object { $_ -like "$chave=*" }); if ($l.Count) { return ($l[-1] -replace "^$chave=", '') }; return '(nao tem)' }
 function Espera([scriptblock]$ate, [int]$segundos = 6) { for ($i = 0; $i -lt $segundos * 2; $i++) { if (& $ate) { return $true }; Start-Sleep -Milliseconds 500 }; return $false }
+# Na maquina de teste a fila da mesa fica estreita e os botoes moram nos menus Som e Saidas (funcao DaFila do lider,
+# com o nome do item do menu a parte: o botao "Mistura da gravação" aparece no menu como "Mistura").
+function DaFila([string]$nome, [string]$grupo, [string[]]$noMenu = @()) {
+    $b = Acha $id $nome 'Button'
+    if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { Clica $b | Out-Null; return }
+    $m = Acha $id "Menu: $grupo"; if (-not $m) { Diz "  (nem o botao '$nome' nem o menu '$grupo')"; $script:semControle++; return }
+    Clica $m | Out-Null
+    foreach ($n in (@($nome) + $noMenu)) { $i = Acha $id $n 'MenuItem'; if ($i) { Clica $i | Out-Null; return } }
+    Diz "  (sem '$nome' no menu '$grupo'; itens: $((@(Nomes $id | Where-Object { $_ -like 'MenuItem|*' }) -join ' ; '))"; $script:semControle++
+    [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+}
+# o texto do botao da fila (ou do item do menu, se a fila esta estreita) e este?
+function NaFila([string]$texto, [string]$grupo) {
+    $b = Acha $id $texto 'Button'; if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { return $true }
+    $m = Acha $id "Menu: $grupo"; if (-not $m) { return $false }
+    Clica $m | Out-Null; $tem = [bool](Acha $id $texto 'MenuItem'); [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1; return $tem
+}
+# fecha a janela solta pelo X dela (o rato e de verdade: janela aberta por cima da mesa rouba o clique do que esta embaixo)
+function FechaJanela([string]$titulo) {
+    $j = Acha $id $titulo 'Window'; $wp = $null
+    try { if ($j -and $j.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $wp.Close(); Start-Sleep 1; return $true } } catch {}
+    return $false
+}
+# UM pedido de fechar, como quem aperta o X da mesa. Se nao fechar em 25 s, diz o que estava aberto antes de encerrar a forca.
+function FechaDizendo($p, [string]$foto) {
+    $p.Refresh(); $p.CloseMainWindow() | Out-Null
+    if ($p.WaitForExit(25000)) { return $true }
+    $p.Refresh(); Diz "  NAO FECHOU em 25 s. Janela principal para o Windows: '$($p.MainWindowTitle)'. Janelas do programa agora:"
+    foreach ($e in (Elementos $p.Id)) {
+        try {
+            if ($e.Current.ControlType.ProgrammaticName -match 'Window|Menu$') {
+                $wp = $null; $modal = '?'
+                if ($e.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) { $modal = "$($wp.Current.IsModal)" }
+                Diz ("    {0} '{1}' (classe {2}; habilitada {3}; modal {4})" -f $e.Current.ControlType.ProgrammaticName, $e.Current.Name, $e.Current.ClassName, $e.Current.IsEnabled, $modal)
+            }
+        } catch {}
+    }
+    Foto $foto
+    $ult = @(Registro | Select-Object -Last 6); $ult | ForEach-Object { Diz ("    registro: " + ($_ -replace '^[\d:.]+ ', '')) }
+    try { Stop-Process -Id $p.Id -Force } catch {}; return $false
+}
 function Seis([string]$fonte, [int[]]$ligadas) { $t = @{}; foreach ($n in 1..6) { $t["$n"] = ($ligadas -contains $n) }; Pede 'SetInputAudioTracks' @{ inputName = $fonte; inputAudioTracks = $t } | Out-Null }
 
 Prepara $saidas
@@ -173,13 +214,14 @@ Confere 'controle remoto ligou em 127.0.0.1 com senha' (Liga)
 $script:recusados = 0
 Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Tom A'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pasta 'tom-a.wav'); is_local_file = $true; looping = $true }; sceneItemEnabled = $true } | Out-Null
 Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Tom B'; inputKind = 'ffmpeg_source'; inputSettings = @{ local_file = (Join-Path $pasta 'tom-b.wav'); is_local_file = $true; looping = $true }; sceneItemEnabled = $true } | Out-Null
-Confere 'fontes de prova criadas (2 tons)' ($script:recusados -eq 0) "($($script:recusados) recusados)"
+Pede 'CreateInput' @{ sceneName = 'Plateia'; inputName = 'Zoom da reunião'; inputKind = 'wasapi_process_output_capture'; inputSettings = @{ window = 'Zoom Meeting:ZPContentViewWndClass:Zoom.exe' }; sceneItemEnabled = $true } | Out-Null
+Confere 'fontes de prova criadas (2 tons e a captura do som do Zoom)' ($script:recusados -eq 0) "($($script:recusados) recusados)"
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null
 Start-Sleep 4
 
 # ---------- A. nomes das saidas e o botao Som da tela
 Diz "--- A. nomes: OUT PA SOM, OUT HDMI, OUT P2 FONE; Rotas de audio; o OUT HDMI acompanha a tela"
-Clica (Acha $id 'Rotas de áudio' 'Button') | Out-Null; Start-Sleep 3
+DaFila 'Rotas de áudio' 'Som'; Start-Sleep 3
 $nomes = Nomes $id
 Confere 'a janela chama Rotas de áudio' ($nomes -contains 'Text|Rotas de áudio')
 Confere 'as tres saidas de aparelho tem os nomes novos' ((Tem $id 'Aparelho de OUT PA SOM') -and (Tem $id 'Aparelho de OUT HDMI') -and (Tem $id 'Aparelho de OUT P2 FONE'))
@@ -201,7 +243,8 @@ Confere 'preparo do item C: Mesa de som liberada e ligada no OUT PA SOM (mistura
 
 # ---------- B. Mistura da gravacao
 Diz "--- B. Mistura da gravacao: marcar e desmarcar GRAVANDO, sem parar o arquivo"
-Clica (Acha $id 'Mistura da gravação' 'Button') | Out-Null; Start-Sleep 3
+Confere 'fechou a janela Rotas de áudio pelo X' (FechaJanela 'Rotas de áudio')
+DaFila 'Mistura da gravação' 'Som' @('Mistura'); Start-Sleep 3
 Confere 'a janela abre com uma linha por fonte de som, marcadas as que entram no arquivo' ((Tem $id 'Tom A: entra na gravação') -and (Tem $id 'Tom B: entra na gravação'))
 Confere 'o estado diz que o REC grava a mistura propria' (Frase $id 'O REC grava a mistura própria')
 Foto 'noite-mistura'
@@ -228,9 +271,11 @@ Confere 'Desmarcar todas: a tela avisa que o arquivo sai sem som, e nenhuma font
 Aperta $id 'Marcar todas'; Start-Sleep 2
 Confere 'Marcar todas: voltam' ((Trilhas 'Tom A') -match '^1' -and (Trilhas 'Tom B') -match '^1')
 
+Confere 'fechou a janela Mistura da gravação pelo X' (FechaJanela 'Mistura da gravação')
+
 # ---------- C. Reuniao
 Diz "--- C. Reuniao: LIBERAR PARA O PA comeca desligado; o remoto nao vai ao PA nem ao HDMI; a mesa de som nao volta ao PA"
-Clica (Acha $id 'Reunião' 'Button') | Out-Null; Start-Sleep 3
+DaFila 'Reunião' 'Som' @('Reunião NO PA'); Start-Sleep 3
 Confere 'a tela abre com a reuniao desligada e o remoto NAO liberado' ((Tem $id 'Reunião: desligada') -and (Tem $id 'Remoto liberado para o PA: não'))
 Confere 'a tela diz onde apontar o alto-falante do Zoom' (Frase $id 'aponte o alto-falante para um aparelho que NÃO vá para a mesa de som')
 Aperta $id 'Reunião: desligada'; Start-Sleep 1
@@ -248,13 +293,16 @@ Foto 'noite-reuniao-fechada'
 Aperta $id 'Remoto liberado para o PA: não'; Start-Sleep 2
 $tz = Trilhas 'Zoom da reunião'
 Confere 'LIBERAR PARA O PA: o remoto entra no OUT PA SOM (4) e no OUT HDMI (6)' ($tz -match '(^|,)4(,|$)' -and $tz -match '(^|,)6(,|$)' -and (Tem $id 'Remoto liberado para o PA: sim')) "($tz)"
-Confere 'a mesa mostra Reunião NO PA no botao' ([bool](Acha $id 'Reunião NO PA' 'Button'))
+Confere 'a mesa mostra Reunião NO PA no botao (ou no item do menu Som, com a fila estreita)' (NaFila 'Reunião NO PA' 'Som')
 Foto 'noite-reuniao-no-pa'
 Aperta $id 'Remoto liberado para o PA: sim'
 $ok = Espera { $t = Trilhas 'Zoom da reunião'; $t -notmatch '(^|,)4(,|$)' -and $t -notmatch '(^|,)6(,|$)' } 5
 Confere 'tirar do PA: o remoto sai do PA e do HDMI em ate 5 s' $ok "($(Trilhas 'Zoom da reunião'))"
 Aperta $id 'Remoto liberado para o PA: não'; Start-Sleep 2
 Confere 'liberado de novo, para fechar o programa com o remoto NO PA' ((Trilhas 'Zoom da reunião') -match '(^|,)4(,|$)')
+
+# a janela Reunião fica ABERTA e a reuniao LIGADA ate o fim, de proposito: e assim que a rodada 52225614259 nao fechou
+Diz "  (a janela Reunião fica aberta, com a reuniao ligada e o remoto no PA, ate fechar o programa)"
 
 # ---------- I. Ajustes
 Diz "--- I. Ajustes: perfis, mesmas chaves das Configuracoes, trava gravando"
@@ -282,13 +330,15 @@ Foto 'noite-ajustes'
 $comChave = @(Nomes $id | Where-Object { $_ -match 'live2|rtmp://|rtmps://' })
 Confere 'nenhum servidor nem chave de transmissao aparece escrito na tela' ($comChave.Count -eq 0) "($($comChave.Count))"
 
+Confere 'fechou a janela Ajustes pelo X' (FechaJanela 'Ajustes')
+
 # ---------- K. Rotas de video
 Diz "--- K. Rotas de video: uma coluna por saida, escolha unica, marcar nao liga"
-Clica (Acha $id 'Rotas de vídeo' 'Button') | Out-Null; Start-Sleep 3
+DaFila 'Rotas de vídeo' 'Saídas'; Start-Sleep 3
 $nomes = Nomes $id
 Confere 'as duas partes estao la: SAÍDAS DE VÍDEO e EXTERNO' ([bool](@($nomes | Where-Object { $_ -like '*SAÍDAS DE VÍDEO*' }).Count) -and [bool](@($nomes | Where-Object { $_ -like '*EXTERNO*' }).Count))
 Confere 'EXTERNO nao finge escolha: Transmissão e Câmera virtual mostram sempre o PROGRAMA, com o estado' ((Frase $id 'Transmissão: mostra sempre o PROGRAMA') -and (Frase $id 'Câmera virtual: mostra sempre o PROGRAMA') -and (Frase $id 'Transmissão: parada'))
-$cabeca = @($nomes | ForEach-Object { if ($_ -match '\|(.+): desligada$' -and $_ -notmatch 'Reunião|Câmera virtual|Tom |Mesa|Zoom') { $Matches[1] } }) | Select-Object -First 1
+$cabeca = @($nomes | ForEach-Object { if ($_ -match '\|PROGRAMA \(NO AR\) em (.+): (escolhida|na tela|não)$') { $Matches[1] } }) | Select-Object -First 1
 Confere 'a saida de bancada aparece como coluna, desligada' ([bool]$cabeca) "($cabeca)"
 if ($cabeca) {
     Confere 'a coluna nasce com o PROGRAMA escolhido e nao ligada' (Tem $id "PROGRAMA (NO AR) em ${cabeca}: escolhida")
@@ -307,10 +357,11 @@ if ($cabeca) {
     Aperta $id "${cabeca}: ligada"; Start-Sleep 2
     Confere 'desligar no alto da coluna' (Tem $id "${cabeca}: desligada")
 }
+Confere 'fechou a janela Rotas de vídeo pelo X' (FechaJanela 'Rotas de vídeo')
 Confere 'todos os controles foram achados e aceitaram o comando' ($script:semControle -eq 0) "($($script:semControle) falhas)"
 
 try { $script:ws.Dispose() } catch {}
-$ok = Fecha $pb; Confere 'fechou sozinho' $ok
+$ok = FechaDizendo $pb 'noite-nao-fechou'; Confere 'fechou sozinho com UM pedido (janela Reunião aberta, reuniao ligada, remoto no PA)' $ok
 $reg = Registro
 $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro-noite-som.txt" -Encoding UTF8
 $reg | Where-Object { $_ -match '\[BW (reuniao|mistura|ajustes|rotas de video)\]|\[BW saidas\] (tela ligada|OUT HDMI)' } | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
@@ -325,13 +376,13 @@ if (Liga) {
     $tz = Trilhas 'Zoom da reunião'
     Confere 'aberto de novo: o remoto NAO esta no PA nem no HDMI (o evento foi salvo com ele la)' ($tz -notmatch '(^|,)4(,|$)' -and $tz -notmatch '(^|,)6(,|$)') "($tz)"
     Confere 'registro: evento aberto com a reuniao ligada e o remoto NAO liberado' (@(Registro | Where-Object { $_ -match '\[BW reuniao\] evento aberto: reuniao ligada; remoto NAO liberado' }).Count -eq 1)
-    Clica (Acha $id 'Reunião' 'Button') | Out-Null; Start-Sleep 3
+    DaFila 'Reunião' 'Som' @('Reunião NO PA'); Start-Sleep 3
     Confere 'aberto de novo: a tela mostra Reunião ligada e LIBERAR desligado' ((Tem $id 'Reunião: ligada') -and (Tem $id 'Remoto liberado para o PA: não'))
     Seis 'Zoom da reunião' @(1, 2, 4); Start-Sleep 3
     Confere 'aberto de novo: pedido de fora para por o remoto no PA continua recusado' ((Trilhas 'Zoom da reunião') -notmatch '(^|,)4(,|$)')
     try { $script:ws.Dispose() } catch {}
 } else { Confere 'aberto de novo: controle remoto ligou' $false }
-$ok = Fecha $pb; Confere 'fechou sozinho (segunda vez)' $ok
+$ok = FechaDizendo $pb 'noite-nao-fechou-2'; Confere 'fechou sozinho (segunda vez)' $ok
 
 Diz "NAO PROVADO AQUI: o casamento da tela com o aparelho de som do HDMI (a maquina nao tem monitor nem som de verdade: so o caminho de NAO trocar); a troca de servico, servidor e chave de transmissao nos Ajustes; o botao Avancado; os atalhos repetidos; Mistura com o REC em Master, Switcher ou Interface; as escutas recusadas com a reuniao ligada; a imagem que sai na tela pelas Rotas de video (a prova 3.17 mede o motor); os botoes Zoom, Teams e Meet com os programas de verdade."
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
