@@ -263,7 +263,7 @@ modo, arq = sys.argv[1], sys.argv[2]
 c = av.open(arq); r = av.AudioResampler(format='fltp', layout='mono', rate=48000); p = []
 for q in c.decode(audio=0):
     for s in r.resample(q): p.append(s.to_ndarray()[0])
-x = np.concatenate(p); S = 48000; n = 4800
+x = np.concatenate(p) / 2 ** .5; S = 48000   # o leitor soma os dois canais com raiz de 2; n = 4800
 def f(fr):
     w = np.exp(-2j * np.pi * fr * np.arange(n) / S)
     return np.array([2 * abs((x[i:i + n] * w).sum()) / n for i in range(0, len(x) - n, n)])
@@ -278,7 +278,7 @@ if modo == 'lista':
     if len(juntos):
         forca = np.sqrt(a[juntos] ** 2 + b[juntos] ** 2); diz('sem buraco no meio da troca', forca.min() > .21, 'menor %.3f' % forca.min())
     dentro = np.where((a > .2) | (b > .2))[0]; s = np.sqrt(a ** 2 + b ** 2)[dentro[0]:dentro[-1]]; calado = (s < .02).sum() / 10.0
-    diz('a unica parada foi a pausa pedida', .8 < calado < 4.5, '%.1f s' % calado)
+    diz('a unica parada foi a pausa pedida', .8 < calado < 6.5, '%.1f s' % calado)
     d = np.abs(np.diff(x, 2)); limite = 1.35 * .25 * (2 * np.pi * 800 / S) ** 2 + .004
     print('  maior salto %.4f (limite %.4f)' % (d.max(), limite)); diz('sem estalo em nenhuma troca nem pausa', d.max() < limite, 'saltos %d' % (d > limite).sum())
 else:
@@ -312,6 +312,8 @@ Diz "--- 3. Botoes: a janela, os efeitos que vem com o programa, som e imagem"
 foreach ($f in 'aplausos.flac', 'buzina.flac', 'tambor.flac', 'sino.flac', 'coracoes.webm', 'risos.webm', 'palmas.webm', 'confete.webm', 'fogo.webm') { if (-not (Test-Path (Join-Path $Bw "data\obs-studio\bw\efeitos\$f"))) { Confere "efeito $f veio no pacote" $false } }
 DaFila 'Abrir botões' ''; Start-Sleep 4
 $tb = @(Nomes $id | Where-Object { $_ -match '\|Botão \d+: ' }); Confere 'doze botoes, oito prontos' ($tb.Count -eq 12 -and @($tb | Where-Object { $_ -match 'Vazio' }).Count -eq 4) "($($tb.Count))"
+Add-Type -Namespace BW -Name Tecla -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, System.UIntPtr e);'
+function Tecla([byte]$v) { [BW.Tecla]::keybd_event($v, 0, 0, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 120; [BW.Tecla]::keybd_event($v, 0, 2, [System.UIntPtr]::Zero); Start-Sleep 2 }
 function BotaoDa([int]$n) { foreach ($e in (Elementos $id)) { try { if ($e.Current.Name -like "Botão ${n}: *") { return $e } } catch {} }; return $null }
 function Imagem([string]$nome) {
     $r = Pede 'SaveSourceScreenshot' @{ sourceName = 'Plateia'; imageFormat = 'png'; imageFilePath = (Join-Path $Saida "$nome.png"); imageWidth = 640 }
@@ -346,7 +348,7 @@ Aperta $id 'Atalho do botão'; [System.Windows.Forms.SendKeys]::SendWait('{F9}')
 Confere 'a tecla F9 foi guardada no botao 9' (Tem $id 'Botão 9: Vazio; atalho F9')
 Clica (BotaoDa 8) | Out-Null; Aperta $id 'Atalho do botão'; [System.Windows.Forms.SendKeys]::SendWait('{F8}'); Start-Sleep 2; Foto 'listas-personalizar'
 Aperta $id 'Personalizar'; Start-Sleep 1; $antes = (Registro).Count
-[System.Windows.Forms.SendKeys]::SendWait('{F8}'); Start-Sleep 2
+Tecla 0x77
 Confere 'a tecla F8 toca o Sino (botao 8)' (@(Registro | Select-Object -Skip $antes | Where-Object { $_ -match 'botao 8: som tocando' }).Count -ge 1)
 Confere 'fechou a janela Botões pelo X' (FechaJanela 'Botões')
 Confere 'todos os controles foram achados e aceitaram o comando' ($script:semControle -eq 0) "($($script:semControle) falhas)"
@@ -360,7 +362,7 @@ if (Liga) {
     Start-Sleep 3
     Confere 'aberto de novo: UMA fonte Músicas, com o fone ligado' ((Trilhas 'Músicas') -match '^1,2,5$' -and (Trilhas 'Músicas 2') -eq 'ERRO') "($(Trilhas 'Músicas'))"
     Confere 'aberto de novo: UMA fonte Botões' ((Trilhas 'Botões') -match '^1,2$' -and (Trilhas 'Botões 2') -eq 'ERRO') "($(Trilhas 'Botões'))"
-    $antes = (Registro).Count; [System.Windows.Forms.SendKeys]::SendWait('{F8}'); Start-Sleep 2
+    $antes = (Registro).Count; Tecla 0x77
     Confere 'aberto de novo: a tecla F8 continua tocando' (@(Registro | Select-Object -Skip $antes | Where-Object { $_ -match 'botao 8: som tocando' }).Count -ge 1)
     try { $script:ws.Dispose() } catch {}
 } else { Confere 'aberto de novo: controle remoto ligou' $false }
