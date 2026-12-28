@@ -261,10 +261,20 @@ Pede 'CreateScene' @{ sceneName = 'No ar da prova' } | Out-Null
 Pede 'CreateInput' @{ sceneName = 'No ar da prova'; inputName = 'Fundo da prova'; inputKind = 'image_source'; inputSettings = @{ file = ((Join-Path $arqs 'palco.png') -replace '\\', '/') } } | Out-Null
 Pede 'SetCurrentProgramScene' @{ sceneName = 'No ar da prova' } | Out-Null; Start-Sleep 2
 Aperta $id 'Adicionar input'; Start-Sleep 6
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class Rodinha { [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, int d, UIntPtr e); public static void Gira(int d) { mouse_event(0x0800, 0, 0, d, UIntPtr.Zero); } }'
 Toca 'Adicionar Tela 1 (principal)' 4000 | Out-Null
 for ($k = 0; $k -lt 2; $k++) {
     $janela = @(Elementos $id | Where-Object { try { $_.Current.Name -eq 'Adicionar Powershell' } catch { $false } })[0]
-    if ($janela) { Clica $janela 3000 | Out-Null }
+    if ($janela) {
+        # a lista de janelas rola: o rato so alcanca o que esta a vista (a roda leva ate la)
+        for ($v = 0; $v -lt 12; $v++) {
+            $r = $janela.Current.BoundingRectangle; if ($r.Bottom -lt [BW.Mouse]::GetSystemMetrics(1) * 0.86 -and -not $janela.Current.IsOffscreen) { break }
+            [BW.Mouse]::SetCursorPos([int]($r.X - 60), [int]([BW.Mouse]::GetSystemMetrics(1) * 0.6)) | Out-Null; Start-Sleep -Milliseconds 150
+            [Rodinha]::Gira(-120); Start-Sleep -Milliseconds 300
+        }
+        Foto "janela-$k"; Diz "  janela ${k}: botao em $([int]$r.X),$([int]$r.Y), fora da vista: $($janela.Current.IsOffscreen)"
+        Clica $janela 3000 | Out-Null; Foto "janela-$k-depois"
+    } else { Diz "  (sem outra janela para adicionar na vez $k)" }
 }
 Toca 'Escolher arquivos do computador' | Out-Null
 ArquivoNaJanela ("`"$($imagem.FullName)`" `"$($video.FullName)`""); Start-Sleep 5
