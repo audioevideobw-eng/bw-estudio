@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <util/dstr.h>
+#include <util/windows/win-version.h>
 #include <util/threading.h>
 #include <util/windows/window-helpers.h>
 
@@ -118,6 +119,7 @@ static const char *wgc_partial_match_classes[] = {
 
 static const char *wgc_whole_match_classes[] = {
 	"ApplicationFrameWindow",
+	"CabinetWClass",     /* BW Estudio: Explorador de Arquivos (as abas e a barra saiam pretas) */
 	"Windows.UI.Core.CoreWindow",
 	"WinUIDesktopWin32WindowClass",
 	"GAMINGSERVICESUI_HOSTING_WINDOW_CLASS",
@@ -162,6 +164,14 @@ static enum window_capture_method choose_method(enum window_capture_method metho
 		}
 		class++;
 	}
+
+	/* BW Estudio (28/12/2026, versao modificada): no Windows 11 qualquer programa pode ter pedacos desenhados pela placa de
+	 * video (abas, barras, menus), que o modo antigo mostra pretos. La, o automatico usa sempre o modo novo, que pega a janela
+	 * inteira e nao mostra a borda amarela. */
+	struct win_version_info ver;
+	get_win_ver(&ver);
+	if (ver.major == 10 && ver.minor == 0 && ver.build >= 22000)
+		return METHOD_WGC;
 
 	return METHOD_BITBLT;
 }

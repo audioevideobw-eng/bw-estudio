@@ -27,6 +27,7 @@ class BWNivel;
 class BWVideo;
 class QDragEnterEvent;
 class QDropEvent;
+class QBoxLayout;
 class QGridLayout;
 class QLabel;
 class QPushButton;
@@ -87,6 +88,7 @@ private:
 		Item item;
 		Bloco bloco = Cameras;
 		QWidget *quadro = nullptr;
+		QBoxLayout *caixa = nullptr;
 		BWVideo *video = nullptr;
 		BWCapa *capa = nullptr;
 		BWNivel *niveis[2] = {};
@@ -99,7 +101,8 @@ private:
 	};
 	struct Parte {
 		QWidget *miolo = nullptr;
-		QVBoxLayout *linhas = nullptr;
+		QGridLayout *linhas = nullptr;
+		QScrollArea *rolagem = nullptr;
 		QLabel *vazio = nullptr;
 		QPushButton *mais = nullptr;
 		QWidget *bloco = nullptr;
@@ -109,6 +112,9 @@ private:
 	void Refazer(Bloco qual);
 	/* um bloco só, na tela inteira; -1 volta aos quatro */
 	void Ampliar(int qual);
+	/* lista (quatro blocos à vista) ou mosaico grande (bloco ampliado: pedido do dono, 28/12 19h07) */
+	void Arrumar(Bloco qual);
+	void ArrumarLinha(Linha &linha, bool mosaico, int largura);
 	int ampliado = -1;
 	QGridLayout *gradeDosBlocos = nullptr;
 	quint64 vezDaBusca = 0;

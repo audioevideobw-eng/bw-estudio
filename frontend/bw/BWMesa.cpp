@@ -91,6 +91,7 @@
 #include <QToolBar>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace {
@@ -4833,6 +4834,25 @@ void BWMesa::AcertarAlertas()
 		},
 		&orfa);
 	janelaSemSom = orfa;
+
+#ifdef _WIN32
+	/* O Chrome (e os programas feitos com ele) para de desenhar quando fica TODO coberto por outra janela, e a imagem dele na mesa
+	 * ficava branca até o operador ir lá (dono, 28/12 19h04). Ele só conta como cobertura janela totalmente opaca: com um input de
+	 * janela no evento, a mesa fica com 254 de 255, que o olho não percebe. */
+	bool temJanela = false;
+	obs_enum_sources(
+		[](void *dados, obs_source_t *fonte) {
+			const char *tipo = obs_source_get_unversioned_id(fonte);
+			*static_cast<bool *>(dados) = tipo && strcmp(tipo, "window_capture") == 0;
+			return !*static_cast<bool *>(dados);
+		},
+		&temJanela);
+	const double opaca = temJanela ? 254.4 / 255.0 : 1.0;
+	if (std::fabs(window()->windowOpacity() - opaca) > 0.0005) {
+		window()->setWindowOpacity(opaca);
+		blog(LOG_INFO, "[BW mesa] ha input de janela: a mesa %s", temJanela ? "nao conta mais como cobertura" : "voltou a ser opaca");
+	}
+#endif
 	if (orfa.isEmpty()) {
 		vistoJanela.clear();
 	}

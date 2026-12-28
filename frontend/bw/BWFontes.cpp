@@ -118,6 +118,8 @@ const char *const kEstiloDosBlocos = R"(
 #bwAdicionar QLabel#fonteNome { font-size: 14px; font-weight: 600; }
 #bwAdicionar QLabel#fonteDetalhe { color: #B4B8C2; font-size: 12px; }
 #bwAdicionar QScrollArea, #bwAdicionar #fonteMiolo { background: transparent; border: none; }
+#bwAdicionar #fonteCartao { background: transparent; }
+#bwAdicionar #fonteCartao[cartao="true"] { background: #1A1F29; border-radius: 8px; }
 #bwAdicionar #fonteQuadroDoSom { background: #06080D; border-radius: 4px; }
 #bwAdicionar QPushButton { margin: 0; }
 #bwAdicionar QPushButton#fonteAmpliar { background: transparent; border: 1px solid #4A5060; color: #B4B8C2; margin: 0; height: 26px; min-height: 26px; max-height: 26px; padding: 0 10px; font-size: 12px; }
@@ -222,14 +224,14 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 		rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 		parte.miolo = new QWidget(rolagem);
 		parte.miolo->setObjectName("fonteMiolo");
-		parte.linhas = new QVBoxLayout(parte.miolo);
+		parte.rolagem = rolagem;
+		parte.linhas = new QGridLayout(parte.miolo);
 		parte.linhas->setContentsMargins(0, 0, 6, 0);
 		parte.linhas->setSpacing(12);
 		parte.vazio = new QLabel(T(textos[i].vazio), parte.miolo);
 		parte.vazio->setObjectName("fonteApoio");
 		parte.vazio->setWordWrap(true);
-		parte.linhas->addWidget(parte.vazio);
-		parte.linhas->addStretch(1);
+		parte.linhas->addWidget(parte.vazio, 0, 0, 1, -1);
 		rolagem->setWidget(parte.miolo);
 		/* A miniatura ao vivo é uma janelinha do Windows. Só outra janela do Windows a corta na beirada: sem isto ela
 		 * aparecia por cima do bloco de baixo (gravação do dono, 27/12 16h27). */
@@ -378,6 +380,13 @@ void BWAdicionarFonte::resizeEvent(QResizeEvent *evento)
 {
 	QWidget::resizeEvent(evento);
 	if (aberta) {
+		if (ampliado >= 0) {
+			QTimer::singleShot(0, this, [this]() {
+				if (aberta && ampliado >= 0) {
+					Arrumar(Bloco(ampliado));
+				}
+			});
+		}
 		tempoDasMiniaturas->start();
 	}
 }
@@ -394,8 +403,75 @@ void BWAdicionarFonte::Ampliar(int qual)
 		gradeDosBlocos->setRowStretch(i, qual < 0 || qual / 2 == i ? 1 : 0);
 		gradeDosBlocos->setColumnStretch(i, qual < 0 || qual % 2 == i ? 1 : 0);
 	}
+	for (int i = 0; i < TotalDeBlocos; i++) {
+		Arrumar(Bloco(i));
+	}
 	if (aberta) {
+		/* a largura de verdade só existe depois de o bloco ocupar a tela */
+		QTimer::singleShot(0, this, [this]() {
+			if (aberta && ampliado >= 0) {
+				Arrumar(Bloco(ampliado));
+			}
+		});
 		tempoDasMiniaturas->start();
+	}
+}
+
+void BWAdicionarFonte::Arrumar(Bloco qual)
+{
+	Parte &parte = partes[qual];
+	const bool mosaico = ampliado == qual;
+	const int util = std::max(200, parte.rolagem->viewport()->width() - 8);
+	/* som não tem imagem para ver: cartões mais estreitos */
+	int colunas = mosaico ? std::clamp(util / (qual == Audio ? 280 : 400), 1, 6) : 1;
+	/* janela baixa: cartões menores, para o nome e o botão aparecerem inteiros sem rolar */
+	while (mosaico && qual != Audio && colunas < 6 && util / (colunas + 1) >= 250 &&
+	       (util / colunas - 34) * 9 / 16 + 118 > parte.rolagem->viewport()->height()) {
+		colunas++;
+	}
+	const int vao = mosaico ? 14 : 12, largura = (util - vao * (colunas - 1)) / colunas;
+	parte.linhas->setSpacing(vao);
+	for (auto &linha : linhas) {
+		if (linha->bloco == qual) {
+			parte.linhas->removeWidget(linha->quadro);
+		}
+	}
+	for (int c = 0; c < 6; c++) {
+		parte.linhas->setColumnStretch(c, c < colunas ? 1 : 0);
+	}
+	int n = 0;
+	for (auto &linha : linhas) {
+		if (linha->bloco == qual) {
+			ArrumarLinha(*linha, mosaico, largura);
+			parte.linhas->addWidget(linha->quadro, 1 + n / colunas, n % colunas);
+			n++;
+		}
+	}
+	for (int r = 0; r < parte.linhas->rowCount(); r++) {
+		parte.linhas->setRowStretch(r, 0);
+	}
+	parte.linhas->setRowStretch(1 + (n + colunas - 1) / colunas, 1);
+}
+
+void BWAdicionarFonte::ArrumarLinha(Linha &linha, bool mosaico, int largura)
+{
+	const int folga = mosaico ? 10 : 0;
+	linha.caixa->setDirection(mosaico ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+	linha.caixa->setContentsMargins(folga, folga, folga, folga);
+	linha.caixa->setSpacing(mosaico ? 8 : 12);
+	if (linha.quadro->property("cartao").toBool() != mosaico) {
+		linha.quadro->setProperty("cartao", mosaico);
+		linha.quadro->style()->unpolish(linha.quadro);
+		linha.quadro->style()->polish(linha.quadro);
+	}
+	const int w = mosaico ? largura - 2 * folga : 100;
+	const QSize imagem(w, mosaico ? (linha.bloco == Audio ? 56 : w * 9 / 16) : 56);
+	QWidget *quadro = linha.video ? static_cast<QWidget *>(linha.video) : static_cast<QWidget *>(linha.capa);
+	if (!quadro && linha.niveis[0]) {
+		quadro = linha.niveis[0]->parentWidget();
+	}
+	if (quadro && quadro->size() != imagem) {
+		quadro->setFixedSize(imagem);
 	}
 }
 
@@ -660,6 +736,7 @@ void BWAdicionarFonte::Refazer(Bloco qual)
 	for (const Item &item : itens) {
 		CriarLinha(qual, item);
 	}
+	Arrumar(qual);
 	Parte &parte = partes[qual];
 	static const char *const vazios[TotalDeBlocos] = {
 		"Nenhuma câmera ou placa encontrada. Confira o cabo e abra esta tela de novo.", "Nenhuma tela ou janela encontrada.",
@@ -696,7 +773,10 @@ void BWAdicionarFonte::CriarLinha(Bloco bloco, const Item &item)
 	linha.item = item;
 	linha.bloco = bloco;
 	linha.quadro = new QWidget(partes[bloco].miolo);
-	QHBoxLayout *caixa = new QHBoxLayout(linha.quadro);
+	linha.quadro->setObjectName("fonteCartao");
+	linha.quadro->setAttribute(Qt::WA_StyledBackground, true);
+	QBoxLayout *caixa = new QBoxLayout(QBoxLayout::LeftToRight, linha.quadro);
+	linha.caixa = caixa;
 	caixa->setContentsMargins(0, 0, 0, 0);
 	caixa->setSpacing(12);
 
@@ -743,6 +823,9 @@ void BWAdicionarFonte::CriarLinha(Bloco bloco, const Item &item)
 	textos->addWidget(detalhe);
 	textos->addStretch(1);
 	caixa->addLayout(textos, 1);
+	QHBoxLayout *acoes = new QHBoxLayout();
+	acoes->setSpacing(12);
+	caixa->addLayout(acoes);
 
 	if (item.tipo == "window_capture") {
 		linha.som = new QPushButton(linha.quadro);
@@ -771,7 +854,7 @@ void BWAdicionarFonte::CriarLinha(Bloco bloco, const Item &item)
 				Dizer(sim ? T("%1 entra com o som do programa inteiro.").arg(nome)
 					  : T("%1 entra só com a imagem.").arg(nome));
 			});
-		caixa->addWidget(linha.som);
+		acoes->addWidget(linha.som);
 	}
 
 	linha.botao = new QPushButton(linha.quadro);
@@ -781,10 +864,8 @@ void BWAdicionarFonte::CriarLinha(Bloco bloco, const Item &item)
 	connect(
 		linha.botao, &QPushButton::clicked, this, [this, tipo, chave]() { Alternar(tipo, chave); },
 		Qt::QueuedConnection);
-	caixa->addWidget(linha.botao);
+	acoes->addWidget(linha.botao);
 
-	QVBoxLayout *onde = partes[bloco].linhas;
-	onde->insertWidget(onde->count() - 1, linha.quadro);
 	linha.quadro->show();
 	Marcar(linha);
 	linhas.push_back(std::move(nova));
