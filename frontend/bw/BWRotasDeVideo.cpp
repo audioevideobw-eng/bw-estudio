@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: ROTAS DE VÍDEO (item K, pedido do dono em 28/12).
     Criado em 28/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
 ******************************************************************************/
+#include "BWEstilo.hpp"
 #include "BWRotasDeVideo.hpp"
 #include "BWCena.hpp"
 #include "BWTelas.hpp"
@@ -29,26 +30,16 @@ BWRotasDeVideo::BWRotasDeVideo(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("bwRotasDeVideo");
 	setAccessibleName(T("Rotas de vídeo"));
-	setStyleSheet("QWidget#bwRotasDeVideo, QWidget#bwRotasDeVideoMiolo { background: #0E1117; }"
-		      "QLabel { color: #E7EAF0; font-size: 14px; }"
-		      "QLabel#bwRvTitulo { font-size: 18px; font-weight: 700; }"
-		      "QLabel#bwRvParte { font-size: 13px; font-weight: 700; color: #9AA3B2; }"
-		      "QLabel#bwRvApoio { color: #9AA3B2; font-size: 12px; }"
-		      "QLabel#bwRvSaida { font-size: 13px; font-weight: 700; }"
-		      "QPushButton { height: 30px; min-height: 30px; max-height: 30px; margin: 0; padding: 0 8px; border-radius: 6px;"
-		      " background: #1A1F29; color: #9AA3B2; font-size: 12px; border: 1px solid #323B4A; }"
-		      "QPushButton:checked { background: #1E6FD9; border-color: #4C93F0; color: white; font-weight: 700; }"
-		      "QPushButton#bwRvLigar:checked { background: #C62828; border-color: #FF5252; }"
-		      "QPushButton:disabled { color: #566070; }");
+	setStyleSheet(BWEstilos::Folha("bwRotasDeVideo"));
 
 	QVBoxLayout *tudo = new QVBoxLayout(this);
 	tudo->setContentsMargins(14, 12, 14, 12);
 	tudo->setSpacing(8);
 	QLabel *titulo = new QLabel(T("Rotas de vídeo"), this);
-	titulo->setObjectName("bwRvTitulo");
+	titulo->setObjectName("bwTituloDaTela");
 	tudo->addWidget(titulo);
 	QLabel *apoio = new QLabel(T("Cada saída mostra uma imagem: marque a linha na coluna dela. Marcar não liga a tela; ligue no alto da coluna."), this);
-	apoio->setObjectName("bwRvApoio");
+	apoio->setObjectName("bwNota");
 	apoio->setWordWrap(true);
 	tudo->addWidget(apoio);
 
@@ -57,7 +48,7 @@ BWRotasDeVideo::BWRotasDeVideo(QWidget *parent) : QWidget(parent)
 	rolagem->setFrameShape(QFrame::NoFrame);
 	rolagem->setAccessibleName(T("Tabela das rotas de vídeo"));
 	miolo = new QWidget(rolagem);
-	miolo->setObjectName("bwRotasDeVideoMiolo");
+	miolo->setObjectName("bwMiolo");
 	grade = new QGridLayout(miolo);
 	grade->setContentsMargins(0, 0, 0, 0);
 	grade->setHorizontalSpacing(6);
@@ -66,7 +57,7 @@ BWRotasDeVideo::BWRotasDeVideo(QWidget *parent) : QWidget(parent)
 	tudo->addWidget(rolagem, 1);
 
 	dito = new QLabel(this);
-	dito->setObjectName("bwRvApoio");
+	dito->setObjectName("bwNota");
 	dito->setWordWrap(true);
 	tudo->addWidget(dito);
 
@@ -116,6 +107,7 @@ void BWRotasDeVideo::Refazer()
 	linhas.clear();
 	colunas.clear();
 	celulas.clear();
+	estadoExterno[0] = estadoExterno[1] = nullptr;
 
 	for (int i = 0; i < 4; i++) {
 		Linha l;
@@ -135,20 +127,23 @@ void BWRotasDeVideo::Refazer()
 	const std::vector<BWTelas::Saida> vazia;
 	const std::vector<BWTelas::Saida> &saidas = telas ? telas->Saidas() : vazia;
 	const int deVideo = int(saidas.size());
-	const int primeiraExterna = 1 + std::max(deVideo, 1);
+	/* uma coluna vazia separa as duas partes: os títulos não encostam */
+	const int separador = 1 + std::max(deVideo, 1);
+	const int primeiraExterna = separador + 1;
+	grade->setColumnMinimumWidth(separador, 28);
 
 	/* linha 0: os títulos das duas partes; linha 1: cabeça de cada coluna; da 2 em diante, as imagens */
 	QLabel *parteVideo = new QLabel(T("SAÍDAS DE VÍDEO  ·  HDMI, placa, dock"), miolo);
-	parteVideo->setObjectName("bwRvParte");
+	parteVideo->setObjectName("bwParte");
 	grade->addWidget(parteVideo, 0, 1, 1, std::max(deVideo, 1));
 	QLabel *parteExterna = new QLabel(T("EXTERNO  ·  internet e reunião"), miolo);
-	parteExterna->setObjectName("bwRvParte");
+	parteExterna->setObjectName("bwParte");
 	grade->addWidget(parteExterna, 0, primeiraExterna, 1, 2);
 	grade->setColumnMinimumWidth(0, 170);
 
 	if (deVideo == 0) {
 		QLabel *nenhuma = new QLabel(T("Nenhuma tela além da mesa. Ligue um cabo HDMI, a placa ou a dock."), miolo);
-		nenhuma->setObjectName("bwRvApoio");
+		nenhuma->setObjectName("bwNota");
 		nenhuma->setWordWrap(true);
 		grade->addWidget(nenhuma, 1, 1);
 	}
@@ -161,13 +156,13 @@ void BWRotasDeVideo::Refazer()
 		dentro->setContentsMargins(0, 0, 0, 0);
 		dentro->setSpacing(3);
 		QLabel *nome = new QLabel(s.nome, cabeca);
-		nome->setObjectName("bwRvSaida");
+		nome->setObjectName("bwParte");
 		dentro->addWidget(nome);
 		coluna.onde = new QLabel(cabeca);
-		coluna.onde->setObjectName("bwRvApoio");
+		coluna.onde->setObjectName("bwNota");
 		dentro->addWidget(coluna.onde);
 		coluna.ligar = new QPushButton(cabeca);
-		coluna.ligar->setObjectName("bwRvLigar");
+		coluna.ligar->setObjectName("bwLigarSaida");
 		coluna.ligar->setCheckable(true);
 		coluna.ligar->setFocusPolicy(Qt::NoFocus);
 		const QString chave = s.chave;
@@ -213,16 +208,29 @@ void BWRotasDeVideo::Refazer()
 	/* EXTERNO: nesta versão as duas mostram sempre o PROGRAMA; a coluna não finge escolha */
 	const char *const externas[2] = {"Transmissão", "Câmera virtual"};
 	for (int e = 0; e < 2; e++) {
-		QLabel *cabeca = new QLabel(T(externas[e]), miolo);
-		cabeca->setObjectName("bwRvSaida");
-		cabeca->setToolTip(T("Mostra sempre o PROGRAMA (o que está NO AR)"));
-		grade->addWidget(cabeca, 1, primeiraExterna + e, Qt::AlignBottom);
+		/* a mesma cabeça das saídas de vídeo: nome, o que mostra e o estado, nas mesmas alturas */
+		QWidget *cabeca = new QWidget(miolo);
+		QVBoxLayout *dentro = new QVBoxLayout(cabeca);
+		dentro->setContentsMargins(0, 0, 0, 0);
+		dentro->setSpacing(3);
+		QLabel *nome = new QLabel(T(externas[e]), cabeca);
+		nome->setObjectName("bwParte");
+		dentro->addWidget(nome);
+		QLabel *mostra = new QLabel(T("mostra o PROGRAMA"), cabeca);
+		mostra->setObjectName("bwNota");
+		dentro->addWidget(mostra);
+		estadoExterno[e] = new QPushButton(cabeca);
+		estadoExterno[e]->setCheckable(true);
+		estadoExterno[e]->setEnabled(false); /* só mostra: ligar a transmissão e a câmera virtual é na mesa */
+		estadoExterno[e]->setFocusPolicy(Qt::NoFocus);
+		dentro->addWidget(estadoExterno[e]);
+		grade->addWidget(cabeca, 1, primeiraExterna + e);
 		QLabel *fixa = new QLabel(T("sempre"), miolo);
-		fixa->setObjectName("bwRvApoio");
+		fixa->setObjectName("bwNota");
 		fixa->setAlignment(Qt::AlignCenter);
 		fixa->setAccessibleName(T("%1: mostra sempre o PROGRAMA").arg(T(externas[e])));
 		grade->addWidget(fixa, 2, primeiraExterna + e);
-		grade->setColumnMinimumWidth(primeiraExterna + e, 110);
+		grade->setColumnMinimumWidth(primeiraExterna + e, 128);
 	}
 
 	for (int l = 0; l < int(linhas.size()); l++) {
@@ -263,6 +271,20 @@ void BWRotasDeVideo::Acertar()
 			coluna.ligar->setText(texto);
 			coluna.ligar->setChecked(s.ligada);
 			coluna.ligar->setAccessibleName(T("%1: %2").arg(s.nome, s.ligada ? T("ligada") : T("desligada")));
+		}
+	}
+	const bool externos[2] = {obs_frontend_streaming_active(), obs_frontend_virtualcam_active()};
+	const char *const ligados[2] = {"NO AR", "LIGADA"};
+	const char *const parados[2] = {"Parada", "Desligada"};
+	for (int e = 0; e < 2; e++) {
+		if (!estadoExterno[e]) {
+			continue;
+		}
+		const QString texto = T(externos[e] ? ligados[e] : parados[e]);
+		if (estadoExterno[e]->text() != texto) {
+			estadoExterno[e]->setText(texto);
+			estadoExterno[e]->setChecked(externos[e]);
+			estadoExterno[e]->setAccessibleName(T(e == 0 ? "Transmissão: %1" : "Câmera virtual: %1").arg(texto.toLower()));
 		}
 	}
 	for (Celula &celula : celulas) {

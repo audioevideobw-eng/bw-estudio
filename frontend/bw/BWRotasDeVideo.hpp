@@ -64,5 +64,6 @@ private:
 	std::vector<Linha> linhas;
 	std::vector<Coluna> colunas;
 	std::vector<Celula> celulas;
+	QPushButton *estadoExterno[2] = {};
 	QString assinatura;
 };

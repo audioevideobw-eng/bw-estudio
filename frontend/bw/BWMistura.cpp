@@ -2,6 +2,7 @@
     BW Estúdio ao vivo: MISTURA DA GRAVAÇÃO (item B da noite de 28/12).
     Criado em 28/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
 ******************************************************************************/
+#include "BWEstilo.hpp"
 #include "BWMistura.hpp"
 #include "BWJanela.hpp"
 #include "BWRecSom.hpp"
@@ -32,34 +33,27 @@ BWMistura::BWMistura(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("bwMistura");
 	setAccessibleName(T("Mistura da gravação"));
-	setStyleSheet("QWidget#bwMistura { background: #0E1117; }"
-		      "QLabel { color: #E7EAF0; font-size: 14px; }"
-		      "QLabel#bwMisturaTitulo { font-size: 18px; font-weight: 700; }"
-		      "QLabel#bwMisturaApoio { color: #9AA3B2; font-size: 13px; }"
-		      "QWidget#bwMisturaLinha { background: #161B24; border-radius: 6px; }"
-		      "QPushButton { height: 30px; min-height: 30px; max-height: 30px; margin: 0; padding: 0 12px; border-radius: 6px;"
-		      " background: #232A36; color: #E7EAF0; font-size: 13px; border: 1px solid #323B4A; }"
-		      "QPushButton:checked { background: #C62828; border-color: #E53935; color: white; font-weight: 700; }"
-		      "QPushButton:disabled { color: #6B7483; }");
+	setStyleSheet(BWEstilos::Folha("bwMistura"));
 
 	QVBoxLayout *tudo = new QVBoxLayout(this);
 	tudo->setContentsMargins(14, 12, 14, 12);
 	tudo->setSpacing(8);
 
 	QLabel *titulo = new QLabel(T("Mistura da gravação"), this);
-	titulo->setObjectName("bwMisturaTitulo");
+	titulo->setObjectName("bwTituloDaTela");
 	tudo->addWidget(titulo);
 	QLabel *apoio = new QLabel(T("Marcada, a fonte entra no arquivo. Vale gravando, sem parar o arquivo. Não muda a transmissão nem as saídas."), this);
-	apoio->setObjectName("bwMisturaApoio");
+	apoio->setObjectName("bwNota");
 	apoio->setWordWrap(true);
 	tudo->addWidget(apoio);
 
 	QHBoxLayout *topo = new QHBoxLayout();
 	topo->setSpacing(6);
 	estado = new QLabel(this);
-	estado->setObjectName("bwMisturaApoio");
+	estado->setObjectName("bwNota");
 	topo->addWidget(estado, 1);
 	usarPropria = new QPushButton(T("Usar a mistura própria"), this);
+	usarPropria->setObjectName("bwForte");
 	usarPropria->setFocusPolicy(Qt::NoFocus);
 	usarPropria->setToolTip(T("O REC passa a gravar o que estiver marcado aqui, fonte por fonte"));
 	connect(usarPropria, &QPushButton::clicked, this, [this]() {
@@ -91,7 +85,7 @@ BWMistura::BWMistura(QWidget *parent) : QWidget(parent)
 	tudo->addWidget(rolagem, 1);
 
 	aviso = new QLabel(this);
-	aviso->setObjectName("bwMisturaApoio");
+	aviso->setObjectName("bwRecado");
 	aviso->setWordWrap(true);
 	tudo->addWidget(aviso);
 
@@ -165,7 +159,7 @@ void BWMistura::Refazer()
 		Linha *linha = new Linha();
 		linha->fonte = OBSGetWeakRef(fonte);
 		linha->quadro = new QWidget(this);
-		linha->quadro->setObjectName("bwMisturaLinha");
+		linha->quadro->setObjectName("bwLado");
 		QHBoxLayout *deitado = new QHBoxLayout(linha->quadro);
 		deitado->setContentsMargins(8, 6, 8, 6);
 		deitado->setSpacing(10);
