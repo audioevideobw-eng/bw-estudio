@@ -2357,6 +2357,7 @@ void BWMesa::MostrarRotas()
 	if (!rotas) {
 		rotas = new BWRotasPainel(this);
 		rotas->aoVoltar = [this]() { FecharJanela(JanelaRotas); };
+		connect(rotas, &BWRotasPainel::PedirReuniao, this, &BWMesa::MostrarReuniao);
 		Soltar(JanelaRotas, "rotas", T("Rotas de áudio"), rotas);
 	}
 	if (AbrirJanela(JanelaRotas)) {
@@ -2420,6 +2421,8 @@ void BWMesa::MostrarRotasDeVideo()
 	if (!soltas[JanelaRotasDeVideo]) {
 		BWRotasDeVideo *tela = new BWRotasDeVideo(this);
 		connect(tela, &BWRotasDeVideo::Aviso, this, [this](const QString &texto) { Avisar(texto); });
+		connect(tela, &BWRotasDeVideo::PedirSaidas, this, &BWMesa::MostrarTelas);
+		connect(tela, &BWRotasDeVideo::PedirRec, this, &BWMesa::MostrarRec);
 		Soltar(JanelaRotasDeVideo, "rotasdevideo", T("Rotas de vídeo"), tela);
 	}
 	if (AbrirJanela(JanelaRotasDeVideo)) {

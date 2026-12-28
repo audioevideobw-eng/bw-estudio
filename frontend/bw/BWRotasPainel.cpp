@@ -96,7 +96,7 @@ QString TipoDaFonte(obs_source_t *fonte)
 		return T("Mídia");
 	}
 	if (tipo == "wasapi_input_capture") {
-		return T("Entrada de som");
+		return T("Input de som");
 	}
 	if (tipo == "wasapi_output_capture") {
 		return T("Som do computador");
@@ -133,13 +133,13 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 	QLabel *titulo = new QLabel(T("Rotas de áudio"), this);
 	titulo->setObjectName("bwRotasTitulo");
 	topo->addWidget(titulo);
-	QLabel *nota = new QLabel(T("Cada fonte vai só para onde você ligar"), this);
+	QLabel *nota = new QLabel(T("Cada input vai só para onde você ligar"), this);
 	nota->setObjectName("bwRotasNota");
 	topo->addWidget(nota);
 	notaDoTopo = nota;
 	topo->addStretch(1);
 	/* pedido do dono (27/12 16h21): fechar um lado, para a janela caber num canto */
-	const auto dosLados = BWBotoesDosLados(T("Fontes"), T("Saídas"), topo, this, [this](bool deFontes, bool deSaidas) {
+	const auto dosLados = BWBotoesDosLados(T("Inputs"), T("Saídas"), topo, this, [this](bool deFontes, bool deSaidas) {
 		verFontes = deFontes;
 		verSaidas = deSaidas;
 		AcertarVista();
@@ -175,7 +175,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 	grade->setColumnStretch(0, 30);
 	grade->setColumnMinimumWidth(0, 372);
 
-	dica = new QLabel(T("Toque no nome da fonte para ajustar o volume dela em cada saída, lá embaixo."), miolo);
+	dica = new QLabel(T("Toque no nome do input para ajustar o volume dele em cada saída, lá embaixo."), miolo);
 	dica->setObjectName("bwRotasNota");
 	dica->setStyleSheet("font-size: 13px;");
 	dica->setWordWrap(true);
@@ -191,7 +191,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 		somDaGravacao->setObjectName("bwRotasAbre");
 		somDaGravacao->setFocusPolicy(Qt::NoFocus);
 		somDaGravacao->setAccessibleName(T("Abrir Som da gravação"));
-		somDaGravacao->setToolTip(T("Marcar, fonte por fonte, o que entra no arquivo gravado"));
+		somDaGravacao->setToolTip(T("Marcar, input por input, o que entra no arquivo gravado"));
 		connect(somDaGravacao, &QPushButton::clicked, this, [this, somDaGravacao]() {
 			BWMistura::Abrir(somDaGravacao);
 			emit PedirSomDaGravacao();
@@ -367,7 +367,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 		grade->addWidget(caixa, 0, posicao + 1, Qt::AlignBottom);
 	}
 
-	vazio = new QLabel(T("Nenhuma fonte com som neste evento."), miolo);
+	vazio = new QLabel(T("Nenhum input com som neste evento."), miolo);
 	vazio->setObjectName("bwRotasNota");
 	grade->addWidget(vazio, kPrimeiraLinhaDeSom, 0, 1, 7);
 	grade->setRowStretch(1000, 1);
@@ -422,7 +422,7 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 		uma->addWidget(saida.daFontePorcento);
 		linhaDoPe->addLayout(uma, 10);
 	}
-	notaDaEscolhida = new QLabel(T("Na Gravação, no Ao vivo e na Reunião vale o volume da própria fonte."), pe);
+	notaDaEscolhida = new QLabel(T("Na Gravação, no Ao vivo e na Reunião vale o volume do próprio input."), pe);
 	notaDaEscolhida->setObjectName("bwRotasEstado");
 	notaDaEscolhida->setWordWrap(true);
 	linhaDoPe->addWidget(notaDaEscolhida, 12);
@@ -805,7 +805,7 @@ void BWRotasPainel::AcertarChaves()
 
 		const QString nome = QString::fromUtf8(obs_source_get_name(fonte));
 		const bool eEscolhida = marcada.Get() == fonte.Get();
-		const QString nomeDoBotao = T("Fonte de som: %1%2").arg(nome, eEscolhida ? T(" (escolhida)") : QString());
+		const QString nomeDoBotao = T("Input de som: %1%2").arg(nome, eEscolhida ? T(" (escolhida)") : QString());
 		if (linha->nome->text() != nome || linha->nome->accessibleName() != nomeDoBotao) {
 			linha->nome->setText(nome);
 			linha->nome->setToolTip(T("Tocar para ajustar o volume de %1 em cada saída, lá embaixo").arg(nome));
@@ -977,7 +977,7 @@ void BWRotasPainel::AcertarEscolhida()
 	BWRotas *motor = BWRotas::Motor();
 	OBSSource fonte = Escolhida();
 	const QString nome = fonte ? QString::fromUtf8(obs_source_get_name(fonte)) : QString();
-	const QString titulo = fonte ? T("%1: volume em cada saída").arg(nome) : T("Nenhuma fonte escolhida");
+	const QString titulo = fonte ? T("%1: volume em cada saída").arg(nome) : T("Nenhum input escolhido");
 	if (tituloDaEscolhida->text() != titulo) {
 		tituloDaEscolhida->setText(titulo);
 	}
@@ -1001,7 +1001,7 @@ void BWRotasPainel::AcertarEscolhida()
 		}
 	}
 
-	QString frase = T("Toque no nome de uma fonte para ver para onde ela vai.");
+	QString frase = T("Toque no nome de um input para ver para onde ele vai.");
 	if (fonte && motor) {
 		QStringList vai, naoVai;
 		for (int posicao = 0; posicao < 6; posicao++) {

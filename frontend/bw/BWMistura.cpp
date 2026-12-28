@@ -42,7 +42,7 @@ BWMistura::BWMistura(QWidget *parent) : QWidget(parent)
 	QLabel *titulo = new QLabel(T("Som da gravação"), this);
 	titulo->setObjectName("bwTituloDaTela");
 	tudo->addWidget(titulo);
-	QLabel *apoio = new QLabel(T("Marcada, a fonte entra no arquivo. Vale gravando, sem parar o arquivo. Não muda a transmissão nem as saídas."), this);
+	QLabel *apoio = new QLabel(T("Marcado, o input entra no arquivo. Vale gravando, sem parar o arquivo. Não muda a transmissão nem as saídas."), this);
 	apoio->setObjectName("bwNota");
 	apoio->setWordWrap(true);
 	tudo->addWidget(apoio);
@@ -55,7 +55,7 @@ BWMistura::BWMistura(QWidget *parent) : QWidget(parent)
 	usarPropria = new QPushButton(T("Gravar o que eu marcar aqui"), this);
 	usarPropria->setObjectName("bwForte");
 	usarPropria->setFocusPolicy(Qt::NoFocus);
-	usarPropria->setToolTip(T("O REC passa a gravar o que estiver marcado aqui, fonte por fonte"));
+	usarPropria->setToolTip(T("O REC passa a gravar o que estiver marcado aqui, input por input"));
 	connect(usarPropria, &QPushButton::clicked, this, [this]() {
 		BWRecSom::Escolha propria;
 		BWRecSom::Escolher(propria);
@@ -75,7 +75,7 @@ BWMistura::BWMistura(QWidget *parent) : QWidget(parent)
 	QScrollArea *rolagem = new QScrollArea(this);
 	rolagem->setWidgetResizable(true);
 	rolagem->setFrameShape(QFrame::NoFrame);
-	rolagem->setAccessibleName(T("Fontes de som da gravação"));
+	rolagem->setAccessibleName(T("Inputs de som da gravação"));
 	QWidget *miolo = new QWidget(rolagem);
 	coluna = new QVBoxLayout(miolo);
 	coluna->setContentsMargins(0, 0, 0, 0);
@@ -201,7 +201,7 @@ void BWMistura::Acertar()
 
 	const QString dito = propria ? (gravando ? T("GRAVANDO o que está marcado aqui: o que você marcar muda no arquivo agora")
 						 : T("O REC grava o que está marcado aqui"))
-				     : T("O REC grava %1. Para escolher fonte por fonte, toque em Gravar o que eu marcar aqui.").arg(BWRecSom::Titulo(atual));
+				     : T("O REC grava %1. Para escolher input por input, toque em Gravar o que eu marcar aqui.").arg(BWRecSom::Titulo(atual));
 	if (estado->text() != dito) {
 		estado->setText(dito);
 		estado->setAccessibleName(dito);
@@ -235,9 +235,9 @@ void BWMistura::Acertar()
 		linha->mostrado = std::max(pico, linha->mostrado - 2.4f);
 		linha->barra->Definir(linha->mostrado);
 	}
-	const QString resumo = linhas.empty() ? T("Este evento ainda não tem fonte de som.")
-					      : (marcadas == 0 && propria ? T("Nenhuma fonte marcada: o arquivo sai sem som.")
-									 : T("%1 de %2 fontes entram no arquivo.").arg(marcadas).arg(linhas.size()));
+	const QString resumo = linhas.empty() ? T("Este evento ainda não tem input de som.")
+					      : (marcadas == 0 && propria ? T("Nenhum input marcado: o arquivo sai sem som.")
+									 : T("%1 de %2 inputs entram no arquivo.").arg(marcadas).arg(linhas.size()));
 	if (aviso->text() != resumo) {
 		aviso->setText(resumo);
 		aviso->setAccessibleName(resumo);

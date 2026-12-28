@@ -461,7 +461,7 @@ void BWProjetoPainel::AcertarLista()
 		faltam += m.existe ? 0 : 1;
 	}
 	const int quantas = int(tudo.midias.size());
-	detalhes[0]->setText(T("%1, com posições e recortes. Vai sempre.").arg(Quantos(tudo.cenas, "fonte ou cena", "fontes e cenas")));
+	detalhes[0]->setText(T("%1, com posições e recortes. Vai sempre.").arg(Quantos(tudo.cenas, "input ou cena", "inputs e cenas")));
 	detalhes[1]->setText(T("%1, %2").arg(Quantos(tudo.pessoas, "pessoa", "pessoas"), Quantos(tudo.artes, "arte", "artes")));
 	detalhes[2]->setText(T("Por papel, não por aparelho"));
 	detalhes[3]->setText(T("As teclas que você escolheu"));

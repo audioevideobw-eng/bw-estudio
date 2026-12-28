@@ -277,7 +277,7 @@ const char *BWReuniao::Trava(obs_source_t *fonte, int mistura)
 		return "Reunião: o remoto só vai para o PA e o HDMI depois de LIBERAR PARA O PA.";
 	}
 	if (mistura == BWRotas::Sala && EhDaMesa(fonte) && !EhORemoto(fonte)) {
-		return "Reunião ligada: a entrada da mesa de som não volta para o OUT PA SOM.";
+		return "Reunião ligada: o input da mesa de som não volta para o OUT PA SOM.";
 	}
 	return nullptr;
 }
@@ -348,8 +348,8 @@ BWReuniaoTela::BWReuniaoTela(QWidget *parent) : QWidget(parent)
 
 	grade->addWidget(new QLabel(T("Som do remoto"), this), linha, 0);
 	remoto = new QComboBox(this);
-	remoto->setAccessibleName(T("Fonte de som do remoto"));
-	remoto->setToolTip(T("A fonte de som de quem está longe. Sozinho: a fonte que captura o Zoom ou o Teams."));
+	remoto->setAccessibleName(T("Input de som do remoto"));
+	remoto->setToolTip(T("O input de som de quem está longe. Sozinho: o input que captura o Zoom ou o Teams."));
 	connect(remoto, &QComboBox::activated, this, [this](int indice) {
 		BWReuniao *motor = BWReuniao::Motor();
 		if (!motor || indice < 0) {
@@ -388,10 +388,10 @@ BWReuniaoTela::BWReuniaoTela(QWidget *parent) : QWidget(parent)
 	nivel->addWidget(ouvir);
 	grade->addLayout(nivel, linha++, 1);
 
-	grade->addWidget(new QLabel(T("Entrada da mesa de som"), this), linha, 0);
+	grade->addWidget(new QLabel(T("Input da mesa de som"), this), linha, 0);
 	mesa = new QComboBox(this);
-	mesa->setAccessibleName(T("Entrada que vem da mesa de som"));
-	mesa->setToolTip(T("Com a reunião ligada, esta entrada não volta para o OUT PA SOM"));
+	mesa->setAccessibleName(T("Input que vem da mesa de som"));
+	mesa->setToolTip(T("Com a reunião ligada, este input não volta para o OUT PA SOM"));
 	connect(mesa, &QComboBox::activated, this, [this](int indice) {
 		BWReuniao *motor = BWReuniao::Motor();
 		if (!motor || indice < 0) {
@@ -509,7 +509,7 @@ void BWReuniaoTela::EscolherPrograma(const char *programas, const char *nome)
 			return;
 		}
 	}
-	aviso->setText(T("Não há fonte capturando o som do %1. Adicione em Adicionar fonte, \"Som de um programa\", com o %1 aberto.").arg(T(nome)));
+	aviso->setText(T("Não há input capturando o som do %1. Adicione em + Input, \"Som de um programa\", com o %1 aberto.").arg(T(nome)));
 }
 
 void BWReuniaoTela::EncherListas()
@@ -537,8 +537,8 @@ void BWReuniaoTela::EncherListas()
 	remoto->clear();
 	mesa->clear();
 	aparelho->clear();
-	remoto->addItem(T("Sozinho: a fonte que captura o Zoom ou o Teams"), QString());
-	mesa->addItem(T("Toda entrada de microfone ou interface"), QString());
+	remoto->addItem(T("Sozinho: o input que captura o Zoom ou o Teams"), QString());
+	mesa->addItem(T("Todo input de microfone ou interface"), QString());
 	for (const OBSSource &fonte : fontes) {
 		const QString nome = QString::fromUtf8(obs_source_get_name(fonte));
 		const QString uuid = QString::fromUtf8(obs_source_get_uuid(fonte));

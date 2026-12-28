@@ -479,7 +479,7 @@ OBSSource BWTelas::FonteDa(const Saida &s) const
 
 QString BWTelas::Mostra(const Saida &s) const
 {
-	static const char *const nomes[] = {"Master", "Master sem GC", "Prévia", "Tela preta"};
+	static const char *const nomes[] = {"Master", "Master sem GC", "Preview", "Tela preta"};
 	if (s.tipo != BWImagemDeSaida::Fonte) {
 		return T(nomes[std::clamp(s.tipo, 0, 3)]);
 	}

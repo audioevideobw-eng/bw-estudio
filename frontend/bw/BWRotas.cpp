@@ -190,7 +190,7 @@ const char *BWRotas::Trava(obs_source_t *fonte, int mistura)
 	}
 
 	if (mistura == Sala && EhEntradaDeMicrofone(fonte) && !Liberada(fonte)) {
-		return "Microfone e mesa não voltam para o OUT PA SOM: dá microfonia. Toque para liberar se esta fonte não é microfone.";
+		return "Microfone e mesa não voltam para o OUT PA SOM: dá microfonia. Toque para liberar se este input não é microfone.";
 	}
 	if (mistura == Reuniao && EhReuniao(fonte)) {
 		return "Quem está na reunião ouviria a própria voz.";

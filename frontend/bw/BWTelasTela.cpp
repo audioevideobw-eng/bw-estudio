@@ -91,7 +91,7 @@ QLabel *Rotulo(const QString &texto, const char *nome, QWidget *pai)
 	return l;
 }
 
-const char *const kGerais[] = {"Master", "Master sem GC", "Prévia", "Tela preta"};
+const char *const kGerais[] = {"Master", "Master sem GC", "Preview", "Tela preta"};
 const char *const kModos[] = {"Inteira", "Preencher", "Janela"};
 const char *const kDosModos[] = {"Mostra tudo, com faixa preta se a tela tiver outro formato.", "Enche a tela e corta as bordas que sobram.",
 				 "Janela solta, para mover e esticar."};
@@ -269,7 +269,7 @@ BWTelasTela::BWTelasTela(QWidget *parent) : QWidget(parent)
 	}
 	gerais[1]->setToolTip(T("O que está no ar, sem os números de overlay de 1 a 8 (nome, logo e artes)"));
 	l->addLayout(g);
-	QLabel *ou = Rotulo(T("Ou uma fonte fixa, que não segue o corte:"), "tlApoio", lado);
+	QLabel *ou = Rotulo(T("Ou um input fixo, que não segue o corte:"), "tlApoio", lado);
 	l->addWidget(ou);
 	QScrollArea *rolaFontes = new QScrollArea(lado);
 	rolaFontes->setWidgetResizable(true);

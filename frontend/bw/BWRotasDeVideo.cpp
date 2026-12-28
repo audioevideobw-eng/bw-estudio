@@ -30,7 +30,7 @@ QString T(const char *texto)
 {
 	return QString::fromUtf8(texto);
 }
-const char *const kFixas[4] = {"PROGRAMA (NO AR)", "PROGRAMA sem GC", "PRÉVIA", "TELA PRETA"};
+const char *const kFixas[4] = {"PROGRAMA (NO AR)", "PROGRAMA sem GC", "PREVIEW", "TELA PRETA"};
 } // namespace
 
 
@@ -229,11 +229,11 @@ void BWCameraVirtual::Aplicar()
 bool BWCameraVirtual::Escolher(int novoTipo, obs_source_t *novaFonte, QString &erro)
 {
 	if (novoTipo != BWImagemDeSaida::Master && novoTipo != BWImagemDeSaida::Previa && novoTipo != BWImagemDeSaida::Fonte) {
-		erro = QString::fromUtf8("A câmera virtual mostra o PROGRAMA, a PRÉVIA ou uma fonte.");
+		erro = QString::fromUtf8("A câmera virtual mostra o PROGRAMA, o PREVIEW ou um input.");
 		return false;
 	}
 	if (novoTipo == BWImagemDeSaida::Fonte && (!novaFonte || obs_source_removed(novaFonte))) {
-		erro = QString::fromUtf8("Essa fonte não está mais na mesa.");
+		erro = QString::fromUtf8("Esse input não está mais na mesa.");
 		return false;
 	}
 	if (!pronto) {
@@ -317,7 +317,7 @@ void BWCameraVirtual::Vigiar()
 		}
 	}
 	if (!naMesa) {
-		VoltarAoPrograma(QString::fromUtf8("A fonte da câmera virtual saiu da mesa: ela voltou para o PROGRAMA."));
+		VoltarAoPrograma(QString::fromUtf8("O input da câmera virtual saiu da mesa: ela voltou para o PROGRAMA."));
 		return;
 	}
 	const char *nome = obs_source_get_name(f);
@@ -523,7 +523,7 @@ void BWRotasDeVideo::Refazer()
 					const Linha &linha = linhas[size_t(l)];
 					OBSSource fonte = OBSGetStrongRef(linha.fonte);
 					if (linha.tipo == BWImagemDeSaida::Fonte && !fonte) {
-						Dizer(T("Essa fonte não está mais na mesa."));
+						Dizer(T("Esse input não está mais na mesa."));
 					} else {
 						motor->Escolher(chave, linha.tipo, fonte);
 						blog(LOG_INFO, "[BW rotas de video] saida mudou de imagem (linha %d)", l + 1);

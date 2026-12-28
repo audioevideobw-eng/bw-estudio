@@ -237,10 +237,10 @@ std::vector<Opcao> Opcoes()
 	for (const OBSSource &fonte : entradas) {
 		lista.push_back({{Interface, entradas.size() > 1 ? obs_source_get_uuid(fonte) : ""},
 				 QString::fromUtf8("Interface: %1").arg(QString::fromUtf8(obs_source_get_name(fonte))),
-				 QString::fromUtf8("Só a entrada da interface, direto da mesa de som")});
+				 QString::fromUtf8("Só o input da interface, direto da mesa de som")});
 	}
 	lista.push_back({{Propria, ""}, QString::fromUtf8("Som da gravação"),
-			 QString::fromUtf8("Você escolhe fonte por fonte, na janela Som da gravação")});
+			 QString::fromUtf8("Você escolhe input por input, na janela Som da gravação")});
 	return lista;
 }
 

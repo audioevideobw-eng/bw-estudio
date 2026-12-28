@@ -169,6 +169,12 @@ void DefinirVolumeDaSaida(int mistura, float volume)
 }
 } // namespace BWMaster
 
+/* o botão da tira e o da coluna Gravação são estreitos: "Som da gravação" saía cortado */
+static QString NomeCurto()
+{
+	return BWRecSom::Atual().tipo == BWRecSom::Propria ? QString::fromUtf8("Marcados") : BWRecSom::Titulo(BWRecSom::Atual());
+}
+
 std::function<void(int, const QString &)> BWMedidorDeMistura::aoAlarmeDoRec;
 BWMedidorDeMistura *BWMedidorDeMistura::doRec = nullptr;
 
@@ -182,7 +188,7 @@ void BWMedidorDeMistura::EscolherSomDoRec(QWidget *perto)
 QString BWMedidorDeMistura::TextoDoSomDoRec()
 {
 	/* curto: a coluna da Gravação é estreita */
-	return doRec && doRec->pedidoPendente ? QString::fromUtf8("Tocar de novo") : BWRecSom::Titulo(BWRecSom::Atual()) + QString::fromUtf8("  \xE2\x96\xBE");
+	return doRec && doRec->pedidoPendente ? QString::fromUtf8("Tocar de novo") : NomeCurto() + QString::fromUtf8("  \xE2\x96\xBE");
 }
 
 /* as duas barras em pé (esquerda e direita), o risco do pico que segura e a régua de -60 a 0 */
@@ -505,7 +511,7 @@ void BWMedidorDeMistura::AcertarEscolha()
 		dito = QString::fromUtf8("Confirmar: gravar %1").arg(BWRecSom::Titulo(pedida));
 	} else {
 		const QString titulo = BWRecSom::Titulo(BWRecSom::Atual());
-		texto = QString::fromUtf8("%1  \xE2\x96\xBE").arg(titulo);
+		texto = NomeCurto() + QString::fromUtf8("  \xE2\x96\xBE");
 		dito = QString::fromUtf8("Grava: %1").arg(titulo);
 	}
 	const QString curto = grava->fontMetrics().elidedText(texto, Qt::ElideRight, kLargura - 14 - 12);
