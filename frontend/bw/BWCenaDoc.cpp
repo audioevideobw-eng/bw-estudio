@@ -344,6 +344,9 @@ QJsonObject BWCenaDoc::Json(bool paraLevar, QStringList *ficouDeFora) const
 		o["focoX"] = c.focoX;
 		o["focoY"] = c.focoY;
 		o["zoom"] = c.zoom;
+		if (c.corte[0] > 0 || c.corte[1] > 0 || c.corte[2] > 0 || c.corte[3] > 0) {
+			o["corte"] = QJsonArray{c.corte[0], c.corte[1], c.corte[2], c.corte[3]};
+		}
 		if (c.tipo == BWCamada::Forma) {
 			o["estilo"] = c.estilo;
 			o["furo"] = c.furo;
@@ -446,6 +449,12 @@ bool BWCenaDoc::Ler(const QJsonObject &json, BWCenaDoc &saida, const QString &pa
 		c.oculta = o["oculta"].toBool();
 		c.travada = o["travada"].toBool();
 		c.som = o["som"].toBool(true);
+		{
+			const QJsonArray corte = o["corte"].toArray();
+			for (int k = 0; k < 4 && k < corte.size(); k++) {
+				c.corte[k] = Entre(corte[k].toDouble(), 0, 48, 0);
+			}
+		}
 		c.focoX = Entre(o["focoX"].toDouble(0.5), 0, 1, 0.5);
 		c.focoY = Entre(o["focoY"].toDouble(0.5), 0, 1, 0.5);
 		c.zoom = Entre(o["zoom"].toDouble(1), 1, 4, 1);

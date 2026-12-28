@@ -2,118 +2,166 @@
     BW Estúdio ao vivo: PIP (ver BWPip.hpp).
 ******************************************************************************/
 #include "BWPip.hpp"
+#include "BWArraste.hpp"
+#include "BWCena.hpp"
+#include "BWCenaPainel.hpp"
+#include "BWEstilo.hpp"
+#include "BWOverlay.hpp"
 
 #include <qt-wrappers.hpp>
-#include <widgets/OBSQTDisplay.hpp>
 
+#include <QAbstractItemView>
 #include <QComboBox>
+#include <QFile>
 #include <QHBoxLayout>
+#include <QInputDialog>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QPushButton>
-#include <QSignalBlocker>
+#include <QSaveFile>
+#include <QScrollArea>
+#include <QStyle>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <mutex>
 
 namespace {
 
 BWPip *motorDoPip = nullptr;
-
-/* Canal de saída da camada do PIP. O programa usa o 0 para a mesa e do 1 ao 6 para os sons gerais; os canais
- * são desenhados em ordem, então um número maior fica por cima. */
-const uint32_t CANAL_DO_PIP = 20;
 
 QString T(const char *texto)
 {
 	return QString::fromUtf8(texto);
 }
 
-/* ---- fonte particular "espelho": desenha a IMAGEM de outra fonte e mais nada.
- * Pôr a própria fonte dentro da camada faria o som dela entrar no ar junto; o espelho não tem som. */
-struct Espelho {
-	std::mutex trava;
-	obs_weak_source_t *alvo = nullptr;
-};
-
-const char *EspelhoNome(void *)
+double MargemY()
 {
-	return "Imagem de outra fonte (BW)";
+	const QSize t = BWCena::TelaBase();
+	return 3.0 * t.width() / t.height();
 }
 
-void *EspelhoCriar(obs_data_t *, obs_source_t *)
+/* canto: 0 e 1 em cima, 2 e 3 embaixo; pares à esquerda */
+void PorNoCanto(BWCamada &c, int canto)
 {
-	return new Espelho();
+	c.x = canto % 2 ? 97 - c.l : 3;
+	c.y = canto < 2 ? MargemY() : 100 - MargemY() - c.a;
 }
 
-void EspelhoDestruir(void *dados)
+BWCamada DeFabrica()
 {
-	Espelho *e = static_cast<Espelho *>(dados);
-	obs_weak_source_release(e->alvo);
-	delete e;
+	BWCamada c;
+	c.id = "pip";
+	c.tipo = BWCamada::Fonte;
+	c.l = c.a = 25;
+	PorNoCanto(c, 3);
+	return c;
 }
 
-obs_source_t *EspelhoAlvo(Espelho *e)
+QByteArray Texto(const BWCamada &c)
 {
-	std::lock_guard<std::mutex> guarda(e->trava);
-	return e->alvo ? obs_weak_source_get_source(e->alvo) : nullptr;
+	BWCenaDoc doc;
+	doc.som = BWCenaDoc::SomPrincipal;
+	doc.camadas.push_back(c);
+	return doc.Texto();
 }
 
-uint32_t EspelhoLargura(void *dados)
+bool DoTexto(const QByteArray &texto, BWCamada &c)
 {
-	OBSSourceAutoRelease alvo = EspelhoAlvo(static_cast<Espelho *>(dados));
-	return alvo ? obs_source_get_width(alvo) : 0;
-}
-
-uint32_t EspelhoAltura(void *dados)
-{
-	OBSSourceAutoRelease alvo = EspelhoAlvo(static_cast<Espelho *>(dados));
-	return alvo ? obs_source_get_height(alvo) : 0;
-}
-
-void EspelhoDesenhar(void *dados, gs_effect_t *)
-{
-	OBSSourceAutoRelease alvo = EspelhoAlvo(static_cast<Espelho *>(dados));
-	if (alvo) {
-		obs_source_video_render(alvo);
+	BWCenaDoc doc;
+	if (!BWCenaDoc::DoTexto(texto, doc) || doc.camadas.empty() || doc.camadas[0].tipo != BWCamada::Fonte) {
+		return false;
 	}
-}
-
-void RegistrarEspelho()
-{
-	static bool feito = false;
-	if (feito) {
-		return;
-	}
-	feito = true;
-
-	static struct obs_source_info info = {};
-	info.id = "bw_espelho";
-	info.type = OBS_SOURCE_TYPE_INPUT;
-	info.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_CUSTOM_DRAW | OBS_SOURCE_CAP_DISABLED;
-	info.get_name = EspelhoNome;
-	info.create = EspelhoCriar;
-	info.destroy = EspelhoDestruir;
-	info.get_width = EspelhoLargura;
-	info.get_height = EspelhoAltura;
-	info.video_render = EspelhoDesenhar;
-	info.icon_type = OBS_ICON_TYPE_CUSTOM;
-	obs_register_source(&info);
+	c = doc.camadas[0];
+	c.id = "pip";
+	c.oculta = c.travada = false;
+	return true;
 }
 
 QStringList FontesDaMesa()
 {
 	QStringList nomes;
-	obs_frontend_source_list lista = {};
-	obs_frontend_get_scenes(&lista);
-	for (size_t i = 0; i < lista.sources.num; i++) {
-		nomes << QT_UTF8(obs_source_get_name(lista.sources.array[i]));
+	for (const OBSSource &f : BWCena::FontesDaMesa()) {
+		nomes << QT_UTF8(obs_source_get_name(f));
 	}
-	obs_frontend_source_list_free(&lista);
 	return nomes;
 }
 
+struct Modelo {
+	QString nome;
+	BWCamada c;
+	bool meu = false;
+};
+
+QString Arquivo()
+{
+	return BWCenaPainel::Pasta() + "/modelos/pip.json";
+}
+
+QJsonArray LerMeus()
+{
+	QFile f(Arquivo());
+	return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).array() : QJsonArray();
+}
+
+bool GravarMeus(const QJsonArray &todos)
+{
+	QSaveFile f(Arquivo());
+	return f.open(QIODevice::WriteOnly) && f.write(QJsonDocument(todos).toJson()) > 0 && f.commit();
+}
+
+std::vector<Modelo> Modelos()
+{
+	std::vector<Modelo> todos;
+	const auto novo = [&](const char *nome, const std::function<void(BWCamada &)> &como) {
+		Modelo m;
+		m.nome = T(nome);
+		m.c = DeFabrica();
+		como(m.c);
+		todos.push_back(m);
+	};
+	novo("Simples", [](BWCamada &) {});
+	novo("Cantos arredondados com sombra", [](BWCamada &c) {
+		c.mascara = BWCamada::Curva;
+		c.cantos = 18;
+		c.sombra = true;
+	});
+	novo("Moldura branca", [](BWCamada &c) { c.espessura = 5; });
+	novo("Redondo (rosto)", [](BWCamada &c) {
+		c.mascara = BWCamada::Redonda;
+		c.corte[0] = c.corte[2] = 21.875;
+		c.l = 18;
+		c.a = BWPip::AlturaPara(c, c.l);
+		c.espessura = 6;
+		PorNoCanto(c, 3);
+	});
+	novo("Em pé (celular)", [](BWCamada &c) {
+		c.corte[0] = c.corte[2] = 34;
+		c.l = 16;
+		c.a = BWPip::AlturaPara(c, c.l);
+		c.mascara = BWCamada::Curva;
+		c.cantos = 14;
+		PorNoCanto(c, 3);
+	});
+	for (const QJsonValue &v : LerMeus()) {
+		Modelo m;
+		m.nome = v.toObject().value("nome").toString().left(60);
+		m.meu = true;
+		if (!m.nome.isEmpty() && DoTexto(QJsonDocument(v.toObject().value("pip").toObject()).toJson(), m.c)) {
+			todos.push_back(m);
+		}
+	}
+	return todos;
+}
+
 } // namespace
+
+double BWPip::AlturaPara(const BWCamada &c, double largura)
+{
+	return largura * (100.0 - c.corte[1] - c.corte[3]) / std::max(4.0, 100.0 - c.corte[0] - c.corte[2]);
+}
 
 BWPip *BWPip::Instalar(QObject *dono)
 {
@@ -130,584 +178,661 @@ BWPip *BWPip::Motor()
 
 BWPip::BWPip(QObject *dono) : QObject(dono)
 {
-	RegistrarEspelho();
+	noArAgora = rascunho = DeFabrica();
+	BWOverlay::Peca peca;
+	peca.imagem = [this]() -> OBSSource {
+		if (!FonteExiste()) {
+			return OBSSource();
+		}
+		if (!NoAr()) {
+			noArAgora = rascunho;
+		}
+		Montar();
+		Pintar(true);
+		return viva ? OBSSource(obs_scene_get_source(viva)) : OBSSource();
+	};
+	peca.onde = [this]() { return QRectF(noArAgora.x, noArAgora.y, noArAgora.l, noArAgora.a); };
+	BWOverlay::Registrar(BWOverlay::Pip, peca);
+	if (BWOverlay::Sinais()) {
+		connect(BWOverlay::Sinais(), &BWOverlaySinais::Mudou, this, &BWPip::Mudou);
+	}
 	obs_frontend_add_event_callback(BWPip::Evento, this);
+	obs_frontend_add_save_callback(BWPip::Guardar, this);
 }
 
 BWPip::~BWPip()
 {
 	obs_frontend_remove_event_callback(BWPip::Evento, this);
+	obs_frontend_remove_save_callback(BWPip::Guardar, this);
 	if (motorDoPip == this) {
 		motorDoPip = nullptr;
-	}
-}
-
-QString BWPip::NomeDoCanto(Canto qual)
-{
-	switch (qual) {
-	case EmCimaEsquerda:
-		return T("em cima, à esquerda");
-	case EmCimaDireita:
-		return T("em cima, à direita");
-	case EmbaixoEsquerda:
-		return T("embaixo, à esquerda");
-	default:
-		return T("embaixo, à direita");
 	}
 }
 
 void BWPip::Evento(enum obs_frontend_event evento, void *dados)
 {
 	BWPip *eu = static_cast<BWPip *>(dados);
-
-	if (evento == OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP || evento == OBS_FRONTEND_EVENT_EXIT ||
-	    evento == OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN) {
-		/* as fontes do evento vão ser destruídas: a camada sai do ar e solta tudo antes */
+	switch (evento) {
+	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP:
+	case OBS_FRONTEND_EVENT_EXIT:
+	case OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN:
+		/* as fontes do evento vão ser destruídas: a camada solta tudo antes */
 		eu->Desmontar();
-		eu->fonte.clear();
-		emit eu->Mudou();
-	} else if (evento == OBS_FRONTEND_EVENT_SCENE_CHANGED) {
-		/* mudou o que está no ar: o aviso de "mesma fonte grande e pequena" pode ter mudado */
-		emit eu->Mudou();
-	} else if (evento == OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED || evento == OBS_FRONTEND_EVENT_FINISHED_LOADING ||
-		   evento == OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED) {
-		/* abriu um evento, ou a fonte do PIP foi apagada ou trocou de nome */
-		eu->Ler();
-		if (eu->noAr) {
-			if (!eu->FonteExiste()) {
-				blog(LOG_WARNING, "[BW pip] a fonte do PIP nao existe mais: PIP fora do ar");
-				eu->PorNoAr(false);
-			} else {
-				eu->Apontar();
-			}
+		break;
+	case OBS_FRONTEND_EVENT_FINISHED_LOADING:
+	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
+	case OBS_FRONTEND_EVENT_PROFILE_CHANGED:
+	case OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED:
+		eu->LerAntigo();
+		if (eu->NoAr() && !eu->FonteExiste()) {
+			blog(LOG_WARNING, "[BW pip] a fonte do PIP nao existe mais: PIP fora do ar");
+			eu->PorNoAr(false);
 		}
-		emit eu->Mudou();
+		/* a fonte pode ter trocado de nome, voltado ou sumido */
+		eu->Pintar(true);
+		eu->Pintar(false);
+		break;
+	case OBS_FRONTEND_EVENT_SCENE_CHANGED:
+		break; /* o aviso de "mesma fonte grande e pequena" pode ter mudado */
+	default:
+		return;
 	}
+	emit eu->Mudou();
 }
 
-/* A escolha fica salva com o evento, na própria fonte escolhida (marca particular): qual fonte, canto e tamanho.
- * Assim acompanha a fonte se ela trocar de nome. O PIP NUNCA volta no ar sozinho ao abrir o evento. */
-void BWPip::Ler()
+/* Salvo com o evento. O PIP NUNCA volta no ar sozinho ao abrir. */
+void BWPip::Guardar(obs_data_t *dados, bool salvando, void *ponteiro)
 {
-	QString achada;
-	Canto cantoLido = canto;
-	int tamanhoLido = tamanho;
-	obs_frontend_source_list lista = {};
-	obs_frontend_get_scenes(&lista);
-	for (size_t i = 0; i < lista.sources.num; i++) {
-		obs_source_t *f = lista.sources.array[i];
+	BWPip *eu = static_cast<BWPip *>(ponteiro);
+	if (salvando) {
+		OBSDataAutoRelease meu = obs_data_create();
+		obs_data_set_string(meu, "janela", Texto(eu->rascunho).constData());
+		obs_data_set_obj(dados, "bw_pip", meu);
+		return;
+	}
+	eu->Desmontar();
+	eu->rascunho = DeFabrica();
+	OBSDataAutoRelease meu = obs_data_get_obj(dados, "bw_pip");
+	eu->eventoAntigo = !meu;
+	if (meu) {
+		DoTexto(QByteArray(obs_data_get_string(meu, "janela")), eu->rascunho);
+	}
+	eu->noArAgora = eu->rascunho;
+	emit eu->Mudou();
+}
+
+/* até 27/12 a escolha ficava marcada na própria fonte: qual, em que canto e de que tamanho */
+void BWPip::LerAntigo()
+{
+	if (!eventoAntigo) {
+		return;
+	}
+	eventoAntigo = false;
+	for (const OBSSource &f : BWCena::FontesDaMesa()) {
 		OBSDataAutoRelease guardado = obs_source_get_private_settings(f);
-		if (achada.isEmpty() && obs_data_get_bool(guardado, "bw_pip")) {
-			achada = QT_UTF8(obs_source_get_name(f));
-			const long long c = obs_data_get_int(guardado, "bw_pip_canto");
-			cantoLido = obs_data_has_user_value(guardado, "bw_pip_canto") && c >= 0 && c <= 3 ? Canto(c) : EmbaixoDireita;
-			const long long t = obs_data_get_int(guardado, "bw_pip_tamanho");
-			tamanhoLido = (t == 33 || t == 40) ? int(t) : 25;
+		if (!obs_data_get_bool(guardado, "bw_pip")) {
+			continue;
 		}
+		rascunho.fonte = QT_UTF8(obs_source_get_name(f));
+		rascunho.fonteUuid = QT_UTF8(obs_source_get_uuid(f));
+		const int t = int(obs_data_get_int(guardado, "bw_pip_tamanho"));
+		rascunho.l = rascunho.a = (t == 33 || t == 40) ? t : 25;
+		PorNoCanto(rascunho, obs_data_has_user_value(guardado, "bw_pip_canto")
+					     ? std::clamp(int(obs_data_get_int(guardado, "bw_pip_canto")), 0, 3)
+					     : 3);
+		noArAgora = rascunho;
+		blog(LOG_INFO, "[BW pip] escolha de antes de 28/12 trazida");
+		break;
 	}
-	obs_frontend_source_list_free(&lista);
-	if (achada.isEmpty() && !noAr) {
-		/* evento sem PIP escolhido: volta ao de fábrica */
-		cantoLido = EmbaixoDireita;
-		tamanhoLido = 25;
-	}
-	fonte = achada;
-	canto = cantoLido;
-	tamanho = tamanhoLido;
-	if (!noAr && previa) {
-		Montar();
-		Apontar();
-	}
-	Arrumar();
 }
 
-void BWPip::Marcar()
-{
-	obs_frontend_source_list lista = {};
-	obs_frontend_get_scenes(&lista);
-	for (size_t i = 0; i < lista.sources.num; i++) {
-		obs_source_t *f = lista.sources.array[i];
-		OBSDataAutoRelease guardado = obs_source_get_private_settings(f);
-		const bool ela = !fonte.isEmpty() && fonte == QT_UTF8(obs_source_get_name(f));
-		if (ela) {
-			obs_data_set_bool(guardado, "bw_pip", true);
-			obs_data_set_int(guardado, "bw_pip_canto", int(canto));
-			obs_data_set_int(guardado, "bw_pip_tamanho", tamanho);
-		} else if (obs_data_get_bool(guardado, "bw_pip")) {
-			obs_data_set_bool(guardado, "bw_pip", false);
-		}
-	}
-	obs_frontend_source_list_free(&lista);
-}
-
-bool BWPip::FonteExiste() const
-{
-	if (fonte.isEmpty()) {
-		return false;
-	}
-	OBSSourceAutoRelease alvo = obs_get_source_by_name(QT_TO_UTF8(fonte));
-	return !!alvo;
-}
-
-/* cria a cena particular e o espelho na primeira vez */
 void BWPip::Montar()
 {
-	if (cena && espelho && item) {
+	if (viva && ensaio) {
 		return;
 	}
-	OBSSceneAutoRelease nova = obs_scene_create_private("BW PIP");
-	OBSSourceAutoRelease imagem = obs_source_create_private("bw_espelho", "BW PIP (imagem)", nullptr);
-	if (!nova || !imagem) {
-		blog(LOG_ERROR, "[BW pip] nao consegui criar a camada do PIP");
-		return;
-	}
-	{
-		std::lock_guard<std::mutex> guarda(travaDaCena);
-		cena = obs_scene_get_source(nova);
-	}
-	espelho = imagem.Get();
-	item = obs_scene_add(nova, imagem);
-	/* Com filtro de escala a cena desenha a peça primeiro numa imagem do tamanho da fonte e só depois reduz.
-	 * Sem isso, o que passa da borda da fonte pequena (uma peça maior que a tela dentro dela) vazaria para fora
-	 * da caixa do PIP. De quebra, a redução por área é a mais limpa para imagem pequena. */
-	if (item) {
-		obs_sceneitem_set_scale_filter(item, OBS_SCALE_AREA);
-	}
+	OBSSceneAutoRelease a = obs_scene_create_private("BW PIP"), b = obs_scene_create_private("BW PIP (como vai ficar)");
+	viva = a.Get();
+	ensaio = b.Get();
 }
 
-/* Aponta o espelho para a fonte escolhida.
- * NO AR a fonte fica ATIVA: é o que faz a lista de vídeos tocar e a câmera abrir. Ativa não quer dizer som no ar:
- * o som só entra pela árvore de fontes dos canais de saída, e o espelho não mostra filhos para essa árvore.
- * Só na telinha da janela (fora do ar) ela fica apenas "à mostra", que não dispara nada. */
-void BWPip::Apontar()
+void BWPip::Pintar(bool aDoAr)
 {
-	OBSSourceAutoRelease alvo = fonte.isEmpty() ? nullptr : obs_get_source_by_name(QT_TO_UTF8(fonte));
-	OBSSource querAtiva = noAr ? OBSSource(alvo.Get()) : OBSSource();
-	OBSSource querAMostra = (previa && !noAr) ? OBSSource(alvo.Get()) : OBSSource();
-
-	if (querAtiva != ativa) {
-		if (querAtiva) {
-			obs_source_inc_active(querAtiva);
-		}
-		if (ativa) {
-			obs_source_dec_active(ativa);
-		}
-		ativa = querAtiva;
-	}
-	if (querAMostra != mostrando) {
-		if (querAMostra) {
-			obs_source_inc_showing(querAMostra);
-		}
-		if (mostrando) {
-			obs_source_dec_showing(mostrando);
-		}
-		mostrando = querAMostra;
-	}
-
-	if (espelho) {
-		Espelho *e = static_cast<Espelho *>(obs_obj_get_data(espelho));
-		if (e) {
-			obs_weak_source_t *fraco = alvo ? obs_source_get_weak_source(alvo) : nullptr;
-			obs_weak_source_t *velho = nullptr;
-			{
-				std::lock_guard<std::mutex> guarda(e->trava);
-				velho = e->alvo;
-				e->alvo = fraco;
-			}
-			obs_weak_source_release(velho);
-		}
-	}
-}
-
-/* põe a imagem pequena no canto, no tamanho escolhido, com margem de 3% da largura */
-void BWPip::Arrumar()
-{
-	if (!item) {
+	const OBSScene &cena = aDoAr ? viva : ensaio;
+	if (!cena || !BWCena::Motor()) {
 		return;
 	}
-	struct obs_video_info tela = {};
-	if (!obs_get_video_info(&tela) || !tela.base_width || !tela.base_height) {
-		return;
-	}
-	const float largura = float(tela.base_width);
-	const float altura = float(tela.base_height);
-	const float margem = largura * 0.03f;
-	struct vec2 caixa;
-	vec2_set(&caixa, largura * float(tamanho) / 100.0f, altura * float(tamanho) / 100.0f);
-	const bool esquerda = canto == EmCimaEsquerda || canto == EmbaixoEsquerda;
-	const bool emCima = canto == EmCimaEsquerda || canto == EmCimaDireita;
-	struct vec2 lugar;
-	vec2_set(&lugar, esquerda ? margem : largura - margem - caixa.x, emCima ? margem : altura - margem - caixa.y);
-
-	obs_sceneitem_defer_update_begin(item);
-	obs_sceneitem_set_alignment(item, OBS_ALIGN_LEFT | OBS_ALIGN_TOP);
-	obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_SCALE_INNER);
-	obs_sceneitem_set_bounds_alignment(item, OBS_ALIGN_CENTER);
-	obs_sceneitem_set_bounds(item, &caixa);
-	obs_sceneitem_set_pos(item, &lugar);
-	obs_sceneitem_defer_update_end(item);
+	BWCenaDoc doc;
+	doc.som = BWCenaDoc::SomPrincipal; /* só a imagem */
+	doc.camadas.push_back(aDoAr ? noArAgora : rascunho);
+	BWCena::Motor()->Aplicar(obs_scene_get_source(cena), doc, false);
 }
 
 void BWPip::Desmontar()
 {
-	if (noAr) {
-		obs_set_output_source(CANAL_DO_PIP, nullptr);
-		noAr = false;
-		noArVisto = false;
-		blog(LOG_INFO, "[BW pip] fora do ar (evento fechando)");
+	BWOverlay::TirarTodos();
+	viva = nullptr;
+	ensaio = nullptr;
+}
+
+bool BWPip::NoAr() const
+{
+	return BWOverlay::PecaNoAr(BWOverlay::Pip);
+}
+
+bool BWPip::Pendente() const
+{
+	return NoAr() && Texto(noArAgora) != Texto(rascunho);
+}
+
+void BWPip::DefinirJanela(const BWCamada &nova)
+{
+	rascunho = nova;
+	rascunho.id = "pip";
+	rascunho.tipo = BWCamada::Fonte;
+	if (!NoAr()) {
+		noArAgora = rascunho;
 	}
-	const bool previaDeAntes = previa;
-	previa = false;
-	Apontar();
-	previa = previaDeAntes;
-	if (espelho) {
-		Espelho *e = static_cast<Espelho *>(obs_obj_get_data(espelho));
-		if (e) {
-			obs_weak_source_t *velho = nullptr;
-			{
-				std::lock_guard<std::mutex> guarda(e->trava);
-				velho = e->alvo;
-				e->alvo = nullptr;
-			}
-			obs_weak_source_release(velho);
-		}
+	Pintar(false);
+	emit Mudou();
+}
+
+void BWPip::Aplicar()
+{
+	if (!Pendente()) {
+		return;
 	}
-	item = nullptr;
-	espelho = nullptr;
-	{
-		std::lock_guard<std::mutex> guarda(travaDaCena);
-		cena = nullptr;
+	noArAgora = rascunho;
+	Pintar(true);
+	blog(LOG_INFO, "[BW pip] mudanca aplicada no ar");
+	emit Mudou();
+}
+
+void BWPip::Descartar()
+{
+	rascunho = noArAgora;
+	Pintar(false);
+	emit Mudou();
+}
+
+bool BWPip::FonteExiste() const
+{
+	if (rascunho.fonte.isEmpty()) {
+		return false;
 	}
+	OBSSourceAutoRelease porUuid = rascunho.fonteUuid.isEmpty() ? nullptr : obs_get_source_by_uuid(QT_TO_UTF8(rascunho.fonteUuid));
+	if (porUuid && !obs_source_removed(porUuid)) {
+		return true;
+	}
+	OBSSourceAutoRelease porNome = obs_get_source_by_name(QT_TO_UTF8(rascunho.fonte));
+	return porNome && !obs_source_removed(porNome);
 }
 
 bool BWPip::MesmaDoAr() const
 {
-	if (fonte.isEmpty()) {
-		return false;
-	}
 	OBSSourceAutoRelease doAr = obs_frontend_get_current_scene();
-	return doAr && fonte == QT_UTF8(obs_source_get_name(doAr));
-}
-
-void BWPip::Previa(bool sim)
-{
-	previa = sim;
-	if (sim) {
-		Montar();
-	}
-	Apontar();
-	Arrumar();
-}
-
-/* Telinha da janela: o programa como está saindo e, com o PIP ainda fora do ar, a camada do PIP por cima,
- * para o operador ver como vai ficar antes de pôr no ar. Com o PIP no ar, o programa já vem com ele. */
-void BWPip::DesenharPrevia(void *dados, uint32_t cx, uint32_t cy)
-{
-	BWPip *eu = static_cast<BWPip *>(dados);
-	struct obs_video_info tela = {};
-	if (!eu || !obs_get_video_info(&tela) || !tela.base_width || !tela.base_height || !cx || !cy) {
-		return;
-	}
-	const float largura = float(tela.base_width);
-	const float altura = float(tela.base_height);
-	const float escala = std::min(float(cx) / largura, float(cy) / altura);
-	const int novaLargura = std::max(1, int(largura * escala));
-	const int novaAltura = std::max(1, int(altura * escala));
-
-	OBSSource camada;
-	{
-		std::lock_guard<std::mutex> guarda(eu->travaDaCena);
-		camada = eu->cena;
-	}
-
-	gs_projection_push();
-	gs_viewport_push();
-	gs_set_viewport((int(cx) - novaLargura) / 2, (int(cy) - novaAltura) / 2, novaLargura, novaAltura);
-	gs_ortho(0.0f, largura, 0.0f, altura, -100.0f, 100.0f);
-	obs_render_main_texture();
-	if (camada && !eu->noArVisto) {
-		obs_source_video_render(camada);
-	}
-	gs_viewport_pop();
-	gs_projection_pop();
-}
-
-bool BWPip::PorNoAr(bool sim)
-{
-	if (sim == noAr) {
-		return true;
-	}
-	if (sim) {
-		if (!FonteExiste()) {
-			blog(LOG_WARNING, "[BW pip] sem fonte escolhida (ou ela nao existe mais): PIP nao foi para o ar");
-			return false;
-		}
-		Montar();
-		if (!cena) {
-			return false;
-		}
-		noAr = true;
-		Apontar();
-		Arrumar();
-		obs_set_output_source(CANAL_DO_PIP, cena);
-		noArVisto = true;
-		blog(LOG_INFO, "[BW pip] NO AR: '%s', %s, %d%% da tela", QT_TO_UTF8(fonte), QT_TO_UTF8(NomeDoCanto(canto)), tamanho);
-	} else {
-		obs_set_output_source(CANAL_DO_PIP, nullptr);
-		noAr = false;
-		noArVisto = false;
-		Apontar();
-		blog(LOG_INFO, "[BW pip] fora do ar");
-	}
-	emit Mudou();
-	return true;
+	return doAr && !rascunho.fonte.isEmpty() && rascunho.fonte == QT_UTF8(obs_source_get_name(doAr));
 }
 
 void BWPip::DefinirFonte(const QString &nome)
 {
-	if (nome == fonte) {
-		return;
+	OBSSourceAutoRelease existe = nome.isEmpty() ? nullptr : obs_get_source_by_name(QT_TO_UTF8(nome));
+	if (!existe || !obs_source_is_scene(existe)) {
+		return; /* só vale nome de fonte que existe na mesa */
 	}
-	if (!nome.isEmpty()) {
-		/* só vale nome de fonte que existe na mesa */
-		OBSSourceAutoRelease existe = obs_get_source_by_name(QT_TO_UTF8(nome));
-		if (!existe || !obs_source_is_scene(existe)) {
-			return;
-		}
-	}
-	fonte = nome;
-	Marcar();
-	if (!noAr) {
-		Apontar();
-	}
-	if (noAr) {
-		if (!FonteExiste()) {
-			PorNoAr(false);
-		} else {
-			Apontar();
-			blog(LOG_INFO, "[BW pip] fonte trocada com o PIP no ar: '%s'", QT_TO_UTF8(fonte));
-		}
-	}
-	emit Mudou();
+	BWCamada nova = rascunho;
+	nova.fonte = nome;
+	nova.fonteUuid = QT_UTF8(obs_source_get_uuid(existe));
+	DefinirJanela(nova);
 }
 
-void BWPip::DefinirCanto(Canto novo)
+bool BWPip::PorNoAr(bool sim)
 {
-	if (novo == canto) {
-		return;
+	if (sim == NoAr()) {
+		return true;
 	}
-	canto = novo;
-	Marcar();
-	Arrumar();
-	if (noAr) {
-		blog(LOG_INFO, "[BW pip] canto trocado com o PIP no ar: %s", QT_TO_UTF8(NomeDoCanto(canto)));
+	if (sim && !FonteExiste()) {
+		blog(LOG_WARNING, "[BW pip] sem fonte escolhida (ou ela nao existe mais): PIP nao foi para o ar");
+		return false;
 	}
+	const bool deu = BWOverlay::PorPeca(BWOverlay::Pip, sim);
+	blog(LOG_INFO, "[BW pip] %s: '%s', %.0f%% da tela", !deu ? "nao entrou" : (sim ? "NO AR" : "fora do ar"), QT_TO_UTF8(noArAgora.fonte),
+	     noArAgora.l);
 	emit Mudou();
+	return deu;
 }
 
-void BWPip::DefinirTamanho(int porCento)
+OBSSource BWPip::ComoVaiFicar()
 {
-	if (porCento != 25 && porCento != 33 && porCento != 40) {
-		return;
+	if (!ensaio) {
+		Montar();
+		Pintar(false);
 	}
-	if (porCento == tamanho) {
-		return;
-	}
-	tamanho = porCento;
-	Marcar();
-	Arrumar();
-	if (noAr) {
-		blog(LOG_INFO, "[BW pip] tamanho trocado com o PIP no ar: %d%%", tamanho);
-	}
-	emit Mudou();
+	return ensaio ? OBSSource(obs_scene_get_source(ensaio)) : OBSSource();
 }
 
 /* ------------------------------------------------------------------ janela */
 
-BWPipPainel::BWPipPainel(QWidget *parent) : QDialog(parent)
+BWPipPainel::BWPipPainel(QWidget *parent) : QWidget(parent)
 {
-	setWindowTitle(T("PIP"));
 	setObjectName("bwPip");
-	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
-	setMinimumWidth(460);
+	setAttribute(Qt::WA_StyledBackground, true);
+	setStyleSheet(BWEstilos::Folha("bwPip"));
 
-	QVBoxLayout *tudo = new QVBoxLayout(this);
-	tudo->setContentsMargins(16, 16, 16, 16);
-	tudo->setSpacing(10);
+	QHBoxLayout *tudo = new QHBoxLayout(this);
+	tudo->setContentsMargins(16, 14, 16, 14);
+	tudo->setSpacing(14);
 
-	/* como vai ficar: o programa com a imagem pequena por cima, antes de ir para o ar */
-	tela = new OBSQTDisplay(this);
-	tela->setObjectName("bwPipTela");
-	tela->setAccessibleName(T("Como vai ficar"));
-	tela->setMinimumSize(428, 240);
-	tela->SetDisplayBackgroundColor(QColor(6, 8, 13));
-	connect(tela, &OBSQTDisplay::DisplayCreated, this, [](OBSQTDisplay *janela) {
-		if (BWPip *motor = BWPip::Motor()) {
-			obs_display_add_draw_callback(janela->GetDisplay(), BWPip::DesenharPrevia, motor);
-		}
-	});
-	tudo->addWidget(tela, 1);
-
-	estado = new QLabel(this);
-	estado->setObjectName("bwPipEstado");
-	estado->setWordWrap(true);
-	tudo->addWidget(estado);
-
-	QLabel *sobreOSom = new QLabel(T("O PIP leva só a imagem. O som dessa fonte não entra no ar por causa dele."), this);
-	sobreOSom->setObjectName("bwPipSobreOSom");
-	sobreOSom->setWordWrap(true);
-	tudo->addWidget(sobreOSom);
-
-	QLabel *rotuloFonte = new QLabel(T("Fonte que aparece pequena"), this);
-	tudo->addWidget(rotuloFonte);
+	QVBoxLayout *esquerda = new QVBoxLayout();
+	esquerda->setSpacing(10);
+	QHBoxLayout *topo = new QHBoxLayout();
+	topo->addWidget(new QLabel(T("Fonte que aparece pequena"), this));
 	fontes = new QComboBox(this);
 	fontes->setAccessibleName(T("Fonte que aparece pequena"));
-	tudo->addWidget(fontes);
-
-	tudo->addWidget(new QLabel(T("Canto"), this));
-	QHBoxLayout *linhaCantos = new QHBoxLayout();
-	const char *nomesDosCantos[4] = {"Em cima, à esquerda", "Em cima, à direita", "Embaixo, à esquerda", "Embaixo, à direita"};
-	for (int i = 0; i < 4; i++) {
-		cantos[i] = new QPushButton(T(nomesDosCantos[i]), this);
-		cantos[i]->setCheckable(true);
-		linhaCantos->addWidget(cantos[i]);
-		connect(cantos[i], &QPushButton::clicked, this, [i]() {
-			if (BWPip *motor = BWPip::Motor()) {
-				motor->DefinirCanto(BWPip::Canto(i));
-			}
-		});
-	}
-	tudo->addLayout(linhaCantos);
-
-	tudo->addWidget(new QLabel(T("Tamanho"), this));
-	QHBoxLayout *linhaTamanhos = new QHBoxLayout();
-	const char *nomesDosTamanhos[3] = {"Pequeno", "Médio", "Grande"};
-	const int valores[3] = {25, 33, 40};
-	for (int i = 0; i < 3; i++) {
-		tamanhos[i] = new QPushButton(T(nomesDosTamanhos[i]), this);
-		tamanhos[i]->setCheckable(true);
-		tamanhos[i]->setToolTip(T("%1% da largura da tela").arg(valores[i]));
-		linhaTamanhos->addWidget(tamanhos[i]);
-		const int valor = valores[i];
-		connect(tamanhos[i], &QPushButton::clicked, this, [valor]() {
-			if (BWPip *motor = BWPip::Motor()) {
-				motor->DefinirTamanho(valor);
-			}
-		});
-	}
-	tudo->addLayout(linhaTamanhos);
-
+	fontes->setMinimumWidth(220);
+	topo->addWidget(fontes, 1);
+	esquerda->addLayout(topo);
+	tela = new BWArraste(this);
+	esquerda->addWidget(tela, 1);
+	QLabel *dica = new QLabel(T("Arraste a imagem para o lugar e puxe pela ponta para mudar o tamanho. Alt solta o ímã. O PIP leva só a imagem, sem som."), this);
+	dica->setObjectName("bwNota");
+	dica->setWordWrap(true);
+	esquerda->addWidget(dica);
+	recado = new QLabel(this);
+	recado->setObjectName("bwRecado");
+	recado->setWordWrap(true);
+	esquerda->addWidget(recado);
+	QHBoxLayout *botoes = new QHBoxLayout();
+	botoes->setSpacing(8);
 	noAr = new QPushButton(this);
-	noAr->setObjectName("bwPipNoAr");
-	noAr->setMinimumHeight(44);
-	tudo->addWidget(noAr);
+	noAr->setObjectName("bwAoVivo");
+	botoes->addWidget(noAr, 1);
+	aplicar = new QPushButton(T("Aplicar no ar"), this);
+	aplicar->setObjectName("bwForte");
+	aplicar->setToolTip(T("Com o PIP no ar, o que você muda só aparece para o público aqui"));
+	botoes->addWidget(aplicar);
+	descartar = new QPushButton(T("Descartar"), this);
+	descartar->setToolTip(T("Volta para o que está no ar"));
+	botoes->addWidget(descartar);
+	esquerda->addLayout(botoes);
+	tudo->addLayout(esquerda, 1);
 
-	connect(fontes, &QComboBox::currentTextChanged, this, [this](const QString &nome) {
-		if (montando) {
-			return;
+	QWidget *lado = new QWidget(this);
+	lado->setObjectName("bwLado");
+	lado->setAttribute(Qt::WA_StyledBackground, true);
+	lado->setFixedWidth(352);
+	QVBoxLayout *daRolagem = new QVBoxLayout(lado);
+	daRolagem->setContentsMargins(12, 8, 6, 8);
+	QScrollArea *rolagem = new QScrollArea(lado);
+	rolagem->setWidgetResizable(true);
+	rolagem->setFrameShape(QFrame::NoFrame);
+	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	daRolagem->addWidget(rolagem);
+	QWidget *miolo = new QWidget(rolagem);
+	miolo->setObjectName("bwMiolo");
+	rolagem->setWidget(miolo);
+	QVBoxLayout *coluna = new QVBoxLayout(miolo);
+	coluna->setContentsMargins(0, 0, 8, 0);
+	coluna->setSpacing(7);
+	tudo->addWidget(lado);
+
+	const auto parte = [miolo, coluna](const char *texto) {
+		QLabel *r = new QLabel(T(texto), miolo);
+		r->setObjectName("bwParte");
+		coluna->addWidget(r);
+	};
+	const auto botao = [this, miolo](const char *texto, const char *nome, const std::function<void(BWCamada &)> &como) {
+		QPushButton *b = new QPushButton(T(texto), miolo);
+		b->setAccessibleName(T(nome));
+		b->setToolTip(T(nome));
+		connect(b, &QPushButton::clicked, this, [this, como]() { Mudar(como); });
+		return b;
+	};
+	const auto regua = [this, miolo, coluna](int qual, const char *nome, double de, double ate, double passo, const char *sufixo,
+						 const std::function<void(BWCamada &, double)> &como) {
+		BWRegua *r = new BWRegua(T(nome), de, ate, passo, T(sufixo), miolo);
+		connect(r, &BWRegua::Mudou, this, [this, como](double v) { Mudar([como, v](BWCamada &c) { como(c, v); }); });
+		coluna->addWidget(r);
+		reguas[qual] = r;
+	};
+
+	parte("Modelo");
+	{
+		QHBoxLayout *l = new QHBoxLayout();
+		l->setSpacing(6);
+		modelos = new QComboBox(miolo);
+		modelos->setAccessibleName(T("Modelo do PIP"));
+		modelos->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+		l->addWidget(modelos, 1);
+		QPushButton *salvar = new QPushButton(T("Salvar"), miolo);
+		salvar->setToolTip(T("Guarda este jeito de PIP com um nome, para usar em outros eventos"));
+		l->addWidget(salvar);
+		apagar = new QPushButton(T("Apagar"), miolo);
+		l->addWidget(apagar);
+		coluna->addLayout(l);
+		connect(modelos, &QComboBox::activated, this, [this](int i) {
+			const auto todos = Modelos();
+			if (i < 1 || i > int(todos.size())) {
+				return;
+			}
+			const Modelo m = todos[size_t(i - 1)];
+			Mudar([m](BWCamada &c) {
+				const QString fonte = c.fonte, uuid = c.fonteUuid;
+				c = m.c;
+				c.fonte = fonte;
+				c.fonteUuid = uuid;
+			});
+			apagar->setEnabled(m.meu);
+		});
+		connect(salvar, &QPushButton::clicked, this, [this]() {
+			QInputDialog *d = new QInputDialog(window());
+			d->setAttribute(Qt::WA_DeleteOnClose);
+			d->setWindowTitle(T("Salvar modelo"));
+			d->setLabelText(T("Nome do modelo"));
+			connect(d, &QInputDialog::textValueSelected, this, [this](const QString &t) {
+				const QString nome = t.trimmed().left(60);
+				BWPip *motor = BWPip::Motor();
+				if (nome.isEmpty() || !motor) {
+					return;
+				}
+				BWCamada c = motor->Janela();
+				c.fonte.clear(); /* o modelo não leva a fonte deste evento */
+				c.fonteUuid.clear();
+				QJsonArray todos;
+				for (const QJsonValue &v : LerMeus()) {
+					if (v.toObject().value("nome").toString() != nome) {
+						todos.append(v);
+					}
+				}
+				QJsonObject um;
+				um["nome"] = nome;
+				um["pip"] = QJsonDocument::fromJson(Texto(c)).object();
+				todos.append(um);
+				const bool deu = GravarMeus(todos);
+				RefazerModelos();
+				if (deu) {
+					modelos->setCurrentIndex(modelos->count() - 1);
+					apagar->setEnabled(true);
+				}
+				Dizer(deu ? T("Modelo %1 guardado.").arg(nome) : T("Não consegui guardar o modelo."));
+			});
+			d->open();
+		});
+		connect(apagar, &QPushButton::clicked, this, [this]() {
+			const QString nome = modelos->currentText();
+			QJsonArray ficam;
+			for (const QJsonValue &v : LerMeus()) {
+				if (v.toObject().value("nome").toString() != nome) {
+					ficam.append(v);
+				}
+			}
+			GravarMeus(ficam);
+			RefazerModelos();
+			Dizer(T("Modelo %1 apagado. O PIP de agora não mudou.").arg(nome));
+		});
+	}
+
+	parte("Lugar e tamanho");
+	{
+		QHBoxLayout *l = new QHBoxLayout();
+		l->setSpacing(4);
+		const char *const sinais[4] = {"↖", "↗", "↙", "↘"};
+		const char *const nomes[4] = {"Em cima, à esquerda", "Em cima, à direita", "Embaixo, à esquerda", "Embaixo, à direita"};
+		for (int i = 0; i < 4; i++) {
+			l->addWidget(botao(sinais[i], nomes[i], [i](BWCamada &c) { PorNoCanto(c, i); }), 1);
 		}
+		const char *const letras[3] = {"P", "M", "G"};
+		const char *const tamanhos[3] = {"Pequeno", "Médio", "Grande"};
+		const double quanto[3] = {25, 33, 40};
+		l->addSpacing(8);
+		for (int i = 0; i < 3; i++) {
+			const double t = quanto[i];
+			l->addWidget(botao(letras[i], tamanhos[i],
+					   [t](BWCamada &c) {
+						   /* cresce a partir do lado em que está encostado */
+						   const bool direita = c.x + c.l / 2 > 50, embaixo = c.y + c.a / 2 > 50;
+						   const double a = c.a * t / c.l;
+						   c.x = direita ? c.x + c.l - t : c.x;
+						   c.y = embaixo ? c.y + c.a - a : c.y;
+						   c.l = t;
+						   c.a = a;
+					   }),
+				     1);
+		}
+		coluna->addLayout(l);
+	}
+	regua(Largura, "Tamanho", 4, 100, 0.1, "%", [](BWCamada &c, double v) {
+		c.a = c.a * v / c.l;
+		c.l = v;
+	});
+	regua(Esquerda, "Da esquerda", 0, 98, 0.1, "%", [](BWCamada &c, double v) { c.x = v; });
+	regua(Alto, "Do alto", 0, 98, 0.1, "%", [](BWCamada &c, double v) { c.y = v; });
+
+	parte("Cortar as beiradas");
+	const char *const lados[4] = {"Esquerda", "Em cima", "Direita", "Embaixo"};
+	for (int i = 0; i < 4; i++) {
+		regua(CorteE + i, lados[i], 0, 48, 0.5, "%", [i](BWCamada &c, double v) {
+			/* o que sobra da imagem fica no mesmo lugar e do mesmo tamanho; a caixa é que encolhe */
+			const bool deLado = i == 0 || i == 2;
+			const double outro = c.corte[(i + 2) % 4];
+			const double era = std::max(4.0, 100 - c.corte[i] - outro), fica = std::max(4.0, 100 - v - outro);
+			double &tamanho = deLado ? c.l : c.a, &onde = deLado ? c.x : c.y;
+			const double novo = std::max(2.0, tamanho * fica / era);
+			if (i < 2) {
+				onde += tamanho - novo;
+			}
+			tamanho = novo;
+			c.corte[i] = v;
+		});
+	}
+	regua(Aproximar, "Aproximar", 100, 400, 1, "%", [](BWCamada &c, double v) { c.zoom = v / 100; });
+
+	parte("Moldura");
+	{
+		QHBoxLayout *l = new QHBoxLayout();
+		l->setSpacing(6);
+		redondo = botao("Redondo", "Máscara redonda", [](BWCamada &c) {
+			if (c.mascara == BWCamada::Redonda) {
+				c.mascara = c.cantos > 0 ? BWCamada::Curva : BWCamada::Inteira;
+				return;
+			}
+			/* a caixa vira um quadrado no meio da de antes: círculo de verdade, e não ovo */
+			const QSize t = BWCena::TelaBase();
+			const double lado = std::min(c.l * t.width(), c.a * t.height()), cx = c.x + c.l / 2, cy = c.y + c.a / 2;
+			c.l = lado / t.width();
+			c.a = lado / t.height();
+			c.x = cx - c.l / 2;
+			c.y = cy - c.a / 2;
+			c.mascara = BWCamada::Redonda;
+		});
+		sombra = botao("Sombra", "Sombra atrás do PIP", [](BWCamada &c) { c.sombra = !c.sombra; });
+		espelhar = botao("Espelhar", "Inverte a imagem, esquerda com direita", [](BWCamada &c) { c.espelhar = !c.espelhar; });
+		for (QPushButton *b : {redondo, sombra, espelhar}) {
+			b->setCheckable(true);
+			l->addWidget(b);
+		}
+		corDaBorda = BWEstilos::BotaoDeCor(T("Cor da borda"), miolo, [this](const QString &cor) {
+			Mudar([cor](BWCamada &c) {
+				c.corDaBorda = cor;
+				if (c.espessura <= 0) {
+					c.espessura = 6;
+				}
+			});
+		});
+		l->addStretch(1);
+		l->addWidget(corDaBorda);
+		coluna->addLayout(l);
+	}
+	regua(Borda, "Borda", 0, 40, 1, "", [](BWCamada &c, double v) { c.espessura = v; });
+	regua(Cantos, "Cantos", 0, 100, 1, "%", [](BWCamada &c, double v) {
+		c.cantos = v;
+		c.mascara = v > 0 ? BWCamada::Curva : BWCamada::Inteira;
+	});
+	regua(Opacidade, "Opacidade", 5, 100, 1, "%", [](BWCamada &c, double v) { c.opacidade = v; });
+	coluna->addStretch(1);
+
+	connect(tela, &BWArraste::Mexeu, this, [this](int, const QRectF &r) {
+		Mudar([r](BWCamada &c) {
+			c.x = r.x();
+			c.y = r.y();
+			c.l = r.width();
+			c.a = r.height();
+		});
+	});
+	connect(fontes, &QComboBox::activated, this, [this]() {
 		if (BWPip *motor = BWPip::Motor()) {
-			motor->DefinirFonte(nome);
+			motor->DefinirFonte(fontes->currentText());
 		}
 	});
 	connect(noAr, &QPushButton::clicked, this, [this]() {
 		BWPip *motor = BWPip::Motor();
-		if (!motor) {
-			return;
+		if (motor && !motor->PorNoAr(!motor->NoAr())) {
+			Dizer(T("Escolha a fonte que aparece pequena. Nada foi para o ar."));
 		}
-		motor->PorNoAr(!motor->NoAr());
-		Atualizar();
 	});
+	connect(aplicar, &QPushButton::clicked, this, []() { BWPip::Motor()->Aplicar(); });
+	connect(descartar, &QPushButton::clicked, this, []() { BWPip::Motor()->Descartar(); });
 	if (BWPip *motor = BWPip::Motor()) {
-		connect(motor, &BWPip::Mudou, this, [this]() {
-			if (isVisible()) {
-				Atualizar();
-			}
-		});
+		connect(motor, &BWPip::Mudou, this, &BWPipPainel::Atualizar);
 	}
+	relogio = new QTimer(this);
+	relogio->setInterval(500);
+	connect(relogio, &QTimer::timeout, this, &BWPipPainel::Atualizar);
 }
 
-BWPipPainel::~BWPipPainel()
+void BWPipPainel::Dizer(const QString &texto)
 {
-	if (BWPip *motor = BWPip::Motor()) {
-		if (tela && tela->GetDisplay()) {
-			obs_display_remove_draw_callback(tela->GetDisplay(), BWPip::DesenharPrevia, motor);
-		}
-		motor->Previa(false);
-	}
-}
-
-void BWPipPainel::showEvent(QShowEvent *evento)
-{
-	QDialog::showEvent(evento);
-	if (BWPip *motor = BWPip::Motor()) {
-		motor->Previa(true);
-	}
+	recado->setProperty("fixo", texto);
 	Atualizar();
+	QTimer::singleShot(4000, this, [this, texto]() {
+		if (recado->property("fixo").toString() == texto) {
+			recado->setProperty("fixo", QString());
+			Atualizar();
+		}
+	});
 }
 
-void BWPipPainel::hideEvent(QHideEvent *evento)
+void BWPipPainel::Mudar(const std::function<void(BWCamada &)> &como)
 {
-	QDialog::hideEvent(evento);
-	if (BWPip *motor = BWPip::Motor()) {
-		motor->Previa(false);
+	BWPip *motor = BWPip::Motor();
+	if (!motor || acertando) {
+		return;
 	}
+	BWCamada c = motor->Janela();
+	como(c);
+	c.l = std::clamp(c.l, 2.0, 400.0);
+	c.a = std::clamp(c.a, 2.0, 400.0);
+	motor->DefinirJanela(c);
+}
+
+void BWPipPainel::RefazerModelos()
+{
+	modelos->clear();
+	modelos->addItem(T("Escolher um modelo"));
+	for (const Modelo &m : Modelos()) {
+		modelos->addItem(m.nome);
+	}
+	apagar->setEnabled(false);
+}
+
+void BWPipPainel::Abrir()
+{
+	aberta = true;
+	RefazerModelos();
+	Atualizar();
+	relogio->start();
+}
+
+void BWPipPainel::Fechar()
+{
+	aberta = false;
+	relogio->stop();
+	tela->DefinirImagens({});
 }
 
 void BWPipPainel::Atualizar()
 {
 	BWPip *motor = BWPip::Motor();
-	if (!motor) {
+	if (!motor || !aberta) {
 		return;
 	}
+	const BWCamada &c = motor->Janela();
+	acertando = true;
 
-	montando = true;
-	const QStringList nomes = FontesDaMesa();
+	QStringList queria = FontesDaMesa();
+	const bool semEscolha = !motor->FonteExiste();
+	if (semEscolha) {
+		queria.prepend(T("Escolha a fonte"));
+	}
 	QStringList naCaixa;
 	for (int i = 0; i < fontes->count(); i++) {
 		naCaixa << fontes->itemText(i);
-	}
-	QStringList queria = nomes;
-	const bool semEscolha = motor->Fonte().isEmpty() || !nomes.contains(motor->Fonte());
-	if (semEscolha) {
-		queria.prepend(T("Escolha a fonte"));
 	}
 	if (naCaixa != queria) {
 		fontes->clear();
 		fontes->addItems(queria);
 	}
-	fontes->setCurrentIndex(semEscolha ? 0 : queria.indexOf(motor->Fonte()));
-	montando = false;
+	if (!fontes->view()->isVisible()) {
+		fontes->setCurrentIndex(semEscolha ? 0 : int(queria.indexOf(c.fonte)));
+	}
 
+	/* atrás, a cena que está no ar (sem as camadas); por cima, o PIP como vai ficar */
+	OBSSourceAutoRelease doAr = obs_frontend_get_current_scene();
+	tela->DefinirImagens({OBSSource(doAr.Get()), motor->ComoVaiFicar()});
+	BWArraste::Peca peca;
+	peca.nome = T("PIP");
+	peca.caixa = QRectF(c.x, c.y, c.l, c.a);
+	peca.sempre = c.mascara == BWCamada::Redonda;
+	tela->DefinirPecas({peca}, 0);
+
+	reguas[Largura]->Por(c.l);
+	reguas[Esquerda]->Por(c.x);
+	reguas[Alto]->Por(c.y);
 	for (int i = 0; i < 4; i++) {
-		cantos[i]->setChecked(int(motor->OndeFica()) == i);
+		reguas[CorteE + i]->Por(c.corte[i]);
 	}
-	const int valores[3] = {25, 33, 40};
-	for (int i = 0; i < 3; i++) {
-		tamanhos[i]->setChecked(motor->Tamanho() == valores[i]);
-	}
+	reguas[Aproximar]->Por(c.zoom * 100);
+	reguas[Borda]->Por(c.espessura);
+	reguas[Cantos]->Por(c.mascara == BWCamada::Curva ? std::max(0.0, c.cantos) : 0);
+	reguas[Cantos]->setEnabled(c.mascara != BWCamada::Redonda);
+	reguas[Opacidade]->Por(c.opacidade);
+	redondo->setChecked(c.mascara == BWCamada::Redonda);
+	sombra->setChecked(c.sombra);
+	espelhar->setChecked(c.espelhar);
+	BWEstilos::Colorir(corDaBorda, c.corDaBorda);
+	acertando = false;
 
-	const bool existe = motor->FonteExiste();
-	QString frase;
-	if (motor->NoAr()) {
-		frase = T("PIP NO AR: %1, %2").arg(motor->Fonte(), BWPip::NomeDoCanto(motor->OndeFica()));
-	} else if (!existe) {
-		frase = T("PIP fora do ar. Escolha a fonte que aparece pequena.");
-	} else {
-		frase = T("PIP fora do ar. Pronto: %1, %2").arg(motor->Fonte(), BWPip::NomeDoCanto(motor->OndeFica()));
+	const bool ar = motor->NoAr(), pendente = motor->Pendente();
+	QString frase = recado->property("fixo").toString();
+	if (frase.isEmpty()) {
+		if (pendente) {
+			frase = T("Mudança pronta, ainda não foi para o ar. Toque em Aplicar no ar.");
+		} else if (ar) {
+			frase = T("PIP NO AR: %1").arg(motor->FonteNoAr());
+		} else if (semEscolha) {
+			frase = T("PIP fora do ar. Escolha a fonte que aparece pequena.");
+		} else {
+			frase = T("PIP fora do ar. Pronto: %1").arg(c.fonte);
+		}
+		if (!semEscolha && motor->MesmaDoAr()) {
+			frase += T(" · Atenção: essa também é a fonte que está no ar em tela cheia.");
+		}
 	}
-	if (existe && motor->MesmaDoAr()) {
-		frase += T(" · ATENÇÃO: essa também é a fonte que está no ar em tela cheia.");
+	if (recado->text() != frase || recado->property("ar").toBool() != ar) {
+		recado->setText(frase);
+		recado->setAccessibleName(frase);
+		recado->setProperty("ar", ar);
+		recado->style()->unpolish(recado);
+		recado->style()->polish(recado);
 	}
-	if (estado->text() != frase) {
-		estado->setText(frase);
-		estado->setAccessibleName(frase);
-	}
-	const QString rotulo = motor->NoAr() ? T("Tirar o PIP do ar") : T("Pôr o PIP no ar");
+	const QString rotulo = ar ? T("Tirar o PIP do ar") : T("Pôr o PIP no ar");
 	if (noAr->text() != rotulo) {
 		noAr->setText(rotulo);
+		noAr->setProperty("ar", ar);
+		noAr->style()->unpolish(noAr);
+		noAr->style()->polish(noAr);
 	}
-	noAr->setEnabled(motor->NoAr() || existe);
-	noAr->setToolTip(motor->NoAr() ? T("Tira a imagem pequena do ar na hora")
-				       : T("Põe a imagem pequena por cima do que está no ar, na hora. Só a imagem; o som não muda."));
+	noAr->setEnabled(ar || !semEscolha);
+	aplicar->setEnabled(pendente);
+	descartar->setEnabled(pendente);
 }

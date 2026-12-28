@@ -1,8 +1,12 @@
+/******************************************************************************
+    BW Estúdio ao vivo: o GC e o Cronômetro (ver BWGC.hpp).
+******************************************************************************/
 #include "BWGC.hpp"
+#include "BWArraste.hpp"
 #include "BWCamadas.hpp"
-#include "BWMesa.hpp"
-#include "BWMidia.hpp"
+#include "BWEstilo.hpp"
 #include "BWOverlay.hpp"
+#include "BWOverlayTela.hpp"
 
 #include <obs-frontend-api.h>
 #include <qt-wrappers.hpp>
@@ -10,12 +14,15 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSpinBox>
 #include <QStyle>
+#include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -25,315 +32,323 @@ inline QString T(const char *utf8)
 	return QString::fromUtf8(utf8);
 }
 
-/* o tema define a altura de todo botão: aqui vão as três medidas escritas (armadilha achada pelo líder, 03h32) */
-const char *const kEstilo = R"(
-QWidget#bwGC { background: #06080D; }
-#bwGC QLabel#bwGCTitulo { font-size: 24px; font-weight: 700; color: #F5F1EA; }
-#bwGC QLabel#bwGCNota { color: #B4B8C2; font-size: 13px; }
-#bwGC QLabel#bwGCParte { font-size: 15px; font-weight: 700; color: #F5F1EA; padding-top: 6px; }
-#bwGC QWidget#bwGCPainel { background: #0E1118; border-radius: 10px; }
-#bwGC QScrollArea, #bwGC QWidget#bwGCMiolo { background: transparent; border: none; }
-#bwGC QPushButton { margin: 0; height: 38px; min-height: 38px; max-height: 38px; padding: 0 12px; border: 1px solid #3A404D;
-	border-radius: 6px; background: #0B0E15; color: #F5F1EA; font-weight: 600; }
-#bwGC QPushButton:checked { color: #0B0D12; background: #F3EEE6; border-color: #F3EEE6; }
-#bwGC QPushButton#bwGCForte { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
-#bwGC QPushButton#bwGCModelo:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
-#bwGC QPushButton#bwGCNumero { height: 76px; min-height: 76px; max-height: 76px; text-align: left; padding: 6px 12px; font-size: 13px; }
-#bwGC QPushButton#bwGCNumero[noAr="true"] { background: #C4262E; border-color: #C4262E; color: #FFFFFF; }
-#bwGC QPushButton#bwGCNumero[escolhido="true"] { border: 2px solid #FFB547; }
-#bwGC QPushButton#bwGCPessoa { height: 52px; min-height: 52px; max-height: 52px; text-align: left; padding: 4px 12px; }
-#bwGC QLineEdit { height: 36px; border: 1px solid #3A404D; border-radius: 6px; background: #06080D; color: #F5F1EA; padding: 0 10px; }
-)";
+void PorPropriedade(QWidget *w, const char *nome, bool valor)
+{
+	if (w->property(nome).isValid() && w->property(nome).toBool() == valor) {
+		return;
+	}
+	w->setProperty(nome, valor);
+	w->style()->unpolish(w);
+	w->style()->polish(w);
+}
+
+QLabel *Rotulo(const char *texto, const char *classe, QWidget *pai)
+{
+	QLabel *r = new QLabel(T(texto), pai);
+	r->setObjectName(classe);
+	r->setWordWrap(true);
+	return r;
+}
+
+/* coluna que rola, com o fundo de painel */
+QVBoxLayout *Painel(QWidget *painel)
+{
+	QVBoxLayout *fora = new QVBoxLayout(painel);
+	fora->setContentsMargins(12, 8, 6, 8);
+	QScrollArea *rolagem = new QScrollArea(painel);
+	rolagem->setWidgetResizable(true);
+	rolagem->setFrameShape(QFrame::NoFrame);
+	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	fora->addWidget(rolagem);
+	QWidget *miolo = new QWidget(rolagem);
+	miolo->setObjectName("bwMiolo");
+	rolagem->setWidget(miolo);
+	QVBoxLayout *coluna = new QVBoxLayout(miolo);
+	coluna->setContentsMargins(0, 0, 8, 0);
+	coluna->setSpacing(8);
+	return coluna;
+}
+
+QWidget *Lado(QWidget *pai, int largura)
+{
+	QWidget *lado = new QWidget(pai);
+	lado->setObjectName("bwLado");
+	lado->setAttribute(Qt::WA_StyledBackground, true);
+	lado->setFixedWidth(largura);
+	return lado;
+}
+
+const int kTipo[3] = {BWOverlay::Nome, BWOverlay::Logo, BWOverlay::Crono};
+
+void LigarEntrada(BWEntradaPainel *painel, int tipo)
+{
+	QObject::connect(painel, &BWEntradaPainel::Mudou, painel, [tipo](const BWEntrada &e, const BWEntrada &s, int quantos) {
+		BWOverlay::AcertarPeca(tipo, e, s, quantos);
+	});
+}
 } // namespace
 
 BWGC::BWGC(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("bwGC");
 	setAttribute(Qt::WA_StyledBackground, true);
-	setStyleSheet(QString::fromUtf8(kEstilo));
+	setStyleSheet(BWEstilos::Folha("bwGC"));
 
-	QVBoxLayout *coluna = new QVBoxLayout(this);
-	coluna->setContentsMargins(28, 18, 28, 16);
-	coluna->setSpacing(12);
+	QHBoxLayout *tudo = new QHBoxLayout(this);
+	tudo->setContentsMargins(16, 14, 16, 14);
+	tudo->setSpacing(14);
 
-	/* ---- em cima */
-	QHBoxLayout *topo = new QHBoxLayout();
-	topo->setSpacing(10);
-	QLabel *titulo = new QLabel(T("GC: nomes e artes por cima"), this);
-	titulo->setObjectName("bwGCTitulo");
-	topo->addWidget(titulo);
-	QLabel *dica = new QLabel(T("Aperte o número: entra. Aperte de novo: sai."), this);
-	dica->setObjectName("bwGCNota");
-	topo->addWidget(dica);
-	topo->addStretch(1);
-	QPushButton *trazer = new QPushButton(T("Trazer lista de nomes"), this);
-	trazer->setToolTip(T("Copie na planilha as colunas Nome e Cargo e toque aqui: uma pessoa por linha."));
-	connect(trazer, &QPushButton::clicked, this, [this]() {
-		BWCamadas *camadas = BWCamadas::Motor();
-		const QString colado = QApplication::clipboard() ? QApplication::clipboard()->text() : QString();
-		const int quantas = camadas ? camadas->TrazerLista(colado) : 0;
-		recado->setText(quantas > 0 ? T("%1 pessoas trazidas da lista copiada.").arg(quantas)
-					    : T("Não achei nomes na área de transferência. Copie as colunas Nome e Cargo da planilha e toque de novo."));
-		Atualizar();
-	});
-	topo->addWidget(trazer);
-	QPushButton *tirarTudo = new QPushButton(T("Tirar tudo do ar"), this);
-	tirarTudo->setObjectName("bwGCForte");
-	connect(tirarTudo, &QPushButton::clicked, this, [this]() {
-		BWCamadas *camadas = BWCamadas::Motor();
-		if (camadas) {
-			camadas->PorNome(false);
-			camadas->PorLogo(false);
-			camadas->PorCrono(false);
-		}
-		BWOverlay::TirarTodos();
-		blog(LOG_INFO, "[BW gc] tirar tudo do ar");
-		recado->setText(T("Tudo o que estava por cima saiu do ar."));
-		Atualizar();
-	});
-	topo->addWidget(tirarTudo);
-	QPushButton *voltar = new QPushButton(T("Voltar para a mesa"), this);
-	connect(voltar, &QPushButton::clicked, this, [this]() {
-		if (aoVoltar) {
-			aoVoltar();
-		}
-	});
-	topo->addWidget(voltar);
-	coluna->addLayout(topo);
-
-	/* ---- os oito números */
-	QHBoxLayout *linhaDosNumeros = new QHBoxLayout();
-	linhaDosNumeros->setSpacing(8);
-	for (int n = 1; n <= 8; n++) {
-		QPushButton *botao = new QPushButton(this);
-		botao->setObjectName("bwGCNumero");
-		botao->setFocusPolicy(Qt::NoFocus);
-		botao->setCursor(Qt::PointingHandCursor);
-		botao->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-		connect(botao, &QPushButton::clicked, this, [this, n]() {
-			escolhido = n;
-			if (aoTocarNumero) {
-				aoTocarNumero(n);
-			}
-			Atualizar();
-		});
-		linhaDosNumeros->addWidget(botao, 1);
-		numeros[n - 1] = botao;
-	}
-	coluna->addLayout(linhaDosNumeros);
-
-	/* ---- três colunas: pessoas, como vai ficar, modelo */
-	QHBoxLayout *meio = new QHBoxLayout();
-	meio->setSpacing(16);
-
-	QWidget *painelPessoas = new QWidget(this);
-	painelPessoas->setObjectName("bwGCPainel");
-	painelPessoas->setAttribute(Qt::WA_StyledBackground, true);
-	painelPessoas->setFixedWidth(418);
-	QVBoxLayout *colunaP = new QVBoxLayout(painelPessoas);
-	colunaP->setContentsMargins(14, 12, 14, 14);
+	/* ---- pessoas */
+	QWidget *ladoP = Lado(this, 300);
+	QVBoxLayout *colunaP = new QVBoxLayout(ladoP);
+	colunaP->setContentsMargins(12, 10, 12, 12);
 	colunaP->setSpacing(8);
-	QLabel *tituloP = new QLabel(T("Pessoas"), painelPessoas);
-	tituloP->setObjectName("bwGCParte");
-	colunaP->addWidget(tituloP);
-	QScrollArea *rolagem = new QScrollArea(painelPessoas);
+	colunaP->addWidget(Rotulo("Pessoas", "bwParte", ladoP));
+	QScrollArea *rolagem = new QScrollArea(ladoP);
 	rolagem->setWidgetResizable(true);
 	rolagem->setFrameShape(QFrame::NoFrame);
 	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	rolagem->setAccessibleName(T("Pessoas do evento"));
 	caixaDasPessoas = new QWidget(rolagem);
-	caixaDasPessoas->setObjectName("bwGCMiolo");
+	caixaDasPessoas->setObjectName("bwMiolo");
 	colunaDasPessoas = new QVBoxLayout(caixaDasPessoas);
 	colunaDasPessoas->setContentsMargins(0, 0, 4, 0);
-	colunaDasPessoas->setSpacing(8);
+	colunaDasPessoas->setSpacing(6);
 	colunaDasPessoas->addStretch(1);
 	rolagem->setWidget(caixaDasPessoas);
 	colunaP->addWidget(rolagem, 1);
-	QLabel *rotuloNome = new QLabel(T("Nome"), painelPessoas);
-	rotuloNome->setObjectName("bwGCNota");
-	colunaP->addWidget(rotuloNome);
-	campoNome = new QLineEdit(painelPessoas);
+	campoNome = new QLineEdit(ladoP);
+	campoNome->setPlaceholderText(T("Nome"));
 	campoNome->setAccessibleName(T("Nome da pessoa"));
 	campoNome->setMaxLength(80);
 	colunaP->addWidget(campoNome);
-	QLabel *rotuloCargo = new QLabel(T("Cargo"), painelPessoas);
-	rotuloCargo->setObjectName("bwGCNota");
-	colunaP->addWidget(rotuloCargo);
-	campoCargo = new QLineEdit(painelPessoas);
+	campoCargo = new QLineEdit(ladoP);
+	campoCargo->setPlaceholderText(T("Cargo (pode ficar vazio)"));
 	campoCargo->setAccessibleName(T("Cargo da pessoa"));
 	campoCargo->setMaxLength(80);
 	colunaP->addWidget(campoCargo);
-	QHBoxLayout *linhaAdicionar = new QHBoxLayout();
-	linhaAdicionar->setSpacing(8);
-	QPushButton *adicionar = new QPushButton(T("Adicionar pessoa"), painelPessoas);
 	const auto adiciona = [this]() {
 		BWCamadas *camadas = BWCamadas::Motor();
 		if (!camadas || campoNome->text().trimmed().isEmpty()) {
-			recado->setText(T("Escreva o nome antes de adicionar."));
+			Dizer(T("Escreva o nome antes de adicionar."));
 			return;
 		}
 		camadas->Adicionar(campoNome->text(), campoCargo->text());
-		camadas->Escolher(int(camadas->Pessoas().size()) - 1);
+		/* com um nome no ar, pôr mais um na lista não troca o que o público vê */
+		if (!camadas->NomeNoAr()) {
+			camadas->Escolher(int(camadas->Pessoas().size()) - 1);
+		}
 		campoNome->clear();
 		campoCargo->clear();
 		campoNome->setFocus();
-		Atualizar();
 	};
+	QHBoxLayout *linha1 = new QHBoxLayout(), *linha2 = new QHBoxLayout();
+	linha1->setSpacing(6);
+	linha2->setSpacing(6);
+	QPushButton *adicionar = new QPushButton(T("Adicionar"), ladoP);
+	adicionar->setAccessibleName(T("Adicionar pessoa"));
+	adicionar->setObjectName("bwForte");
+	corrigir = new QPushButton(T("Corrigir"), ladoP);
+	corrigir->setToolTip(T("Troca o nome e o cargo da pessoa escolhida pelo que está escrito acima"));
+	linha1->addWidget(adicionar, 1);
+	linha1->addWidget(corrigir, 1);
+	QPushButton *tirarPessoa = new QPushButton(T("Tirar da lista"), ladoP);
+	QPushButton *trazer = new QPushButton(T("Colar lista"), ladoP);
+	trazer->setAccessibleName(T("Trazer lista de nomes"));
+	trazer->setToolTip(T("Copie na planilha as colunas Nome e Cargo e toque aqui: uma pessoa por linha."));
+	linha2->addWidget(tirarPessoa, 1);
+	linha2->addWidget(trazer, 1);
+	colunaP->addLayout(linha1);
+	colunaP->addLayout(linha2);
+	tudo->addWidget(ladoP);
 	connect(adicionar, &QPushButton::clicked, this, adiciona);
 	connect(campoCargo, &QLineEdit::returnPressed, this, adiciona);
-	linhaAdicionar->addWidget(adicionar);
-	QPushButton *tirarPessoa = new QPushButton(T("Tirar da lista"), painelPessoas);
-	tirarPessoa->setToolTip(T("Tira da lista a pessoa escolhida. Se o nome dela está no ar, tire do ar antes."));
+	connect(campoNome, &QLineEdit::returnPressed, this, adiciona);
+	connect(corrigir, &QPushButton::clicked, this, [this]() {
+		BWCamadas *camadas = BWCamadas::Motor();
+		if (!camadas || camadas->Atual() < 0) {
+			return;
+		}
+		if (campoNome->text().trimmed().isEmpty()) {
+			/* campos vazios: traz a pessoa para corrigir */
+			const BWCamadas::Pessoa p = camadas->Pessoas().at(camadas->Atual());
+			campoNome->setText(p.nome);
+			campoCargo->setText(p.cargo);
+			campoNome->setFocus();
+			campoNome->selectAll();
+			Dizer(T("Corrija acima e toque em Corrigir de novo."));
+			return;
+		}
+		camadas->Corrigir(camadas->Atual(), campoNome->text(), campoCargo->text());
+		campoNome->clear();
+		campoCargo->clear();
+		Dizer(camadas->NomeNoAr() ? T("Corrigido, e já mudou no ar.") : T("Corrigido."));
+	});
 	connect(tirarPessoa, &QPushButton::clicked, this, [this]() {
 		BWCamadas *camadas = BWCamadas::Motor();
 		if (camadas && camadas->Atual() >= 0) {
 			if (camadas->NomeNoAr()) {
-				recado->setText(T("Esse nome está no ar. Tire do ar antes de tirar da lista."));
+				Dizer(T("Esse nome está no ar. Tire do ar antes de tirar da lista."));
 				return;
 			}
 			camadas->Tirar(camadas->Atual());
+		}
+	});
+	connect(trazer, &QPushButton::clicked, this, [this]() {
+		BWCamadas *camadas = BWCamadas::Motor();
+		const QString colado = QApplication::clipboard() ? QApplication::clipboard()->text() : QString();
+		const int quantas = camadas ? camadas->TrazerLista(colado) : 0;
+		Dizer(quantas > 0 ? T("%1 pessoas trazidas da lista copiada.").arg(quantas)
+				  : T("Não achei nomes copiados. Copie as colunas Nome e Cargo da planilha e toque de novo."));
+	});
+
+	/* ---- como vai ficar */
+	QVBoxLayout *meio = new QVBoxLayout();
+	meio->setSpacing(10);
+	tela = new BWArraste(this);
+	meio->addWidget(tela, 1);
+	meio->addWidget(Rotulo("Arraste o nome ou o logo para o lugar e puxe pela ponta para mudar o tamanho. Alt solta o ímã.", "bwNota", this));
+	recado = Rotulo("", "bwRecado", this);
+	meio->addWidget(recado);
+	QHBoxLayout *botoes = new QHBoxLayout();
+	botoes->setSpacing(8);
+	for (int i = 0; i < 2; i++) {
+		noAr[i] = new QPushButton(this);
+		noAr[i]->setObjectName("bwAoVivo");
+		connect(noAr[i], &QPushButton::clicked, this, [this, i]() {
+			if (BWCamadas *camadas = BWCamadas::Motor()) {
+				i ? camadas->PorLogo(!camadas->LogoNoAr()) : camadas->PorNome(!camadas->NomeNoAr());
+			}
+		});
+		botoes->addWidget(noAr[i], 1);
+	}
+	aplicar = new QPushButton(T("Aplicar no ar"), this);
+	aplicar->setObjectName("bwForte");
+	aplicar->setToolTip(T("Com a peça no ar, o que você muda só aparece para o público aqui"));
+	descartar = new QPushButton(T("Descartar"), this);
+	descartar->setToolTip(T("Volta para o que está no ar"));
+	botoes->addWidget(aplicar);
+	botoes->addWidget(descartar);
+	meio->addLayout(botoes);
+	tudo->addLayout(meio, 1);
+	connect(aplicar, &QPushButton::clicked, this, []() {
+		BWCamadas::Motor()->Aplicar(BWEstilo::Nome);
+		BWCamadas::Motor()->Aplicar(BWEstilo::Logo);
+	});
+	connect(descartar, &QPushButton::clicked, this, []() {
+		BWCamadas::Motor()->Descartar(BWEstilo::Nome);
+		BWCamadas::Motor()->Descartar(BWEstilo::Logo);
+	});
+
+	/* ---- aparência */
+	QWidget *ladoE = Lado(this, 384);
+	QVBoxLayout *colunaE = new QVBoxLayout(ladoE);
+	colunaE->setContentsMargins(6, 6, 6, 6);
+	abas = new QTabWidget(ladoE);
+	colunaE->addWidget(abas);
+	QPushButton *numeros = new QPushButton(T("Números de overlay"), ladoE);
+	numeros->setToolTip(T("Escolher em que número o nome e o logo entram"));
+	connect(numeros, &QPushButton::clicked, this, [this]() {
+		if (aoConfigurarOverlay) {
+			aoConfigurarOverlay();
+		}
+	});
+	colunaE->addWidget(numeros);
+	tudo->addWidget(ladoE);
+	const char *const nomesDasAbas[2] = {"Nome", "Logo"};
+	for (int i = 0; i < 2; i++) {
+		QWidget *folha = new QWidget(abas);
+		QVBoxLayout *coluna = Painel(folha);
+		if (i == 1) {
+			QHBoxLayout *l = new QHBoxLayout();
+			l->setSpacing(6);
+			arquivoDoLogo = new QLabel(folha);
+			arquivoDoLogo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+			QPushButton *escolher = new QPushButton(T("Escolher logo"), folha);
+			escolher->setToolTip(T("Imagem do logo. PNG com fundo transparente fica melhor."));
+			l->addWidget(arquivoDoLogo, 1);
+			l->addWidget(escolher);
+			coluna->addLayout(l);
+			connect(escolher, &QPushButton::clicked, this, [this]() {
+				BWCamadas *motor = BWCamadas::Motor();
+				if (!motor) {
+					return;
+				}
+				const QString de = motor->Logo().isEmpty() ? QString() : QFileInfo(motor->Logo()).absolutePath();
+				const QString escolhido =
+					QFileDialog::getOpenFileName(window(), T("Escolher o logo"), de,
+								     T("Imagens (*.png *.jpg *.jpeg *.bmp *.webp *.svg);;Todos os arquivos (*.*)"));
+				if (!escolhido.isEmpty()) {
+					motor->DefinirLogo(escolhido);
+					if (!motor->TemLogo()) {
+						Dizer(T("Não consegui abrir essa imagem."));
+					}
+				}
+			});
+		}
+		estilos[i] = new BWEstiloPainel(i, folha);
+		coluna->addWidget(estilos[i]);
+		coluna->addWidget(Rotulo("Como entra e sai", "bwParte", folha));
+		entradas[i] = new BWEntradaPainel(folha);
+		LigarEntrada(entradas[i], kTipo[i]);
+		coluna->addWidget(entradas[i]);
+		coluna->addStretch(1);
+		abas->addTab(folha, T(nomesDasAbas[i]));
+		connect(estilos[i], &BWEstiloPainel::Mudou, this, [i](const BWEstilo &e) {
+			if (BWCamadas *camadas = BWCamadas::Motor()) {
+				camadas->DefinirEstilo(i, e);
+			}
+		});
+		connect(estilos[i], &BWEstiloPainel::Recado, this, &BWGC::Dizer);
+	}
+	connect(abas, &QTabWidget::currentChanged, this, &BWGC::Atualizar);
+	connect(tela, &BWArraste::Escolheu, this, [this](int qual) { abas->setCurrentIndex(qual); });
+	connect(tela, &BWArraste::Mexeu, this, [](int qual, const QRectF &r) {
+		if (BWCamadas *camadas = BWCamadas::Motor()) {
+			BWEstilo e = camadas->Estilo(qual);
+			e.caixa = r;
+			camadas->DefinirEstilo(qual, e);
+		}
+	});
+	if (BWCamadas *motor = BWCamadas::Motor()) {
+		connect(motor, &BWCamadas::Mudou, this, &BWGC::Atualizar);
+		connect(motor, &BWCamadas::Aviso, this, [this](const QString &t) {
+			if (aberta) {
+				Dizer(t);
+			}
+		});
+	}
+	relogio = new QTimer(this);
+	relogio->setInterval(500);
+	connect(relogio, &QTimer::timeout, this, &BWGC::Atualizar);
+}
+
+void BWGC::MostrarLogo(bool logo)
+{
+	abas->setCurrentIndex(logo ? 1 : 0);
+}
+
+int BWGC::Peca() const
+{
+	return abas->currentIndex() == 1 ? BWEstilo::Logo : BWEstilo::Nome;
+}
+
+void BWGC::Dizer(const QString &texto)
+{
+	recado->setProperty("fixo", texto);
+	Atualizar();
+	QTimer::singleShot(5000, this, [this, texto]() {
+		if (recado->property("fixo").toString() == texto) {
+			recado->setProperty("fixo", QString());
 			Atualizar();
 		}
 	});
-	linhaAdicionar->addWidget(tirarPessoa);
-	linhaAdicionar->addStretch(1);
-	colunaP->addLayout(linhaAdicionar);
-	meio->addWidget(painelPessoas);
-
-	QVBoxLayout *colunaDoMeio = new QVBoxLayout();
-	colunaDoMeio->setSpacing(8);
-	QLabel *comoFica = new QLabel(T("COMO VAI FICAR"), this);
-	comoFica->setStyleSheet("background: #3FD0E0; color: #06080D; font-size: 12px; font-weight: 700; padding: 3px 10px;");
-	colunaDoMeio->addWidget(comoFica, 0, Qt::AlignLeft);
-	previa = new BWVideo(BWVideo::Tipo::Miniatura, this);
-	previa->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	previa->setMinimumSize(320, 180);
-	previa->setAccessibleName(T("Como o GC vai ficar"));
-	colunaDoMeio->addWidget(previa, 1);
-	QLabel *teclado = new QLabel(T("Teclado: Shift + número põe e tira o GC. O número sozinho continua escolhendo a câmera."), this);
-	teclado->setObjectName("bwGCNota");
-	teclado->setWordWrap(true);
-	colunaDoMeio->addWidget(teclado);
-	meio->addLayout(colunaDoMeio, 1);
-
-	QWidget *painelModelo = new QWidget(this);
-	painelModelo->setObjectName("bwGCPainel");
-	painelModelo->setAttribute(Qt::WA_StyledBackground, true);
-	painelModelo->setFixedWidth(358);
-	QVBoxLayout *colunaM = new QVBoxLayout(painelModelo);
-	colunaM->setContentsMargins(14, 12, 14, 14);
-	colunaM->setSpacing(8);
-	const auto parte = [painelModelo, colunaM](const char *texto) {
-		QLabel *rotulo = new QLabel(QString::fromUtf8(texto), painelModelo);
-		rotulo->setObjectName("bwGCParte");
-		colunaM->addWidget(rotulo);
-	};
-	parte("Modelo");
-	{
-		QHBoxLayout *linha = new QHBoxLayout();
-		linha->setSpacing(6);
-		const char *const nomes[2] = {"Barra", "Faixa inteira"};
-		for (int i = 0; i < 2; i++) {
-			modelos[i] = new QPushButton(T(nomes[i]), painelModelo);
-			modelos[i]->setObjectName("bwGCModelo");
-			modelos[i]->setCheckable(true);
-			modelos[i]->setAccessibleName(T("Modelo: %1").arg(T(nomes[i])));
-			connect(modelos[i], &QPushButton::clicked, this, [this, i]() {
-				if (BWCamadas *camadas = BWCamadas::Motor()) {
-					camadas->DefinirModelo(i);
-				}
-				Atualizar();
-			});
-			linha->addWidget(modelos[i], 1);
-		}
-		colunaM->addLayout(linha);
-	}
-	parte("Entrada e saída");
-	{
-		QHBoxLayout *linha = new QHBoxLayout();
-		linha->setSpacing(6);
-		const char *const nomes[3] = {"Deslizar", "Fusão", "Seco"};
-		for (int i = 0; i < 3; i++) {
-			entradas[i] = new QPushButton(T(nomes[i]), painelModelo);
-			entradas[i]->setCheckable(true);
-			entradas[i]->setAccessibleName(T("Entrada e saída: %1").arg(T(nomes[i])));
-			connect(entradas[i], &QPushButton::clicked, this, [this, i]() {
-				if (BWCamadas *camadas = BWCamadas::Motor()) {
-					camadas->DefinirEntrada(i);
-				}
-				Atualizar();
-			});
-			linha->addWidget(entradas[i]);
-		}
-		linha->addStretch(1);
-		colunaM->addLayout(linha);
-	}
-	parte("Tempo no ar");
-	{
-		QHBoxLayout *linha = new QHBoxLayout();
-		linha->setSpacing(6);
-		const char *const nomes[4] = {"Até eu tirar", "8 segundos", "15 segundos", "30 segundos"};
-		const int segundos[4] = {0, 8, 15, 30};
-		for (int i = 0; i < 4; i++) {
-			tempos[i] = new QPushButton(T(nomes[i]), painelModelo);
-			tempos[i]->setCheckable(true);
-			tempos[i]->setProperty("segundos", segundos[i]);
-			tempos[i]->setAccessibleName(T("Tempo no ar: %1").arg(T(nomes[i])));
-			const int quanto = segundos[i];
-			connect(tempos[i], &QPushButton::clicked, this, [this, quanto]() {
-				if (BWCamadas *camadas = BWCamadas::Motor()) {
-					camadas->DefinirTempoNoAr(quanto);
-				}
-				Atualizar();
-			});
-			if (i == 2) {
-				colunaM->addLayout(linha);
-				linha = new QHBoxLayout();
-				linha->setSpacing(6);
-			}
-			linha->addWidget(tempos[i]);
-		}
-		linha->addStretch(1);
-		colunaM->addLayout(linha);
-	}
-	colunaM->addStretch(1);
-	QPushButton *arte = new QPushButton(T("Usar minha arte (PNG ou vídeo)"), painelModelo);
-	arte->setToolTip(T("Escolha um arquivo. Ele entra na mesa como fonte e ganha um número livre, de 3 a 8."));
-	connect(arte, &QPushButton::clicked, this, [this]() { UsarArte(); });
-	colunaM->addWidget(arte);
-	guardar = new QPushButton(painelModelo);
-	guardar->setObjectName("bwGCForte");
-	guardar->setToolTip(T("Põe ou tira do ar o número escolhido."));
-	connect(guardar, &QPushButton::clicked, this, [this]() {
-		if (aoTocarNumero) {
-			aoTocarNumero(escolhido);
-		}
-		Atualizar();
-	});
-	colunaM->addWidget(guardar);
-	meio->addWidget(painelModelo);
-	coluna->addLayout(meio, 1);
-
-	recado = new QLabel(T("O GC entra por cima de tudo, sem mexer na câmera que está no ar."), this);
-	recado->setObjectName("bwGCNota");
-	recado->setStyleSheet("background: #0E1118; border-radius: 8px; padding: 12px 16px; color: #F5F1EA; font-size: 14px;");
-	coluna->addWidget(recado);
-
-	relogio = new QTimer(this);
-	relogio->setInterval(300);
-	connect(relogio, &QTimer::timeout, this, [this]() { Atualizar(); });
-}
-
-BWGC::~BWGC()
-{
-	Fechar();
 }
 
 void BWGC::Abrir()
 {
 	aberta = true;
 	retratoDasPessoas.clear();
-	MontarPrevia();
 	Atualizar();
 	relogio->start();
 	blog(LOG_INFO, "[BW gc] tela aberta");
@@ -346,32 +361,8 @@ void BWGC::Fechar()
 	}
 	aberta = false;
 	relogio->stop();
-	if (previa) {
-		previa->DefinirFonteDona(nullptr);
-	}
-	moldura = nullptr;
+	tela->DefinirImagens({});
 	blog(LOG_INFO, "[BW gc] tela fechada");
-}
-
-/* "Como vai ficar": a cena que está no ar, com o nome por cima. É uma cena particular, só desta tela. */
-void BWGC::MontarPrevia()
-{
-	BWCamadas *camadas = BWCamadas::Motor();
-	OBSSceneAutoRelease quadro = obs_scene_create_private("BW gc: como vai ficar");
-	moldura = quadro.Get();
-	if (!moldura) {
-		return;
-	}
-	OBSSourceAutoRelease noAr = obs_frontend_get_current_scene();
-	noArDaPrevia = OBSGetWeakRef(noAr);
-	if (noAr) {
-		obs_scene_add(moldura, noAr);
-	}
-	OBSSource doNome = camadas ? camadas->CenaDoNome() : OBSSource();
-	if (doNome) {
-		obs_scene_add(moldura, doNome);
-	}
-	previa->DefinirFonteDona(obs_scene_get_source(moldura));
 }
 
 void BWGC::RefazerPessoas()
@@ -390,6 +381,7 @@ void BWGC::RefazerPessoas()
 		while (colunaDasPessoas->count() > 1) {
 			QLayoutItem *item = colunaDasPessoas->takeAt(0);
 			if (item->widget()) {
+				item->widget()->hide();
 				item->widget()->deleteLater();
 			}
 			delete item;
@@ -397,9 +389,10 @@ void BWGC::RefazerPessoas()
 		for (int i = 0; i < pessoas.size(); i++) {
 			const BWCamadas::Pessoa &p = pessoas.at(i);
 			QPushButton *botao = new QPushButton(caixaDasPessoas);
-			botao->setObjectName("bwGCPessoa");
+			botao->setObjectName("bwLinha");
 			botao->setCheckable(true);
 			botao->setFocusPolicy(Qt::NoFocus);
+			botao->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
 			botao->setText(p.cargo.isEmpty() ? p.nome : p.nome + "\n" + p.cargo);
 			connect(botao, &QPushButton::clicked, this, [this, i]() {
 				if (BWCamadas *motor = BWCamadas::Motor()) {
@@ -413,124 +406,228 @@ void BWGC::RefazerPessoas()
 	}
 	for (int i = 0; i < botoesDasPessoas.size() && i < pessoas.size(); i++) {
 		QPushButton *botao = botoesDasPessoas.at(i);
-		const QString nome = T("Pessoa %1: %2%3").arg(i + 1).arg(pessoas.at(i).nome, i == atual ? T(" (escolhida)") : QString());
-		if (botao->isChecked() != (i == atual)) {
-			botao->setChecked(i == atual);
-		}
-		if (botao->accessibleName() != nome) {
-			botao->setAccessibleName(nome);
-		}
+		const bool ar = i == atual && camadas->NomeNoAr();
+		botao->setChecked(i == atual);
+		PorPropriedade(botao, "ar", ar);
+		botao->setAccessibleName(
+			T("Pessoa %1: %2%3").arg(i + 1).arg(pessoas.at(i).nome, ar ? T(" (NO AR)") : (i == atual ? T(" (escolhida)") : QString())));
 	}
 }
 
 void BWGC::Atualizar()
 {
-	if (!aberta) {
+	BWCamadas *camadas = BWCamadas::Motor();
+	if (!aberta || !camadas) {
 		return;
 	}
-	BWCamadas *camadas = BWCamadas::Motor();
 	RefazerPessoas();
-	{
-		OBSSourceAutoRelease agora = obs_frontend_get_current_scene();
-		OBSSource antes = OBSGetStrongRef(noArDaPrevia);
-		if (agora.Get() != antes.Get()) {
-			MontarPrevia();
-		}
-	}
-
-	for (int n = 1; n <= 8; n++) {
-		QString rotulo;
-		bool noAr = false, vazio = false;
-		if (n == 1) {
-			const int atual = camadas ? camadas->Atual() : -1;
-			rotulo = (camadas && atual >= 0 && atual < camadas->Pessoas().size()) ? T("Nome: %1").arg(camadas->Pessoas().at(atual).nome)
-											      : T("Nome: ninguém escolhido");
-			noAr = camadas && camadas->NomeNoAr();
-		} else if (n == 2) {
-			rotulo = (camadas && !camadas->Logo().isEmpty()) ? T("Logo") : T("Logo: sem arquivo");
-			noAr = camadas && (camadas->LogoNoAr() || camadas->CronoNoAr());
+	OBSSourceAutoRelease doAr = obs_frontend_get_current_scene();
+	std::vector<BWArraste::Peca> pecas(2);
+	std::vector<OBSSource> imagens{OBSSource(doAr.Get())};
+	for (int i = 0; i < 2; i++) {
+		pecas[size_t(i)].nome = i ? T("Logo") : T("Nome");
+		pecas[size_t(i)].caixa = camadas->Estilo(i).caixa;
+		pecas[size_t(i)].sempre = i == 1;
+		/* o logo sem arquivo só atrapalha quem está arrumando o nome: aparece quando a aba dele está aberta */
+		if (i == 0 || camadas->TemLogo() || Peca() == BWEstilo::Logo) {
+			imagens.push_back(camadas->ComoVaiFicar(i));
 		} else {
-			OBSSource fonte = BWOverlay::FonteDo(n);
-			vazio = !fonte;
-			rotulo = fonte ? QT_UTF8(obs_source_get_name(fonte)) : T("Vazio");
-			noAr = fonte && BWOverlay::NoAr(n);
+			pecas.pop_back();
 		}
-		const QString estado = noAr ? T("NO AR") : (vazio ? QString() : T("pronto"));
-		const QString texto = QString("%1        %2\n%3").arg(n).arg(estado, rotulo);
-		QPushButton *botao = numeros[n - 1];
-		if (botao->text() != texto) {
-			botao->setText(texto);
-			botao->setAccessibleName(T("GC %1: %2; %3").arg(n).arg(rotulo, noAr ? T("NO AR") : (vazio ? T("vazio") : T("pronto"))));
+		if (estilos[i]->Estilo() != camadas->Estilo(i)) {
+			estilos[i]->Por(camadas->Estilo(i));
 		}
-		const bool eEscolhido = n == escolhido;
-		if (botao->property("noAr").toBool() != noAr || botao->property("escolhido").toBool() != eEscolhido ||
-		    !botao->property("noAr").isValid()) {
-			botao->setProperty("noAr", noAr);
-			botao->setProperty("escolhido", eEscolhido);
-			botao->style()->unpolish(botao);
-			botao->style()->polish(botao);
+		const BWOverlay::Casa casa = BWOverlay::LerPeca(kTipo[i]);
+		entradas[i]->Por(casa.entra, casa.sai, casa.segundos);
+		const bool ar = camadas->NoAr(i);
+		const int numero = BWOverlay::NumeroDaPeca(kTipo[i]);
+		QString texto = i ? (ar ? T("Tirar o logo do ar") : T("Pôr o logo no ar")) : (ar ? T("Tirar o nome do ar") : T("Pôr o nome no ar"));
+		if (numero) {
+			texto += T("  ·  %1").arg(numero);
 		}
+		if (noAr[i]->text() != texto) {
+			noAr[i]->setText(texto);
+		}
+		noAr[i]->setToolTip(numero ? T("Entra pelo número %1 da faixa OVERLAY").arg(numero) : QString());
+		PorPropriedade(noAr[i], "ar", ar);
 	}
-	if (camadas) {
-		for (int i = 0; i < 2; i++) {
-			modelos[i]->setChecked(camadas->Modelo() == i);
-		}
-		for (int i = 0; i < 3; i++) {
-			entradas[i]->setChecked(camadas->Entrada() == i);
-		}
-		for (int i = 0; i < 4; i++) {
-			tempos[i]->setChecked(camadas->TempoNoAr() == tempos[i]->property("segundos").toInt());
-		}
+	tela->DefinirImagens(imagens);
+	tela->DefinirPecas(pecas, Peca());
+	noAr[0]->setEnabled(camadas->NomeNoAr() || camadas->Atual() >= 0);
+	noAr[1]->setEnabled(camadas->LogoNoAr() || !camadas->Logo().isEmpty());
+	corrigir->setEnabled(camadas->Atual() >= 0);
+	const QString arq = camadas->Logo().isEmpty() ? T("Nenhum logo escolhido") : QFileInfo(camadas->Logo()).fileName();
+	arquivoDoLogo->setText(QFontMetrics(arquivoDoLogo->font()).elidedText(arq, Qt::ElideMiddle, 180));
+	arquivoDoLogo->setToolTip(arq);
+	const bool pendente = camadas->Pendente(BWEstilo::Nome) || camadas->Pendente(BWEstilo::Logo);
+	aplicar->setEnabled(pendente);
+	descartar->setEnabled(pendente);
+	QStringList no;
+	if (camadas->NomeNoAr() && camadas->Atual() >= 0) {
+		no << T("nome (%1)").arg(camadas->Pessoas().at(camadas->Atual()).nome);
 	}
-	bool noArEscolhido = false;
-	if (escolhido == 1) {
-		noArEscolhido = camadas && camadas->NomeNoAr();
-	} else if (escolhido == 2) {
-		noArEscolhido = camadas && (camadas->LogoNoAr() || camadas->CronoNoAr());
-	} else {
-		noArEscolhido = BWOverlay::NoAr(escolhido);
+	if (camadas->LogoNoAr()) {
+		no << T("logo");
 	}
-	const QString doBotao = noArEscolhido ? T("Tirar do ar o número %1").arg(escolhido) : T("Pôr no ar o número %1").arg(escolhido);
-	if (guardar->text() != doBotao) {
-		guardar->setText(doBotao);
+	QString frase = recado->property("fixo").toString();
+	if (frase.isEmpty()) {
+		frase = pendente ? T("Mudança pronta, ainda não foi para o ar. Toque em Aplicar no ar.")
+				 : (no.isEmpty() ? T("Nada no ar. A telinha mostra como vai ficar.") : T("NO AR: %1").arg(no.join(T(", "))));
 	}
+	if (recado->text() != frase) {
+		recado->setText(frase);
+		recado->setAccessibleName(frase);
+	}
+	PorPropriedade(recado, "ar", !no.isEmpty());
 }
 
-/* Arte do operador: o arquivo entra na mesa como fonte (igual a soltar o arquivo na mesa) e ganha um número livre de
- * 3 a 8. Assim a arte aparece na mesa, na barra OVERLAY e aqui, com o mesmo estado. */
-void BWGC::UsarArte()
+/* ------------------------------------------------------------ cronômetro */
+
+BWCronometro::BWCronometro(QWidget *parent) : QWidget(parent)
 {
-	const QString caminho = QFileDialog::getOpenFileName(window(), T("Escolher a arte"), QString(),
-							     T("Imagens e vídeos (*.png *.jpg *.jpeg *.webp *.gif *.mp4 *.mov *.mkv *.webm)"));
-	if (caminho.isEmpty()) {
+	setObjectName("bwCronometro");
+	setAttribute(Qt::WA_StyledBackground, true);
+	setStyleSheet(BWEstilos::Folha("bwCronometro"));
+
+	QHBoxLayout *tudo = new QHBoxLayout(this);
+	tudo->setContentsMargins(16, 14, 16, 14);
+	tudo->setSpacing(14);
+	QVBoxLayout *meio = new QVBoxLayout();
+	meio->setSpacing(10);
+	QHBoxLayout *linha = new QHBoxLayout();
+	linha->setSpacing(8);
+	linha->addWidget(new QLabel(T("Contar"), this));
+	minutos = new QSpinBox(this);
+	minutos->setAccessibleName(T("Minutos do cronômetro"));
+	minutos->setRange(1, 180);
+	minutos->setSuffix(T(" min"));
+	minutos->setButtonSymbols(QAbstractSpinBox::NoButtons);
+	minutos->setFixedWidth(76);
+	linha->addWidget(minutos);
+	for (int m : {5, 10, 15, 30}) {
+		QPushButton *b = new QPushButton(QString::number(m), this);
+		b->setAccessibleName(T("%1 minutos").arg(m));
+		b->setFixedWidth(40);
+		connect(b, &QPushButton::clicked, this, [this, m]() {
+			if (minutos->isEnabled()) {
+				minutos->setValue(m);
+			}
+		});
+		linha->addWidget(b);
+	}
+	hora = new QLabel(this);
+	hora->setObjectName("bwTituloDaTela");
+	hora->setAlignment(Qt::AlignCenter);
+	linha->addWidget(hora, 1);
+	comecar = new QPushButton(this);
+	comecar->setObjectName("bwForte");
+	linha->addWidget(comecar);
+	QPushButton *zerar = new QPushButton(T("Voltar ao começo"), this);
+	linha->addWidget(zerar);
+	meio->addLayout(linha);
+	tela = new BWArraste(this);
+	meio->addWidget(tela, 1);
+	recado = Rotulo("", "bwRecado", this);
+	meio->addWidget(recado);
+	QHBoxLayout *botoes = new QHBoxLayout();
+	botoes->setSpacing(8);
+	noAr = new QPushButton(this);
+	noAr->setObjectName("bwAoVivo");
+	botoes->addWidget(noAr, 1);
+	aplicar = new QPushButton(T("Aplicar no ar"), this);
+	aplicar->setObjectName("bwForte");
+	descartar = new QPushButton(T("Descartar"), this);
+	botoes->addWidget(aplicar);
+	botoes->addWidget(descartar);
+	meio->addLayout(botoes);
+	tudo->addLayout(meio, 1);
+
+	QWidget *lado = Lado(this, 366);
+	QVBoxLayout *coluna = Painel(lado);
+	estilo = new BWEstiloPainel(BWEstilo::Crono, lado);
+	coluna->addWidget(estilo);
+	coluna->addWidget(Rotulo("Como entra e sai", "bwParte", lado));
+	entrada = new BWEntradaPainel(lado);
+	LigarEntrada(entrada, BWOverlay::Crono);
+	coluna->addWidget(entrada);
+	coluna->addStretch(1);
+	tudo->addWidget(lado);
+
+	BWCamadas *motor = BWCamadas::Motor();
+	if (!motor) {
 		return;
 	}
-	int livre = 0;
-	if (escolhido >= BWOverlay::PRIMEIRO_LIVRE && !BWOverlay::FonteDo(escolhido)) {
-		livre = escolhido;
-	}
-	for (int n = BWOverlay::PRIMEIRO_LIVRE; n <= BWOverlay::ULTIMO && !livre; n++) {
-		if (!BWOverlay::FonteDo(n)) {
-			livre = n;
-		}
-	}
-	if (!livre) {
-		recado->setText(T("Os números de 3 a 8 já têm dono. Tire o número de uma fonte, na mesa, e tente de novo."));
-		return;
-	}
-	QString erro;
-	OBSSource nova = BWMidia::Criar(caminho, &erro);
-	if (!nova) {
-		recado->setText(erro.isEmpty() ? T("Não consegui abrir esse arquivo.") : erro);
-		return;
-	}
-	QString porque;
-	if (!BWOverlay::Definir(nova, livre, &porque)) {
-		recado->setText(porque.isEmpty() ? T("Não consegui dar um número a essa arte.") : porque);
-		return;
-	}
-	escolhido = livre;
-	blog(LOG_INFO, "[BW gc] arte do operador entrou na mesa com o numero %d", livre);
-	recado->setText(T("A arte entrou na mesa com o número %1. Nada foi para o ar.").arg(livre));
+	connect(minutos, &QSpinBox::valueChanged, motor, &BWCamadas::DefinirMinutos);
+	connect(comecar, &QPushButton::clicked, motor, [motor]() { motor->Contando() ? motor->Parar() : motor->Comecar(); });
+	connect(zerar, &QPushButton::clicked, motor, &BWCamadas::Zerar);
+	connect(noAr, &QPushButton::clicked, motor, [motor]() { motor->PorCrono(!motor->CronoNoAr()); });
+	connect(aplicar, &QPushButton::clicked, motor, [motor]() { motor->Aplicar(BWEstilo::Crono); });
+	connect(descartar, &QPushButton::clicked, motor, [motor]() { motor->Descartar(BWEstilo::Crono); });
+	connect(estilo, &BWEstiloPainel::Mudou, motor, [motor](const BWEstilo &e) { motor->DefinirEstilo(BWEstilo::Crono, e); });
+	connect(tela, &BWArraste::Mexeu, motor, [motor](int, const QRectF &r) {
+		BWEstilo e = motor->Estilo(BWEstilo::Crono);
+		e.caixa = r;
+		motor->DefinirEstilo(BWEstilo::Crono, e);
+	});
+	connect(motor, &BWCamadas::Mudou, this, &BWCronometro::Atualizar);
+	relogio = new QTimer(this);
+	relogio->setInterval(500);
+	connect(relogio, &QTimer::timeout, this, &BWCronometro::Atualizar);
+}
+
+void BWCronometro::Abrir()
+{
+	aberta = true;
 	Atualizar();
+	relogio->start();
+	blog(LOG_INFO, "[BW cronometro] tela aberta");
+}
+
+void BWCronometro::Fechar()
+{
+	aberta = false;
+	relogio->stop();
+	tela->DefinirImagens({});
+}
+
+void BWCronometro::Atualizar()
+{
+	BWCamadas *motor = BWCamadas::Motor();
+	if (!aberta || !motor) {
+		return;
+	}
+	{
+		const QSignalBlocker calado(minutos);
+		if (!minutos->hasFocus() || !minutos->isEnabled()) {
+			minutos->setValue(motor->Minutos());
+		}
+		minutos->setEnabled(!motor->Contando());
+	}
+	hora->setText(motor->Relogio());
+	hora->setAccessibleName(T("Cronômetro %1").arg(motor->Relogio()));
+	comecar->setText(motor->Contando() ? T("Parar a contagem") : T("Começar a contar"));
+	OBSSourceAutoRelease doAr = obs_frontend_get_current_scene();
+	tela->DefinirImagens({OBSSource(doAr.Get()), motor->ComoVaiFicar(BWEstilo::Crono)});
+	BWArraste::Peca peca;
+	peca.nome = T("Cronômetro");
+	peca.caixa = motor->Estilo(BWEstilo::Crono).caixa;
+	tela->DefinirPecas({peca}, 0);
+	if (estilo->Estilo() != motor->Estilo(BWEstilo::Crono)) {
+		estilo->Por(motor->Estilo(BWEstilo::Crono));
+	}
+	const BWOverlay::Casa casa = BWOverlay::LerPeca(BWOverlay::Crono);
+	entrada->Por(casa.entra, casa.sai, casa.segundos);
+	const bool ar = motor->CronoNoAr(), pendente = motor->Pendente(BWEstilo::Crono);
+	const int numero = BWOverlay::NumeroDaPeca(BWOverlay::Crono);
+	noAr->setText((ar ? T("Tirar o cronômetro do ar") : T("Pôr o cronômetro no ar")) + (numero ? T("  ·  %1").arg(numero) : QString()));
+	PorPropriedade(noAr, "ar", ar);
+	aplicar->setEnabled(pendente);
+	descartar->setEnabled(pendente);
+	const QString frase = pendente ? T("Mudança pronta, ainda não foi para o ar. Toque em Aplicar no ar.")
+				       : (ar ? T("Cronômetro NO AR.") : T("Fora do ar. Arraste na telinha para o lugar; puxe pela ponta para o tamanho."));
+	if (recado->text() != frase) {
+		recado->setText(frase);
+		recado->setAccessibleName(frase);
+	}
+	PorPropriedade(recado, "ar", ar);
 }

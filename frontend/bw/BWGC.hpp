@@ -1,63 +1,85 @@
+/******************************************************************************
+    BW Estúdio ao vivo: o GC (nomes, cargos e logo por cima da imagem) e a
+    janela do Cronômetro. O GC nasceu em 26/12/2026 (3.16); em 28/12/2026 os
+    nomes, o logo e o cronômetro saíram da janela "Nome, logo e cronômetro":
+    nomes e logo ficaram aqui, o cronômetro ganhou a janela dele (pedido do
+    dono). BW Audiovisual. GPL v2 ou posterior, como o resto.
+******************************************************************************/
 #pragma once
 
-/* 3.16 · GC: nomes e artes por cima. Desenho: docs/estudio-bw/desenho/GC.dc.html (foto 8-gc.png).
- *
- * É uma TELA dentro da janela da mesa (como Ajustar imagem), e não um motor novo: ela é o painel dos oito números de
- * overlay que já existem. 1 = nome e cargo e 2 = logo (motor BWCamadas, canais 21 e 22); 3 a 8 = fontes da mesa com
- * número (motor BWOverlay, canais 23 a 28). Mesa, barra OVERLAY, GC e Shift + número mexem no MESMO estado.
- *
- * O que NÃO está aqui, porque não tem motor (ver o diário de 27/12): "Aparece em" (ao vivo, gravação, telão e reunião
- * separados), os modelos "Lateral com foto" e "Tela cheia (BG)". */
-
-#include <obs.hpp>
-
-#include <QList>
 #include <QString>
 #include <QWidget>
 
 #include <functional>
 
-class BWVideo;
+class BWArraste;
+class BWEntradaPainel;
+class BWEstiloPainel;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QSpinBox;
+class QTabWidget;
 class QTimer;
 class QVBoxLayout;
 
 class BWGC : public QWidget {
+	Q_OBJECT
+
 public:
 	explicit BWGC(QWidget *parent = nullptr);
-	~BWGC();
 
 	void Abrir();
 	void Fechar();
-	/* a mesa faz: põe ou tira o número do ar (o mesmo caminho da barra OVERLAY) */
-	std::function<void(int numero)> aoTocarNumero;
+	void MostrarLogo(bool logo);
 	std::function<void()> aoVoltar;
-	std::function<void(const QString &)> aoAvisar;
+	std::function<void()> aoConfigurarOverlay;
+	QSize minimumSizeHint() const override { return QSize(1000, 540); }
 
 private:
 	void Atualizar();
 	void RefazerPessoas();
-	void MontarPrevia();
-	void UsarArte();
+	void Dizer(const QString &texto);
+	int Peca() const;
 
-	QPushButton *numeros[8] = {};
+	QTabWidget *abas = nullptr;
 	QVBoxLayout *colunaDasPessoas = nullptr;
 	QWidget *caixaDasPessoas = nullptr;
-	QLineEdit *campoNome = nullptr;
-	QLineEdit *campoCargo = nullptr;
-	BWVideo *previa = nullptr;
-	QPushButton *modelos[2] = {};
-	QPushButton *entradas[3] = {};
-	QPushButton *tempos[4] = {};
-	QPushButton *guardar = nullptr;
+	QLineEdit *campoNome = nullptr, *campoCargo = nullptr;
+	QPushButton *corrigir = nullptr;
+	QLabel *arquivoDoLogo = nullptr;
+	BWArraste *tela = nullptr;
+	BWEstiloPainel *estilos[2] = {};
+	BWEntradaPainel *entradas[2] = {};
+	QPushButton *noAr[2] = {};
+	QPushButton *aplicar = nullptr, *descartar = nullptr;
 	QLabel *recado = nullptr;
 	QTimer *relogio = nullptr;
-	OBSScene moldura;
-	OBSWeakSource noArDaPrevia; /* com a janela solta, o que está no ar muda enquanto ela está aberta */
 	QString retratoDasPessoas;
 	QList<QPushButton *> botoesDasPessoas;
-	int escolhido = 1;
+	bool aberta = false;
+};
+
+class BWCronometro : public QWidget {
+	Q_OBJECT
+
+public:
+	explicit BWCronometro(QWidget *parent = nullptr);
+
+	void Abrir();
+	void Fechar();
+	QSize minimumSizeHint() const override { return QSize(880, 500); }
+
+private:
+	void Atualizar();
+
+	BWArraste *tela = nullptr;
+	BWEstiloPainel *estilo = nullptr;
+	BWEntradaPainel *entrada = nullptr;
+	QSpinBox *minutos = nullptr;
+	QLabel *hora = nullptr;
+	QPushButton *comecar = nullptr, *noAr = nullptr, *aplicar = nullptr, *descartar = nullptr;
+	QLabel *recado = nullptr;
+	QTimer *relogio = nullptr;
 	bool aberta = false;
 };

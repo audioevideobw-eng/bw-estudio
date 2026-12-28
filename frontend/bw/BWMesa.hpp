@@ -37,7 +37,8 @@ class BWRecTela;
 class BWTelasTela;
 class BWVideosTela;
 class BWPipPainel;
-class BWCamadasPainel;
+class BWCronometro;
+class BWOverlayTela;
 class BWControlePainel;
 class BWBarraMidia;
 class BWGC;
@@ -270,6 +271,9 @@ private:
 		JanelaAjustar,
 		JanelaRotas,
 		JanelaGC,
+		JanelaCronometro,
+		JanelaPip,
+		JanelaOverlay,
 		TotalDeJanelas
 	};
 	BWJanela *soltas[TotalDeJanelas] = {};
@@ -281,8 +285,13 @@ private:
 	bool TeclaDoOverlay(QKeyEvent *evento, bool agir);
 	void MostrarAjustar(obs_source_t *cena);
 	void MostrarGC();
+	void MostrarCronometro();
+	void MostrarPip();
+	void MostrarOverlay(int numero);
 	void MostrarRotas();
 	BWGC *gc = nullptr;
+	BWCronometro *cronometro = nullptr;
+	BWOverlayTela *configOverlay = nullptr;
 	void RolarAte(obs_source_t *cena);
 	QLabel *rotuloDoTamanho = nullptr;
 	/* D2: controle da mídia na mesa */
@@ -387,14 +396,12 @@ private:
 	BWAjustar *ajustar = nullptr;
 	QPushButton *botaoVideos = nullptr;
 	QPushButton *botaoPip = nullptr;
-	QPushButton *botaoCamadas = nullptr;
 	QPushButton *botaoControle = nullptr;
 	QPushButton *botaoVinheta = nullptr;
 	BWVideosTela *videos = nullptr;
 	BWRecTela *rec = nullptr;
 	BWTelasTela *telas = nullptr;
 	BWPipPainel *pip = nullptr;
-	BWCamadasPainel *camadas = nullptr;
 	BWControlePainel *controle = nullptr;
 	BWVinhetaPainel *vinheta = nullptr;
 	bool painelSom = true;
@@ -414,7 +421,7 @@ private:
 	/* 3.12c: a mesa no desenho MesaNova (formato Lado a lado) */
 	QWidget *suporteDaBarra = nullptr;
 	QWidget *faixaDoCorte = nullptr;
-	QLabel *rotuloDoOverlay = nullptr;
+	QPushButton *rotuloDoOverlay = nullptr;
 	QString nomesDoOverlay[8];
 	int larguraDoOverlay = 0;
 	int larguraDoMover = 94, larguraDaPreta = 116;

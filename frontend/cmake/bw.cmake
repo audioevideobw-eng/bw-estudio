@@ -66,6 +66,14 @@ target_sources(
     bw/BWJanela.hpp
     bw/BWFila.cpp
     bw/BWFila.hpp
+    bw/BWArraste.cpp
+    bw/BWArraste.hpp
+    bw/BWEstilo.cpp
+    bw/BWEstilo.hpp
+    bw/BWOverlayTela.cpp
+    bw/BWOverlayTela.hpp
+    bw/BWPorta.cpp
+    bw/BWPorta.hpp
     bw/BWVinheta.cpp
     bw/BWVinheta.hpp
     bw/bw-marca.hpp

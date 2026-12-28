@@ -1,59 +1,62 @@
 /******************************************************************************
-    BW Estúdio ao vivo: PIP, a imagem pequena por cima do programa (etapa 3).
-    Criado em 26/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
+    BW Estúdio ao vivo: PIP (uma fonte pequena por cima do que está no ar).
+    Criado em 26/12/2026; refeito em 28/12/2026 (lugar e tamanho livres, corte,
+    borda, cantos, sombra, modelos e Aplicar) pela BW Audiovisual. GPL v2 ou
+    posterior, como o resto.
 
-    Uma fonte da mesa aparece pequena num canto, por cima do que está no ar.
-    Liga e desliga por um botão, sem mexer nas cenas do evento: o PIP mora numa
-    camada à parte do programa (um canal de saída acima do da mesa). Só leva a
-    IMAGEM da fonte pequena; o som dela não entra por causa do PIP.
-    Nada no núcleo: a camada usa o que o programa já tem.
+    A imagem é a mesma "janela" do Montar cena, numa cena particular. O PIP
+    leva só a imagem: o som da fonte não entra no ar por causa dele.
 ******************************************************************************/
 #pragma once
+
+#include "BWCenaDoc.hpp"
 
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 
-#include <QDialog>
 #include <QObject>
+#include <QRectF>
 #include <QString>
+#include <QWidget>
 
-#include <atomic>
-#include <mutex>
+#include <functional>
 
+class BWArraste;
+class BWRegua;
 class QComboBox;
 class QLabel;
 class QPushButton;
-class OBSQTDisplay;
+class QTimer;
 
 class BWPip : public QObject {
 	Q_OBJECT
 
 public:
-	enum Canto { EmCimaEsquerda = 0, EmCimaDireita = 1, EmbaixoEsquerda = 2, EmbaixoDireita = 3 };
-
 	static BWPip *Instalar(QObject *dono);
 	static BWPip *Motor();
 
-	QString Fonte() const { return fonte; }
-	void DefinirFonte(const QString &nome);
-	Canto OndeFica() const { return canto; }
-	void DefinirCanto(Canto novo);
-	/* tamanho em % da largura da tela: 25, 33 ou 40 */
-	int Tamanho() const { return tamanho; }
-	void DefinirTamanho(int porCento);
+	/* o que o operador está mexendo (fora do ar, vale na hora) */
+	const BWCamada &Janela() const { return rascunho; }
+	void DefinirJanela(const BWCamada &nova);
+	bool Pendente() const;
+	void Aplicar();
+	void Descartar();
 
-	bool NoAr() const { return noAr; }
-	/* devolve false se não deu (sem fonte escolhida ou a fonte não existe mais) */
-	bool PorNoAr(bool sim);
+	QString Fonte() const { return rascunho.fonte; }
+	/* a fonte que está no ar pequena (ou a que vai, se o PIP está fora) */
+	QString FonteNoAr() const { return noArAgora.fonte; }
+	void DefinirFonte(const QString &nome);
 	bool FonteExiste() const;
 	/* a fonte pequena é a mesma que está no ar em tela cheia */
 	bool MesmaDoAr() const;
-	/* a janela do PIP está aberta: a camada fica montada para a telinha mostrar como vai ficar */
-	void Previa(bool sim);
-	/* desenha, na telinha da janela, o programa com o PIP por cima (roda na linha de vídeo) */
-	static void DesenharPrevia(void *dados, uint32_t cx, uint32_t cy);
 
-	static QString NomeDoCanto(Canto qual);
+	bool NoAr() const;
+	/* devolve false se não deu (sem fonte escolhida ou a fonte não existe mais) */
+	bool PorNoAr(bool sim);
+	OBSSource ComoVaiFicar();
+
+	/* altura da caixa, em % da tela, para a parte da imagem que sobrou do corte não esticar nem cortar mais */
+	static double AlturaPara(const BWCamada &c, double largura);
 
 signals:
 	void Mudou();
@@ -63,48 +66,44 @@ private:
 	~BWPip();
 
 	static void Evento(enum obs_frontend_event evento, void *dados);
-	void Ler();
-	void Marcar();
+	static void Guardar(obs_data_t *dados, bool salvando, void *eu);
+	void LerAntigo();
 	void Montar();
-	void Arrumar();
-	void Apontar();
+	void Pintar(bool aDoAr);
 	void Desmontar();
 
-	OBSSource cena;    /* cena particular da camada */
-	OBSSource espelho; /* fonte particular que só desenha a imagem da fonte escolhida */
-	obs_sceneitem_t *item = nullptr;
-	OBSSource mostrando; /* fonte mantida "à mostra" enquanto só a telinha da janela a desenha */
-	OBSSource ativa;     /* fonte mantida ATIVA enquanto o PIP está no ar (vídeo toca, câmera abre) */
-	std::mutex travaDaCena; /* a telinha lê 'cena' na linha de vídeo */
-	std::atomic<bool> noArVisto{false};
-	bool previa = false;
-
-	QString fonte;
-	Canto canto = EmbaixoDireita;
-	int tamanho = 25;
-	bool noAr = false;
+	OBSScene viva, ensaio;
+	BWCamada noArAgora, rascunho;
+	bool eventoAntigo = false;
 };
 
-class BWPipPainel : public QDialog {
+class BWPipPainel : public QWidget {
 	Q_OBJECT
 
 public:
 	explicit BWPipPainel(QWidget *parent = nullptr);
 
-	~BWPipPainel();
-
-protected:
-	void showEvent(QShowEvent *evento) override;
-	void hideEvent(QHideEvent *evento) override;
+	void Abrir();
+	void Fechar();
+	std::function<void()> aoVoltar;
+	QSize minimumSizeHint() const override { return QSize(900, 520); }
 
 private:
 	void Atualizar();
+	void Mudar(const std::function<void(BWCamada &)> &como);
+	void RefazerModelos();
+	void Dizer(const QString &texto);
 
-	OBSQTDisplay *tela = nullptr;
-	QLabel *estado = nullptr;
+	enum Regua { Largura = 0, Esquerda, Alto, CorteE, CorteC, CorteD, CorteB, Aproximar, Borda, Cantos, Opacidade, TotalDeReguas };
+	BWArraste *tela = nullptr;
+	QLabel *recado = nullptr;
 	QComboBox *fontes = nullptr;
-	QPushButton *cantos[4] = {};
-	QPushButton *tamanhos[3] = {};
-	QPushButton *noAr = nullptr;
-	bool montando = false;
+	QComboBox *modelos = nullptr;
+	QPushButton *apagar = nullptr;
+	BWRegua *reguas[TotalDeReguas] = {};
+	QPushButton *redondo = nullptr, *sombra = nullptr, *espelhar = nullptr, *corDaBorda = nullptr;
+	QPushButton *aplicar = nullptr, *descartar = nullptr, *noAr = nullptr;
+	QTimer *relogio = nullptr;
+	bool aberta = false;
+	bool acertando = false;
 };

@@ -259,6 +259,7 @@ struct Desenho {
 	QByteArray distancias;
 	QSize grade;
 	float focoX = 0.5f, focoY = 0.5f, zoom = 1.0f;
+	float corte[4] = {0, 0, 0, 0};
 	bool eArte = false;
 	QImage arte;
 	QImage etiqueta;
@@ -550,11 +551,13 @@ void JanelaDesenhar(void *dados, gs_effect_t *)
 		imagem = Capturar(j, alvo, fl, fa);
 		fundura--;
 		/* cobre a janela inteira sem esticar: o que sobra fica de fora, pela parte escolhida */
-		escala = std::max(float(d.l) / float(fl), float(d.a) / float(fa)) * std::max(1.0f, d.zoom);
-		uvL = std::min(1.0f, float(d.l) / (float(fl) * escala));
-		uvA = std::min(1.0f, float(d.a) / (float(fa) * escala));
-		uvX = (1.0f - uvL) * d.focoX;
-		uvY = (1.0f - uvA) * d.focoY;
+		const float vistoL = std::max(0.04f, 1.0f - d.corte[0] - d.corte[2]), vistoA = std::max(0.04f, 1.0f - d.corte[1] - d.corte[3]);
+		const float util = float(fl) * vistoL, alto = float(fa) * vistoA;
+		escala = std::max(float(d.l) / util, float(d.a) / alto) * std::max(1.0f, d.zoom);
+		uvL = std::min(1.0f, float(d.l) / (util * escala)) * vistoL;
+		uvA = std::min(1.0f, float(d.a) / (alto * escala)) * vistoA;
+		uvX = d.corte[0] + (vistoL - uvL) * d.focoX;
+		uvY = d.corte[1] + (vistoA - uvA) * d.focoY;
 	} else {
 		imagem = j->texArte;
 	}
@@ -961,6 +964,9 @@ Desenho DesenhoDa(const BWCamada &c, const QSize &tela, const QSize &caixa)
 	d.focoX = float(c.focoX);
 	d.focoY = float(c.focoY);
 	d.zoom = float(c.zoom);
+	for (int k = 0; k < 4; k++) {
+		d.corte[k] = float(c.corte[k]) / 100.0f;
+	}
 	return d;
 }
 

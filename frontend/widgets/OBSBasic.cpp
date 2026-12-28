@@ -34,6 +34,7 @@
 #include <bw/BWCamadas.hpp>
 #include <bw/BWCena.hpp>
 #include <bw/BWControle.hpp>
+#include <bw/BWOverlay.hpp>
 #include <bw/BWPip.hpp>
 #include <bw/BWRec.hpp>
 #include <bw/BWTelas.hpp>
@@ -1180,6 +1181,7 @@ void OBSBasic::OBSInit()
 	 * programa dá aos módulos. Precisam estar instalados ANTES de o primeiro evento abrir. */
 	BWAbertura::Instalar(this);
 	BWCena::Instalar(this);
+	BWOverlay::Instalar(this); /* antes do PIP e das camadas, que entram e saem do ar por ele */
 	BWPip::Instalar(this);
 	BWVinheta::Instalar(this);
 	BWCamadas::Instalar(this);

@@ -245,7 +245,8 @@ void BWImagemDeSaida::Desenhar(void *dados, uint32_t cx, uint32_t cy)
 		obs_source_video_render(origem);
 	} else if (tipo == MasterSemGC) {
 		for (uint32_t canal = 0; canal < MAX_CHANNELS; canal++) {
-			if (canal >= PRIMEIRO_OVERLAY && canal <= ULTIMO_OVERLAY) {
+			/* 17 a 19: cronômetro, logo e nome quando entram sem número */
+			if ((canal >= PRIMEIRO_OVERLAY && canal <= ULTIMO_OVERLAY) || (canal >= 17 && canal <= 19)) {
 				continue;
 			}
 			OBSSourceAutoRelease camada = obs_get_output_source(canal);

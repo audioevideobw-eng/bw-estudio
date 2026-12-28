@@ -30,6 +30,7 @@
 #include "BWVideosTela.hpp"
 #include "BWVinheta.hpp"
 #include "BWFila.hpp"
+#include "BWOverlayTela.hpp"
 
 #include <bw/bw-marca.hpp>
 #include <widgets/OBSQTDisplay.hpp>
@@ -1233,7 +1234,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	connect(botaoSom, &QPushButton::clicked, this, [this](bool marcado) { LigarPainelSom(marcado); });
 	fila->Por(BWFila::Som, botaoSom);
 	/* Som e rotas: uma tela dentro da janela da mesa (a tabela não cabe ao lado das imagens) */
-	botaoRotas = new QPushButton(T("Rotas"), this);
+	botaoRotas = new QPushButton(T("Rotas de áudio"), this);
 	botaoRotas->setObjectName("bwPainelBotao");
 	botaoRotas->setToolTip(T("Abre as rotas de som: que som vai para cada saída"));
 	connect(botaoRotas, &QPushButton::clicked, this, [this]() {
@@ -1261,34 +1262,19 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	botaoPip = new QPushButton(T("PIP"), this);
 	botaoPip->setObjectName("bwPainelBotao");
 	botaoPip->setToolTip(T("Imagem pequena de outra fonte por cima do que está no ar"));
-	connect(botaoPip, &QPushButton::clicked, this, [this]() {
-		if (!pip) {
-			pip = new BWPipPainel(window());
-		}
-		pip->show();
-		pip->raise();
-		pip->activateWindow();
-	});
+	connect(botaoPip, &QPushButton::clicked, this, &BWMesa::MostrarPip);
 	fila->Por(BWFila::Imagem, botaoPip);
-	/* Nome e cargo, logo e cronômetro: por cima do programa, cada um com o seu botão de pôr no ar */
-	botaoCamadas = new QPushButton(T("Nome e logo"), this);
-	botaoCamadas->setObjectName("bwPainelBotao");
-	botaoCamadas->setToolTip(T("Nome e cargo, logo e cronômetro por cima do que está no ar"));
-	connect(botaoCamadas, &QPushButton::clicked, this, [this]() {
-		if (!camadas) {
-			camadas = new BWCamadasPainel(window());
-		}
-		camadas->show();
-		camadas->raise();
-		camadas->activateWindow();
-	});
-	fila->Por(BWFila::Imagem, botaoCamadas);
 	/* 3.16: GC, a tela dos oito números (nomes e artes por cima) */
 	QPushButton *botaoGC = new QPushButton(T("GC"), this);
 	botaoGC->setObjectName("bwPainelBotao");
-	botaoGC->setToolTip(T("Nomes e artes por cima: pessoas do evento, modelo, entrada e saída, e os oito números"));
+	botaoGC->setToolTip(T("Nomes, cargos e logo por cima da imagem"));
 	connect(botaoGC, &QPushButton::clicked, this, [this]() { MostrarGC(); });
 	fila->Por(BWFila::Imagem, botaoGC);
+	QPushButton *botaoCronometro = new QPushButton(T("Cronômetro"), this);
+	botaoCronometro->setObjectName("bwPainelBotao");
+	botaoCronometro->setToolTip(T("Contagem regressiva por cima da imagem"));
+	connect(botaoCronometro, &QPushButton::clicked, this, &BWMesa::MostrarCronometro);
+	fila->Por(BWFila::Imagem, botaoCronometro);
 	/* Vinheta: vídeo curto que passa por cima na troca da prévia para o ar */
 	botaoVinheta = new QPushButton(T("Vinheta"), this);
 	botaoVinheta->setObjectName("bwPainelBotao");
@@ -1340,6 +1326,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		}
 		if (BWCamadas *motorDasCamadas = BWCamadas::Motor()) {
 			connect(motorDasCamadas, &BWCamadas::Aviso, this, [this](const QString &texto) { Avisar(texto); });
+		}
+		if (BWOverlay::Sinais()) {
+			connect(BWOverlay::Sinais(), &BWOverlaySinais::Mudou, this, &BWMesa::AcertarOverlay);
 		}
 		if (BWVinheta *motorDaVinheta = BWVinheta::Motor()) {
 			connect(motorDaVinheta, &BWVinheta::Aviso, this, [this](const QString &texto) { Avisar(texto); });
@@ -1443,7 +1432,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	coluna->addWidget(resumoDosAvisos);
 	resumoDosAvisos->hide();
 	QPushButton *abrirRotas = nullptr, *entendiSaida = nullptr, *abrirSom = nullptr, *entendiMic = nullptr;
-	alertaSaida = fazAlerta("Aviso das saídas de som", T("Abrir as Rotas"), textoAlertaSaida, abrirRotas, entendiSaida);
+	alertaSaida = fazAlerta("Aviso das saídas de som", T("Abrir as Rotas de áudio"), textoAlertaSaida, abrirRotas, entendiSaida);
 	textoAlertaSaida->setText(T("Nenhuma saída de som tem aparelho: você não vai ouvir nada por aqui."));
 	entendiSaida->setAccessibleName(T("Entendi o aviso das saídas"));
 	connect(abrirRotas, &QPushButton::clicked, botaoRotas, &QPushButton::click);
@@ -1579,18 +1568,28 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	/* ----- 3.12c: barra OVERLAY (desenho MesaNova): os 8 números com o nome da fonte de cada um -----
 	 * Fica numa linha própria acima do corpo até a mesa inteira passar para o desenho novo (lá ela vai ao lado
-	 * do CORTAR). O 1 é o Nome e o 2 é o Logo, do motor das camadas; do 3 ao 8, qualquer fonte da mesa. */
+	 * do CORTAR). O que cada número põe por cima é escolha do operador (Configurar overlay). */
 	barraDoOverlay = new QWidget(this);
 	barraDoOverlay->setAccessibleName(T("Barra OVERLAY"));
 	barraDoOverlay->setObjectName("bwBarraDoOverlay");
 	{
 		/* sem arrumador automático: ele descia os quadros e cortava a borda de baixo. Quem põe no lugar é ArrumarOverlay. */
-		rotuloDoOverlay = new QLabel(T("OVERLAY"), barraDoOverlay);
-		rotuloDoOverlay->setStyleSheet("font-size: 12px; font-weight: 700; color: #B4B8C2;");
+		/* o rótulo é o botão de configurar: diz de quem é a faixa e abre "Configurar overlay" */
+		rotuloDoOverlay = new QPushButton(T("OVERLAY ⚙"), barraDoOverlay);
+		rotuloDoOverlay->setFocusPolicy(Qt::NoFocus);
+		rotuloDoOverlay->setCursor(Qt::PointingHandCursor);
+		rotuloDoOverlay->setToolTip(T("Configurar overlay: o que cada número põe por cima, como entra e quanto tempo fica"));
+		rotuloDoOverlay->setAccessibleName(T("Configurar overlay"));
+		rotuloDoOverlay->setStyleSheet("QPushButton { font-size: 12px; font-weight: 700; color: #B4B8C2; background: transparent; "
+					       "border: none; margin: 0; padding: 0 2px; text-align: left; }"
+					       "QPushButton:hover { color: #FFB547; }");
+		connect(rotuloDoOverlay, &QPushButton::clicked, this, [this]() { MostrarOverlay(0); });
 		for (int n = 1; n <= 8; n++) {
 			QPushButton *botao = new QPushButton(barraDoOverlay);
 			botao->setFocusPolicy(Qt::NoFocus);
 			connect(botao, &QPushButton::clicked, this, [this, n]() { TocarBarraDoOverlay(n); });
+			botao->setContextMenuPolicy(Qt::CustomContextMenu);
+			connect(botao, &QPushButton::customContextMenuRequested, this, [this, n]() { MostrarOverlay(n); });
 			botoesDoOverlay[n - 1] = botao;
 		}
 	}
@@ -2109,7 +2108,15 @@ void BWMesa::FecharJanela(Qual qual)
 		break;
 	case JanelaGC:
 		gc->Fechar();
-		AcertarOverlay();
+		break;
+	case JanelaCronometro:
+		cronometro->Fechar();
+		break;
+	case JanelaPip:
+		pip->Fechar();
+		break;
+	case JanelaOverlay:
+		configOverlay->Fechar();
 		break;
 	default:
 		break;
@@ -2239,7 +2246,7 @@ void BWMesa::MostrarRotas()
 	if (!rotas) {
 		rotas = new BWRotasPainel(this);
 		rotas->aoVoltar = [this]() { FecharJanela(JanelaRotas); };
-		Soltar(JanelaRotas, "rotas", T("Som e rotas"), rotas);
+		Soltar(JanelaRotas, "rotas", T("Rotas de áudio"), rotas);
 	}
 	if (AbrirJanela(JanelaRotas)) {
 		rotas->Abrir();
@@ -2248,19 +2255,68 @@ void BWMesa::MostrarRotas()
 	}
 }
 
-/* 3.16: o GC. Os números aqui são os mesmos da barra OVERLAY. */
+/* 3.16, refeito em 28/12: nomes, cargos e logo */
 void BWMesa::MostrarGC()
 {
 	if (!gc) {
 		gc = new BWGC(this);
-		gc->aoVoltar = [this]() { FecharJanela(JanelaGC); };
-		gc->aoTocarNumero = [this](int numero) { TocarBarraDoOverlay(numero); };
-		Soltar(JanelaGC, "gc", T("GC"), gc);
+		gc->aoConfigurarOverlay = [this]() { MostrarOverlay(0); };
+		Soltar(JanelaGC, "gc2", T("GC: nomes e logo"), gc);
 	}
 	if (AbrirJanela(JanelaGC)) {
 		gc->Abrir();
 		blog(LOG_INFO, "[BW mesa] tela GC");
 		QTimer::singleShot(1500, this, [this]() { BWMedirMinimos(gc, "GC"); });
+	}
+}
+
+void BWMesa::MostrarCronometro()
+{
+	if (!cronometro) {
+		cronometro = new BWCronometro(this);
+		Soltar(JanelaCronometro, "cronometro", T("Cronômetro"), cronometro);
+	}
+	if (AbrirJanela(JanelaCronometro)) {
+		cronometro->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela Cronometro");
+	}
+}
+
+void BWMesa::MostrarPip()
+{
+	if (!pip) {
+		pip = new BWPipPainel(this);
+		Soltar(JanelaPip, "pip", T("PIP"), pip);
+	}
+	if (AbrirJanela(JanelaPip)) {
+		pip->Abrir();
+		blog(LOG_INFO, "[BW mesa] tela PIP");
+	}
+}
+
+/* Configurar overlay; numero = o que abre escolhido (0 = o de antes) */
+void BWMesa::MostrarOverlay(int numero)
+{
+	if (!configOverlay) {
+		configOverlay = new BWOverlayTela(this);
+		configOverlay->aoTocarNumero = [this](int n) { TocarBarraDoOverlay(n); };
+		configOverlay->aoEditar = [this](int tipo) {
+			if (tipo == BWOverlay::Crono) {
+				MostrarCronometro();
+			} else if (tipo == BWOverlay::Pip) {
+				MostrarPip();
+			} else {
+				MostrarGC();
+				gc->MostrarLogo(tipo == BWOverlay::Logo);
+			}
+		};
+		Soltar(JanelaOverlay, "overlay", T("Configurar overlay"), configOverlay);
+	}
+	if (AbrirJanela(JanelaOverlay)) {
+		configOverlay->Abrir();
+	}
+	if (numero) {
+		configOverlay->Escolher(numero);
 	}
 }
 
@@ -2717,8 +2773,8 @@ void BWMesa::TocarNumero(int indiceDaFonte, int numero)
 		return;
 	}
 	const QString nome = QT_UTF8(obs_source_get_name(fonte));
-	if (numero < BWOverlay::PRIMEIRO_LIVRE) {
-		Avisar(T("O 1 é o Nome e o 2 é o Logo. Para pôr uma fonte por cima, use do 3 ao 8."));
+	if (BWOverlay::Ocupada(numero) && BWOverlay::LerCasa(numero).tipo != BWOverlay::Fonte) {
+		Avisar(T("O %1 é de %2. Para trocar, toque em OVERLAY ⚙.").arg(numero).arg(BWOverlay::NomeDaCasa(numero)));
 		return;
 	}
 
@@ -2743,29 +2799,39 @@ void BWMesa::TocarNumero(int indiceDaFonte, int numero)
 
 void BWMesa::TocarBarraDoOverlay(int numero)
 {
-	QString porque;
-	if (numero == 1 || numero == 2) {
-		BWCamadas *camadas = BWCamadas::Motor();
-		if (!camadas) {
-			return;
-		}
-		if (numero == 1) {
-			const bool ligou = camadas->PorNome(!camadas->NomeNoAr());
-			Avisar(ligou ? T("Nome entrou ao vivo, por cima. Número 1.") : T("Nome saiu do ar. Número 1."));
-		} else {
-			const bool ligou = camadas->PorLogo(!camadas->LogoNoAr());
-			Avisar(ligou ? T("Logo entrou ao vivo, por cima. Número 2.") : T("Logo saiu do ar. Número 2."));
+	/* número vazio: abre a configuração já nele */
+	if (!BWOverlay::Ocupada(numero)) {
+		MostrarOverlay(numero);
+		return;
+	}
+	const int tipo = BWOverlay::LerCasa(numero).tipo;
+	BWCamadas *camadas = BWCamadas::Motor();
+	const bool entrar = !BWOverlay::NoAr(numero);
+	bool tratou = true;
+	/* pelo motor de cada um: ele confere se tem o que mostrar e avisa o que falta */
+	if (tipo == BWOverlay::Nome && camadas) {
+		tratou = camadas->PorNome(entrar);
+	} else if (tipo == BWOverlay::Logo && camadas) {
+		tratou = camadas->PorLogo(entrar);
+	} else if (tipo == BWOverlay::Crono && camadas) {
+		tratou = camadas->PorCrono(entrar);
+	} else if (tipo == BWOverlay::Pip && BWPip::Motor()) {
+		tratou = BWPip::Motor()->PorNoAr(entrar);
+		if (!tratou) {
+			Avisar(T("O PIP está sem fonte. Escolha em PIP. Nada foi para o ar."));
 		}
 	} else {
-		OBSSource fonte = BWOverlay::FonteDo(numero);
-		const QString nome = fonte ? QT_UTF8(obs_source_get_name(fonte)) : QString();
-		const bool ligou = BWOverlay::Alternar(numero, &porque);
+		QString porque;
+		BWOverlay::Alternar(numero, &porque);
 		if (!porque.isEmpty()) {
 			Avisar(porque);
-		} else {
-			Avisar(ligou ? QString::fromUtf8("%1 entrou ao vivo, por cima. Número %2.").arg(nome).arg(numero)
-				     : QString::fromUtf8("%1 saiu do ar. Número %2.").arg(nome).arg(numero));
+			tratou = false;
 		}
+	}
+	if (tratou) {
+		const QString nome = BWOverlay::NomeDaCasa(numero);
+		Avisar(BWOverlay::NoAr(numero) ? T("%1 entrou ao vivo, por cima. Número %2.").arg(nome).arg(numero)
+					       : T("%1 saiu do ar. Número %2.").arg(nome).arg(numero));
 	}
 	AcertarOverlay();
 }
@@ -2778,30 +2844,13 @@ void BWMesa::AcertarOverlay()
 		video->PintarNumeros(meu, meu && BWOverlay::NoAr(meu));
 	}
 
-	BWCamadas *camadas = BWCamadas::Motor();
 	for (int n = 1; n <= 8; n++) {
 		QPushButton *botao = botoesDoOverlay[n - 1];
 		if (!botao) {
 			continue;
 		}
-		QString nome = T("Livre");
-		bool tem = false, noAr = false;
-		if (n == 1) {
-			nome = T("Nome");
-			tem = true;
-			noAr = camadas && camadas->NomeNoAr();
-		} else if (n == 2) {
-			nome = T("Logo");
-			tem = true;
-			noAr = camadas && camadas->LogoNoAr();
-		} else {
-			OBSSource fonte = BWOverlay::FonteDo(n);
-			if (fonte) {
-				nome = QT_UTF8(obs_source_get_name(fonte));
-				tem = true;
-			}
-			noAr = BWOverlay::NoAr(n);
-		}
+		const bool tem = BWOverlay::Ocupada(n), noAr = BWOverlay::NoAr(n);
+		const QString nome = tem ? BWOverlay::NomeDaCasa(n) : T("Livre");
 		nomesDoOverlay[n - 1] = nome;
 		botao->setToolTip(QString::number(n) + ": " + nome);
 		botao->setAccessibleName(QString::fromUtf8("Overlay %1: %2; %3").arg(n).arg(nome).arg(noAr ? "NO AR" : (tem ? "fora do ar" : "livre")));
@@ -2854,9 +2903,13 @@ void BWMesa::ArrumarOverlay()
 	const int espaco = 4;
 	const bool dividido = formato == LadoALado && larguraDoOverlay > 0;
 	const int naBarra = dividido ? 4 : 8;
-	const int doRotulo = rotuloDoOverlay->sizeHint().width() + 8;
 	const auto cada = [&](int comeco) { return (barraDoOverlay->width() - comeco - (naBarra - 1) * espaco) / naBarra; };
-	const bool comRotulo = cada(doRotulo) >= (dividido ? larguraDoOverlay : 46);
+	/* sem lugar para a palavra fica só a engrenagem; sem lugar nem para ela, o botão direito num número abre a mesma tela */
+	const int inteiro = rotuloDoOverlay->fontMetrics().horizontalAdvance(T("OVERLAY ⚙")) + 14;
+	const int minimo = dividido ? larguraDoOverlay : 46;
+	const int doRotulo = cada(inteiro) >= minimo ? inteiro : 26;
+	const bool comRotulo = cada(doRotulo) >= minimo;
+	rotuloDoOverlay->setText(doRotulo == inteiro ? T("OVERLAY ⚙") : T("⚙"));
 	rotuloDoOverlay->setVisible(comRotulo);
 	rotuloDoOverlay->setGeometry(0, 0, doRotulo, barraDoOverlay->height());
 	const int comeco = comRotulo ? doRotulo : 0;
@@ -3454,7 +3507,7 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 		});
 	}
 	if (temSom) {
-		connect(menu->addAction(T("Som e rotas")), &QAction::triggered, botaoRotas, &QPushButton::click);
+		connect(menu->addAction(T("Rotas de áudio")), &QAction::triggered, botaoRotas, &QPushButton::click);
 	}
 	if (midia.tipo == BWMidia::Video || midia.tipo == BWMidia::Audio) {
 		QAction *repetir = menu->addAction(T("Repetir"));
@@ -3464,6 +3517,39 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 			BWMidia::DefinirRepetir(cena, marcado);
 			Avisar(marcado ? T("Repetir ligado: ao chegar no fim, volta ao começo.") : T("Repetir desligado: toca uma vez."));
 		});
+	}
+	/* pedido do dono (28/12, 00h43): clicar na fonte e mandar para uma saída, com a lista das que estão ligadas no computador */
+	if (temImagem && BWTelas::Motor()) {
+		QMenu *mostrarEm = menu->addMenu(T("Mostrar em tela cheia"));
+		for (const BWTelas::Saida &s : BWTelas::Motor()->Saidas()) {
+			if (!s.tela || s.operador) {
+				continue; /* cabo solto; e a tela da mesa nunca é coberta por aqui */
+			}
+			OBSSource nela = s.ligada && s.tipo == BWImagemDeSaida::Fonte ? BWTelas::Motor()->FonteDa(s) : OBSSource();
+			const bool esta = nela && nela.Get() == cena.Get();
+			const QString chave = s.chave, nome = s.nome;
+			QAction *em = mostrarEm->addAction(T("%1 · %2").arg(s.nome, s.onde) + (s.ligada && !esta ? T(" (agora: %1)").arg(BWTelas::Motor()->Mostra(s)) : QString()));
+			em->setCheckable(true);
+			em->setChecked(esta);
+			connect(em, &QAction::triggered, this, [this, cena, chave, nome, esta]() {
+				BWTelas *telasDoPc = BWTelas::Motor();
+				QString erro;
+				if (esta) {
+					telasDoPc->Ligar(chave, false, erro);
+				} else {
+					telasDoPc->Escolher(chave, BWImagemDeSaida::Fonte, cena);
+					telasDoPc->Ligar(chave, true, erro);
+				}
+				Avisar(!erro.isEmpty() ? erro
+						       : (esta ? T("%1 desligada.").arg(nome)
+							       : T("%1 em tela cheia em %2.").arg(QT_UTF8(obs_source_get_name(cena)), nome)));
+			});
+		}
+		if (mostrarEm->isEmpty()) {
+			mostrarEm->addAction(T("Nenhuma outra tela ligada no computador"))->setEnabled(false);
+		}
+		mostrarEm->addSeparator();
+		connect(mostrarEm->addAction(T("Todas as saídas de vídeo")), &QAction::triggered, this, &BWMesa::MostrarTelas);
 	}
 	menu->addSeparator();
 	if (formato != CorteDireto) {
@@ -3518,7 +3604,7 @@ bool BWMesa::FonteNoAr(obs_source_t *cena)
 		}
 	}
 	BWPip *pipDoPrograma = BWPip::Motor();
-	if (pipDoPrograma && pipDoPrograma->NoAr() && pipDoPrograma->Fonte() == QT_UTF8(obs_source_get_name(cena))) {
+	if (pipDoPrograma && pipDoPrograma->NoAr() && pipDoPrograma->FonteNoAr() == QT_UTF8(obs_source_get_name(cena))) {
 		return true;
 	}
 	const int numero = BWOverlay::NumeroDa(cena);
@@ -3624,7 +3710,7 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 		dentroDoAr = dentroDoAr || BWCena::FariaVolta(cena, cenaNoAr);
 	}
 	BWPip *pipDoPrograma = BWPip::Motor();
-	const bool pipNoAr = pipDoPrograma && pipDoPrograma->Fonte() == nome && pipDoPrograma->NoAr();
+	const bool pipNoAr = pipDoPrograma && pipDoPrograma->FonteNoAr() == nome && pipDoPrograma->NoAr();
 	const int numero = BWOverlay::NumeroDa(cena);
 	const bool overlayNoAr = numero >= BWOverlay::PRIMEIRO_LIVRE && BWOverlay::NoAr(numero);
 	const bool noAr = eDoAr || dentroDoAr || pipNoAr || overlayNoAr;

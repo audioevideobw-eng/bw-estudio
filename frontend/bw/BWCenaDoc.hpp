@@ -69,6 +69,7 @@ struct BWCamada {
 	bool travada = false;
 	bool som = true; /* o som desta janela entra quando a cena usa "Som desta cena" */
 	double focoX = 0.5, focoY = 0.5, zoom = 1.0;
+	double corte[4] = {0, 0, 0, 0}; /* tirado da imagem antes de tudo, em %: esquerda, cima, direita, baixo */
 	int fundo = 0;
 	QString cor1 = "#2A2252", cor2 = "#6A48C8";
 	QString arquivo;
