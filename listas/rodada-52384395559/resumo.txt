@@ -1,0 +1,55 @@
+﻿=== PROVA LISTA DE AUDIO E BOTOES em 2026-12-28 21:00:12Z ===
+maquina do GitHub, sem aparelho de som e com uma tela so: Fone e Telao saem para arquivos de bancada; um canto da tela faz as vezes de saida de video
+[PASSOU] controle remoto ligou em 127.0.0.1 com senha 
+--- 1. painel Ajustes e a janela Lista de audio
+[PASSOU] painel com os seis blocos 
+[PASSOU] a lista do evento salvo abriu com tres musicas 
+[PASSOU] fonte Músicas nasceu so em Gravacao e Transmissao (1,2)
+[PASSOU] Sai em: a chave do fone e a mesma das Rotas de audio (1,2,5)
+--- 2. gravando: toca, corta camera, pausa, volta, passa sozinha com fusao
+[PASSOU] a mesa mostra a musica tocando 
+[PASSOU] passou sozinha para a segunda 
+[PASSOU] baixou e parou: o aviso da mesa saiu 
+  arquivo com 51.2 s de som
+  500 Hz: 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.17 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.34 0.31 0.26 0.19 0.10 0.01 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00
+  800 Hz: 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.07 0.16 0.23 0.04 0.34 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.35 0.32 0.27 0.20 0.12 0.03 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00
+[FALHOU] a primeira musica esta na gravacao com o volume dela (mediana 0.354)
+[PASSOU] uma entra enquanto a outra sai, perto de 3 s (2.6 s)
+[FALHOU] sem buraco no meio da troca (menor 0.189)
+[FALHOU] a unica parada foi a pausa pedida (5.0 s)
+  maior salto 0.2702 (limite 0.0077)
+[FALHOU] sem estalo em nenhuma troca nem pausa (saltos 181)
+FIM DA LEITURA
+[PASSOU] leitura (lista) terminou 
+[PASSOU] a lista sai no OUT P2 FONE depois de ligada em Sai em (500 Hz 0.250; 800 Hz 0.250)
+[PASSOU] fechou a janela Lista de áudio pelo X 
+--- 3. Botoes: a janela, os efeitos que vem com o programa, som e imagem
+[PASSOU] doze botoes, oito prontos (12)
+[PASSOU] registro: buzina com som, fogo e coracoes na tela, fogo parou no segundo toque 
+  parte da imagem mudada: 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.28 0.28 0.28 0.29 0.28 0.29 0.28 0.28 0.29 0.28 0.27 0.27 0.26 0.25 0.25 0.25 0.26 0.26 0.27 0.27 0.29 0.29 0.29 0.29 0.28 0.27 0.26 0.26 0.26 0.25 0.24 0.25 0.25 0.27 0.29 0.29 0.30 0.30 0.32 0.33 0.34 0.34 0.35 0.34 0.35 0.34 0.34 0.34 0.34 0.32 0.33 0.33 0.34 0.35 0.35 0.35 0.35 0.37 0.36 0.35 0.30 0.29 0.27 0.26 0.26 0.25 0.24 0.25 0.26 0.26 0.28 0.28 0.20 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00
+[PASSOU] o efeito aparece por cima da imagem na gravacao (37% da tela)
+[PASSOU] no fim a imagem volta limpa (0.0%)
+  arquivo com 30.9 s de som
+[PASSOU] o som do botao esta na gravacao (142 blocos de 10 ms)
+FIM DA LEITURA
+[PASSOU] leitura (botao) terminou 
+[PASSOU] Personalizar: o botao 9 (vazio) abriu para montar 
+[PASSOU] a tecla F9 foi guardada no botao 9 
+[FALHOU] a tecla F8 toca o Sino (botao 8) 
+[PASSOU] fechou a janela Botões pelo X 
+[PASSOU] todos os controles foram achados e aceitaram o comando (0 falhas)
+--- 4. fecha e abre: a lista, a rota e os botoes continuam
+[PASSOU] fechou sozinho com UM pedido 
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Músicas 2` within the canvas `Main`.)
+[PASSOU] aberto de novo: UMA fonte Músicas, com o fone ligado (1,2,5)
+  (pedido GetInputAudioTracks recusado: No source was found by the name of `Botões 2` within the canvas `Main`.)
+[PASSOU] aberto de novo: UMA fonte Botões (1,2)
+[PASSOU] aberto de novo: a tecla F8 continua tocando 
+[PASSOU] fechou sozinho (segunda vez) 
+NAO PROVADO AQUI: som em caixa de verdade, atraso percebido no palco, arrastar arquivos do Windows para os botoes.
+=== FIM: 5 falha(s) ===
+  falhou: a primeira musica esta na gravacao com o volume dela (mediana 0.354)
+  falhou: sem buraco no meio da troca (menor 0.189)
+  falhou: a unica parada foi a pausa pedida (5.0 s)
+  falhou: sem estalo em nenhuma troca nem pausa (saltos 181)
+  falhou: a tecla F8 toca o Sino (botao 8)
