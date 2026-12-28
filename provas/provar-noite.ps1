@@ -191,23 +191,30 @@ function NoAr([string]$pontos) {
 function Perto([string]$lida, [int[]]$quer, [int]$tol = 28) { $p = $lida -split ','; if ($p.Count -ne 3) { return $false }; for ($i = 0; $i -lt 3; $i++) { if ([math]::Abs([int]$p[$i] - $quer[$i]) -gt $tol) { return $false } }; return $true }
 function Regua([string]$nome, [int]$v) { $e = Acha $id $nome 'Slider'; $rv = $null; if ($e -and $e.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$rv)) { $rv.SetValue($v); Start-Sleep -Milliseconds 300; return $true }; Diz "  (nao achei a regua '$nome')"; $script:semControle++; return $false }
 # botao da fila: direto, ou dentro do menu do grupo quando a tela e estreita
-function DaFila([string]$nome, [string]$grupo) {
-    $b = Acha $id $nome 'Button'
-    if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { Clica $b 1500 | Out-Null; return }
-    $m = Acha $id "Menu: $grupo"; if (-not $m) { Diz "  (nem o botao '$nome' nem o menu '$grupo')"; $script:semControle++; return }
-    Clica $m 700 | Out-Null; $i = Acha $id $nome 'MenuItem'; if ($i) { Clica $i 1500 | Out-Null } else { Diz "  (sem '$nome' no menu '$grupo')"; $script:semControle++ }
+# mesa nova (28/12): as telas moram no painel Ajustes, em blocos; o painel fecha sozinho depois do toque
+function DoPainel([string]$nome) {
+    $m = Acha $id 'Ajustes' 'Button'; if (-not $m) { Diz "  (sem o botao Ajustes)"; $script:semControle++; return }
+    Clica $m 900 | Out-Null; $b = Acha $id $nome 'Button'
+    if ($b -and $b.Current.BoundingRectangle.Width -gt 2) { Clica $b 1500 | Out-Null } else { Diz "  (sem '$nome' no painel Ajustes)"; $script:semControle++; [System.Windows.Forms.SendKeys]::SendWait('{ESC}') }
 }
 
 Prepara
 # duas fontes do exemplo passam a contar como fonte adicionada pela mesa (e o que o Ajustar imagem aceita)
 $arqCenas = Join-Path $appBW 'basic\scenes\Convencao.json'
-& python (Join-Path $PSScriptRoot 'pontos-no-ar.py') 'marcar' $arqCenas
+& python (Join-Path $PSScriptRoot 'pontos-no-ar.py') 'marcar' $arqCenas (Join-Path $pasta 'filme.mp4')
 $pb = Abre; Start-Sleep 25; $id = $pb.Id
 Confere 'abriu, e o controle remoto respondeu' (Liga)
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 1
 Foto '01-mesa'
 $zero = NoAr '50,50 50,92 5.3,85 88,85 50,8'; $z = $zero -split ' '
 Diz "  no ar, sem nada por cima: $zero"
+
+Diz '--- mesa nova'
+foreach ($n in 'Adicionar input', 'Som', 'Ajustes', 'GRAVAR', 'TRANSMITIR', 'CORTAR', 'Volume do MASTER', 'Volume da gravação') { $e = Acha $id $n; Confere "na mesa, a vista: $n" ($e -and $e.Current.BoundingRectangle.Width -gt 8 -and $e.Current.BoundingRectangle.Height -gt 8) }
+$g = Acha $id 'GRAVAR' 'Button'; $aj = Acha $id 'Ajustes' 'Button'
+if ($g -and $aj) { Confere 'GRAVAR na mesma linha de Ajustes, a direita' (([math]::Abs($g.Current.BoundingRectangle.Y - $aj.Current.BoundingRectangle.Y) -lt 6) -and $g.Current.BoundingRectangle.X -gt $aj.Current.BoundingRectangle.X + 300) }
+$velhos = @(Nomes $id | Where-Object { $_ -cmatch 'PRÉVIA|[Pp]révia|\bfonte|\bFonte' }); Confere 'nenhum nome antigo (previa, fonte) na mesa' ($velhos.Count -eq 0) "($(($velhos | Select-Object -First 4) -join ' ; '))"
+Clica $aj 900 | Out-Null; Foto '01b-painel-ajustes'; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
 
 Diz '--- H. pergunta e fila'
 Clica (AchaComeco2 'TRANSMITIR') 900 | Out-Null
@@ -218,7 +225,7 @@ Clica $nao 900 | Out-Null
 Confere 'Agora nao fecha a pergunta e nada foi transmitido' (-not (Pede 'GetStreamStatus' $null).responseData.outputActive)
 
 Diz '--- D. GC'
-DaFila 'GC' 'Imagem'
+DoPainel 'GC'
 $j = Janela $id 'GC: nomes e logo'; Confere 'a janela GC abriu' ([bool]$j)
 Escreve $id 'Nome da pessoa' 'Ana Souza'; Escreve $id 'Cargo da pessoa' 'Diretora'; Aperta $id 'Adicionar pessoa'; Start-Sleep 2
 $t = Acha $id 'Como vai ficar'
@@ -233,7 +240,7 @@ $l = (NoAr '50,92 50,8') -split ' '; Confere 'nome fora do ar: a imagem volta co
 Confere 'fechou a janela GC' (FechaJanela $j)
 
 Diz '--- D. cronometro'
-DaFila 'Cronômetro' 'Imagem'
+DoPainel 'Cronômetro'
 $j = Janela $id 'Cronômetro'; Confere 'a janela Cronometro abriu' ([bool]$j)
 Aperta $id 'Começar a contar'; Start-Sleep 1; Clica (AchaComeco2 'Pôr o cronômetro no ar') 1500 | Out-Null
 Foto '05-cronometro'
@@ -241,9 +248,9 @@ $l = (NoAr '43,5') -split ' '; Confere 'cronometro no ar' (Perto $l[0] @(16, 20,
 Clica (AchaComeco2 'Tirar o cronômetro do ar') 1000 | Out-Null; FechaJanela $j | Out-Null
 
 Diz '--- E. PIP'
-DaFila 'PIP' 'Imagem'
+DoPainel 'PIP'
 $j = Janela $id 'PIP'; Confere 'a janela PIP abriu' ([bool]$j)
-$cx = Acha $id 'Fonte que aparece pequena' 'ComboBox'; if ($cx) { $cx.SetFocus(); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}'); Start-Sleep 1 }
+$cx = Acha $id 'Input que aparece pequeno' 'ComboBox'; if ($cx) { $cx.SetFocus(); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}'); Start-Sleep 1 }
 Clica (AchaComeco2 'Pôr o PIP no ar') 1500 | Out-Null
 $l = (NoAr '84.5,82 50,50') -split ' '
 Confere 'PIP no ar embaixo a direita, e o resto da imagem igual' ($l[0] -ne $z[3] -and (Perto $l[1] @($z[0] -split ',' | ForEach-Object { [int]$_ }))) "($l; antes $($z[3]))"
@@ -262,9 +269,9 @@ FechaJanela $j | Out-Null
 
 Diz '--- G. Ajustar imagem'
 Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null
-DaFila 'Ajustar imagem' 'Imagem'
+DoPainel 'Ajustar imagem'
 $j = Janela $id 'Ajustar imagem'; Confere 'a janela Ajustar imagem abriu' ([bool]$j); Start-Sleep 2
-$t = Acha $id 'Prévia do ajuste'; Confere 'a previa do ajuste mostra imagem (nao esta branca)' ($t -and -not (Branca $t))
+$t = Acha $id 'Preview do ajuste'; Confere 'a previa do ajuste mostra imagem (nao esta branca)' ($t -and -not (Branca $t))
 Aperta $id 'Aba: Cor'; Aperta $id 'Medidores'; Start-Sleep 1
 Regua 'Exposição (100 = 1 ponto)' 150 | Out-Null
 Start-Sleep 1; Foto '08-ajustar-cor'
@@ -276,11 +283,34 @@ Aperta $id 'Voltar ao original'; Aperta $id 'Aplicar no ar'; Start-Sleep 1
 $l = NoAr '50,50 50,92 5.3,85 88,85 50,8'; Confere 'Voltar ao original devolve a imagem de antes' ($l -eq $zero) "($l)"
 FechaJanela $j | Out-Null
 
+Diz '--- defeito 2: zoom num video PARADO'
+Pede 'SetCurrentPreviewScene' @{ sceneName = 'Filme' } | Out-Null; Start-Sleep 3; Foto '09b-filme-parado'
+DoPainel 'Ajustar imagem'; $j = Janela $id 'Ajustar imagem'; Start-Sleep 3
+Aperta $id 'Aba: Enquadrar'; Regua 'Zoom' 50 | Out-Null; Start-Sleep 1; Aperta $id 'Aplicar no ar'; Start-Sleep 2; FechaJanela $j | Out-Null; Start-Sleep 2
+Foto '09c-filme-capa-ajustada'
+$t = Acha $id 'Quadro do PREVIEW'
+if ($t) { $c1 = CorNaTela $t 0.5 0.45; $c2 = CorNaTela $t 0.24 0.2; Confere 'a capa no PREVIEW ja mostra o zoom (meio com imagem, canto vazio)' ($c1.R -gt 180 -and $c1.G -lt 100 -and $c2.R -lt 60) "($($c1.R),$($c1.G),$($c1.B) e $($c2.R),$($c2.G),$($c2.B))" } else { $script:semControle++ }
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Filme' } | Out-Null; Start-Sleep 1
+$l = (NoAr '50,50 8,8') -split ' '; Confere 'no ar: o video parado entrou com o zoom de 50%' ((Perto $l[0] @(230, 40, 200) 45) -and (Perto $l[1] @(0, 0, 0) 14)) "($l)"
+
+Diz '--- defeito 1: tela preta'
+Aperta $id 'TELA PRETA: desligada'; Start-Sleep 1
+Confere 'o botao e o NO AR dizem que a tela preta esta ligada' ([bool](AchaComeco2 'TELA PRETA: LIGADA')); Foto '09d-tela-preta'
+$l = NoAr '50,50'; Confere 'tela preta no ar' (Perto $l @(0, 0, 0) 10) "($l)"
+Clica (AchaComeco2 'TELA PRETA: LIGADA') 900 | Out-Null; $l = NoAr '50,50'; Confere 'a imagem voltou' (Perto $l @(230, 40, 200) 45) "($l)"
+
+Diz '--- defeito 4: tocar de novo no numero nao esvazia'
+$e = AchaComeco2 'Overlay 2: Livre'
+$n2 = @(Elementos $id | Where-Object { try { $_.Current.Name -eq 'Overlay 2' } catch { $false } } | Select-Object -First 1)
+if ($n2) { Clica $n2[0] 1200 | Out-Null; $d = AchaComeco2 'Overlay 2: escolhido'; Confere 'numero 2 escolhido embaixo do quadro' ([bool]$d); if ($d) { Clica $d 1200 | Out-Null; Confere 'tocado de novo, continua escolhido' ([bool](AchaComeco2 'Overlay 2: escolhido')) } } else { $script:semControle++ }
+Foto '09e-overlay-2'
+Pede 'SetCurrentProgramScene' @{ sceneName = 'Palco aberto' } | Out-Null; Start-Sleep 1
+
 Diz '--- telas do som e do video'
-foreach ($par in @(@('Mistura', 'Som', 'Mistura da gravação', '10-mistura'), @('Reunião', 'Som', 'Reunião', '11-reuniao'), @('Rotas de áudio', 'Som', 'Rotas de áudio', '12-rotas-audio'), @('Rotas de vídeo', 'Saídas', 'Rotas de vídeo', '13-rotas-video'))) {
-    DaFila $par[0] $par[1]; $j = Janela $id $par[2]; Confere "a janela $($par[2]) abriu" ([bool]$j); Foto $par[3]; if ($j) { FechaJanela $j | Out-Null; Confere "a janela $($par[2]) fecha no X" (-not (Janela $id $par[2] 2)) }
+foreach ($par in @(@('Som da gravação', '', 'Som da gravação', '10-som-da-gravacao'), @('Reunião', 'Som', 'Reunião', '11-reuniao'), @('Rotas de áudio', 'Som', 'Rotas de áudio', '12-rotas-audio'), @('Rotas de vídeo', 'Saídas', 'Rotas de vídeo', '13-rotas-video'))) {
+    DoPainel $par[0]; $j = Janela $id $par[2]; Confere "a janela $($par[2]) abriu" ([bool]$j); Foto $par[3]; if ($j) { FechaJanela $j | Out-Null; Confere "a janela $($par[2]) fecha no X" (-not (Janela $id $par[2] 2)) }
 }
-Clica (Acha $id 'Ajustes' 'Button') 1500 | Out-Null; $j = Janela $id 'Ajustes'; Confere 'a janela Ajustes abriu' ([bool]$j); Foto '14-ajustes'; if ($j) { FechaJanela $j | Out-Null }
+DoPainel 'Ajustes do programa'; $j = Janela $id 'Ajustes'; Confere 'a janela Ajustes abriu' ([bool]$j); Foto '14-ajustes'; if ($j) { FechaJanela $j | Out-Null }
 Foto '15-mesa-no-fim'
 Confere 'todos os controles foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
 try { $script:ws.Dispose() } catch {}
