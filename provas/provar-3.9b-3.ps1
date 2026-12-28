@@ -164,39 +164,39 @@ Confere 'o botao abre Som e rotas (tela dentro da mesa; nas versoes de antes, a 
 Foto 'rotas-aberto'
 $nomes = Nomes $id
 $nomes | Where-Object { $_ -match ' em |Aparelho de|Rotas|tocando|procurando|sem aparelho|microfone da interface' } | Sort-Object -Unique | Set-Content "$Saida\nomes-do-painel.txt" -Encoding UTF8
-$colunas = @('Gravação', 'Transmissão', 'Reunião', 'Sala', 'Fone', 'Telão')
+$colunas = @('Gravação', 'Transmissão', 'Reunião', 'OUT PA SOM', 'OUT P2 FONE', 'OUT HDMI')
 $faltam = @($colunas | Where-Object { -not ($nomes -contains "Text|$_") })
 Confere 'as 6 saidas estao no cabecalho: Gravacao, Transmissao, Reuniao, Sala, Fone, Telao' ($faltam.Count -eq 0) "(faltam: $($faltam -join ', '))"
 $fontes = @('Tom A', 'Tom B', 'Mesa de som', 'Som do computador', 'Zoom da reunião')
-$chaves = @($nomes | Where-Object { $_ -match '^Button\|.+ em (Gravação|Transmissão|Reunião|Sala|Fone|Telão): (ligada|desligada|travada|travada, toque para liberar)$' } | Sort-Object -Unique)
+$chaves = @($nomes | Where-Object { $_ -match '^Button\|.+ em (Gravação|Transmissão|Reunião|OUT PA SOM|OUT P2 FONE|OUT HDMI): (ligada|desligada|travada|travada, toque para liberar)$' } | Sort-Object -Unique)
 Confere 'cada som tem as 6 chaves: 5 sons x 6 saidas = 30 botoes' ($chaves.Count -eq 30) "($($chaves.Count))"
-Confere 'fonte nova: ligada em Gravacao e Transmissao, desligada no resto' ((Tem $id 'Tom A em Gravação: ligada') -and (Tem $id 'Tom A em Transmissão: ligada') -and (Tem $id 'Tom A em Reunião: desligada') -and (Tem $id 'Tom A em Sala: desligada') -and (Tem $id 'Tom A em Fone: desligada') -and (Tem $id 'Tom A em Telão: desligada'))
+Confere 'fonte nova: ligada em Gravacao e Transmissao, desligada no resto' ((Tem $id 'Tom A em Gravação: ligada') -and (Tem $id 'Tom A em Transmissão: ligada') -and (Tem $id 'Tom A em Reunião: desligada') -and (Tem $id 'Tom A em OUT PA SOM: desligada') -and (Tem $id 'Tom A em OUT P2 FONE: desligada') -and (Tem $id 'Tom A em OUT HDMI: desligada'))
 $pc = @($colunas | Where-Object { Tem $id "Som do computador em $($_): desligada" })
 Confere 'som do PC inteiro: desligado nas 6' ($pc.Count -eq 6) "($($pc.Count))"
-Confere 'trava a vista: Mesa de som em Sala aparece travada, com o convite para liberar' (Tem $id 'Mesa de som em Sala: travada, toque para liberar')
+Confere 'trava a vista: Mesa de som em Sala aparece travada, com o convite para liberar' (Tem $id 'Mesa de som em OUT PA SOM: travada, toque para liberar')
 Confere 'trava a vista: Zoom em Reuniao aparece travada' (Tem $id 'Zoom da reunião em Reunião: travada')
 $travadas = @($chaves | Where-Object { $_ -match ': travada' })
 Confere 'so essas duas estao travadas' ($travadas.Count -eq 2) "($($travadas.Count))"
 Confere 'Reuniao nao finge que envia: diz "pelo microfone da interface"' ($nomes -contains 'Text|Reunião: pelo microfone da interface')
-$caixas = @('Sala', 'Fone', 'Telão' | Where-Object { Acha $id "Aparelho de $_" 'ComboBox' })
+$caixas = @('OUT PA SOM', 'OUT P2 FONE', 'OUT HDMI' | Where-Object { Acha $id "Aparelho de $_" 'ComboBox' })
 Confere 'Sala, Fone e Telao tem a caixa de escolher o aparelho' ($caixas.Count -eq 3) "($($caixas -join ', '))"
 Confere 'Gravacao, Transmissao e Reuniao nao tem caixa de aparelho' (-not (Acha $id 'Aparelho de Gravação') -and -not (Acha $id 'Aparelho de Transmissão') -and -not (Acha $id 'Aparelho de Reunião'))
-Confere 'estado das saidas: Sala sem aparelho' ($nomes -contains 'Text|Sala: sem aparelho')
-Confere 'estado das saidas: Telao procurando o aparelho (o programa segue)' ($nomes -contains 'Text|Telão: procurando o aparelho')
-$fone = @($nomes | Where-Object { $_ -match '^Text\|Fone: tocando' })
+Confere 'estado das saidas: Sala sem aparelho' ($nomes -contains 'Text|OUT PA SOM: sem aparelho')
+Confere 'estado das saidas: Telao procurando o aparelho (o programa segue)' ($nomes -contains 'Text|OUT HDMI: procurando o aparelho')
+$fone = @($nomes | Where-Object { $_ -match '^Text\|OUT P2 FONE: tocando' })
 Confere 'estado das saidas: Fone tocando' ($fone.Count -ge 1) "($($fone -join '; '))"
 
 # ---------- 2. virar chaves
 Diz "--- 2. virar chaves pelo painel"
 $antesB = Trilhas 'Tom B'; $antesMesa = Trilhas 'Mesa de som'
-Clica (Acha $id 'Tom A em Sala: desligada' 'Button') | Out-Null
+Clica (Acha $id 'Tom A em OUT PA SOM: desligada' 'Button') | Out-Null
 $ta = Trilhas 'Tom A'
-Confere 'clicar em Tom A / Sala liga: o botao vira "ligada" e a fonte entra na mistura 4' ((Tem $id 'Tom A em Sala: ligada') -and $ta -eq '1,2,4') "($ta)"
+Confere 'clicar em Tom A / Sala liga: o botao vira "ligada" e a fonte entra na mistura 4' ((Tem $id 'Tom A em OUT PA SOM: ligada') -and $ta -eq '1,2,4') "($ta)"
 Confere 'mudar uma rota nao mexe nas outras fontes' ((Trilhas 'Tom B') -eq $antesB -and (Trilhas 'Mesa de som') -eq $antesMesa) "(Tom B $antesB; Mesa $antesMesa)"
 Foto 'rotas-tom-a-na-sala'
-Clica (Acha $id 'Tom A em Sala: ligada' 'Button') | Out-Null
+Clica (Acha $id 'Tom A em OUT PA SOM: ligada' 'Button') | Out-Null
 $ta = Trilhas 'Tom A'
-Confere 'clicar de novo desliga' ((Tem $id 'Tom A em Sala: desligada') -and $ta -eq '1,2') "($ta)"
+Confere 'clicar de novo desliga' ((Tem $id 'Tom A em OUT PA SOM: desligada') -and $ta -eq '1,2') "($ta)"
 Clica (Acha $id 'Tom B em Gravação: ligada' 'Button') | Out-Null
 $tb = Trilhas 'Tom B'
 Confere 'da para tirar um som so da Gravacao (fica na Transmissao)' ((Tem $id 'Tom B em Gravação: desligada') -and $tb -eq '2') "($tb)"
@@ -204,12 +204,12 @@ Clica (Acha $id 'Tom B em Gravação: desligada' 'Button') | Out-Null
 
 # ---------- 3. travas
 Diz "--- 3. travas"
-Clica (Acha $id 'Mesa de som em Sala: travada, toque para liberar' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em OUT PA SOM: travada, toque para liberar' 'Button') | Out-Null
 $tm = Trilhas 'Mesa de som'
-Confere 'um toque na chave travada (Mesa de som / Sala) nao liga: vira a pergunta "Liberar mesmo?"' ((Tem $id 'Mesa de som em Sala: travada, liberar mesmo?') -and $tm -eq '1,2') "($tm)"
+Confere 'um toque na chave travada (Mesa de som / Sala) nao liga: vira a pergunta "Liberar mesmo?"' ((Tem $id 'Mesa de som em OUT PA SOM: travada, liberar mesmo?') -and $tm -eq '1,2') "($tm)"
 Foto 'rotas-liberar-mesmo'
 Start-Sleep 6
-Confere 'sem o segundo toque, em 5 s a pergunta some e continua travada' ((Tem $id 'Mesa de som em Sala: travada, toque para liberar') -and (Trilhas 'Mesa de som') -eq '1,2')
+Confere 'sem o segundo toque, em 5 s a pergunta some e continua travada' ((Tem $id 'Mesa de som em OUT PA SOM: travada, toque para liberar') -and (Trilhas 'Mesa de som') -eq '1,2')
 Clica (Acha $id 'Zoom da reunião em Reunião: travada' 'Button') | Out-Null
 Confere 'a trava da Reuniao nao tem liberar: o toque nao muda nada' ((Tem $id 'Zoom da reunião em Reunião: travada') -and (Trilhas 'Zoom da reunião') -eq '1,2')
 Pede 'SetInputAudioTracks' @{ inputName = 'Mesa de som'; inputAudioTracks = @{ '4' = $true } } | Out-Null
@@ -220,7 +220,7 @@ Pede 'SetInputAudioTracks' @{ inputName = 'Zoom da reunião'; inputAudioTracks =
 Start-Sleep 2
 $tz = Trilhas 'Zoom da reunião'
 Confere 'Zoom na Reuniao e recusado; no mesmo pedido, Zoom no Fone entra' ($tz -eq '1,2,5') "($tz)"
-Confere 'o painel mostra o que mudou por fora: Zoom no Fone ligado' (Tem $id 'Zoom da reunião em Fone: ligada')
+Confere 'o painel mostra o que mudou por fora: Zoom no Fone ligado' (Tem $id 'Zoom da reunião em OUT P2 FONE: ligada')
 $reg = Registro
 Confere 'registro: 2 linhas de rota travada recusada' (@($reg | Where-Object { $_ -match '\[BW rotas\] .*rota travada recusada' }).Count -eq 2)
 # a mesma fonte apontada para outro programa deixa de ser reuniao: a trava sai
@@ -236,25 +236,25 @@ Foto 'rotas-travas'
 
 # ---------- 3b. liberar a trava da Sala (a mesma entrada pode trazer o notebook do palestrante)
 Diz "--- 3b. liberar a trava da Sala e travar de novo"
-Clica (Acha $id 'Mesa de som em Sala: travada, toque para liberar' 'Button') | Out-Null
-Clica (Acha $id 'Mesa de som em Sala: travada, liberar mesmo?' 'Button') | Out-Null
-Confere 'dois toques liberam: a chave vira uma chave comum, desligada' ((Tem $id 'Mesa de som em Sala: desligada') -and (Trilhas 'Mesa de som') -eq '1,2')
+Clica (Acha $id 'Mesa de som em OUT PA SOM: travada, toque para liberar' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em OUT PA SOM: travada, liberar mesmo?' 'Button') | Out-Null
+Confere 'dois toques liberam: a chave vira uma chave comum, desligada' ((Tem $id 'Mesa de som em OUT PA SOM: desligada') -and (Trilhas 'Mesa de som') -eq '1,2')
 Confere 'liberar nao liga sozinho' ((Trilhas 'Mesa de som') -eq '1,2')
-Confere 'aparece o botao de travar de novo' ([bool](Acha $id 'Travar Mesa de som na Sala de novo' 'Button'))
-Clica (Acha $id 'Mesa de som em Sala: desligada' 'Button') | Out-Null
+Confere 'aparece o botao de travar de novo' ([bool](Acha $id 'Travar Mesa de som no OUT PA SOM de novo' 'Button'))
+Clica (Acha $id 'Mesa de som em OUT PA SOM: desligada' 'Button') | Out-Null
 $tm = Trilhas 'Mesa de som'
-Confere 'liberada, a Mesa de som liga na Sala' ((Tem $id 'Mesa de som em Sala: ligada') -and $tm -eq '1,2,4') "($tm)"
+Confere 'liberada, a Mesa de som liga na Sala' ((Tem $id 'Mesa de som em OUT PA SOM: ligada') -and $tm -eq '1,2,4') "($tm)"
 Foto 'rotas-liberada'
-Clica (Acha $id 'Travar Mesa de som na Sala de novo' 'Button') | Out-Null
+Clica (Acha $id 'Travar Mesa de som no OUT PA SOM de novo' 'Button') | Out-Null
 Start-Sleep 1
 $tm = Trilhas 'Mesa de som'
-Confere 'travar de novo desliga a rota e volta a travar' ((Tem $id 'Mesa de som em Sala: travada, toque para liberar') -and $tm -eq '1,2' -and -not (Acha $id 'Travar Mesa de som na Sala de novo' 'Button')) "($tm)"
+Confere 'travar de novo desliga a rota e volta a travar' ((Tem $id 'Mesa de som em OUT PA SOM: travada, toque para liberar') -and $tm -eq '1,2' -and -not (Acha $id 'Travar Mesa de som no OUT PA SOM de novo' 'Button')) "($tm)"
 $reg = Registro
-Confere 'registro: liberada pelo operador e travada de novo' (@($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': trava da Sala liberada pelo operador" }).Count -eq 1 -and @($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': Sala travada de novo" }).Count -eq 1)
+Confere 'registro: liberada pelo operador e travada de novo' (@($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': trava da OUT PA SOM liberada pelo operador" }).Count -eq 1 -and @($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': OUT PA SOM travada de novo" }).Count -eq 1)
 # deixa liberada e ligada, para conferir que fica salvo com o evento
-Clica (Acha $id 'Mesa de som em Sala: travada, toque para liberar' 'Button') | Out-Null
-Clica (Acha $id 'Mesa de som em Sala: travada, liberar mesmo?' 'Button') | Out-Null
-Clica (Acha $id 'Mesa de som em Sala: desligada' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em OUT PA SOM: travada, toque para liberar' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em OUT PA SOM: travada, liberar mesmo?' 'Button') | Out-Null
+Clica (Acha $id 'Mesa de som em OUT PA SOM: desligada' 'Button') | Out-Null
 $deixei = Trilhas 'Mesa de som'
 
 # ---------- 4. fechar

@@ -232,10 +232,10 @@ Confere 'o Fone esta gravando num arquivo' (Test-Path $arqFone)
 Diz "--- 1. Ouvir o REC"
 Grava
 Trecho 'antes'
-Toca 'Ouvir no Fone o que o REC grava' 800 | Out-Null; Foto '1-ouvindo'
-Confere 'o botao diz que esta ouvindo' (Tem $id 'Ouvindo no Fone o que o REC grava')
+Toca 'Ouvir no OUT P2 FONE o que o REC grava' 800 | Out-Null; Foto '1-ouvindo'
+Confere 'o botao diz que esta ouvindo' (Tem $id 'Ouvindo no OUT P2 FONE o que o REC grava')
 Trecho 'ouvindo'
-Toca 'Ouvindo no Fone o que o REC grava' 800 | Out-Null
+Toca 'Ouvindo no OUT P2 FONE o que o REC grava' 800 | Out-Null
 Trecho 'depois'
 $grav = ParaDeGravar
 
@@ -244,7 +244,7 @@ Aperta $id 'Vídeos'; Start-Sleep 3
 Toca 'Adicionar vídeos' | Out-Null
 ArquivoNaJanela (Join-Path $arqs 'Um.mp4'); Start-Sleep 4
 Toca 'Tocar a conferência' 500 | Out-Null
-Toca 'Ouvir a conferência em Fone' 300 | Out-Null; Foto '2-conferencia'
+Toca 'Ouvir a conferência em OUT P2 FONE' 300 | Out-Null; Foto '2-conferencia'
 Trecho 'conferencia' 2
 Toca 'Conferência muda' 800 | Out-Null
 Trecho 'muda' 2

@@ -179,10 +179,10 @@ Confere 'o botao Rotas abre a tela Som e rotas dentro da janela da mesa (sem jan
 Foto 'som-e-rotas'
 $nomes | Sort-Object -Unique | Set-Content "$Saida\nomes-da-tela.txt" -Encoding UTF8
 Confere 'cada fonte tem o nome (que escolhe), o nivel, o volume e o Aberto/Mudo' ((Frase $id 'Fonte de som: Tom B') -and [bool](Cursor $id 'Volume de Tom A') -and [bool](Cursor $id 'Volume de Tom B') -and (Tem $id 'Tom A: Aberto') -and (Tem $id 'Tom B: Aberto'))
-$volumes = @('Gravação', 'Transmissão', 'Reunião', 'Sala', 'Fone', 'Telão' | Where-Object { Cursor $id "Volume da saída $_" })
-Confere 'cada uma das 6 saidas tem o volume dela, em 100%' ($volumes.Count -eq 6 -and ($nomes -contains 'Text|Volume da saída Fone: 100%') -and ($nomes -contains 'Text|Volume da saída Gravação: 100%')) "($($volumes -join ', '))"
-Confere 'saidas de aparelho mostram o estado: Sala procurando o aparelho (nao existe), Fone e Telao tocando' (($nomes -contains 'Text|Sala: procurando o aparelho') -and [bool](@($nomes | Where-Object { $_ -match '^Text\|Fone: tocando' }).Count) -and [bool](@($nomes | Where-Object { $_ -match '^Text\|Telão: tocando' }).Count))
-Confere 'quem segue o Master, de fabrica: Transmissao, Sala e Telao sim; Fone nao; Gravacao e Reuniao nao tem a chave' ((Tem $id 'Transmissão segue o Master: sim') -and (Tem $id 'Sala segue o Master: sim') -and (Tem $id 'Telão segue o Master: sim') -and (Tem $id 'Fone segue o Master: não') -and -not (Frase $id 'Gravação segue o Master') -and -not (Frase $id 'Reunião segue o Master'))
+$volumes = @('Gravação', 'Transmissão', 'Reunião', 'OUT PA SOM', 'OUT P2 FONE', 'OUT HDMI' | Where-Object { Cursor $id "Volume da saída $_" })
+Confere 'cada uma das 6 saidas tem o volume dela, em 100%' ($volumes.Count -eq 6 -and ($nomes -contains 'Text|Volume da saída OUT P2 FONE: 100%') -and ($nomes -contains 'Text|Volume da saída Gravação: 100%')) "($($volumes -join ', '))"
+Confere 'saidas de aparelho mostram o estado: Sala procurando o aparelho (nao existe), Fone e Telao tocando' (($nomes -contains 'Text|OUT PA SOM: procurando o aparelho') -and [bool](@($nomes | Where-Object { $_ -match '^Text\|OUT P2 FONE: tocando' }).Count) -and [bool](@($nomes | Where-Object { $_ -match '^Text\|OUT HDMI: tocando' }).Count))
+Confere 'quem segue o Master, de fabrica: Transmissao, Sala e Telao sim; Fone nao; Gravacao e Reuniao nao tem a chave' ((Tem $id 'Transmissão segue o Master: sim') -and (Tem $id 'OUT PA SOM segue o Master: sim') -and (Tem $id 'OUT HDMI segue o Master: sim') -and (Tem $id 'OUT P2 FONE segue o Master: não') -and -not (Frase $id 'Gravação segue o Master') -and -not (Frase $id 'Reunião segue o Master'))
 Confere 'os tres modelos estao la: Todos ouvem, Só no fone, Só gravação e ao vivo' ((Tem $id 'Modelo: Todos ouvem') -and (Tem $id 'Modelo: Só no fone') -and (Tem $id 'Modelo: Só gravação e ao vivo'))
 
 # ---------- B. volume e mudo da fonte, conferidos por fora (controle remoto)
@@ -202,16 +202,16 @@ Confere 'Mudo vira Aberto de novo' ($mb -eq $false -and (Tem $id 'Tom B: Aberto'
 Diz "--- C. volume da saida, volume da fonte na saida, volume da fonte e Mudo, medidos no som que saiu no Fone"
 Escolhe $id 'Tom A'
 Confere 'tocar no nome escolhe a fonte: Tom A escolhida, e o pe da tela fala dela' ((Tem $id 'Fonte de som: Tom A (escolhida)') -and ($nomes = Nomes $id) -contains 'Text|Tom A: volume em cada saída')
-Aperta $id 'Tom A em Fone: desligada'; Start-Sleep 4
-PoeCursor $id 'Volume da saída Fone' 50 | Out-Null; Start-Sleep 4
-PoeCursor $id 'Volume de Tom A em Fone' 50 | Out-Null; Start-Sleep 4
+Aperta $id 'Tom A em OUT P2 FONE: desligada'; Start-Sleep 4
+PoeCursor $id 'Volume da saída OUT P2 FONE' 50 | Out-Null; Start-Sleep 4
+PoeCursor $id 'Volume de Tom A em OUT P2 FONE' 50 | Out-Null; Start-Sleep 4
 PoeCursor $id 'Volume de Tom A' -24 | Out-Null; Start-Sleep 4
 Foto 'som-e-rotas-volumes'
-Confere 'a tela escreve os tres volumes: saida Fone 50%, Tom A no Fone 50%, Tom A -12 dB' ((Tem $id 'Volume da saída Fone: 50%') -and (Tem $id 'Volume de Tom A em Fone: 50%') -and (Tem $id 'Volume de Tom A: -12 dB'))
-PoeCursor $id 'Volume de Tom A' 0 | Out-Null; PoeCursor $id 'Volume de Tom A em Fone' 100 | Out-Null; PoeCursor $id 'Volume da saída Fone' 100 | Out-Null; Start-Sleep 4
+Confere 'a tela escreve os tres volumes: saida Fone 50%, Tom A no Fone 50%, Tom A -12 dB' ((Tem $id 'Volume da saída OUT P2 FONE: 50%') -and (Tem $id 'Volume de Tom A em OUT P2 FONE: 50%') -and (Tem $id 'Volume de Tom A: -12 dB'))
+PoeCursor $id 'Volume de Tom A' 0 | Out-Null; PoeCursor $id 'Volume de Tom A em OUT P2 FONE' 100 | Out-Null; PoeCursor $id 'Volume da saída OUT P2 FONE' 100 | Out-Null; Start-Sleep 4
 Aperta $id 'Tom A: Aberto'; Start-Sleep 4
 Aperta $id 'Tom A: Mudo'; Start-Sleep 4
-Aperta $id 'Tom A em Fone: ligada'; Start-Sleep 4
+Aperta $id 'Tom A em OUT P2 FONE: ligada'; Start-Sleep 4
 Analisa @('niveis', $arqFone, '1,0.5,0.25,0.0628,1,0,1,0')
 
 # ---------- D. modelos
@@ -220,7 +220,7 @@ Escolhe $id 'Tom B'
 Aperta $id 'Modelo: Só no fone'
 $tb = Trilhas 'Tom B'
 Confere 'Só no fone: Tom B fica so no Fone (mistura 5)' ($tb -eq '5') "($tb)"
-Confere 'a frase de baixo diz para onde a fonte vai' (Frase $id 'Tom B toca só em: Fone. Não entra em: Gravação, Ao vivo, Reunião, Sala e Telão.')
+Confere 'a frase de baixo diz para onde a fonte vai' (Frase $id 'Tom B toca só em: OUT P2 FONE. Não entra em: Gravação, Ao vivo, Reunião, OUT PA SOM e OUT HDMI.')
 Aperta $id 'Modelo: Só gravação e ao vivo'
 $tb = Trilhas 'Tom B'
 Confere 'Só gravação e ao vivo: Tom B em Gravacao e Transmissao (1 e 2)' ($tb -eq '1,2') "($tb)"
@@ -230,7 +230,7 @@ Confere 'Todos ouvem: Tom B nas 6' ($tb -eq '1,2,3,4,5,6' -and (Frase $id 'Tom B
 Escolhe $id 'Mesa de som'
 Aperta $id 'Modelo: Todos ouvem'
 $tm = Trilhas 'Mesa de som'
-Confere 'modelo nao passa por cima de trava: Mesa de som com Todos ouvem entra em tudo MENOS na Sala (microfonia)' ($tm -eq '1,2,3,5,6' -and (Tem $id 'Mesa de som em Sala: travada, toque para liberar')) "($tm)"
+Confere 'modelo nao passa por cima de trava: Mesa de som com Todos ouvem entra em tudo MENOS na Sala (microfonia)' ($tm -eq '1,2,3,5,6' -and (Tem $id 'Mesa de som em OUT PA SOM: travada, toque para liberar')) "($tm)"
 Aperta $id 'Modelo: Só gravação e ao vivo'
 $ta = Trilhas 'Tom A'
 Confere 'modelo so mexe na fonte escolhida: Tom A continua como estava (1 e 2)' ($ta -eq '1,2') "($ta)"
@@ -240,26 +240,26 @@ Diz "--- E. exemplo do dono: Tom B toca SO no Telao; nao vai para a gravacao, ne
 Aperta $id 'Tom A: Aberto'      # o Tom A sai de cena (mudo): a gravacao so pode ter o que o Tom B mandar
 Escolhe $id 'Tom B'
 Aperta $id 'Modelo: Só no fone'
-Aperta $id 'Tom B em Fone: ligada'
-Aperta $id 'Tom B em Telão: desligada'
-Aperta $id 'Tom B em Sala: desligada'    # a Sala aponta para um aparelho que nao existe: o som dela nao pode cair em outra saida
+Aperta $id 'Tom B em OUT P2 FONE: ligada'
+Aperta $id 'Tom B em OUT HDMI: desligada'
+Aperta $id 'Tom B em OUT PA SOM: desligada'    # a Sala aponta para um aparelho que nao existe: o som dela nao pode cair em outra saida
 $tb = Trilhas 'Tom B'
 Confere 'Tom B ligado so no Telao e na Sala (misturas 4 e 6)' ($tb -eq '4,6') "($tb)"
-Confere 'a frase: Tom B vai para Sala e Telão; nao entra em Gravação, Ao vivo, Reunião e Fone' (Frase $id 'Tom B vai para: Sala e Telão. Não entra em: Gravação, Ao vivo, Reunião e Fone.')
+Confere 'a frase: Tom B vai para Sala e Telão; nao entra em Gravação, Ao vivo, Reunião e Fone' (Frase $id 'Tom B vai para: OUT PA SOM e OUT HDMI. Não entra em: Gravação, Ao vivo, Reunião e OUT P2 FONE.')
 Foto 'som-e-rotas-exemplo'
 Pede 'StartRecord' $null | Out-Null; Start-Sleep 6
 $grav = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 4
 Copy-Item $arqFone (Join-Path $pasta 'fone-agora.f32') -Force; Copy-Item $arqTelao (Join-Path $pasta 'telao-agora.f32') -Force
 if ($grav -and (Test-Path $grav)) { Analisa @('exemplo', $grav, (Join-Path $pasta 'fone-agora.f32'), (Join-Path $pasta 'telao-agora.f32')); Remove-Item $grav -Force -ErrorAction SilentlyContinue } else { Confere 'gravacao do exemplo existe' $false }
-Confere 'a Sala continua procurando o aparelho; o programa segue' ((Nomes $id) -contains 'Text|Sala: procurando o aparelho')
+Confere 'a Sala continua procurando o aparelho; o programa segue' ((Nomes $id) -contains 'Text|OUT PA SOM: procurando o aparelho')
 
 # ---------- F. Segue o Master e o que fica guardado
 Diz "--- F. Segue o Master por saida, e o que fica guardado com o evento"
-Aperta $id 'Fone segue o Master: não'
-Confere 'a chave do Fone vira: Fone segue o Master: sim' (Tem $id 'Fone segue o Master: sim')
-PoeCursor $id 'Volume da saída Telão' 80 | Out-Null
-PoeCursor $id 'Volume de Tom B em Telão' 70 | Out-Null
-Confere 'saida Telao em 80% e Tom B no Telao em 70%' ((Tem $id 'Volume da saída Telão: 80%') -and (Tem $id 'Volume de Tom B em Telão: 70%'))
+Aperta $id 'OUT P2 FONE segue o Master: não'
+Confere 'a chave do Fone vira: Fone segue o Master: sim' (Tem $id 'OUT P2 FONE segue o Master: sim')
+PoeCursor $id 'Volume da saída OUT HDMI' 80 | Out-Null
+PoeCursor $id 'Volume de Tom B em OUT HDMI' 70 | Out-Null
+Confere 'saida Telao em 80% e Tom B no Telao em 70%' ((Tem $id 'Volume da saída OUT HDMI: 80%') -and (Tem $id 'Volume de Tom B em OUT HDMI: 70%'))
 Aperta $id 'Voltar para a mesa'; Start-Sleep 1
 Confere 'Voltar para a mesa: a tela some e a mesa volta, com o botao Rotas' (-not ((Nomes $id) -contains 'Text|Som e rotas') -and [bool](Acha $id 'Rotas' 'Button'))
 Confere 'todos os controles foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
@@ -274,7 +274,7 @@ if (Liga) {
     Pede 'SetCurrentProgramScene' @{ sceneName = 'Plateia' } | Out-Null; Start-Sleep 2
     Clica (Acha $id 'Rotas' 'Button') | Out-Null; Start-Sleep 2
     Escolhe $id 'Tom B'
-    Confere 'ao abrir de novo: Telao em 80%, Tom B no Telao em 70% e o Fone seguindo o Master continuam' ((Tem $id 'Volume da saída Telão: 80%') -and (Tem $id 'Volume de Tom B em Telão: 70%') -and (Tem $id 'Fone segue o Master: sim'))
+    Confere 'ao abrir de novo: Telao em 80%, Tom B no Telao em 70% e o Fone seguindo o Master continuam' ((Tem $id 'Volume da saída OUT HDMI: 80%') -and (Tem $id 'Volume de Tom B em OUT HDMI: 70%') -and (Tem $id 'OUT P2 FONE segue o Master: sim'))
     Confere 'ao abrir de novo: as rotas do Tom B continuam (Sala e Telao)' ((Trilhas 'Tom B') -eq '4,6')
     Foto 'som-e-rotas-reaberto'
     try { $script:ws.Dispose() } catch {}

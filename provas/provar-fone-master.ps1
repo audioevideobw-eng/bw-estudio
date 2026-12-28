@@ -172,8 +172,8 @@ function Master([int]$idp, [int]$meios) { $e = Acha $idp 'Volume do MASTER' 'Sli
 function Segue([int]$idp, [string]$de) {
     # a chave fica na tela Som e rotas: vai, toca e volta para a mesa (onde esta o MASTER)
     Clica (Acha $idp 'Rotas' 'Button') | Out-Null; Start-Sleep 2
-    Aperta $idp "Fone segue o Master: $de"
-    $agora = @(Nomes $idp | Where-Object { $_ -match 'Fone segue o Master: ' }) -join ' ; '
+    Aperta $idp "OUT P2 FONE segue o Master: $de"
+    $agora = @(Nomes $idp | Where-Object { $_ -match 'OUT P2 FONE segue o Master: ' }) -join ' ; '
     Aperta $idp 'Voltar para a mesa'; Start-Sleep 1
     return $agora
 }
@@ -182,12 +182,12 @@ Confere 'na mesa, o MASTER tem volume e Mudo' ([bool](Acha $id 'Volume do MASTER
 Start-Sleep 5                                             # patamar 1: tudo em 0 dB
 Master $id -24 | Out-Null; Start-Sleep 5                  # ainda patamar 1: MASTER em -12 dB e o Fone NAO segue: nao pode mudar
 $e1 = Segue $id 'não'; Start-Sleep 5                      # patamar 2: o Fone passa a seguir: -12 dB
-Confere 'a chave virou: Fone segue o Master: sim' ($e1 -match 'Fone segue o Master: sim') "($e1)"
+Confere 'a chave virou: Fone segue o Master: sim' ($e1 -match 'OUT P2 FONE segue o Master: sim') "($e1)"
 Aperta $id 'Mudo do MASTER: desligado'; Start-Sleep 5     # patamar 3: Mudo do MASTER: silencio no Fone
 Confere 'o botao mostra Mudo do MASTER: LIGADO' ([bool](Acha $id 'Mudo do MASTER: LIGADO'))
 Aperta $id 'Mudo do MASTER: LIGADO'; Start-Sleep 5        # patamar 4: de volta a -12 dB
 $e2 = Segue $id 'sim'; Start-Sleep 5                      # patamar 5: deixa de seguir: volta ao nivel de origem com o MASTER ainda em -12 dB
-Confere 'a chave voltou: Fone segue o Master: não' ($e2 -match 'Fone segue o Master: não') "($e2)"
+Confere 'a chave voltou: Fone segue o Master: não' ($e2 -match 'OUT P2 FONE segue o Master: não') "($e2)"
 Aperta $id 'Mudo do MASTER: desligado'; Start-Sleep 5     # ainda patamar 5: Mudo do MASTER sem seguir: o Fone NAO pode calar
 Aperta $id 'Mudo do MASTER: LIGADO'; Master $id 0 | Out-Null; Start-Sleep 2
 Pede 'SetInputAudioTracks' @{ inputName = 'Tom A'; inputAudioTracks = @{ '1' = $false; '2' = $false; '3' = $false; '4' = $false; '5' = $false; '6' = $false } } | Out-Null
@@ -196,7 +196,7 @@ Foto 'fone-master'
 Confere 'todos os controles foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
 try { $script:ws.Dispose() } catch {}
 $ok = Fecha $pb; Confere 'fechou sozinho' $ok
-Analisa @('niveis', $arqFone, '1,0.2512,0,0.2512,1,0', 'sem seguir: MASTER em 0 dB e depois em -12 dB, o Fone nao muda|seguindo: MASTER em -12 dB|seguindo: Mudo do MASTER|seguindo: Mudo desligado, -12 dB de novo|deixou de seguir: nivel de origem, mesmo com o MASTER em -12 dB e depois em Mudo|rota desligada')
+Analisa @('niveis', $arqFone, '1,0.2512,0,0.2512,1,0', 'sem seguir: MASTER em 0 dB e depois em -12 dB, o OUT P2 FONE nao muda|seguindo: MASTER em -12 dB|seguindo: Mudo do MASTER|seguindo: Mudo desligado, -12 dB de novo|deixou de seguir: nivel de origem, mesmo com o MASTER em -12 dB e depois em Mudo|rota desligada')
 $reg = Registro
 $reg | Where-Object { $_ -match '\[BW master\]|segue' } | Select-Object -Last 12 | ForEach-Object { Diz ("    " + ($_ -replace '^[\d:.]+ ', '')) }
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
