@@ -1,0 +1,283 @@
+﻿=== PROVA DO MULT REC (item M) em 2026-12-28 21:35:31Z ===
+  maquina com 4 nucleos e sem placa de video: tudo no processador (x264), o pior caso
+[PASSOU] abriu, e o controle remoto respondeu 
+--- 1. a janela
+[PASSOU] botao proprio na linha de cima, entre GRAVAR e TRANSMITIR 
+[PASSOU] sem nada marcado, o botao abre a escolha e nao grava 
+[PASSOU] marcado: Claroes 
+[PASSOU] marcado: Plateia 
+[PASSOU] marcado: Voz do palco 
+--- 1b. controle: um REC sozinho, sem MULT REC
+  controle, REC sozinho: 60.1 s, 1 buracos na linha do tempo: 59.933(+134 ms)
+--- 2. um REC inteiro, com o MULT REC ligado tres vezes no meio
+[PASSOU] vez 1: o botao diz que grava 3 inputs (MULT REC: GRAVANDO 3 input(s))
+[PASSOU] vez 1: desligou, e o REC continua 
+[PASSOU] vez 2: o botao diz que grava 3 inputs (MULT REC: GRAVANDO 3 input(s))
+[PASSOU] vez 2: desligou, e o REC continua 
+[PASSOU] vez 3: o botao diz que grava 3 inputs (MULT REC: GRAVANDO 3 input(s))
+[PASSOU] vez 3: desligou, e o REC continua 
+  o programa inteiro: quadros de desenho pulados 726 de 3100; de saida 0 de 1180
+  MULT 001 - 2026-12-28 21-38-43 - Claroes.mp4  0.71 MB
+  MULT 001 - 2026-12-28 21-38-43 - Plateia.mp4  0.62 MB
+  MULT 001 - 2026-12-28 21-38-43 - Voz do palco.wav  5.49 MB
+  MULT 002 - 2026-12-28 21-39-14 - Claroes.mp4  0.71 MB
+  MULT 002 - 2026-12-28 21-39-14 - Plateia.mp4  0.61 MB
+  MULT 002 - 2026-12-28 21-39-14 - Voz do palco.wav  5.38 MB
+  MULT 003 - 2026-12-28 21-39-45 - Claroes.mp4  0.7 MB
+  MULT 003 - 2026-12-28 21-39-45 - Plateia.mp4  0.62 MB
+  MULT 003 - 2026-12-28 21-39-45 - Voz do palco.wav  5.43 MB
+[PASSOU] tres rodadas de tres arquivos, numeradas 001, 002 e 003, nenhum por cima do outro (9)
+[PASSOU] o REC abriu inteiro, sem parar (99.3 s, 2980 quadros)
+[PASSOU] o REC nao perdeu quadro na linha do tempo (0 buracos: )
+[PASSOU] a imagem do REC andou sem falha: um clarao por segundo do comeco ao fim (99 claroes; intervalo de 0.933 a 1.067 s)
+[PASSOU] o som do REC andou sem falha: um bipe por segundo (99 bipes)
+  REFERENCIA, o REC: som menos imagem de -129 a -20 ms, media -68
+[PASSOU] abre inteiro: MULT 001 - 2026-12-28 21-38-43 - Claroes.mp4 (19.97 s de imagem, 599 quadros, 0 buracos; som 19.95 e 19.95 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 001 - 2026-12-28 21-38-43 - Claroes.mp4 
+[PASSOU] o som original esta no mesmo lugar do som do REC: MULT 001 - 2026-12-28 21-38-43 - Claroes.mp4 (20 bipes; faixa 1 menos faixa 2 de 0.0 a 0.1 ms)
+[FALHOU] som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): MULT 001 - 2026-12-28 21-38-43 - Claroes.mp4 (19 claroes; som menos imagem de -96 a -63 ms, media -77; no REC -68)
+[PASSOU] abre inteiro: MULT 001 - 2026-12-28 21-38-43 - Plateia.mp4 (20.00 s de imagem, 600 quadros, 0 buracos; som 19.95 e 19.95 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 001 - 2026-12-28 21-38-43 - Plateia.mp4 
+[PASSOU] abre inteiro: MULT 001 - 2026-12-28 21-38-43 - Voz do palco.wav (19.97 s, pico 0.300, 440 Hz, sobra 0.0000)
+[PASSOU] WAV no volume original e sem buraco nem estalo: MULT 001 - 2026-12-28 21-38-43 - Voz do palco.wav 
+[PASSOU] abre inteiro: MULT 002 - 2026-12-28 21-39-14 - Claroes.mp4 (19.50 s de imagem, 585 quadros, 0 buracos; som 19.50 e 19.50 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 002 - 2026-12-28 21-39-14 - Claroes.mp4 
+[PASSOU] o som original esta no mesmo lugar do som do REC: MULT 002 - 2026-12-28 21-39-14 - Claroes.mp4 (20 bipes; faixa 1 menos faixa 2 de -13.5 a 0.0 ms)
+  (o REC escorregou no meio, e o som original seguiu reto: 0 0 -0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -13)
+[FALHOU] som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): MULT 002 - 2026-12-28 21-39-14 - Claroes.mp4 (19 claroes; som menos imagem de -129 a -63 ms, media -73; no REC -68)
+[PASSOU] abre inteiro: MULT 002 - 2026-12-28 21-39-14 - Plateia.mp4 (19.50 s de imagem, 585 quadros, 0 buracos; som 19.50 e 19.50 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 002 - 2026-12-28 21-39-14 - Plateia.mp4 
+[PASSOU] abre inteiro: MULT 002 - 2026-12-28 21-39-14 - Voz do palco.wav (19.57 s, pico 0.300, 440 Hz, sobra 0.2997, de 0.000 a 0.021 s)
+[PASSOU] WAV no volume original e sem buraco nem estalo: MULT 002 - 2026-12-28 21-39-14 - Voz do palco.wav 
+[PASSOU] abre inteiro: MULT 003 - 2026-12-28 21-39-45 - Claroes.mp4 (19.70 s de imagem, 591 quadros, 0 buracos; som 19.69 e 19.69 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 003 - 2026-12-28 21-39-45 - Claroes.mp4 
+[PASSOU] o som original esta no mesmo lugar do som do REC: MULT 003 - 2026-12-28 21-39-45 - Claroes.mp4 (19 bipes; faixa 1 menos faixa 2 de -24.0 a 0.1 ms)
+  (o REC escorregou no meio, e o som original seguiu reto: 0 -2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -24 0 0)
+[FALHOU] som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): MULT 003 - 2026-12-28 21-39-45 - Claroes.mp4 (18 claroes; som menos imagem de -129 a -63 ms, media -74; no REC -68)
+[PASSOU] abre inteiro: MULT 003 - 2026-12-28 21-39-45 - Plateia.mp4 (19.77 s de imagem, 593 quadros, 0 buracos; som 19.71 e 19.71 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 003 - 2026-12-28 21-39-45 - Plateia.mp4 
+[PASSOU] abre inteiro: MULT 003 - 2026-12-28 21-39-45 - Voz do palco.wav (19.77 s, pico 0.300, 440 Hz, sobra 0.2994, de 0.000 a 0.038 s)
+[PASSOU] WAV no volume original e sem buraco nem estalo: MULT 003 - 2026-12-28 21-39-45 - Voz do palco.wav 
+[PASSOU] os tres arquivos da rodada MULT 001 tem o mesmo tamanho (19.97, 20.00, 19.97 s)
+[PASSOU] os tres arquivos da rodada MULT 002 tem o mesmo tamanho (19.50, 19.50, 19.57 s)
+[PASSOU] os tres arquivos da rodada MULT 003 tem o mesmo tamanho (19.70, 19.77, 19.77 s)
+--- 3. com ele ligado: tirar um so para aquele; apagar um input fecha o arquivo dele; fechar o programa fecha os outros
+[PASSOU] a escolha abre tambem pelos Ajustes, com ele gravando 
+[PASSOU] desmarcar a Voz do palco: os outros dois continuam 
+[PASSOU] marcar de novo: volta a gravar, em arquivo novo 
+[PASSOU] input apagado com ele ligado: o arquivo dele fecha e os outros seguem 
+  antes de fechar: MULT 004 - 2026-12-28 21-40-36 - Claroes.mp4 0
+[PASSOU] fechou sozinho com o MULT REC ligado 
+  folga na linha do tempo (de 59.533 s): 59.467(+67 ms)
+[PASSOU] abre inteiro: MULT 004 - 2026-12-28 21-40-36 - Claroes.mp4 (59.57 s de imagem, 1786 quadros, 0 buracos; som 59.52 e 59.52 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 004 - 2026-12-28 21-40-36 - Claroes.mp4 
+[PASSOU] o som original esta no mesmo lugar do som do REC: MULT 004 - 2026-12-28 21-40-36 - Claroes.mp4 (59 bipes; faixa 1 menos faixa 2 de -24.0 a 0.0 ms)
+  (o REC escorregou no meio, e o som original seguiu reto: 0 0 0 0 -0 -0 -0 0 0 -0 0 0 0 -0 -2 0 0 0 0 0 0 -0 -0 0 0 0 0 0 0 -0 -5 0 0 0 0 0 0 -24 -0 0 0 0 0 0 0 -0 -0 0 0 0 0 0 0 0 -0 0 0 0 0)
+[FALHOU] som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): MULT 004 - 2026-12-28 21-40-36 - Claroes.mp4 (58 claroes; som menos imagem de -129 a -63 ms, media -73; no REC -68)
+[PASSOU] abre inteiro: MULT 004 - 2026-12-28 21-40-36 - Plateia.mp4 (47.13 s de imagem, 1414 quadros, 0 buracos; som 47.08 e 47.08 s)
+[PASSOU] sem quadro perdido, e som e imagem do mesmo tamanho: MULT 004 - 2026-12-28 21-40-36 - Plateia.mp4 
+[PASSOU] abre inteiro: MULT 004 - 2026-12-28 21-40-36 - Voz do palco.wav (21.32 s, pico 0.300, 440 Hz, sobra 0.2987, de 0.000 a 0.088 s)
+[PASSOU] WAV no volume original e sem buraco nem estalo: MULT 004 - 2026-12-28 21-40-36 - Voz do palco.wav 
+[PASSOU] abre inteiro: MULT 004 - 2026-12-28 21-41-15 - Voz do palco.wav (20.76 s, pico 0.300, 440 Hz, sobra 0.2986, de 0.000 a 0.096 s)
+[PASSOU] WAV no volume original e sem buraco nem estalo: MULT 004 - 2026-12-28 21-41-15 - Voz do palco.wav 
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 001 - 2026-12-28 21-38-43 - Plateia.mp4'...
+  registro: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 001 - 2026-12-28 21-38-43 - Claroes.mp4'...
+  registro: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+  registro: [BW mult rec] LIGADO, rodada 1: 3 input(s)
+  registro: [BW mult rec] DESLIGADO, rodada 1, depois de 19 s
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 21
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 17 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 712 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 602
+  registro: Output 'BW MULT REC': Total drawn frames: 358 (624 attempted)
+  registro: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 266 (42.6%)
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 10
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 16 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 619 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 602
+  registro: Output 'BW MULT REC': Total drawn frames: 358 (624 attempted)
+  registro: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 266 (42.6%)
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 0 ms.
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 002 - 2026-12-28 21-39-14 - Plateia.mp4'...
+  registro: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 002 - 2026-12-28 21-39-14 - Claroes.mp4'...
+  registro: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+  registro: [BW mult rec] LIGADO, rodada 2: 3 input(s)
+  registro: [BW mult rec] DESLIGADO, rodada 2, depois de 19 s
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 10
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 16 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 606 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 588
+  registro: Output 'BW MULT REC': Total drawn frames: 387 (611 attempted)
+  registro: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 224 (36.7%)
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 20
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 16 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 708 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 588
+  registro: Output 'BW MULT REC': Total drawn frames: 387 (611 attempted)
+  registro: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 224 (36.7%)
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 003 - 2026-12-28 21-39-45 - Plateia.mp4'...
+  registro: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 003 - 2026-12-28 21-39-45 - Claroes.mp4'...
+  registro: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+  registro: [BW mult rec] LIGADO, rodada 3: 3 input(s)
+  registro: [BW mult rec] DESLIGADO, rodada 3, depois de 19 s
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 19
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 16 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 702 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 594
+  registro: Output 'BW MULT REC': Total drawn frames: 391 (615 attempted)
+  registro: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 224 (36.4%)
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 10
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 16 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 613 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 595
+  registro: Output 'BW MULT REC': Total drawn frames: 392 (616 attempted)
+  registro: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 224 (36.4%)
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 6 ms.
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 17 ms.
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 004 - 2026-12-28 21-40-36 - Plateia.mp4'...
+  registro: [BW mult rec] gravando 'Plateia' com H.264, processador (0 som(ns) do input, mais o som do REC)
+  registro: [x264 encoder: 'BW MULT REC imagem'] preset: veryfast
+  registro: [x264 encoder: 'BW MULT REC imagem'] profile: high
+  registro: [x264 encoder: 'BW MULT REC imagem'] settings:
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do input'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [FFmpeg aac encoder: 'BW MULT REC som do REC'] bitrate: 256, channels: 2, channel_layout: stereo, track: 1
+  registro: [mp4 output: 'BW MULT REC'] Writing Hybrid MP4/MOV file 'C:/Users/RUNNER~1/AppData/Local/Temp/bw-camadas/mult/MULT 004 - 2026-12-28 21-40-36 - Claroes.mp4'...
+  registro: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+  registro: [BW mult rec] LIGADO, rodada 4: 3 input(s)
+  registro: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 25
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 36 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 1458 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 1416
+  registro: Output 'BW MULT REC': Total drawn frames: 1026 (1437 attempted)
+  registro: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 411 (28.6%)
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+  registro: [BW mult rec] DESLIGADO, rodada 4, depois de 59 s
+  registro: [mp4 muxer: 'BW MULT REC'] Flushing final fragment...
+  registro: [mp4 muxer: 'BW MULT REC'] Number of fragments: 58
+  registro: [mp4 muxer: 'BW MULT REC'] Full moov size: 46 KiB
+  registro: [mp4 muxer: 'BW MULT REC'] Final mdat size: 2133 KiB
+  registro: Output 'BW MULT REC': stopping
+  registro: Output 'BW MULT REC': Total frames output: 1789
+  registro: Output 'BW MULT REC': Total drawn frames: 1365 (1811 attempted)
+  registro: Output 'BW MULT REC': Number of lagged frames due to rendering lag/stalls: 446 (24.6%)
+  registro: [mp4 output: 'BW MULT REC'] Waiting for file writer to finish...
+  registro: [mp4 output: 'BW MULT REC'] File output complete. Finalization took 1 ms.
+  registro:      ┣encode(BW MULT REC som do REC): min=0.035 ms, median=0.672 ms, max=4.632 ms, 99th percentile=3.845 ms, 0.0531354 calls per parent call
+  registro:      ┣encode(BW MULT REC som do REC): min=0.015 ms, median=0.629 ms, max=4.507 ms, 99th percentile=3.828 ms, 0.0531354 calls per parent call
+  registro:      ┣encode(BW MULT REC som do REC): min=0.022 ms, median=0.673 ms, max=13.422 ms, 99th percentile=3.31 ms, 0.0521564 calls per parent call
+  registro:      ┣encode(BW MULT REC som do REC): min=0.007 ms, median=0.631 ms, max=13.298 ms, 99th percentile=3.224 ms, 0.0513406 calls per parent call
+  registro:      ┣encode(BW MULT REC som do REC): min=0.018 ms, median=0.662 ms, max=4.549 ms, 99th percentile=4.054 ms, 0.052102 calls per parent call
+  registro:      ┣encode(BW MULT REC som do REC): min=0.015 ms, median=0.673 ms, max=5.226 ms, 99th percentile=4.036 ms, 0.0520476 calls per parent call
+  registro:      ┣encode(BW MULT REC som do REC): min=0.014 ms, median=0.661 ms, max=13.131 ms, 99th percentile=4.105 ms, 0.122206 calls per parent call
+  registro:      ┗encode(BW MULT REC som do REC): min=0.016 ms, median=0.677 ms, max=8.42 ms, 99th percentile=2.994 ms, 0.154022 calls per parent call
+  registro: audio_thread(BW MULT REC Plateia): min=0.018 ms, median=0.171 ms, max=0.374 ms, 99th percentile=0.216 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.029 ms, median=0.135 ms, max=0.244 ms, 99th percentile=0.158 ms
+  registro: audio_thread(BW MULT REC Claroes): min=0.018 ms, median=0.171 ms, max=3.954 ms, 99th percentile=3.489 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.018 ms, median=0.136 ms, max=3.914 ms, 99th percentile=3.459 ms
+  registro: audio_thread(BW MULT REC Voz do palco): min=0.017 ms, median=0.056 ms, max=87.143 ms, 99th percentile=0.207 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.137 ms, median=0.188 ms, max=14.474 ms, 99th percentile=7.289 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.139 ms, median=0.216 ms, max=23.08 ms, 99th percentile=13.549 ms
+  registro: audio_thread(BW MULT REC Plateia): min=0.019 ms, median=0.169 ms, max=0.943 ms, 99th percentile=0.227 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.017 ms, median=0.135 ms, max=0.297 ms, 99th percentile=0.161 ms
+  registro: audio_thread(BW MULT REC Claroes): min=0.018 ms, median=0.158 ms, max=10.172 ms, 99th percentile=3.665 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.014 ms, median=0.124 ms, max=10.141 ms, 99th percentile=3.631 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.139 ms, median=0.185 ms, max=11.611 ms, 99th percentile=9.47 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.14 ms, median=0.217 ms, max=19.68 ms, 99th percentile=13.138 ms
+  registro: audio_thread(BW MULT REC Plateia): min=0.018 ms, median=0.163 ms, max=6.676 ms, 99th percentile=0.21 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.015 ms, median=0.129 ms, max=0.214 ms, 99th percentile=0.158 ms
+  registro: audio_thread(BW MULT REC Claroes): min=0.016 ms, median=0.152 ms, max=4.228 ms, 99th percentile=3.167 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.009 ms, median=0.12 ms, max=4.198 ms, 99th percentile=3.135 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.136 ms, median=0.184 ms, max=11.494 ms, 99th percentile=11.293 ms
+  registro: audio_thread(BW MULT REC Voz do palco): min=0.02 ms, median=0.062 ms, max=65.283 ms, 99th percentile=0.231 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.138 ms, median=0.213 ms, max=20.584 ms, 99th percentile=12.98 ms
+  registro: audio_thread(BW MULT REC Plateia): min=0.018 ms, median=0.172 ms, max=5.134 ms, 99th percentile=0.234 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.02 ms, median=0.137 ms, max=0.205 ms, 99th percentile=0.161 ms
+  registro: audio_thread(BW MULT REC Claroes): min=0.019 ms, median=0.16 ms, max=5.48 ms, 99th percentile=3.702 ms
+  registro:      ┣encode(BW MULT REC som do input): min=0.025 ms, median=0.126 ms, max=4.849 ms, 99th percentile=3.595 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.137 ms, median=0.197 ms, max=20.348 ms, 99th percentile=11.086 ms
+  registro:      ┣encode(BW MULT REC imagem): min=0.136 ms, median=0.246 ms, max=21.1 ms, 99th percentile=13.221 ms
+  registro: audio_thread(BW MULT REC Voz do palco): min=0.02 ms, median=0.059 ms, max=0.325 ms, 99th percentile=0.244 ms
+[PASSOU] sem vazamento de memoria (0)
+[PASSOU] nenhuma queda registrada 
+--- 4. aberto de novo: as marcas voltam com o evento; comecar junto com o REC
+[PASSOU] abriu desligado 
+[PASSOU] opcao "comecar junto com o REC": ligou com o GRAVAR, com os inputs marcados antes 
+[PASSOU] e parou com ele 
+[PASSOU] fechou sozinho (segunda abertura) 
+  registro: [BW mult rec] gravando 'Claroes' com H.264, processador (1 som(ns) do input, mais o som do REC)
+  registro: [BW mult rec] gravando 'Voz do palco' (so som, WAV 24 bits)
+  registro: [BW mult rec] LIGADO, rodada 1: 2 input(s)
+  registro: [BW mult rec] DESLIGADO, rodada 1, depois de 9 s
+[PASSOU] todos os controles foram achados (0 nao achados)
+=== FIM: 4 falha(s) ===
+  falhou: som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): MULT 001 - 2026-12-28 21-38-43 - Claroes.mp4 (19 claroes; som menos imagem de -96 a -63 ms, media -77; no REC -68)
+  falhou: som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): MULT 002 - 2026-12-28 21-39-14 - Claroes.mp4 (19 claroes; som menos imagem de -129 a -63 ms, media -73; no REC -68)
+  falhou: som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): MULT 003 - 2026-12-28 21-39-45 - Claroes.mp4 (18 claroes; som menos imagem de -129 a -63 ms, media -74; no REC -68)
+  falhou: som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): MULT 004 - 2026-12-28 21-40-36 - Claroes.mp4 (58 claroes; som menos imagem de -129 a -63 ms, media -73; no REC -68)
