@@ -1,0 +1,18 @@
+﻿=== PROVA da tela SOM E ROTAS (3.14 no desenho) em 2026-12-28 07:07:32Z ===
+=== CONTROLE DO TOM A (por que ele falha um quarto de segundo no comeco da gravacao) em 2026-12-28 07:07:32Z ===
+maquina do GitHub, sem aparelho de som e com uma tela so: Fone e Telao saem para arquivos de bancada; um canto da tela faz as vezes de saida de video
+limite, o mesmo da prova da noite: o Tom A (440 Hz) nao pode mudar mais de 1 dB em nenhum quarto de segundo do arquivo
+  [SEM 1] TOM A inteiro: 440 Hz de -9.1 a -9.0 dB (pior aos 1.00 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.1 a -9.0 dB; maior salto no trecho 0.068 (normal 0.068); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0
+  [SEM 2] TOM A inteiro: 440 Hz de -9.1 a -9.0 dB (pior aos 1.00 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.1 a -9.0 dB; maior salto no trecho 0.068 (normal 0.068); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0
+  [SEM 3] TOM A inteiro: 440 Hz de -9.1 a -9.0 dB (pior aos 1.75 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.1 a -9.0 dB; maior salto no trecho 0.067 (normal 0.067); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0
+  [SEM 4] TOM A inteiro: 440 Hz de -9.1 a -9.0 dB (pior aos 1.00 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.0 a -9.0 dB; maior salto no trecho 0.067 (normal 0.067); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0
+  [SEM 5] TOM A inteiro: 440 Hz de -9.1 a -9.0 dB (pior aos 1.00 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.0 a -9.0 dB; maior salto no trecho 0.067 (normal 0.067); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0
+  [COM 1] TOM A inteiro: 440 Hz de -9.1 a -9.0 dB (pior aos 1.50 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.0 a -9.0 dB; maior salto no trecho 0.067 (normal 0.067); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0 | Mistura aberta: True
+  [COM 2] TOM A inteiro: 440 Hz de -9.0 a -9.0 dB (pior aos 11.75 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.0 a -9.0 dB; maior salto no trecho 0.066 (normal 0.066); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0 | Mistura aberta: True
+  [COM 3] TOM A inteiro: 440 Hz de -9.1 a -9.0 dB (pior aos 1.00 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.1 a -9.0 dB; maior salto no trecho 0.068 (normal 0.068); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0 | Mistura aberta: True
+  [COM 4] TOM A inteiro: 440 Hz de -9.1 a -9.0 dB (pior aos 2.00 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.1 a -9.0 dB; maior salto no trecho 0.067 (normal 0.067); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0 | Mistura aberta: True
+  [COM 5] TOM A inteiro: 440 Hz de -9.0 a -9.0 dB (pior aos 8.00 s; faltou por uns 0 ms); TOM B inteiro: 1000 Hz de -9.0 a -9.0 dB; maior salto no trecho 0.066 (normal 0.066); arquivo de 13.9 s | quadros atrasados: 0 | avisos de fila de som no registro: 0 | Mistura aberta: True
+RESULTADO: SEM a Mistura aberta, o Tom A caiu em 0 de 5 gravacoes; COM ela aberta, em 0 de 5
+[PASSOU] SEM a Mistura aberta: o Tom A nao cai em nenhuma das gravacoes (0 de 5)
+[PASSOU] COM a Mistura aberta: o Tom A nao cai em nenhuma das gravacoes (0 de 5)
+=== FIM: 0 falha(s) ===
