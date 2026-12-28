@@ -43,8 +43,15 @@ public:
 	std::function<void()> aoVoltar;
 	QSize sizeHint() const override;
 
+signals:
+	/* os dois botões do canto do cabeçalho. O Som da gravação o painel já abre sozinho (BWMistura::Abrir);
+	 * a janela Reunião é da mesa: ligue PedirReuniao no MostrarReuniao. */
+	void PedirSomDaGravacao();
+	void PedirReuniao();
+
 private:
 	QWidget *miolo = nullptr;
+	QWidget *cantoDosBotoes = nullptr;
 	struct Linha {
 		OBSWeakSource fonte;
 		QWidget *quadro = nullptr;

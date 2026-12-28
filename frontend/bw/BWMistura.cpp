@@ -1,5 +1,5 @@
 /******************************************************************************
-    BW Estúdio ao vivo: MISTURA DA GRAVAÇÃO (item B da noite de 28/12).
+    BW Estúdio ao vivo: SOM DA GRAVAÇÃO (item B da noite de 28/12; chamava-se Mistura da gravação até 28/12 09h50).
     Criado em 28/12/2026 pela BW Audiovisual. GPL v2 ou posterior, como o resto.
 ******************************************************************************/
 #include "BWEstilo.hpp"
@@ -32,14 +32,14 @@ QPointer<BWJanela> gJanela;
 BWMistura::BWMistura(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("bwMistura");
-	setAccessibleName(T("Mistura da gravação"));
+	setAccessibleName(T("Som da gravação"));
 	setStyleSheet(BWEstilos::Folha("bwMistura"));
 
 	QVBoxLayout *tudo = new QVBoxLayout(this);
 	tudo->setContentsMargins(14, 12, 14, 12);
 	tudo->setSpacing(8);
 
-	QLabel *titulo = new QLabel(T("Mistura da gravação"), this);
+	QLabel *titulo = new QLabel(T("Som da gravação"), this);
 	titulo->setObjectName("bwTituloDaTela");
 	tudo->addWidget(titulo);
 	QLabel *apoio = new QLabel(T("Marcada, a fonte entra no arquivo. Vale gravando, sem parar o arquivo. Não muda a transmissão nem as saídas."), this);
@@ -52,7 +52,7 @@ BWMistura::BWMistura(QWidget *parent) : QWidget(parent)
 	estado = new QLabel(this);
 	estado->setObjectName("bwNota");
 	topo->addWidget(estado, 1);
-	usarPropria = new QPushButton(T("Usar a mistura própria"), this);
+	usarPropria = new QPushButton(T("Gravar o que eu marcar aqui"), this);
 	usarPropria->setObjectName("bwForte");
 	usarPropria->setFocusPolicy(Qt::NoFocus);
 	usarPropria->setToolTip(T("O REC passa a gravar o que estiver marcado aqui, fonte por fonte"));
@@ -107,7 +107,7 @@ void BWMistura::Abrir(QWidget *perto)
 {
 	if (!gJanela) {
 		QWidget *dona = perto ? perto->window() : nullptr;
-		gJanela = new BWJanela("mistura", T("Mistura da gravação"), new BWMistura(), dona);
+		gJanela = new BWJanela("mistura", T("Som da gravação"), new BWMistura(), dona);
 	}
 	gJanela->Mostrar();
 	gJanela->raise();
@@ -199,9 +199,9 @@ void BWMistura::Acertar()
 	const bool propria = atual.tipo == BWRecSom::Propria;
 	const bool gravando = obs_frontend_recording_active();
 
-	const QString dito = propria ? (gravando ? T("GRAVANDO a mistura própria: o que você marcar muda no arquivo agora")
-						 : T("O REC grava a mistura própria: o que está marcado"))
-				     : T("O REC grava %1. Para escolher fonte por fonte, use a mistura própria.").arg(BWRecSom::Titulo(atual));
+	const QString dito = propria ? (gravando ? T("GRAVANDO o que está marcado aqui: o que você marcar muda no arquivo agora")
+						 : T("O REC grava o que está marcado aqui"))
+				     : T("O REC grava %1. Para escolher fonte por fonte, toque em Gravar o que eu marcar aqui.").arg(BWRecSom::Titulo(atual));
 	if (estado->text() != dito) {
 		estado->setText(dito);
 		estado->setAccessibleName(dito);

@@ -13,6 +13,7 @@
 
 #include <QApplication>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QMainWindow>
 #include <QMetaObject>
 #include <QLabel>
@@ -337,9 +338,28 @@ BWRotasDeVideo::BWRotasDeVideo(QWidget *parent) : QWidget(parent)
 	QVBoxLayout *tudo = new QVBoxLayout(this);
 	tudo->setContentsMargins(14, 12, 14, 12);
 	tudo->setSpacing(8);
+	QHBoxLayout *alto = new QHBoxLayout();
+	alto->setSpacing(8);
 	QLabel *titulo = new QLabel(T("Rotas de vídeo"), this);
 	titulo->setObjectName("bwTituloDaTela");
-	tudo->addWidget(titulo);
+	alto->addWidget(titulo);
+	alto->addStretch(1);
+	/* pedido do dono (28/12): daqui se chega às Saídas e ao REC. Quem abre as janelas é a mesa, pelos dois sinais. */
+	QPushButton *paraSaidas = new QPushButton(T("SAÍDAS"), this);
+	paraSaidas->setObjectName("bwForte");
+	paraSaidas->setFocusPolicy(Qt::NoFocus);
+	paraSaidas->setAccessibleName(T("Abrir Saídas"));
+	paraSaidas->setToolTip(T("As telas ligadas neste computador: enquadrar, janela ou tela cheia"));
+	connect(paraSaidas, &QPushButton::clicked, this, [this]() { emit PedirSaidas(); });
+	alto->addWidget(paraSaidas);
+	QPushButton *paraRec = new QPushButton(T("REC"), this);
+	paraRec->setObjectName("bwForte");
+	paraRec->setFocusPolicy(Qt::NoFocus);
+	paraRec->setAccessibleName(T("Abrir REC"));
+	paraRec->setToolTip(T("Pasta, formato e qualidade da gravação"));
+	connect(paraRec, &QPushButton::clicked, this, [this]() { emit PedirRec(); });
+	alto->addWidget(paraRec);
+	tudo->addLayout(alto);
 	QLabel *apoio = new QLabel(T("Cada saída mostra uma imagem: marque a linha na coluna dela. Marcar não liga a tela; ligue no alto da coluna."), this);
 	apoio->setObjectName("bwNota");
 	apoio->setWordWrap(true);

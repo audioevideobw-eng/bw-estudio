@@ -83,6 +83,8 @@ public:
 
 signals:
 	void Aviso(const QString &texto);
+	void PedirSaidas(); /* botão SAÍDAS no alto: a mesa abre a tela Saídas */
+	void PedirRec();    /* botão REC no alto: a mesa abre a tela do REC */
 
 private:
 	struct Linha {
