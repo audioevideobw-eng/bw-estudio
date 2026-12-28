@@ -283,7 +283,7 @@ if ($grav -and (Test-Path $grav)) {
 } else { Confere 'o arquivo da gravacao existe' $false }
 Aperta $id 'Desmarcar todas'; Start-Sleep 2
 Confere 'Desmarcar todas: a tela avisa que o arquivo sai sem som, e nenhuma fonte fica na Gravacao' ((Frase $id 'Nenhuma fonte marcada: o arquivo sai sem som') -and (Trilhas 'Tom A') -notmatch '^1' -and (Trilhas 'Tom B') -notmatch '^1')
-Aperta $id 'Marcar todas'; Start-Sleep 2
+Aperta $id 'Marcar todos'; Start-Sleep 2
 Confere 'Marcar todas: voltam' ((Trilhas 'Tom A') -match '^1' -and (Trilhas 'Tom B') -match '^1')
 
 Confere 'fechou a janela Mistura da gravação pelo X' (FechaJanela 'Mistura da gravação')
