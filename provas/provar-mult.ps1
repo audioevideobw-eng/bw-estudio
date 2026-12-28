@@ -260,7 +260,7 @@ $arqs = Arquivos; $arqs | ForEach-Object { Diz "  $($_.Name)  $([math]::Round($_
 Confere 'tres rodadas de tres arquivos, numeradas 001, 002 e 003, nenhum por cima do outro' ($arqs.Count -eq 9 -and @($arqs | Where-Object { $_.Name -match '^MULT 00[123] - ' }).Count -eq 9) "($($arqs.Count))"
 function Olha([string[]]$argumentos) { $s = & python $py @argumentos 2>&1; foreach ($l in $s) { $l = "$l"; Diz $l; if ($l -match '^\[FALHOU\] (.*)$') { $falhas.Add($Matches[1]) } }; if (-not (@($s | Where-Object { "$_" -match '^\[(PASSOU|FALHOU)\]' }).Count)) { Confere "a analise ($($argumentos[0])) terminou" $false } }
 Olha @('rec', $g)
-Olha @('trechos', $mult)
+Olha @('trechos', $mult, (Join-Path (Split-Path $g) 'folga.json'))
 
 Diz '--- 3. com ele ligado: tirar um so para aquele; apagar um input fecha o arquivo dele; fechar o programa fecha os outros'
 Get-ChildItem $mult -File | Remove-Item -Force
@@ -278,7 +278,7 @@ Start-Sleep 5
 Get-ChildItem $mult -File | Where-Object { $_.Name -like '*Claroes*' } | ForEach-Object { Diz "  antes de fechar: $($_.Name) $($_.Length)" }
 try { $script:ws.Dispose() } catch {}
 Confere 'fechou sozinho com o MULT REC ligado' (Fecha $pb)
-Olha @('inteiros', $mult)
+Olha @('inteiros', $mult, (Join-Path (Split-Path $g) 'folga.json'))
 $reg = Registro; $reg | ForEach-Object { $_ -replace [regex]::Escape($senha), '(senha)' } | Set-Content "$Saida\registro.txt" -Encoding UTF8
 $reg | Where-Object { $_ -match 'BW mult rec' } | ForEach-Object { Diz ('  registro: ' + ($_ -replace '^[\d:.]+ ', '')) }
 $vaz = "$(@($reg | Where-Object { $_ -match 'Number of memory leaks: (\d+)' }) | Select-Object -Last 1)" -replace '^.*leaks: ', ''; Confere 'sem vazamento de memoria' ($vaz -eq '0') "($vaz)"
@@ -296,6 +296,7 @@ $g2 = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 4
 Confere 'e parou com ele' ([bool](Alvo 'MULT REC: desligado') -and (Arquivos).Count -eq 2)
 try { $script:ws.Dispose() } catch {}
 Confere 'fechou sozinho (segunda abertura)' (Fecha $pb)
+Registro | Where-Object { $_ -match '\[BW mult rec\]' } | ForEach-Object { Diz ('  registro: ' + ($_ -replace '^[\d:.]+ ', '')) }
 Confere 'todos os controles foram achados' ($script:semControle -eq 0) "($($script:semControle) nao achados)"
 Diz "=== FIM: $($falhas.Count) falha(s) ==="
 $falhas | ForEach-Object { Diz "  falhou: $_" }

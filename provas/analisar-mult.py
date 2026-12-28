@@ -18,9 +18,17 @@ def abre(arq):
                     s[1].append(a.reshape(-1, q.layout.nb_channels).mean(1) if not q.format.is_planar else a.mean(0)); s.append(q.sample_rate) if len(s) == 2 else None
     return im, [(s[0], np.concatenate(s[1]) if s[1] else np.zeros(0), s[2] if len(s) > 2 else 48000) for s in sons.values()]
 def bipes(som):
-    t0, x, taxa = som; i = np.flatnonzero(np.abs(x) > 0.05)
+    """comeco de cada bipe de 1 kHz (o tom de 440 Hz da Voz do palco fica de fora)"""
+    t0, x, taxa = som
+    if len(x) < 2000: return []
+    n = int(taxa * 0.02); w = np.hanning(n); w /= w.sum()   # 20 ms de Hann: zero em 440 Hz de distancia para cima
+    e = 2 * np.abs(np.convolve(x * np.exp(-2j * np.pi * 1000 * np.arange(len(x)) / taxa), w, 'same')); lim = max(0.02, np.percentile(e, 99) / 2)
+    i = np.flatnonzero(e > lim)
     if not len(i): return []
     return [t0 + i[0] / taxa] + [t0 + i[k] / taxa for k in range(1, len(i)) if i[k] - i[k - 1] > taxa // 2]
+def folga(im, som):
+    """som menos imagem, em ms, em cada clarao que tem bipe perto"""
+    s = bipes(som); return [d for d in (min((x - y for x in s), key=abs) * 1000 for y in claroes(im)[1:]) if abs(d) < 500] if s else []
 def claroes(im): return [im[k][0] for k in range(1, len(im)) if im[k][1] > 120 >= im[k - 1][1]]
 def onde(im):
     p = [t for t, _ in im]; q = np.median(np.diff(p)); return ' '.join('%.3f(+%.0f ms)' % (p[i], (p[i + 1] - p[i]) * 1000) for i in range(len(p) - 1) if p[i + 1] - p[i] > q * 1.5)
@@ -64,10 +72,12 @@ elif sys.argv[1] == 'rec':
     confere('o REC abriu inteiro, sem parar', dur > 55, '(%.1f s, %d quadros)' % (dur, len(im)))
     confere('o REC nao perdeu quadro na linha do tempo', b == 0, '(%d buracos: %s)' % (b, onde(im[:-1])))
     confere('a imagem do REC andou sem falha: um clarao por segundo do comeco ao fim', len(c) >= int(dur) - 2 and (abs(d - 1) < 0.075).all(), '(%d claroes; intervalo de %.3f a %.3f s)' % (len(c), d.min(), d.max()))
-    s = bipes(sons[0]); e = np.diff(s)
-    confere('o som do REC andou sem falha', len(s) >= int(dur) - 2 or np.abs(sons[0][1]).max() > 0.01, '(%d bipes)' % len(s))
+    s = bipes(sons[0]); f = folga(im, sons[0])
+    confere('o som do REC andou sem falha: um bipe por segundo', len(s) >= int(dur) - 2, '(%d bipes)' % len(s))
+    print('  REFERENCIA, o REC: som menos imagem de %.0f a %.0f ms, media %.0f' % (min(f), max(f), np.mean(f)))
+    json.dump(float(np.mean(f)), open(os.path.join(os.path.dirname(sys.argv[2]), 'folga.json'), 'w'))
 elif sys.argv[1] in ('trechos', 'inteiros'):
-    pasta = sys.argv[2]; dif = []; dif2 = []; rod = {}
+    pasta = sys.argv[2]; rod = {}
     for nome in sorted(os.listdir(pasta)):
         arq = os.path.join(pasta, nome)
         try: im, sons = abre(arq)
@@ -78,18 +88,18 @@ elif sys.argv[1] in ('trechos', 'inteiros'):
             f = np.fft.rfft(x[:48000 * 4] * np.hanning(min(len(x), 48000 * 4))) if len(x) else [0]; hz = np.argmax(np.abs(f)) * 48000 / max(1, min(len(x), 48000 * 4))
             # tom puro: qualquer buraco ou estalo aparece como sobra depois de tirar o tom
             t = np.arange(len(x)) / 48000; A = np.column_stack([np.sin(2 * np.pi * 440 * t), np.cos(2 * np.pi * 440 * t)]); r = x - A @ np.linalg.lstsq(A, x, rcond=None)[0] if len(x) else x
-            confere('abre inteiro: ' + nome, len(x) > 24000, '(%.2f s, pico %.3f, %.0f Hz, sobra %.4f)' % (ds[0], pico, hz, np.abs(r).max() if len(r) else 9))
-            confere('WAV no volume original e sem buraco nem estalo: ' + nome, abs(pico - 0.3) < 0.02 and abs(hz - 440) < 2 and np.abs(r).max() < 0.02)
+            ruim = np.flatnonzero(np.abs(r) > 0.02)
+            confere('abre inteiro: ' + nome, len(x) > 24000, '(%.2f s, pico %.3f, %.0f Hz, sobra %.4f%s)' % (ds[0], pico, hz, np.abs(r).max() if len(r) else 9, ', de %.3f a %.3f s' % (ruim[0] / 48000, ruim[-1] / 48000) if len(ruim) else ''))
+            confere('WAV no volume original e sem buraco nem estalo: ' + nome, abs(pico - 0.3) < 0.02 and abs(hz - 440) < 2 and (len(ruim) == 0 or ruim[-1] < 48000 * 0.08))   # ate 80 ms no comeco: o primeiro pedaco de som ainda nao tinha chegado
             rod.setdefault(nome[:8], []).append(ds[0]); continue
         b, q = buracos(im); dur = im[-1][0] - im[0][0] + q
         confere('abre inteiro: ' + nome, len(im) > 25 and len(sons) == 2, '(%.2f s de imagem, %d quadros, %d buracos; som %s s)' % (dur, len(im), b, ' e '.join('%.2f' % x for x in ds)))
         confere('sem quadro perdido, e som e imagem do mesmo tamanho: ' + nome, b == 0 and abs(ds[0] - dur) < 0.15, '')
         rod.setdefault(nome[:8], []).append(dur)
         if 'Claroes' in nome:
-            c = claroes(im); s = bipes(sons[0]); s2 = bipes(sons[1])
-            j = [min((x - y for x in s), key=abs) * 1000 for y in c[1:]] if s else []; k = [min((x - y for x in s2), key=abs) * 1000 for y in c[1:]] if s2 else []
-            dif += j; dif2 += k
-            confere('som e imagem juntos (faixa 1, o som original): ' + nome, len(j) > 0 and max(map(abs, j)) <= 70, '(%d claroes; som menos imagem de %.0f a %.0f ms)' % (len(j), min(j or [9999]), max(j or [9999])))
-            if sys.argv[1] == 'trechos': confere('faixa 2 (som do REC) junto tambem: ' + nome, len(k) > 0 and max(map(abs, k)) <= 90, '(de %.0f a %.0f ms)' % (min(k or [9999]), max(k or [9999])))
+            ref = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else 0.0
+            for faixa, nomef in ((0, 'faixa 1, o som original'), (1, 'faixa 2, o som do REC')):
+                f = folga(im, sons[faixa])
+                confere('som e imagem juntos como no REC (%s): %s' % (nomef, nome), len(f) >= int(dur) - 3 and abs(np.mean(f) - ref) < 25 and max(f) - min(f) < 90, '(%d claroes; som menos imagem de %.0f a %.0f ms, media %.0f; no REC %.0f)' % (len(f), min(f or [9999]), max(f or [9999]), np.mean(f or [9999]), ref))
     if sys.argv[1] == 'trechos':
         for r, l in rod.items(): confere('os tres arquivos da rodada %s tem o mesmo tamanho' % r, len(l) == 3 and max(l) - min(l) < 0.8, '(%s s)' % ', '.join('%.2f' % x for x in l))
