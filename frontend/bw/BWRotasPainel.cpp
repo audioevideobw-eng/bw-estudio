@@ -73,7 +73,7 @@ QWidget#bwRotas { background: #06080D; }
 #bwRotas QPushButton#bwRotasSegue:checked { color: #0B0D12; background: #FFB547; border-color: #FFB547; }
 #bwRotas QPushButton#bwRotasAbre { height: 30px; min-height: 30px; max-height: 30px; padding: 0 12px; font-size: 12px; font-weight: 700;
 	color: #0B0D12; background: #FFB547; border-color: #FFB547; }
-#bwRotas QComboBox { height: 24px; min-height: 24px; max-height: 24px; font-size: 13px; font-weight: 700; }
+#bwRotas QComboBox { margin: 0; padding: 0 6px; height: 22px; min-height: 22px; max-height: 22px; font-size: 13px; font-weight: 700; }
 #bwRotas QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: #3A404D; }
 #bwRotas QSlider::sub-page:horizontal { height: 6px; border-radius: 3px; background: #FFB547; }
 #bwRotas QSlider::handle:horizontal { width: 14px; height: 14px; margin: -4px 0; border-radius: 7px; background: #FFB547; }

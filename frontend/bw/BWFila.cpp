@@ -29,6 +29,15 @@ int LarguraDe(QWidget *peca)
 	peca->ensurePolished();
 	return std::max(peca->sizeHint().width(), peca->minimumWidth());
 }
+
+/* o tema do Windows dá a todo botão uma altura máxima menor que a nossa: o arrumador centrava por ela, e o botão descia e
+ * saía cortado embaixo. A folha do próprio botão vence a do tema. */
+void AcertarAltura(QWidget *peca)
+{
+	if (QPushButton *botao = qobject_cast<QPushButton *>(peca)) {
+		botao->setStyleSheet(botao->styleSheet() + " QPushButton { margin: 0; height: 36px; min-height: 36px; max-height: 36px; }");
+	}
+}
 } // namespace
 
 BWFila::BWFila(QWidget *parent) : QWidget(parent)
@@ -100,6 +109,7 @@ void BWFila::PorNome(QWidget *doPrograma, QWidget *doEvento)
 void BWFila::PorNaEsquerda(QWidget *peca)
 {
 	daEsquerda.push_back(peca);
+	AcertarAltura(peca);
 	esquerda->addWidget(peca);
 }
 
@@ -112,6 +122,7 @@ void BWFila::PorNoMeio(QWidget *peca)
 void BWFila::PorNaDireita(QWidget *peca)
 {
 	daDireita.push_back(peca);
+	AcertarAltura(peca);
 	direita->addWidget(peca);
 }
 
