@@ -101,7 +101,8 @@ elif sys.argv[1] in ('trechos', 'inteiros'):
         if 'Claroes' in nome:
             ref = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else 0.0
             b1, b2 = bipes(sons[0]), bipes(sons[1]); d = [min((x - y for x in b1), key=abs) * 1000 for y in b2] if b1 else []
-            confere('o som original esta no mesmo lugar do som do REC: ' + nome, len(d) >= int(dur) - 3 and max(map(abs, d)) < 12, '(%d bipes; faixa 1 menos faixa 2 de %.1f a %.1f ms)' % (len(d), min(d or [9999]), max(d or [9999])))
+            confere('o som original esta no mesmo lugar do som do REC: ' + nome, len(d) >= int(dur) - 3 and abs(d[0]) < 3 and max(map(abs, d)) < 45, '(%d bipes; faixa 1 menos faixa 2 de %.1f a %.1f ms)' % (len(d), min(d or [9999]), max(d or [9999])))
+            if d and max(d) - min(d) > 3: print('  (o REC escorregou no meio, e o som original seguiu reto: %s)' % ' '.join('%.0f' % v for v in d))
             f = folga(im, sons[0])
             confere('som e imagem juntos (tolerancia da TV: de -40 a +60 ms, na media): ' + nome, len(f) >= int(dur) - 3 and -40 <= np.mean(f) <= 60, '(%d claroes; som menos imagem de %.0f a %.0f ms, media %.0f; no REC %.0f)' % (len(f), min(f or [9999]), max(f or [9999]), np.mean(f or [9999]), ref))
     if sys.argv[1] == 'trechos':
