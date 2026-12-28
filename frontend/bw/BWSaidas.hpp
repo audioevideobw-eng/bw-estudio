@@ -15,6 +15,8 @@
 #include <util/config-file.h>
 
 #include <QObject>
+#include <QString>
+#include <QStringList>
 
 #include <memory>
 #include <string>
@@ -53,6 +55,18 @@ public:
 	/* escolhe (ou, com id vazio, desliga) o aparelho da mistura; fica guardado neste PC */
 	void DefinirAparelho(int mistura, const std::string &id);
 	Estado EstadoDa(int mistura) const;
+	/* A (28/12) · O som do OUT HDMI acompanha a imagem: quando uma tela é ligada em Saídas, o OUT HDMI passa para o
+	 * aparelho de som DAQUELA tela. Ligado de fábrica. Aparelho escolhido à mão nunca é trocado; tela sem som avisa
+	 * e não troca. A escolha do painel entra por EscolherAMao; o resto do programa continua em DefinirAparelho. */
+	bool HdmiSegueATela() const;
+	void DefinirHdmiSegueATela(bool segue);
+	bool EscolhidoAMao(int mistura) const;
+	void EscolherAMao(int mistura, const std::string &id);
+	/* Casa a tela com o aparelho de som pelo nome que o Windows dá aos dois (o nome do monitor, lido do próprio
+	 * monitor). Devolve o id do aparelho, ou vazio com o motivo em "porque". "iguais" = quantas telas ligadas ao
+	 * computador têm esse mesmo nome. */
+	static std::string AparelhoDaTela(const QString &nomeDoMonitor, int iguais, const std::vector<Aparelho> &aparelhos,
+					  QString *porque);
 	/* B2 · Escuta da conferência: toca UMA fonte particular direto no aparelho de uma saída (Sala, Fone ou Telão), sem
 	 * passar por mistura nenhuma. Como ela não está em cena nem em canal, não há caminho para Gravação, Transmissão
 	 * ou Reunião. mistura < 0, ou fonte vazia = calada. Fonte que não seja particular é recusada. */
@@ -66,8 +80,14 @@ public:
 
 signals:
 	void Mudou();
+	/* frase curta para quem opera (a tela não tem som, o aparelho foi trocado...) */
+	void Aviso(const QString &texto);
 
 private:
+	void OlharAsTelas();
+	QStringList telasLigadas;
+	bool olhandoTelas = false;
+
 	explicit BWSaidas(QObject *dono);
 	~BWSaidas();
 

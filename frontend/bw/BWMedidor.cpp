@@ -321,7 +321,7 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 		volume->setPageStep(6);
 		volume->setFocusPolicy(Qt::NoFocus);
 		volume->setAccessibleName(QString::fromUtf8("Volume do MASTER"));
-		volume->setToolTip(QString::fromUtf8("Volume geral: mexe na Transmissão, na Sala e no Telão. Dois toques voltam a 0 dB."));
+		volume->setToolTip(QString::fromUtf8("Volume geral: mexe na Transmissão, no OUT PA SOM e no OUT HDMI. Dois toques voltam a 0 dB."));
 		QObject::connect(volume, &QSlider::valueChanged, this, [this](int meios) {
 			BWMaster::DefinirVolumeDb(float(meios) / 2.0f);
 			AcertarControles();
@@ -381,10 +381,10 @@ void BWMedidorDeMistura::AcertarOuvir()
 	if (ouvir->isEnabled() != temFone || ouvir->isChecked() != sim || ouvir->accessibleName().startsWith(QString::fromUtf8("Ouvindo")) != sim || ouvir->accessibleName().isEmpty()) {
 		ouvir->setEnabled(temFone);
 		ouvir->setChecked(sim);
-		ouvir->setAccessibleName(sim ? QString::fromUtf8("Ouvindo no Fone o que o REC grava")
-					     : QString::fromUtf8("Ouvir no Fone o que o REC grava"));
-		ouvir->setToolTip(temFone ? QString::fromUtf8("O Fone toca só o que vai para o arquivo, até você tocar de novo")
-					  : QString::fromUtf8("Escolha o aparelho do Fone em Rotas"));
+		ouvir->setAccessibleName(sim ? QString::fromUtf8("Ouvindo no OUT P2 FONE o que o REC grava")
+					     : QString::fromUtf8("Ouvir no OUT P2 FONE o que o REC grava"));
+		ouvir->setToolTip(temFone ? QString::fromUtf8("O OUT P2 FONE toca só o que vai para o arquivo, até você tocar de novo")
+					  : QString::fromUtf8("Escolha o aparelho do OUT P2 FONE em Som e rotas"));
 	}
 }
 

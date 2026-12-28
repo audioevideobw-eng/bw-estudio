@@ -199,7 +199,8 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 			connect(aparelho, &QComboBox::activated, this, [this, aparelho, mistura](int indice) {
 				BWSaidas *motor = BWSaidas::Motor();
 				if (motor && indice >= 0) {
-					motor->DefinirAparelho(mistura, aparelho->itemData(indice).toString().toStdString());
+					/* escolha de quem opera: no OUT HDMI ela vale mais que a tela ligada em Saídas */
+					motor->EscolherAMao(mistura, aparelho->itemData(indice).toString().toStdString());
 					AcertarSaidas();
 				}
 			});
@@ -208,6 +209,22 @@ BWRotasPainel::BWRotasPainel(QWidget *parent) : QWidget(parent)
 			QLabel *papel = new QLabel(nome, caixa);
 			papel->setObjectName("bwRotasEstado");
 			dentro->addWidget(papel);
+			if (mistura == BWRotas::Telao) {
+				/* A: o som do OUT HDMI acompanha a tela ligada em Saídas; aqui se desliga */
+				segueATela = new QPushButton(T("Som da tela"), caixa);
+				segueATela->setObjectName("bwRotasSegue");
+				segueATela->setCheckable(true);
+				segueATela->setFocusPolicy(Qt::NoFocus);
+				segueATela->setToolTip(T("Ligado: ao ligar uma tela em Saídas, o OUT HDMI passa para o som dela. "
+							 "Aparelho escolhido aqui à mão não é trocado."));
+				connect(segueATela, &QPushButton::clicked, this, [this](bool ligado) {
+					if (BWSaidas *motor = BWSaidas::Motor()) {
+						motor->DefinirHdmiSegueATela(ligado);
+					}
+					AcertarSaidas();
+				});
+				dentro->addWidget(segueATela);
+			}
 		} else {
 			QLabel *cabeca = new QLabel(T(kTitulos[mistura]), caixa);
 			cabeca->setObjectName("bwRotasCabeca");
@@ -574,7 +591,7 @@ void BWRotasPainel::Refazer(const std::vector<OBSSource> &lista)
 		deitado->addLayout(nomes, 13);
 
 		/* só aparece na fonte que teve a trava da Sala liberada: um toque trava de novo */
-		linha->travar = new BWBotao(T("Travar a Sala"), false, quadro);
+		linha->travar = new BWBotao(T("Travar o OUT PA SOM"), false, quadro);
 		linha->travar->setFixedSize(98, 28);
 		linha->travar->DefinirCores(QColor(0x06, 0x08, 0x0D), QColor(0x4A, 0x50, 0x60), QColor(0xB4, 0xB8, 0xC2), 12);
 		linha->travar->setVisible(false);
@@ -734,8 +751,8 @@ void BWRotasPainel::AcertarChaves()
 		const bool liberada = BWRotas::Liberada(fonte);
 		if (linha->travar->isHidden() == liberada) {
 			linha->travar->setVisible(liberada);
-			linha->travar->setAccessibleName(T("Travar %1 na Sala de novo").arg(nome));
-			linha->travar->setToolTip(T("A Sala volta a ficar travada para %1").arg(nome));
+			linha->travar->setAccessibleName(T("Travar %1 no OUT PA SOM de novo").arg(nome));
+			linha->travar->setToolTip(T("O OUT PA SOM volta a ficar travado para %1").arg(nome));
 		}
 
 		/* volume e Aberto/Mudo da fonte */
@@ -816,6 +833,25 @@ void BWRotasPainel::AcertarSaidas()
 		}
 	}
 	BWSaidas *motor = BWSaidas::Motor();
+	if (segueATela && motor) {
+		const bool segue = motor->HdmiSegueATela();
+		const bool aMao = motor->EscolhidoAMao(BWRotas::Telao);
+		const QString nome = !segue ? T("OUT HDMI acompanha a tela: não")
+					    : (aMao ? T("OUT HDMI acompanha a tela: sim, mas o aparelho foi escolhido à mão")
+						    : T("OUT HDMI acompanha a tela: sim"));
+		if (segueATela->isChecked() != segue || segueATela->accessibleName() != nome) {
+			segueATela->setChecked(segue);
+			segueATela->setAccessibleName(nome);
+		}
+		if (!ouvindoAvisos) {
+			ouvindoAvisos = true;
+			connect(motor, &BWSaidas::Aviso, this, [this](const QString &texto) {
+				if (dica) {
+					dica->setText(texto);
+				}
+			});
+		}
+	}
 
 	for (int mistura = 0; mistura < BWRotas::TotalDeMisturas; mistura++) {
 		Saida &saida = saidas[mistura];

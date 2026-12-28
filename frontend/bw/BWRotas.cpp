@@ -15,7 +15,7 @@
 namespace {
 BWRotas *motor = nullptr;
 
-const char *const kNomes[BWRotas::TotalDeMisturas] = {"Gravação", "Transmissão", "Reunião", "Sala", "Fone", "Telão"};
+const char *const kNomes[BWRotas::TotalDeMisturas] = {"Gravação", "Transmissão", "Reunião", "OUT PA SOM", "OUT P2 FONE", "OUT HDMI"};
 
 /* Fonte nova: entra na Gravação e na Transmissão. Sala, Fone, Telão e Reunião só quando o operador ligar. */
 const uint32_t kPadrao = (1u << BWRotas::Gravacao) | (1u << BWRotas::Transmissao);
@@ -164,7 +164,7 @@ const char *BWRotas::Trava(obs_source_t *fonte, int mistura)
 	}
 
 	if (mistura == Sala && EhEntradaDeMicrofone(fonte) && !Liberada(fonte)) {
-		return "Microfone e mesa não voltam para a Sala: dá microfonia. Toque para liberar se esta fonte não é microfone.";
+		return "Microfone e mesa não voltam para o OUT PA SOM: dá microfonia. Toque para liberar se esta fonte não é microfone.";
 	}
 	if (mistura == Reuniao && EhReuniao(fonte)) {
 		return "Quem está na reunião ouviria a própria voz.";
