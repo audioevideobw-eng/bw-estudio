@@ -1,4 +1,5 @@
 #include "BWRecSom.hpp"
+#include "BWReuniao.hpp"
 #include "BWRotas.hpp"
 #include "BWMedidor.hpp"
 
@@ -163,6 +164,9 @@ void Instalar()
 		}
 	}
 	obs_frontend_add_save_callback(GuardarOuCarregar, nullptr);
+	/* o bloco Reunião precisa ouvir o ABRIR do evento, e este é o ponto do programa que roda antes de o evento abrir
+	 * (as rotas só ficam de pé depois): sem isso, evento salvo com o remoto no PA reabria com ele lá (rodada 52230244183) */
+	BWReuniao::Instalar(qApp);
 	/* fonte nova, ou chave de Transmissão virada com o REC em "Master": a Gravação acompanha em até 1 s */
 	gVigia = new QTimer(qApp);
 	gVigia->setInterval(1000);
