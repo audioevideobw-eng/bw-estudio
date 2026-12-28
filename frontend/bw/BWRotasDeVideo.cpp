@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -166,7 +167,9 @@ void BWRotasDeVideo::Refazer()
 		coluna.ligar->setCheckable(true);
 		coluna.ligar->setFocusPolicy(Qt::NoFocus);
 		const QString chave = s.chave;
-		connect(coluna.ligar, &QPushButton::clicked, this, [this, chave](bool quer) {
+		/* "toggled" e não "clicked": o leitor de tela (e a prova) vira o botão sem rato, e isso só avisa por aqui.
+		 * Quando é a própria tela que acerta o botão, o aviso fica calado (QSignalBlocker em Acertar). */
+		connect(coluna.ligar, &QPushButton::toggled, this, [this, chave](bool quer) {
 			BWTelas *motor = BWTelas::Motor();
 			QString erro;
 			if (motor && !motor->Ligar(chave, quer, erro)) {
@@ -186,9 +189,10 @@ void BWRotasDeVideo::Refazer()
 			celula.botao = new QPushButton(miolo);
 			celula.botao->setCheckable(true);
 			celula.botao->setFocusPolicy(Qt::NoFocus);
-			connect(celula.botao, &QPushButton::clicked, this, [this, chave, l]() {
+			connect(celula.botao, &QPushButton::toggled, this, [this, chave, l](bool marcar) {
 				BWTelas *motor = BWTelas::Motor();
-				if (motor && l >= 0 && l < int(linhas.size())) {
+				/* desmarcar a que já está escolhida não escolhe nada: a coluna sempre mostra uma imagem */
+				if (marcar && motor && l >= 0 && l < int(linhas.size())) {
 					const Linha &linha = linhas[size_t(l)];
 					OBSSource fonte = OBSGetStrongRef(linha.fonte);
 					if (linha.tipo == BWImagemDeSaida::Fonte && !fonte) {
@@ -268,6 +272,7 @@ void BWRotasDeVideo::Acertar()
 		}
 		const QString texto = s.ligada ? T("LIGADA") : (s.esperando ? T("Esperando o toque") : T("Desligada"));
 		if (coluna.ligar->text() != texto || coluna.ligar->isChecked() != s.ligada) {
+			QSignalBlocker calado(coluna.ligar);
 			coluna.ligar->setText(texto);
 			coluna.ligar->setChecked(s.ligada);
 			coluna.ligar->setAccessibleName(T("%1: %2").arg(s.nome, s.ligada ? T("ligada") : T("desligada")));
@@ -303,6 +308,7 @@ void BWRotasDeVideo::Acertar()
 		const QString texto = marcada ? (s.ligada ? T("NA TELA") : T("Escolhida")) : QString();
 		const QString falado = T("%1 em %2: %3").arg(linha.nome, s.nome, marcada ? (s.ligada ? T("na tela") : T("escolhida")) : T("não"));
 		if (celula.botao->isChecked() != marcada || celula.botao->text() != texto || celula.botao->accessibleName() != falado) {
+			QSignalBlocker calado(celula.botao);
 			celula.botao->setChecked(marcada);
 			celula.botao->setText(texto);
 			celula.botao->setAccessibleName(falado);
