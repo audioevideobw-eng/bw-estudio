@@ -1,45 +1,33 @@
 /******************************************************************************
-    BW Estúdio ao vivo: a fila de botões da mesa (ver BWFila.hpp).
+    BW Estúdio ao vivo: a linha de cima da mesa (ver BWFila.hpp).
 ******************************************************************************/
 #include "BWFila.hpp"
 
 #include <util/base.h>
 
 #include <QFrame>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMenu>
 #include <QPushButton>
 #include <QTimer>
 
 #include <algorithm>
 
 namespace {
-const int kAltura = 38;
-const int kAviso = 280;  /* o que o aviso rápido precisa para caber em duas linhas */
-const int kEntre = 2;    /* entre dois botões do mesmo grupo */
-const int kEntreGrupos = 12;
+const int kAltura = 40;
+const int kEntre = 8;
+const int kAviso = 260; /* o que o aviso rápido precisa para caber em duas linhas */
 
 QString T(const char *texto)
 {
 	return QString::fromUtf8(texto);
 }
 
-const char *const kNomes[BWFila::TotalDeGrupos] = {"Som", "Imagem", "Mídia", "Saídas", "Controle"};
-
-int LarguraDe(QPushButton *botao)
+int LarguraDe(QWidget *peca)
 {
-	botao->ensurePolished();
-	return botao->sizeHint().width();
-}
-
-int LarguraDeTodos(const std::vector<QPushButton *> &botoes)
-{
-	int soma = 0;
-	for (QPushButton *botao : botoes) {
-		soma += LarguraDe(botao) + kEntre;
-	}
-	return soma;
+	peca->ensurePolished();
+	return std::max(peca->sizeHint().width(), peca->minimumWidth());
 }
 } // namespace
 
@@ -48,11 +36,20 @@ BWFila::BWFila(QWidget *parent) : QWidget(parent)
 	setObjectName("bwFila");
 	setFixedHeight(kAltura);
 	setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-
-	menuDosFormatos = NovoMenu(T("Formato"));
-	for (int g = 0; g < TotalDeGrupos; g++) {
-		menus[g] = NovoMenu(T(kNomes[g]));
+	linha = new QHBoxLayout(this);
+	linha->setContentsMargins(0, 0, 0, 0);
+	linha->setSpacing(kEntre);
+	esquerda = new QHBoxLayout();
+	meio = new QHBoxLayout();
+	direita = new QHBoxLayout();
+	for (QHBoxLayout *parte : {esquerda, meio, direita}) {
+		parte->setSpacing(kEntre);
 	}
+	meio->setSpacing(14);
+	linha->addLayout(esquerda);
+	linha->addLayout(meio, 1);
+	linha->addLayout(direita);
+	meio->addStretch(1);
 
 	pergunta = new QFrame(this);
 	pergunta->setObjectName("bwFilaPergunta");
@@ -92,135 +89,83 @@ BWFila::BWFila(QWidget *parent) : QWidget(parent)
 	});
 }
 
-QPushButton *BWFila::NovoMenu(const QString &nome)
+void BWFila::PorNome(QWidget *doPrograma, QWidget *doEvento)
 {
-	QPushButton *botao = new QPushButton(nome, this);
-	botao->setObjectName("bwPainelBotao");
-	botao->setAccessibleName(T("Menu: %1").arg(nome));
-	botao->setMenu(new QMenu(botao));
-	botao->hide();
-	return botao;
+	programa = doPrograma;
+	evento = doEvento;
+	esquerda->addWidget(programa);
+	esquerda->addWidget(evento);
 }
 
-/* o menu é montado na hora de abrir: os nomes e o que está marcado são sempre os de agora */
-void BWFila::EncherMenu(QPushButton *botao, const std::vector<QPushButton *> &botoes)
+void BWFila::PorNaEsquerda(QWidget *peca)
 {
-	QMenu *menu = botao->menu();
-	connect(menu, &QMenu::aboutToShow, this, [menu, botoes]() {
-		menu->clear();
-		for (QPushButton *alvo : botoes) {
-			QAction *item = menu->addAction(alvo->text());
-			item->setToolTip(alvo->toolTip());
-			item->setCheckable(alvo->isCheckable());
-			item->setChecked(alvo->isChecked());
-			item->setEnabled(alvo->isEnabled());
-			QObject::connect(item, &QAction::triggered, alvo, [alvo]() { alvo->click(); });
-		}
-	});
+	daEsquerda.push_back(peca);
+	esquerda->addWidget(peca);
 }
 
-void BWFila::PorFormatos(const std::vector<QPushButton *> &botoes)
+void BWFila::PorNoMeio(QWidget *peca)
 {
-	formatos = botoes;
-	EncherMenu(menuDosFormatos, formatos);
-	for (QPushButton *botao : formatos) {
-		botao->setParent(this);
-		connect(botao, &QPushButton::toggled, this, [this]() {
-			if (aperto > 0) {
-				Arrumar(); /* o menu mostra o nome do formato escolhido */
-			}
-		});
-	}
+	doMeio.push_back(peca);
+	meio->addWidget(peca);
 }
 
-void BWFila::Por(Grupo grupo, QPushButton *botao)
+void BWFila::PorNaDireita(QWidget *peca)
 {
-	botao->setParent(this);
-	telas[grupo].push_back(botao);
-	disconnect(menus[grupo]->menu(), &QMenu::aboutToShow, this, nullptr);
-	EncherMenu(menus[grupo], telas[grupo]);
-	if (isVisible()) {
-		Arrumar();
-	}
+	daDireita.push_back(peca);
+	direita->addWidget(peca);
 }
 
 void BWFila::PorAviso(QWidget *novo)
 {
 	aviso = novo;
-	aviso->setParent(this);
+	meio->insertWidget(0, aviso, 1000);
+	aviso->hide();
 }
 
+void BWFila::MostrarAviso(bool mostrar)
+{
+	comAviso = mostrar;
+	Arrumar();
+}
+
+/* o que cabe: os botões sempre; depois o aviso ou os estados; o nome do programa; o nome do evento */
 void BWFila::Arrumar()
 {
-	const int total = width();
-	const int dosFormatos = LarguraDeTodos(formatos);
-	int dasTelas = 0;
-	for (int g = 0; g < TotalDeGrupos; g++) {
-		if (!telas[g].empty()) {
-			dasTelas += kEntreGrupos + LarguraDeTodos(telas[g]);
-		}
+	if (arrumando || !linha) {
+		return;
 	}
-	for (QPushButton *botao : formatos) {
-		if (botao->isChecked()) {
-			menuDosFormatos->setText(botao->text());
+	arrumando = true;
+	int sobra = width();
+	for (const auto *grupo : {&daEsquerda, &daDireita}) {
+		for (QWidget *peca : *grupo) {
+			if (!peca->isHidden()) {
+				sobra -= LarguraDe(peca) + kEntre;
+			}
 		}
-	}
-	/* aperta aos poucos: primeiro os formatos viram um menu; depois um grupo por vez, começando pelo que menos se usa no
-	 * meio do evento. Assim o que dá para deixar à mão continua a um toque. */
-	const int doMenu = LarguraDe(menuDosFormatos) + kEntre;
-	bool fechado[TotalDeGrupos] = {};
-	int agora = 0, soma = dosFormatos + dasTelas + kAviso;
-	if (soma > total) {
-		agora = 1;
-		soma += doMenu - dosFormatos;
-	}
-	for (int g : {int(Controle), int(Saidas), int(Midia), int(Som), int(Imagem)}) {
-		if (soma <= total) {
-			break;
-		}
-		if (telas[g].size() > 1) { /* grupo de uma tela só não vira menu: seria um toque a mais à toa */
-			fechado[g] = true;
-			agora++;
-			soma += LarguraDe(menus[g]) + kEntre - LarguraDeTodos(telas[g]);
-		}
-	}
-	if (agora != aperto) {
-		aperto = agora;
-		blog(LOG_INFO, "[BW mesa] fila de telas em %d pontos: %d menu(s)", total, agora);
-	}
-
-	int x = 0;
-	const auto por = [&x, this](QPushButton *botao, bool mostra) {
-		if (mostra) {
-			const int larg = LarguraDe(botao);
-			botao->setGeometry(x, 0, larg, height());
-			x += larg + kEntre;
-		}
-		botao->setVisible(mostra);
-	};
-	for (QPushButton *botao : formatos) {
-		por(botao, aperto == 0);
-	}
-	por(menuDosFormatos, aperto > 0 && !formatos.empty());
-	for (int g = 0; g < TotalDeGrupos; g++) {
-		if (telas[g].empty()) {
-			continue;
-		}
-		x += kEntreGrupos;
-		const bool noMenu = fechado[g];
-		for (QPushButton *botao : telas[g]) {
-			por(botao, !noMenu);
-		}
-		por(menus[g], noMenu);
 	}
 	if (aviso) {
-		x += kEntreGrupos;
-		aviso->setGeometry(x, 0, std::max(0, total - x), height());
+		aviso->setVisible(comAviso);
 	}
-	pergunta->setGeometry(rect());
-	if (pergunta->isVisible()) {
-		pergunta->raise();
+	if (comAviso) {
+		sobra -= kAviso;
 	}
+	/* os estados que o programa quer mostrar levam a marca "quer"; sem lugar, some o último da linha */
+	for (QWidget *peca : doMeio) {
+		const bool quer = !comAviso && !(peca->property("quer").isValid() && !peca->property("quer").toBool());
+		const int pede = LarguraDe(peca) + 14;
+		const bool cabe = quer && sobra >= pede;
+		peca->setVisible(cabe);
+		sobra -= cabe ? pede : 0;
+	}
+	for (QWidget *nome : {programa, evento}) {
+		if (nome) {
+			const int pede = LarguraDe(nome) + kEntre;
+			const bool cabe = sobra >= pede;
+			nome->setVisible(cabe);
+			sobra -= cabe ? pede : 0;
+		}
+	}
+	arrumando = false;
 }
 
 void BWFila::Perguntar(const QString &frase, const QString &sim, std::function<void()> novaAcao)
@@ -242,14 +187,25 @@ void BWFila::FecharPergunta()
 	pergunta->hide();
 }
 
-void BWFila::resizeEvent(QResizeEvent *evento)
+bool BWFila::event(QEvent *e)
 {
-	QWidget::resizeEvent(evento);
+	/* o texto de uma peça mudou de tamanho (GRAVANDO 00:01:02, um estado novo) */
+	if (e->type() == QEvent::LayoutRequest && !arrumando) {
+		QMetaObject::invokeMethod(this, [this]() { Arrumar(); }, Qt::QueuedConnection);
+	}
+	return QWidget::event(e);
+}
+
+void BWFila::resizeEvent(QResizeEvent *e)
+{
+	QWidget::resizeEvent(e);
+	pergunta->setGeometry(rect());
 	Arrumar();
 }
 
-void BWFila::showEvent(QShowEvent *evento)
+void BWFila::showEvent(QShowEvent *e)
 {
-	QWidget::showEvent(evento);
+	QWidget::showEvent(e);
 	Arrumar();
 }
+

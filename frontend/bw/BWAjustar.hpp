@@ -88,6 +88,7 @@ public:
 	static bool PodeAjustar(obs_source_t *cena);
 	/* põe os ajustes numa cena: corte da peça e os dois filtros. Usado na cópia, na cena e no que está no ar */
 	static void Por(obs_scene_t *cena, const BWAjuste &ajuste);
+	static void AcertarMedidas(obs_source_t *cenaDaFonte);
 	static BWAjuste Guardado(obs_source_t *cena);
 	/* onde a imagem fica na tela, em %, com estes ajustes (sem contar o giro livre) */
 	static QRectF CaixaDa(obs_scene_t *cena, const BWAjuste &ajuste);

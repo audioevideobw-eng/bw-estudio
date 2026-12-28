@@ -185,13 +185,13 @@ QString BWMedidorDeMistura::TextoDoSomDoRec()
 	return doRec && doRec->pedidoPendente ? QString::fromUtf8("Tocar de novo") : BWRecSom::Titulo(BWRecSom::Atual()) + QString::fromUtf8("  \xE2\x96\xBE");
 }
 
-/* as duas barras (esquerda e direita), o risco do pico que segura e a régua de -60 a 0 */
+/* as duas barras em pé (esquerda e direita), o risco do pico que segura e a régua de -60 a 0 */
 class BWBarrasDoMedidor : public QWidget {
 public:
 	explicit BWBarrasDoMedidor(QWidget *parent = nullptr) : QWidget(parent)
 	{
-		setFixedHeight(40);
-		setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+		setMinimumSize(40, 24);
+		setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Ignored);
 	}
 	void Definir(const float nivelNovo[2], const float seguroNovo[2])
 	{
@@ -213,37 +213,38 @@ protected:
 	void paintEvent(QPaintEvent *) override
 	{
 		QPainter p(this);
-		const double largura = width();
+		const double A = height(), l = 9.0;
+		/* verde até -9, laranja até -1, vermelho acima: a cor é do trecho, não da barra inteira */
+		const double laranja = Parte(-9.0f) * A, vermelho = Parte(-1.0f) * A;
 		for (int i = 0; i < 2; i++) {
-			const QRectF trilho(0, i * 12.0, largura, 8);
-			p.fillRect(trilho, QColor(0x26, 0x2B, 0x36));
-			/* verde até -9, laranja até -1, vermelho acima: a cor é do trecho, não da barra inteira */
-			const double fim = Parte(nivel[i]) * largura;
-			const double laranja = Parte(-9.0f) * largura, vermelho = Parte(-1.0f) * largura;
-			if (fim > 0) {
-				p.fillRect(QRectF(0, trilho.top(), std::min(fim, laranja), 8), QColor(0x7F, 0xE0, 0xB0));
-			}
-			if (fim > laranja) {
-				p.fillRect(QRectF(laranja, trilho.top(), std::min(fim, vermelho) - laranja, 8), QColor(0xFF, 0xB5, 0x47));
-			}
-			if (fim > vermelho) {
-				p.fillRect(QRectF(vermelho, trilho.top(), fim - vermelho, 8), QColor(0xE0, 0x3A, 0x3A));
-			}
+			const double x = i * (l + 3.0);
+			p.fillRect(QRectF(x, 0, l, A), QColor(0x26, 0x2B, 0x36));
+			const double fim = Parte(nivel[i]) * A;
+			const auto trecho = [&](double de, double ate, const QColor &cor) {
+				if (ate > de) {
+					p.fillRect(QRectF(x, A - ate, l, ate - de), cor);
+				}
+			};
+			trecho(0, std::min(fim, laranja), QColor(0x7F, 0xE0, 0xB0));
+			trecho(laranja, std::min(fim, vermelho), QColor(0xFF, 0xB5, 0x47));
+			trecho(vermelho, fim, QColor(0xE0, 0x3A, 0x3A));
 			if (seguro[i] > -59.5f) {
-				p.fillRect(QRectF(std::min(largura - 2.0, Parte(seguro[i]) * largura), trilho.top(), 2, 8), QColor(0xF5, 0xF1, 0xEA));
+				p.fillRect(QRectF(x, std::clamp(A - Parte(seguro[i]) * A, 0.0, A - 2.0), l, 2), QColor(0xF5, 0xF1, 0xEA));
 			}
 		}
 		QFont letra = font();
 		letra.setPixelSize(10);
 		p.setFont(letra);
 		p.setPen(QColor(0x8A, 0x90, 0x9C));
-		const int marcas[5] = {-60, -40, -20, -9, 0};
-		for (int marca : marcas) {
-			const double x = Parte(float(marca)) * largura;
-			const QString texto = QString::number(marca);
-			const int larguraDoTexto = p.fontMetrics().horizontalAdvance(texto);
-			const double esquerda = std::clamp(x - larguraDoTexto / 2.0, 0.0, largura - larguraDoTexto);
-			p.drawText(QPointF(esquerda, 36), texto);
+		/* baixinho, a régua mostra só as marcas que não encostam umas nas outras */
+		double ultimo = -100.0;
+		for (int marca : {0, -9, -20, -40, -60}) {
+			const double y = std::clamp(A - Parte(float(marca)) * A + 4.0, 8.0, A - 1.0);
+			if (y - ultimo < 11.0) {
+				continue;
+			}
+			ultimo = y;
+			p.drawText(QPointF(2 * l + 7.0, y), QString::number(marca));
 		}
 	}
 
@@ -252,119 +253,135 @@ private:
 	float seguro[2] = {-96.0f, -96.0f};
 };
 
+namespace {
+/* todo botão das tiras tem a mesma altura */
+QString EstiloDoBotao(const char *borda)
+{
+	return QString("QPushButton { margin: 0; height: 20px; min-height: 20px; max-height: 20px; padding: 0 4px; border: 1px solid %1; border-radius: 5px;"
+		       " background: #12151D; color: #F5F1EA; font-size: 11px; font-weight: 600; }"
+		       "QPushButton:disabled { color: #6A7080; border-color: #2A2F3A; }")
+		.arg(borda);
+}
+} // namespace
+
+/* 28/12 (dono: "fica exposto o rec e master no canto direito no plano dos inputs, fixos", "coloque eles na vertical"):
+ * uma tira em pé: nome, nível, barras ao lado do volume, e os botões embaixo. */
 BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, bool eRec_, QWidget *parent)
 	: QFrame(parent), titulo(titulo_), mistura(mistura_), eRec(eRec_)
 {
 	pico[0].store(0.0f);
 	pico[1].store(0.0f);
 	setObjectName("bwMedidorDeMistura");
-	setStyleSheet("#bwMedidorDeMistura { border: 1px solid #2A2F3A; border-radius: 8px; background: #0E1118; }"
-		      "#bwMedidorDeMistura QLabel { color: #F5F1EA; font-size: 14px; font-weight: 700; border: 0; background: transparent; }");
 	setAccessibleName(titulo);
+	setFixedWidth(kLargura);
+	setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
+	Moldura(0);
 
 	QVBoxLayout *coluna = new QVBoxLayout(this);
-	coluna->setContentsMargins(10, 8, 10, 8);
-	coluna->setSpacing(6);
+	coluna->setContentsMargins(7, 5, 7, 6);
+	coluna->setSpacing(4);
 	QHBoxLayout *topo = new QHBoxLayout();
-	topo->setSpacing(6);
+	topo->setSpacing(4);
+	topo->addStretch(1);
 	if (eRec) {
 		/* o ponto vermelho só aparece gravando */
 		ponto = new QLabel(QString::fromUtf8("\xE2\x97\x8F"), this);
-		ponto->setStyleSheet("color: #E03A3A; font-size: 12px;");
+		ponto->setStyleSheet("color: #E03A3A; font-size: 11px;");
 		ponto->setAccessibleName(QString::fromUtf8("Gravando"));
 		ponto->hide();
 		topo->addWidget(ponto);
 	}
 	nome = new QLabel(titulo, this);
-	valor = new QLabel(QString::fromUtf8("-\xE2\x88\x9E dB"), this);
-	valor->setAccessibleName(titulo + QString::fromUtf8(": sem som"));
 	topo->addWidget(nome);
 	topo->addStretch(1);
-	topo->addWidget(valor);
+	coluna->addLayout(topo);
+	valor = new QLabel(QString::fromUtf8("-\xE2\x88\x9E dB"), this);
+	valor->setAlignment(Qt::AlignCenter);
+	valor->setStyleSheet("font-size: 11px; font-weight: 600; color: #B4B8C2;");
+	valor->setAccessibleName(titulo + QString::fromUtf8(": sem som"));
+	coluna->addWidget(valor);
+
+	QHBoxLayout *meio = new QHBoxLayout();
+	meio->setSpacing(4);
+	barras = new BWBarrasDoMedidor(this);
+	meio->addWidget(barras, 1);
+	QSlider *corredor = new QSlider(Qt::Vertical, this);
+	corredor->setFocusPolicy(Qt::NoFocus);
+	corredor->setMinimumHeight(24);
+	corredor->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
+	corredor->setStyleSheet("QSlider { background: transparent; min-width: 22px; }"
+				"QSlider::groove:vertical { width: 4px; background: #2A2F3A; border-radius: 2px; }"
+				"QSlider::sub-page:vertical { background: #2A2F3A; border-radius: 2px; }"
+				"QSlider::add-page:vertical { background: #8A90A0; border-radius: 2px; }"
+				"QSlider::handle:vertical { height: 12px; margin: 0 -8px; border-radius: 3px; background: #F5F1EA; border: 1px solid #06080D; }");
+	meio->addWidget(corredor);
+	coluna->addLayout(meio, 1);
+	porCento = new QLabel(this);
+	porCento->setAlignment(Qt::AlignCenter);
+	porCento->setStyleSheet("font-size: 11px; font-weight: 600; color: #F5F1EA;");
+
 	if (!eRec) {
 		BWMaster::Instalar();
 		mudo = new QPushButton(QString::fromUtf8("Mudo"), this);
 		mudo->setCheckable(true);
 		mudo->setFocusPolicy(Qt::NoFocus);
 		mudo->setCursor(Qt::PointingHandCursor);
-		mudo->setStyleSheet("QPushButton { margin: 0; height: 28px; min-height: 28px; max-height: 28px; padding: 0 10px; border: 1px solid #4A5060; border-radius: 6px;"
-				    " background: #12151D; color: #F5F1EA; font-size: 12px; font-weight: 600; }"
-				    "QPushButton:checked { background: #E03A3A; border-color: #E03A3A; color: #FFFFFF; }");
+		mudo->setStyleSheet(EstiloDoBotao("#4A5060") + "QPushButton:checked { background: #E03A3A; border-color: #E03A3A; color: #FFFFFF; }");
 		mudo->setAccessibleName(QString::fromUtf8("Mudo do MASTER: desligado"));
 		QObject::connect(mudo, &QPushButton::clicked, this, [this](bool marcado) {
 			BWMaster::DefinirMudo(marcado);
 			AcertarControles();
 		});
-		topo->addWidget(mudo);
+		coluna->addWidget(porCento);
+		coluna->addWidget(mudo);
+		/* volume geral: -60 a +6 dB, de meio em meio dB */
+		volume = corredor;
+		volume->setRange(-120, 12);
+		volume->setPageStep(6);
+		volume->setAccessibleName(QString::fromUtf8("Volume do MASTER"));
+		volume->setToolTip(QString::fromUtf8("Volume geral: mexe na Transmissão, no OUT PA SOM e no OUT HDMI."));
+		QObject::connect(volume, &QSlider::valueChanged, this, [this](int meios) {
+			BWMaster::DefinirVolumeDb(float(meios) / 2.0f);
+			AcertarControles();
+		});
+		AcertarControles();
 	} else {
 		ouvir = new QPushButton(QString::fromUtf8("Ouvir"), this);
 		ouvir->setCheckable(true);
 		ouvir->setFocusPolicy(Qt::NoFocus);
 		ouvir->setCursor(Qt::PointingHandCursor);
-		ouvir->setStyleSheet("QPushButton { margin: 0; min-height: 0; padding: 4px 10px; border: 1px solid #4A5060; border-radius: 6px;"
-				     " background: #12151D; color: #F5F1EA; font-size: 12px; font-weight: 600; }"
-				     "QPushButton:disabled { color: #6A7080; border-color: #2A2F3A; }"
-				     "QPushButton:checked { background: #F5F1EA; border-color: #F5F1EA; color: #06080D; }");
+		ouvir->setStyleSheet(EstiloDoBotao("#4A5060") + "QPushButton:checked { background: #F5F1EA; border-color: #F5F1EA; color: #06080D; }");
 		QObject::connect(ouvir, &QPushButton::clicked, this, [this](bool marcado) {
 			BWSaidas::Ouvir(marcado ? mistura : -1);
 			AcertarOuvir();
 		});
-		topo->addWidget(ouvir);
-		AcertarOuvir();
-	}
-	coluna->addLayout(topo);
-	barras = new BWBarrasDoMedidor(this);
-	coluna->addWidget(barras);
-	if (!eRec) {
-		/* volume geral: -60 a +6 dB, de meio em meio dB */
-		volume = new QSlider(Qt::Horizontal, this);
-		volume->setRange(-120, 12);
-		volume->setPageStep(6);
-		volume->setFocusPolicy(Qt::NoFocus);
-		volume->setAccessibleName(QString::fromUtf8("Volume do MASTER"));
-		volume->setToolTip(QString::fromUtf8("Volume geral: mexe na Transmissão, no OUT PA SOM e no OUT HDMI. Dois toques voltam a 0 dB."));
-		QObject::connect(volume, &QSlider::valueChanged, this, [this](int meios) {
-			BWMaster::DefinirVolumeDb(float(meios) / 2.0f);
-			AcertarControles();
-		});
-		coluna->addWidget(volume);
-		AcertarControles();
-	} else {
-		/* o que o REC grava: a escolha vale para o evento. Gravando, trocar pede um segundo toque. */
-		QHBoxLayout *doVolume = new QHBoxLayout();
-		doVolume->setSpacing(8);
-		volumeDoRec = new QSlider(Qt::Horizontal, this);
+		volumeDoRec = corredor;
 		volumeDoRec->setRange(0, 100);
 		volumeDoRec->setPageStep(5);
-		volumeDoRec->setFocusPolicy(Qt::NoFocus);
 		volumeDoRec->setAccessibleName(QString::fromUtf8("Volume da gravação"));
 		volumeDoRec->setToolTip(QString::fromUtf8("Volume do que vai para o arquivo. É o mesmo da coluna Gravação, em Rotas de áudio."));
 		volumeDoRec->setValue(int(std::lround(BWMaster::VolumeDaSaida(mistura) * 100.0f)));
-		porCento = new QLabel(this);
-		porCento->setStyleSheet("font-size: 12px; font-weight: 600; color: #B4B8C2;");
-		porCento->setFixedWidth(40);
-		porCento->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 		QObject::connect(volumeDoRec, &QSlider::valueChanged, this, [this](int valor) {
 			BWMaster::DefinirVolumeDaSaida(mistura, float(valor) / 100.0f);
 			AcertarVolumeDoRec();
 		});
-		doVolume->addWidget(volumeDoRec, 1);
-		doVolume->addWidget(porCento);
-		coluna->addLayout(doVolume);
 		AcertarVolumeDoRec();
+		/* o que o REC grava: a escolha vale para o evento. Gravando, trocar pede um segundo toque. */
 		BWRecSom::Instalar();
 		doRec = this;
 		grava = new QPushButton(this);
 		grava->setFocusPolicy(Qt::NoFocus);
 		grava->setCursor(Qt::PointingHandCursor);
-		grava->setStyleSheet("QPushButton { margin: 0; height: 34px; min-height: 34px; max-height: 34px; padding: 0 10px; text-align: left; border: 1px solid #FFB547;"
-				     " border-radius: 6px; background: #12151D; color: #F5F1EA; font-size: 13px; font-weight: 600; }");
+		grava->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+		grava->setStyleSheet(EstiloDoBotao("#FFB547"));
 		QObject::connect(grava, &QPushButton::clicked, this, [this]() { AbrirEscolha(); });
+		QHBoxLayout *baixo = new QHBoxLayout();
+		baixo->setSpacing(4);
+		baixo->addWidget(porCento);
+		baixo->addWidget(ouvir, 1);
+		coluna->addLayout(baixo);
 		coluna->addWidget(grava);
-		alarme = new QLabel(this);
-		alarme->setWordWrap(true);
-		alarme->hide();
-		coluna->addWidget(alarme);
+		AcertarOuvir();
 		AcertarEscolha();
 	}
 
@@ -372,6 +389,16 @@ BWMedidorDeMistura::BWMedidorDeMistura(const QString &titulo_, int mistura_, boo
 	relogio->setInterval(50);
 	QObject::connect(relogio, &QTimer::timeout, this, [this]() { Volta(); });
 	obs_frontend_add_event_callback(Evento, this);
+}
+
+/* o alarme aparece na própria tira (a frase inteira fica no aviso da mesa): âmbar = sem som, vermelho = estourando */
+void BWMedidorDeMistura::Moldura(int alarme)
+{
+	const char *cor = alarme == 2 ? "#E03A3A" : (alarme == 1 ? "#FFB547" : "#2A2F3A");
+	setStyleSheet(QString("#bwMedidorDeMistura { border: %1px solid %2; border-radius: 8px; background: #0E1118; }"
+			      "#bwMedidorDeMistura QLabel { color: #F5F1EA; font-size: 12px; font-weight: 700; border: 0; background: transparent; }")
+			      .arg(alarme ? 2 : 1)
+			      .arg(cor));
 }
 
 /* Ouvir só existe com aparelho no Fone; desligar o Fone desliga também */
@@ -474,16 +501,18 @@ void BWMedidorDeMistura::AcertarEscolha()
 		BWRecSom::Escolha pedida;
 		pedida.tipo = BWRecSom::Tipo(tipoPendente);
 		pedida.uuid = fontePendente.toStdString();
-		texto = QString::fromUtf8("Gravando. Tocar de novo: %1").arg(BWRecSom::Titulo(pedida));
+		texto = QString::fromUtf8("Tocar de novo");
 		dito = QString::fromUtf8("Confirmar: gravar %1").arg(BWRecSom::Titulo(pedida));
 	} else {
 		const QString titulo = BWRecSom::Titulo(BWRecSom::Atual());
-		texto = QString::fromUtf8("Grava: %1  \xE2\x96\xBE").arg(titulo);
+		texto = QString::fromUtf8("%1  \xE2\x96\xBE").arg(titulo);
 		dito = QString::fromUtf8("Grava: %1").arg(titulo);
 	}
-	if (grava->text() != texto) {
-		grava->setText(texto);
+	const QString curto = grava->fontMetrics().elidedText(texto, Qt::ElideRight, kLargura - 14 - 12);
+	if (grava->text() != curto || grava->accessibleName() != dito) {
+		grava->setText(curto);
 		grava->setAccessibleName(dito);
+		grava->setToolTip(dito);
 	}
 }
 
@@ -579,11 +608,9 @@ void BWMedidorDeMistura::ConferirAlarme(float dbAgora, qint64 agora)
 	estadoDoAlarme = novo;
 	const QString texto = novo == 1 ? QString::fromUtf8("A gravação está sem som.")
 					: (novo == 2 ? QString::fromUtf8("A gravação está estourando: abaixe o som.") : QString());
-	if (alarme) {
-		alarme->setText(texto);
-		alarme->setStyleSheet(novo == 2 ? "color: #FF5A5A; font-size: 13px; font-weight: 700;" : "color: #FFB547; font-size: 13px; font-weight: 700;");
-		alarme->setVisible(novo != 0);
-	}
+	Moldura(novo);
+	setToolTip(texto);
+	setAccessibleDescription(texto);
 	blog(novo ? LOG_WARNING : LOG_INFO, "[BW rec] alarme: %s", novo == 1 ? "a gravacao esta sem som (abaixo de -50 dB por 10 s)"
 								   : (novo == 2 ? "a gravacao esta estourando (acima de -1 dB por 1 s)" : "nenhum"));
 	if (aoAlarmeDoRec) {
@@ -628,6 +655,10 @@ void BWMedidorDeMistura::AcertarControles()
 	const QString dito = QString::fromUtf8("Volume do MASTER: %1 dB").arg(numero);
 	if (volume->accessibleDescription() != dito) {
 		volume->setAccessibleDescription(dito);
+	}
+	const QString curto = (meios > 0 ? "+" : "") + numero + " dB";
+	if (porCento && porCento->text() != curto) {
+		porCento->setText(curto);
 	}
 	const QString doMudo = QString::fromUtf8(eMudo ? "Mudo do MASTER: LIGADO" : "Mudo do MASTER: desligado");
 	if (mudo->accessibleName() != doMudo) {

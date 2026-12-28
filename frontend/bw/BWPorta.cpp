@@ -9,6 +9,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <atomic>
 #include <mutex>
 
 namespace {
@@ -18,6 +19,7 @@ struct Pintura {
 	QImage imagem;
 	QPoint lugar;
 	bool nova = false;
+	std::atomic<uint32_t> largura{0}, altura{0}; /* 0 = o tamanho da tela do evento */
 	/* só na linha de vídeo */
 	gs_texture_t *textura = nullptr;
 	QPoint onde;
@@ -42,14 +44,20 @@ void PinturaDestruir(void *dados)
 	delete p;
 }
 
-uint32_t PinturaLargura(void *)
+uint32_t PinturaLargura(void *dados)
 {
+	if (const uint32_t minha = static_cast<Pintura *>(dados)->largura.load()) {
+		return minha;
+	}
 	struct obs_video_info ovi = {};
 	return obs_get_video_info(&ovi) ? ovi.base_width : 0;
 }
 
-uint32_t PinturaAltura(void *)
+uint32_t PinturaAltura(void *dados)
 {
+	if (const uint32_t minha = static_cast<Pintura *>(dados)->altura.load()) {
+		return minha;
+	}
 	struct obs_video_info ovi = {};
 	return obs_get_video_info(&ovi) ? ovi.base_height : 0;
 }
@@ -143,6 +151,16 @@ void BWPintura::Por(obs_source_t *pintura, const QImage &imagem, const QPoint &l
 	p->nova = true;
 }
 
+void BWPintura::PorInteira(obs_source_t *pintura, const QImage &imagem)
+{
+	Pintura *p = pintura ? static_cast<Pintura *>(obs_obj_get_data(pintura)) : nullptr;
+	if (p && !imagem.isNull()) {
+		p->largura = uint32_t(imagem.width());
+		p->altura = uint32_t(imagem.height());
+		Por(pintura, imagem, QPoint(0, 0));
+	}
+}
+
 /* ------------------------------------------------------------------------- */
 
 void BWEntrada::Escrever(obs_data_t *dados, const char *chave) const
@@ -203,7 +221,7 @@ bool BWPorta::Por(obs_source_t *fonte, const BWEntrada &como, const QRectF &onde
 	}
 	/* fica pronta (fora da tela, ou transparente) antes de o canal ligar: nenhum quadro no lugar final antes da hora */
 	Pintar();
-	if (!voltando) {
+	if (!voltando && canal != kSemSaida) {
 		obs_set_output_source(canal, caixa);
 	}
 	if (fora > 0.0) {
@@ -233,7 +251,7 @@ void BWPorta::Soltar()
 {
 	tempo->stop();
 	noAr = false;
-	if (caixa) {
+	if (caixa && canal != kSemSaida) {
 		obs_set_output_source(canal, nullptr);
 	}
 	item = nullptr;

@@ -854,7 +854,7 @@ private:
 
 BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent, bool comanda_) : QWidget(parent), doAr(doAr_), comanda(comanda_)
 {
-	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PRÉVIA");
+	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PREVIEW");
 	setObjectName("bwBarraMidia");
 	setAttribute(Qt::WA_StyledBackground, true);
 	setFixedHeight(44);
@@ -932,7 +932,7 @@ BWBarraMidia::BWBarraMidia(bool doAr_, QWidget *parent, bool comanda_) : QWidget
 
 void BWBarraMidia::Mostrar(const BWTocador::Estado &e, bool jaNoAr)
 {
-	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PRÉVIA");
+	const QString onde = QString::fromUtf8(doAr ? "NO AR" : "PREVIEW");
 	const bool controles = !jaNoAr;
 	/* no quadro estreito (Programa grande, Mosaico) sai primeiro o que faz menos falta */
 	const int w = width();

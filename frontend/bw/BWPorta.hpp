@@ -22,6 +22,8 @@ namespace BWPintura {
 OBSSource Criar(const char *nome);
 /* troca a imagem inteira de uma vez: nunca aparece metade nova e metade velha */
 void Por(obs_source_t *pintura, const QImage &imagem, const QPoint &lugar);
+/* a pintura passa a ter o tamanho da imagem, e não o da tela do evento */
+void PorInteira(obs_source_t *pintura, const QImage &imagem);
 } // namespace BWPintura
 
 struct BWEntrada {
@@ -39,7 +41,10 @@ class BWPorta : public QObject {
 	Q_OBJECT
 
 public:
+	/* sem saída: a mesma entrada e a mesma saída, só para ver numa telinha (Configurar overlay, PREVIEW) */
+	static constexpr uint32_t kSemSaida = UINT32_MAX;
 	BWPorta(uint32_t canal, QObject *dono);
+	OBSSource Imagem() const { return caixa; }
 	~BWPorta();
 
 	/* pedido para estar no ar (vale já no toque, mesmo com a entrada ainda andando) */

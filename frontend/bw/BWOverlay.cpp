@@ -412,7 +412,7 @@ bool BWOverlay::PorNaCasa(int numero, int tipo, obs_source_t *fonte, QString *po
 	}
 	const int antes = tipo == Fonte ? NumeroDa(fonte) : NumeroDaPeca(tipo);
 	if (antes && NoAr(antes)) {
-		return recusar(tipo == Fonte ? T("Esta fonte está no ar no overlay %1. Tire do ar antes de trocar o número.").arg(antes)
+		return recusar(tipo == Fonte ? T("Este input está no ar no overlay %1. Tire do ar antes de trocar o número.").arg(antes)
 					     : T("%1 está no ar no overlay %2. Tire do ar antes de trocar.").arg(NomeDoTipo(tipo)).arg(antes));
 	}
 	if (EPeca(tipo) && PecaNoAr(tipo)) {
@@ -511,7 +511,7 @@ QString BWOverlay::NomeDoTipo(int tipo)
 {
 	switch (tipo) {
 	case Fonte:
-		return T("Fonte");
+		return T("Input");
 	case Nome:
 		return T("Nome");
 	case Logo:

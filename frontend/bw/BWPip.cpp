@@ -426,9 +426,9 @@ BWPipPainel::BWPipPainel(QWidget *parent) : QWidget(parent)
 	QVBoxLayout *esquerda = new QVBoxLayout();
 	esquerda->setSpacing(10);
 	QHBoxLayout *topo = new QHBoxLayout();
-	topo->addWidget(new QLabel(T("Fonte que aparece pequena"), this));
+	topo->addWidget(new QLabel(T("Input que aparece pequeno"), this));
 	fontes = new QComboBox(this);
-	fontes->setAccessibleName(T("Fonte que aparece pequena"));
+	fontes->setAccessibleName(T("Input que aparece pequeno"));
 	fontes->setMinimumWidth(220);
 	topo->addWidget(fontes, 1);
 	esquerda->addLayout(topo);
@@ -687,7 +687,7 @@ BWPipPainel::BWPipPainel(QWidget *parent) : QWidget(parent)
 	connect(noAr, &QPushButton::clicked, this, [this]() {
 		BWPip *motor = BWPip::Motor();
 		if (motor && !motor->PorNoAr(!motor->NoAr())) {
-			Dizer(T("Escolha a fonte que aparece pequena. Nada foi para o ar."));
+			Dizer(T("Escolha o input que aparece pequeno. Nada foi para o ar."));
 		}
 	});
 	connect(aplicar, &QPushButton::clicked, this, []() { BWPip::Motor()->Aplicar(); });
@@ -762,7 +762,7 @@ void BWPipPainel::Atualizar()
 	QStringList queria = FontesDaMesa();
 	const bool semEscolha = !motor->FonteExiste();
 	if (semEscolha) {
-		queria.prepend(T("Escolha a fonte"));
+		queria.prepend(T("Escolha o input"));
 	}
 	QStringList naCaixa;
 	for (int i = 0; i < fontes->count(); i++) {
@@ -810,12 +810,12 @@ void BWPipPainel::Atualizar()
 		} else if (ar) {
 			frase = T("PIP NO AR: %1").arg(motor->FonteNoAr());
 		} else if (semEscolha) {
-			frase = T("PIP fora do ar. Escolha a fonte que aparece pequena.");
+			frase = T("PIP fora do ar. Escolha o input que aparece pequeno.");
 		} else {
 			frase = T("PIP fora do ar. Pronto: %1").arg(c.fonte);
 		}
 		if (!semEscolha && motor->MesmaDoAr()) {
-			frase += T(" · Atenção: essa também é a fonte que está no ar em tela cheia.");
+			frase += T(" · Atenção: esse também é o input que está no ar em tela cheia.");
 		}
 	}
 	if (recado->text() != frase || recado->property("ar").toBool() != ar) {

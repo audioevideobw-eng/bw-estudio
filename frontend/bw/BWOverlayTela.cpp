@@ -6,6 +6,7 @@
 #include "BWCena.hpp"
 #include "BWEstilo.hpp"
 #include "BWOverlay.hpp"
+#include "BWTocador.hpp"
 
 #include <obs-frontend-api.h>
 #include <qt-wrappers.hpp>
@@ -240,9 +241,18 @@ BWOverlayTela::BWOverlayTela(QWidget *pai) : QWidget(pai)
 	entrada = new BWEntradaPainel(direita);
 	colunaD->addWidget(entrada);
 	colunaD->addStretch(1);
-	noAr = new QPushButton(direita);
-	noAr->setObjectName("bwAoVivo");
-	colunaD->addWidget(noAr);
+	/* dono, 28/12: aqui se configura. Pôr no ar é tocando no número, na mesa. */
+	QHBoxLayout *acoes = new QHBoxLayout();
+	acoes->setSpacing(8);
+	ver = new QPushButton(T("PREVIEW"), direita);
+	ver->setObjectName("bwAoVivo");
+	ver->setToolTip(T("Mostra na telinha como entra, como fica e como sai. Não vai para o ar."));
+	salvar = new QPushButton(T("SALVAR"), direita);
+	salvar->setObjectName("bwAoVivo");
+	salvar->setToolTip(T("Guarda os oito números com o evento"));
+	acoes->addWidget(ver, 1);
+	acoes->addWidget(salvar, 1);
+	colunaD->addLayout(acoes);
 	tudo->addWidget(direita);
 
 	connect(oQue, &QComboBox::activated, this, [this](int i) {
@@ -267,11 +277,25 @@ BWOverlayTela::BWOverlayTela(QWidget *pai) : QWidget(pai)
 	});
 	connect(entrada, &BWEntradaPainel::Mudou, this,
 		[this](const BWEntrada &e, const BWEntrada &s, int quantos) { BWOverlay::Acertar(escolhido, e, s, quantos); });
-	connect(noAr, &QPushButton::clicked, this, [this]() {
-		if (aoTocarNumero) {
-			aoTocarNumero(escolhido);
+	ensaio = new BWPorta(BWPorta::kSemSaida, this);
+	fimDoEnsaio = new QTimer(this);
+	fimDoEnsaio->setSingleShot(true);
+	connect(fimDoEnsaio, &QTimer::timeout, this, [this]() { ensaio->Tirar(BWOverlay::LerCasa(escolhido).sai); });
+	connect(ensaio, &BWPorta::Saiu, this, [this]() {
+		/* a cópia do vídeo volta a ficar parada no primeiro quadro */
+		if (obs_source_t *dela = copia ? obs_scene_get_source(copia) : nullptr) {
+			if (BWTocador::Ler(dela).tocando) {
+				BWTocador::TocarPausar(dela);
+			}
+			BWTocador::IrPara(dela, 0);
 		}
 		Atualizar();
+	});
+	connect(ver, &QPushButton::clicked, this, &BWOverlayTela::Prever);
+	connect(salvar, &QPushButton::clicked, this, [this]() {
+		obs_frontend_save();
+		blog(LOG_INFO, "[BW overlay] SALVAR: os oito numeros foram guardados com o evento");
+		Dizer(T("Salvo. Para pôr no ar, toque no %1 na mesa.").arg(escolhido));
 	});
 	connect(zerar, &QPushButton::clicked, this, [this]() {
 		const int ficaram = BWOverlay::Zerar();
@@ -285,7 +309,7 @@ BWOverlayTela::BWOverlayTela(QWidget *pai) : QWidget(pai)
 		connect(BWOverlay::Sinais(), &BWOverlaySinais::Mudou, this, &BWOverlayTela::Atualizar);
 	}
 	relogio = new QTimer(this);
-	relogio->setInterval(700);
+	relogio->setInterval(500);
 	connect(relogio, &QTimer::timeout, this, &BWOverlayTela::Atualizar);
 }
 
@@ -358,6 +382,9 @@ void BWOverlayTela::Dizer(const QString &texto)
 
 void BWOverlayTela::Escolher(int numero)
 {
+	if (escolhido != std::clamp(numero, 1, 8)) {
+		PararPreview();
+	}
 	escolhido = std::clamp(numero, 1, 8);
 	Atualizar();
 }
@@ -374,7 +401,66 @@ void BWOverlayTela::Fechar()
 {
 	aberta = false;
 	relogio->stop();
+	PararPreview();
 	tela->DefinirImagens({});
+	copia = nullptr;
+	daCopia.clear();
+}
+
+OBSSource BWOverlayTela::ImagemPara(int numero)
+{
+	OBSSource fonte = BWOverlay::ImagemDa(numero);
+	if (numero != escolhido || !fonte || BWOverlay::LerCasa(numero).tipo != BWOverlay::Fonte || BWOverlay::NoAr(numero)) {
+		return fonte;
+	}
+	const BWTocador::Estado midia = BWTocador::Ler(fonte);
+	if (!midia.midia || midia.noAr) {
+		return fonte;
+	}
+	const QString uuid = QT_UTF8(obs_source_get_uuid(fonte));
+	if (daCopia != uuid || !copia) {
+		copia = BWTocador::CriarEnsaio(fonte, true);
+		daCopia = uuid;
+		if (copia) {
+			BWTocador::IrPara(obs_scene_get_source(copia), 0);
+		}
+	}
+	return copia ? OBSSource(obs_scene_get_source(copia)) : fonte;
+}
+
+void BWOverlayTela::PararPreview()
+{
+	fimDoEnsaio->stop();
+	if (ensaio->NaTela()) {
+		tela->DefinirImagens({});
+		ensaio->Soltar();
+	}
+}
+
+void BWOverlayTela::Prever()
+{
+	if (ensaio->NoAr()) { /* tocar de novo: sai do jeito escolhido */
+		fimDoEnsaio->stop();
+		ensaio->Tirar(BWOverlay::LerCasa(escolhido).sai);
+		Atualizar();
+		return;
+	}
+	PararPreview();
+	const OBSSource imagem = ImagemPara(escolhido);
+	if (!imagem) {
+		return;
+	}
+	const BWOverlay::Casa casa = BWOverlay::LerCasa(escolhido);
+	if (copia && imagem.Get() == obs_scene_get_source(copia)) {
+		BWTocador::IrPara(imagem, 0);
+		if (!BWTocador::Ler(imagem).tocando) {
+			BWTocador::TocarPausar(imagem);
+		}
+	}
+	ensaio->Por(imagem, casa.entra, BWOverlay::OndeFica(escolhido));
+	fimDoEnsaio->start(casa.entra.ms + (casa.segundos ? std::min(casa.segundos, 10) * 1000 : 4000));
+	blog(LOG_INFO, "[BW overlay] PREVIEW do numero %d na telinha (nada foi para o ar)", escolhido);
+	Atualizar();
 }
 
 void BWOverlayTela::Atualizar()
@@ -405,7 +491,7 @@ void BWOverlayTela::Atualizar()
 		PorPropriedade(linha, "ar", ar);
 		olhos[n - 1]->setEnabled(tem && n != escolhido);
 		if (tem && (n == escolhido || ar || olhos[n - 1]->isChecked())) {
-			imagens.push_back(BWOverlay::ImagemDa(n));
+			imagens.push_back(n == escolhido && ensaio->NaTela() ? ensaio->Imagem() : ImagemPara(n));
 		}
 	}
 	tela->DefinirImagens(imagens);
@@ -431,7 +517,7 @@ void BWOverlayTela::Atualizar()
 			if (minha && f.Get() == minha.Get()) {
 				atual = int(nomes.size());
 			}
-			poe(T("Fonte: %1").arg(QT_UTF8(obs_source_get_name(f))) + (dono && dono != escolhido ? T(" (está no %1)").arg(dono) : QString()),
+			poe(T("Input: %1").arg(QT_UTF8(obs_source_get_name(f))) + (dono && dono != escolhido ? T(" (está no %1)").arg(dono) : QString()),
 			    QString("f:") + QT_UTF8(obs_source_get_uuid(f)));
 		}
 		if (oQue->property("retrato").toStringList() != nomes + chaves) {
@@ -453,14 +539,13 @@ void BWOverlayTela::Atualizar()
 	}
 	entrada->Por(casa.entra, casa.sai, casa.segundos);
 	entrada->setEnabled(tem);
-	noAr->setEnabled(tem);
-	noAr->setText(ar ? T("Tirar do ar") : T("Pôr no ar"));
-	PorPropriedade(noAr, "ar", ar);
+	ver->setEnabled(tem && !ar);
+	ver->setText(ensaio->NoAr() ? T("TIRAR PREVIEW") : T("PREVIEW"));
 	zerar->setEnabled(algum);
 	desfazer->setEnabled(BWOverlay::PodeDesfazer());
 	QString frase = recado->property("fixo").toString();
 	if (frase.isEmpty()) {
-		frase = tem ? (ar ? T("O %1 está NO AR.").arg(escolhido) : T("A telinha mostra como vai ficar. Nada daqui vai para o ar sem o botão."))
+		frase = tem ? (ar ? T("O %1 está NO AR.").arg(escolhido) : T("A telinha mostra como vai ficar. Para pôr no ar, toque no %1 na mesa.").arg(escolhido))
 			    : T("O %1 está vazio. Escolha ao lado o que ele põe por cima.").arg(escolhido);
 	}
 	if (recado->text() != frase) {

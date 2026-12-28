@@ -47,6 +47,7 @@ class BWJanela;
 class BWLinhaDaMidia;
 class BWVinhetaPainel;
 class BWFila;
+class BWAjustesBlocos;
 class OBSQTDisplay;
 class QAction;
 class QContextMenuEvent;
@@ -398,6 +399,7 @@ private:
 	BWProjetoPainel *projeto = nullptr;
 	BWSom *som = nullptr;
 	QPushButton *botaoSom = nullptr;
+	QPushButton *botaoFormato = nullptr;
 	QPushButton *botaoRotas = nullptr;
 	BWRotasPainel *rotas = nullptr;
 	QPushButton *botaoAjustar = nullptr;
@@ -412,7 +414,8 @@ private:
 	BWPipPainel *pip = nullptr;
 	BWControlePainel *controle = nullptr;
 	BWVinhetaPainel *vinheta = nullptr;
-	bool painelSom = true;
+	bool painelSom = false;
+	QWidget *tirasDeSom = nullptr; /* MASTER e REC, sempre à vista */
 
 	QWidget *area = nullptr;
 	QGridLayout *grade = nullptr;
@@ -436,9 +439,10 @@ private:
 	QWidget *divisoria = nullptr;
 	QWidget *divisoriaDeitada = nullptr, *divisoriaEmPe = nullptr; /* Programa grande, Mosaico e Corte direto */
 	QSlider *tamanho = nullptr;
-	int alturaDasTelas = 300;
+	int alturaDasTelas = 0; /* 0 = o maior que couber */
 	int tamanhoDosQuadros = 210;
 	int larguraUsadaNaGrade = 0;
+	int refeitas = 0;
 	int alturaDaAreaUsada = 0;
 	bool arrumando = false;
 	QPushButton *botoesDoOverlay[8] = {};
@@ -476,6 +480,7 @@ private:
 
 	/* confirmação dentro da mesa: não trava o corte e some sozinha em 5 s */
 	BWFila *fila = nullptr;
+	BWAjustesBlocos *blocos = nullptr;
 	QWidget *barraConfirma = nullptr;
 	QLabel *textoConfirma = nullptr;
 	QPushButton *botaoSim = nullptr;

@@ -13,6 +13,7 @@
 #include "BWOverlay.hpp"
 #include "BWFontes.hpp"
 #include "BWAjustar.hpp"
+#include "BWRotas.hpp"
 #include "BWRotasPainel.hpp"
 #include "BWSaidas.hpp"
 #include "BWSom.hpp"
@@ -30,6 +31,8 @@
 #include "BWVideosTela.hpp"
 #include "BWVinheta.hpp"
 #include "BWFila.hpp"
+#include "BWCapaAjustada.hpp"
+#include "BWAjustesBlocos.hpp"
 #include "BWOverlayTela.hpp"
 #include "BWMistura.hpp"
 #include "BWReuniao.hpp"
@@ -85,6 +88,12 @@
 #include <cstring>
 
 namespace {
+/* medidas da mesa nova (28/12): faixa do corte mais baixa, para as telas de cima ficarem maiores */
+const int kFaixa = 48;  /* a faixa do corte e do overlay */
+const int kDivisoria = 22;
+const int kNumero = 36; /* os botões de 1 a 8 do overlay */
+const int kCorte = 40;  /* CORTAR, FUSÃO, MOVER, TELA PRETA */
+const int kLarguraDasTiras = 2 * BWMedidorDeMistura::kLargura + 6; /* MASTER e REC */
 
 /* Cores e medidas do desenho aprovado (entregas/2.1) */
 const char *const kEstilo = R"(
@@ -678,8 +687,8 @@ void BWVideo::PintarNumeros(int meu, bool noAr)
 		}
 		const bool eMeu = n == meu;
 		botao->setStyleSheet(eMeu ? (noAr ? ar : escolhido) : livre);
-		botao->setAccessibleName(eMeu ? (noAr ? QString::fromUtf8("Overlay %1: esta fonte está NO AR por cima").arg(n)
-						      : QString::fromUtf8("Overlay %1: escolhido para esta fonte; toque para desmarcar").arg(n))
+		botao->setAccessibleName(eMeu ? (noAr ? QString::fromUtf8("Overlay %1: este input está NO AR por cima").arg(n)
+						      : QString::fromUtf8("Overlay %1: escolhido para este input; toque para desmarcar").arg(n))
 					      : QString::fromUtf8("Overlay %1").arg(n));
 	}
 }
@@ -876,7 +885,7 @@ void BWVideo::ComecarRenomear()
 
 	caixaNome = new QLineEdit(QT_UTF8(obs_source_get_name(atual)), faixa);
 	caixaNome->setObjectName("bwRenomear");
-	caixaNome->setAccessibleName(QString::fromUtf8("Novo nome da fonte"));
+	caixaNome->setAccessibleName(QString::fromUtf8("Novo nome do input"));
 	caixaNome->setMaxLength(60);
 	caixaNome->setGeometry(direita->geometry());
 	caixaNome->installEventFilter(this);
@@ -910,7 +919,7 @@ void BWVideo::TerminarRenomear(bool guardar)
 	/* cenas e fontes dividem os nomes no programa: nome repetido não entra */
 	OBSSourceAutoRelease repetida = obs_get_source_by_name(QT_TO_UTF8(novo));
 	if (repetida) {
-		emit Recado(QString::fromUtf8("Já existe uma fonte chamada %1. O nome não mudou.").arg(novo));
+		emit Recado(QString::fromUtf8("Já existe um input chamado %1. O nome não mudou.").arg(novo));
 		return;
 	}
 
@@ -1117,9 +1126,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	coluna->setContentsMargins(16, 10, 16, 14);
 	coluna->setSpacing(10);
 
-	/* ----- barra de cima: nome, coleção, estado, gravar e transmitir ----- */
-	QHBoxLayout *topo = new QHBoxLayout();
-	topo->setSpacing(14);
+	/* ----- linha de cima (dono, 28/12 09h41): Input, formato, Som e Ajustes à esquerda; GRAVAR, MULT REC e TRANSMITIR no
+	 * canto direito, na mesma linha. O resto das telas mora no painel Ajustes, em blocos. ----- */
+	fila = new BWFila(this);
+	blocos = new BWAjustesBlocos(this);
 
 	QLabel *nome = new QLabel(T("BW ESTÚDIO"), this);
 	nome->setObjectName("bwNome");
@@ -1142,7 +1152,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	mais->setVisible(!menuMais->isEmpty());
 	blog(LOG_INFO, "[BW mesa] tela de montagem do OBS: %s", deBancada ? "ao alcance (bancada de provas)" : "fora do alcance");
 
-	QPushButton *maisFonte = new QPushButton(T("Adicionar fonte"), this);
+	QPushButton *maisFonte = new QPushButton(T("+ Input"), this);
+	maisFonte->setAccessibleName(T("Adicionar input"));
 	maisFonte->setToolTip(T("Câmeras e placas, tela e janelas, vídeos e imagens"));
 	connect(maisFonte, &QPushButton::clicked, this, [this]() { MostrarAdicionarFonte(); });
 
@@ -1157,7 +1168,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	if (BWRec *motorDoRec = BWRec::Instalar(static_cast<QMainWindow *>(obs_frontend_get_main_window()))) {
 		connect(motorDoRec, &BWRec::Aviso, this, &BWMesa::Avisar);
 	}
-	QPushButton *botaoRec = new QPushButton(T("REC"), this);
+	QPushButton *botaoRec = new QPushButton(T("REC: pasta e formato"), this);
 	botaoRec->setObjectName("bwPainelBotao");
 	botaoRec->setToolTip(T("Qualidade, formato, nome e pasta da gravação"));
 	botaoRec->setAccessibleName(T("Ajustes da gravação"));
@@ -1173,8 +1184,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	}
 
 	QPushButton *ajustes = new QPushButton(T("Ajustes"), this);
-	ajustes->setToolTip(T("Evento, transmissão, som, atalhos e computador"));
-	connect(ajustes, &QPushButton::clicked, this, &BWMesa::MostrarAjustes);
+	ajustes->setToolTip(T("Imagem, rotas de áudio, rotas de vídeo e evento"));
+	connect(ajustes, &QPushButton::clicked, this, [this, ajustes]() { blocos->AbrirEm(ajustes); });
+	QPushButton *botaoPrograma = new QPushButton(T("Programa"), this);
+	botaoPrograma->setToolTip(T("Transmissão, som, atalhos e computador"));
+	botaoPrograma->setAccessibleName(T("Ajustes do programa"));
+	connect(botaoPrograma, &QPushButton::clicked, this, &BWMesa::MostrarAjustes);
 
 	quadros = new QLabel(this);
 	disco = new QLabel(this);
@@ -1198,24 +1213,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	connect(gravar, &QPushButton::clicked, this, &BWMesa::AlternarGravacao);
 	connect(transmitir, &QPushButton::clicked, this, &BWMesa::AlternarTransmissao);
 
-	topo->addWidget(nome);
-	topo->addWidget(colecao);
-	topo->addWidget(maisFonte);
-	topo->addWidget(botaoCena);
-	topo->addWidget(botaoProjeto);
-	topo->addWidget(ajustes);
-	topo->addWidget(mais);
-	topo->addStretch(1);
-	topo->addWidget(quadros);
-	topo->addWidget(disco);
-	topo->addWidget(rede);
-	topo->addWidget(gravar);
-	topo->addWidget(transmitir);
-	coluna->addLayout(topo);
+	fila->PorNome(nome, colecao);
+	fila->PorNaEsquerda(maisFonte);
 
 	/* ----- formatos ----- */
-	fila = new BWFila(this);
-
 	const char *const nomes[TotalDeFormatos] = {"Lado a lado", "Programa grande", "Mosaico", "Corte direto"};
 	for (int i = 0; i < TotalDeFormatos; i++) {
 		QPushButton *botao = new QPushButton(T(nomes[i]), this);
@@ -1224,44 +1225,76 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		botao->setAutoExclusive(true);
 		connect(botao, &QPushButton::clicked, this, [this, i]() { DefinirFormato(Formato(i)); });
 		botoesFormato[i] = botao;
+		botao->hide(); /* quem aparece é o menu, com o nome do formato escolhido */
 	}
-	fila->PorFormatos(std::vector<QPushButton *>(std::begin(botoesFormato), std::end(botoesFormato)));
+	botaoFormato = new QPushButton(this);
+	botaoFormato->setToolTip(T("Como a mesa se arruma na sua tela. Não muda nada no ar."));
+	{
+		QMenu *menu = new QMenu(botaoFormato);
+		botaoFormato->setMenu(menu);
+		connect(menu, &QMenu::aboutToShow, this, [this, menu]() {
+			menu->clear();
+			for (QPushButton *alvo : botoesFormato) {
+				QAction *item = menu->addAction(alvo->text());
+				item->setCheckable(true);
+				item->setChecked(alvo->isChecked());
+				connect(item, &QAction::triggered, alvo, [alvo]() { alvo->click(); });
+			}
+		});
+		for (QPushButton *botao : botoesFormato) {
+			connect(botao, &QPushButton::toggled, this, [this, botao](bool marcado) {
+				if (marcado) {
+					botaoFormato->setText(botao->text());
+					botaoFormato->setAccessibleName(T("Menu: Formato, ") + botao->text());
+				}
+			});
+		}
+	}
+	fila->PorNaEsquerda(botaoFormato);
 	/* painéis que ligam e desligam em qualquer formato (na primeira versão: Som) */
 	botaoSom = new QPushButton(T("Som"), this);
 	botaoSom->setObjectName("bwPainelBotao");
 	botaoSom->setCheckable(true);
-	botaoSom->setToolTip(T("Mostra ou esconde o painel Som"));
+	botaoSom->setToolTip(T("Mostra ou esconde o som de cada input. O MASTER e o REC ficam sempre à vista."));
 	connect(botaoSom, &QPushButton::clicked, this, [this](bool marcado) { LigarPainelSom(marcado); });
-	fila->Por(BWFila::Som, botaoSom);
+	fila->PorNaEsquerda(botaoSom);
+	fila->PorNaEsquerda(ajustes);
+	fila->PorNaEsquerda(mais);
 	/* Som e rotas: uma tela dentro da janela da mesa (a tabela não cabe ao lado das imagens) */
-	botaoRotas = new QPushButton(T("Rotas de áudio"), this);
+	botaoRotas = new QPushButton(T("Abrir rotas"), this);
+	botaoRotas->setAccessibleName(T("Rotas de áudio"));
 	botaoRotas->setObjectName("bwPainelBotao");
 	botaoRotas->setToolTip(T("Abre as rotas de som: que som vai para cada saída"));
 	connect(botaoRotas, &QPushButton::clicked, this, [this]() {
 		MostrarRotas();
 	});
-	fila->Por(BWFila::Som, botaoRotas);
 	/* noite de 28/12: o que entra no arquivo da gravação, e o bloco da reunião (Zoom, Teams, Meet) */
-	QPushButton *botaoMistura = new QPushButton(T("Mistura"), this);
+	QPushButton *botaoMistura = new QPushButton(T("Som da gravação"), this);
 	botaoMistura->setObjectName("bwPainelBotao");
-	botaoMistura->setAccessibleName(T("Mistura da gravação"));
+	botaoMistura->setAccessibleName(T("Som da gravação"));
 	botaoMistura->setToolTip(T("Escolhe quais sons entram no arquivo da gravação"));
 	connect(botaoMistura, &QPushButton::clicked, this, [this]() { BWMistura::Abrir(this); });
-	fila->Por(BWFila::Som, botaoMistura);
 	QPushButton *botaoReuniao = new QPushButton(T("Reunião"), this);
 	botaoReuniao->setObjectName("bwPainelBotao");
 	botaoReuniao->setToolTip(T("Zoom, Teams e Meet: ouvir o remoto no fone e liberar para o PA"));
 	connect(botaoReuniao, &QPushButton::clicked, this, &BWMesa::MostrarReuniao);
-	fila->Por(BWFila::Som, botaoReuniao);
-	QTimer::singleShot(0, this, [this, botaoReuniao]() {
+	/* o remoto falando no PA não pode ficar escondido dentro de Ajustes: botão vermelho na linha de cima */
+	QPushButton *remotoNoPa = new QPushButton(T("REUNIÃO NO PA"), this);
+	remotoNoPa->setToolTip(T("O som da reunião está saindo no PA. Toque para abrir a Reunião."));
+	remotoNoPa->setStyleSheet("QPushButton { background: #C4262E; color: #FFFFFF; border-color: #C4262E; font-weight: 700; }");
+	remotoNoPa->hide();
+	connect(remotoNoPa, &QPushButton::clicked, this, &BWMesa::MostrarReuniao);
+	fila->PorNaEsquerda(remotoNoPa);
+	QTimer::singleShot(0, this, [this, botaoReuniao, remotoNoPa]() {
 		if (!BWReuniao::Motor()) {
 			return;
 		}
 		/* remoto no PA: o botão da mesa fica vermelho, mesmo com a janela da reunião fechada */
-		const auto acertar = [this, botaoReuniao]() {
+		const auto acertar = [this, botaoReuniao, remotoNoPa]() {
 			const bool noPa = BWReuniao::Liberada();
 			botaoReuniao->setText(noPa ? T("Reunião NO PA") : T("Reunião"));
 			botaoReuniao->setStyleSheet(noPa ? "QPushButton { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }" : "");
+			remotoNoPa->setVisible(noPa);
 			fila->Arrumar();
 		};
 		connect(BWReuniao::Motor(), &BWReuniao::Mudou, this, acertar);
@@ -1275,41 +1308,34 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		OBSSourceAutoRelease naPrevia = obs_frontend_get_current_preview_scene();
 		MostrarAjustar(naPrevia);
 	});
-	fila->Por(BWFila::Imagem, botaoAjustar);
 	/* Vídeos: a lista que toca pela fonte Vídeos da mesa */
 	botaoVideos = new QPushButton(T("Vídeos"), this);
 	botaoVideos->setObjectName("bwPainelBotao");
 	botaoVideos->setToolTip(T("Abre a lista de vídeos"));
 	connect(botaoVideos, &QPushButton::clicked, this, &BWMesa::MostrarVideos);
-	fila->Por(BWFila::Midia, botaoVideos);
-	fila->Por(BWFila::Saidas, botaoTelas);
-	QPushButton *botaoRotasDeVideo = new QPushButton(T("Rotas de vídeo"), this);
+	QPushButton *botaoRotasDeVideo = new QPushButton(T("Abrir rotas"), this);
+	botaoRotasDeVideo->setAccessibleName(T("Rotas de vídeo"));
 	botaoRotasDeVideo->setObjectName("bwPainelBotao");
 	botaoRotasDeVideo->setToolTip(T("Que imagem vai em cada saída: HDMI, placa e dock, e o externo (transmissão)"));
 	connect(botaoRotasDeVideo, &QPushButton::clicked, this, &BWMesa::MostrarRotasDeVideo);
-	fila->Por(BWFila::Saidas, botaoRotasDeVideo);
-	fila->Por(BWFila::Saidas, botaoRec);
 	/* PIP: uma fonte pequena por cima do que está no ar */
 	botaoPip = new QPushButton(T("PIP"), this);
 	botaoPip->setObjectName("bwPainelBotao");
-	botaoPip->setToolTip(T("Imagem pequena de outra fonte por cima do que está no ar"));
+	botaoPip->setToolTip(T("Imagem pequena de outro input por cima do que está no ar"));
 	connect(botaoPip, &QPushButton::clicked, this, &BWMesa::MostrarPip);
-	fila->Por(BWFila::Imagem, botaoPip);
 	/* 3.16: GC, a tela dos oito números (nomes e artes por cima) */
 	QPushButton *botaoGC = new QPushButton(T("GC"), this);
 	botaoGC->setObjectName("bwPainelBotao");
 	botaoGC->setToolTip(T("Nomes, cargos e logo por cima da imagem"));
 	connect(botaoGC, &QPushButton::clicked, this, [this]() { MostrarGC(); });
-	fila->Por(BWFila::Imagem, botaoGC);
 	QPushButton *botaoCronometro = new QPushButton(T("Cronômetro"), this);
 	botaoCronometro->setObjectName("bwPainelBotao");
 	botaoCronometro->setToolTip(T("Contagem regressiva por cima da imagem"));
 	connect(botaoCronometro, &QPushButton::clicked, this, &BWMesa::MostrarCronometro);
-	fila->Por(BWFila::Imagem, botaoCronometro);
 	/* Vinheta: vídeo curto que passa por cima na troca da prévia para o ar */
 	botaoVinheta = new QPushButton(T("Vinheta"), this);
 	botaoVinheta->setObjectName("bwPainelBotao");
-	botaoVinheta->setToolTip(T("Troca a prévia pelo que está no ar com uma vinheta animada"));
+	botaoVinheta->setToolTip(T("Troca o preview pelo que está no ar com uma vinheta animada"));
 	connect(botaoVinheta, &QPushButton::clicked, this, [this]() {
 		if (!vinheta) {
 			vinheta = new BWVinhetaPainel(window());
@@ -1318,10 +1344,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		vinheta->raise();
 		vinheta->activateWindow();
 	});
-	fila->Por(BWFila::Imagem, botaoVinheta);
 	/* Controle remoto: Stream Deck e outros programas deste computador, com senha */
-	/* a fila tem de caber em 1366 de largura; o nome inteiro fica para o leitor de tela e a dica */
-	botaoControle = new QPushButton(T("Controle"), this);
+	botaoControle = new QPushButton(T("Controle remoto"), this);
 	botaoControle->setAccessibleName(T("Controle remoto"));
 	botaoControle->setObjectName("bwPainelBotao");
 	botaoControle->setToolTip(T("Stream Deck e atalhos: desligado ou só neste PC, com senha"));
@@ -1333,7 +1357,25 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		controle->raise();
 		controle->activateWindow();
 	});
-	fila->Por(BWFila::Controle, botaoControle);
+	/* o painel Ajustes, em blocos (dono, 28/12) */
+	for (QPushButton *botao : {botaoAjustar, botaoCena, botaoPip, botaoGC, botaoCronometro, botaoVinheta, botaoVideos}) {
+		blocos->Por(BWAjustesBlocos::Imagem, botao);
+	}
+	blocos->Por(BWAjustesBlocos::RotasDeAudio, botaoRotas, true);
+	blocos->Por(BWAjustesBlocos::RotasDeAudio, botaoMistura);
+	blocos->Por(BWAjustesBlocos::RotasDeAudio, botaoReuniao);
+	blocos->Por(BWAjustesBlocos::RotasDeVideo, botaoRotasDeVideo, true);
+	blocos->Por(BWAjustesBlocos::RotasDeVideo, botaoTelas);
+	blocos->Por(BWAjustesBlocos::RotasDeVideo, botaoRec);
+	blocos->Por(BWAjustesBlocos::Evento, botaoProjeto);
+	blocos->Por(BWAjustesBlocos::Evento, botaoControle);
+	blocos->Por(BWAjustesBlocos::Evento, botaoPrograma);
+	for (QLabel *estado : {quadros, disco, rede}) {
+		fila->PorNoMeio(estado);
+	}
+	rede->setProperty("quer", false);
+	fila->PorNaDireita(gravar);
+	fila->PorNaDireita(transmitir);
 	/* a fonte Vídeos nasce pelo motor da lista, que é instalado logo depois da mesa: liga o aviso no próximo giro */
 	QTimer::singleShot(0, this, [this]() {
 		if (BWVideos *motor = BWVideos::Motor()) {
@@ -1410,6 +1452,12 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 			AcertarCapas();
 		}
 	});
+
+	BWCapaAjustada::aoFicarPronta = [this]() {
+		if (mesaVisivel && !fechando) {
+			AcertarCapas();
+		}
+	};
 
 	tempoConfirma = new QTimer(this);
 	tempoConfirma->setSingleShot(true);
@@ -1556,15 +1604,32 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	QVBoxLayout *lateral = new QVBoxLayout();
 	lateral->setContentsMargins(0, 0, 0, 0);
 	lateral->setSpacing(12);
+	/* MASTER e REC: sempre à vista, em pé, no canto direito, na altura dos inputs (dono, 28/12 09h43). Ligados até o
+	 * programa fechar: o alarme do REC vale em qualquer formato. */
+	tirasDeSom = new QWidget(area);
+	tirasDeSom->setAccessibleName(T("MASTER e REC"));
+	{
+		QHBoxLayout *linhaT = new QHBoxLayout(tirasDeSom);
+		linhaT->setContentsMargins(0, 0, 0, 0);
+		linhaT->setSpacing(6);
+		BWMedidorDeMistura *doMaster = new BWMedidorDeMistura(T("MASTER"), BWRotas::Transmissao, false, tirasDeSom);
+		BWMedidorDeMistura *doRec = new BWMedidorDeMistura(T("REC"), BWRotas::Gravacao, true, tirasDeSom);
+		linhaT->addWidget(doMaster);
+		linhaT->addWidget(doRec);
+		doMaster->Ligar(true);
+		doRec->Ligar(true);
+	}
+	tirasDeSom->setFixedWidth(kLarguraDasTiras);
+	tirasDeSom->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
 	som = new BWSom(this);
 	som->setFixedWidth(284);
 	som->hide();
 	lateral->addWidget(som, 1); /* o painel ocupa a altura que houver; as linhas rolam dentro dele */
 	{
 		config_t *ajustes = obs_frontend_get_user_config();
-		config_set_default_int(ajustes, "BWEstudio", "MesaAlturaDasTelas", 300);
 		config_set_default_int(ajustes, "BWEstudio", "MesaTamanhoDosQuadros", 210);
-		alturaDasTelas = std::clamp(int(config_get_int(ajustes, "BWEstudio", "MesaAlturaDasTelas")), 200, 700);
+		/* 0 = automático: as telas de cima no maior tamanho que a janela permite (dono, 28/12). Arrastar a divisória fixa. */
+		alturaDasTelas = std::clamp(int(config_get_int(ajustes, "BWEstudio", "MesaTelasDeCima")), 0, 1200);
 		tamanhoDosQuadros = std::clamp(int(config_get_int(ajustes, "BWEstudio", "MesaTamanhoDosQuadros")), 150, 300);
 		QLabel *rotuloTamanho = new QLabel(T("Tamanho dos quadros"), this);
 		rotuloTamanho->setStyleSheet("font-size: 13px; color: #B4B8C2;");
@@ -1625,7 +1690,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 			botoesDoOverlay[n - 1] = botao;
 		}
 	}
-	barraDoOverlay->setFixedHeight(58);
+	barraDoOverlay->setFixedHeight(kFaixa - 2);
 	barraDoOverlay->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 	barraDoOverlay->installEventFilter(this);
 	suporteDaBarra = new QWidget(this);
@@ -1637,7 +1702,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	coluna->insertWidget(coluna->count() - 1, suporteDaBarra);
 
 	adicionar = new BWAdicionarFonte(this);
-	Soltar(JanelaAdicionar, "adicionar", T("Adicionar fonte"), adicionar);
+	Soltar(JanelaAdicionar, "adicionar", T("Adicionar input"), adicionar);
 	connect(adicionar, &BWAdicionarFonte::Voltar, this, [this]() { FecharJanela(JanelaAdicionar); });
 	/* o programa avisa da cena nova ANTES de a tela Adicionar fonte guardar a ordem nela: refaz depois também */
 	connect(adicionar, &BWAdicionarFonte::Mudou, this, [this]() {
@@ -1648,7 +1713,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	previa = new BWVideo(BWVideo::Tipo::Previa, area);
 	noAr = new BWVideo(BWVideo::Tipo::NoAr, area);
-	previa->setAccessibleName(T("Quadro da PRÉVIA"));
+	previa->setAccessibleName(T("Quadro do PREVIEW"));
 	noAr->setAccessibleName(T("Quadro NO AR"));
 
 	/* D2 (desenho BarraMidia): barra de 44 embaixo da imagem, na PRÉVIA e no NO AR, só quando a fonte é vídeo ou som */
@@ -1715,19 +1780,19 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	cortar->setObjectName("bwCortar");
 	cortar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	cortar->setMinimumSize(60, 32);
-	cortar->setToolTip(T("Põe a PRÉVIA no ar, com corte seco (Enter)"));
+	cortar->setToolTip(T("Põe o PREVIEW no ar, com corte seco (Enter)"));
 	fusao = new BWBotao(T("FUSÃO"), false, quadroBotoes);
 	fusao->setObjectName("bwFusao");
 	fusao->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	fusao->setMinimumSize(40, 32);
-	fusao->setToolTip(T("Põe a PRÉVIA no ar, com fusão"));
+	fusao->setToolTip(T("Põe o PREVIEW no ar, com fusão"));
 	/* MOVER (3.12c, desenho MesaNova): a fonte que está nas duas cenas desliza e muda de tamanho até o lugar novo;
 	 * a que só está numa delas entra ou sai em fusão. Motor: Move Transition (Exeldro, GPL v2), em plugins/. */
 	mover = new BWBotao(T("MOVER"), false, quadroBotoes);
 	mover->setObjectName("bwFusao");
 	mover->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	mover->setMinimumSize(40, 32);
-	mover->setToolTip(T("Põe a PRÉVIA no ar movendo o que está nas duas cenas até o lugar novo"));
+	mover->setToolTip(T("Põe o PREVIEW no ar movendo o que está nas duas cenas até o lugar novo"));
 	connect(mover, &QPushButton::clicked, this, [this]() { Cortar("move_transition"); });
 
 	/* TELA PRETA (3.12c, desenho MesaNova): apaga a imagem do Master, o som continua; apertar de novo volta */
@@ -1740,16 +1805,22 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	telaPreta->setAccessibleName(T("TELA PRETA: desligada"));
 	connect(telaPreta, &QPushButton::clicked, this, [this]() {
 		const bool ligou = BWTelaPreta::Alternar();
-		telaPreta->setChecked(ligou);
-		telaPreta->setText(ligou ? T("VOLTAR IMAGEM") : T("TELA PRETA"));
-		telaPreta->setAccessibleName(ligou ? T("TELA PRETA: LIGADA, a imagem está apagada") : T("TELA PRETA: desligada"));
-		telaPreta->setStyleSheet(ligou ? "background: #C4262E; color: #FFFFFF; border: 1px solid #C4262E; font-weight: 700;" : "");
 		Avisar(ligou ? T("TELA PRETA: a imagem do Master está apagada. O som continua.") : T("A imagem voltou."));
 	});
+	BWTelaPreta::aoMudar = [this](bool ligada, bool) {
+		if (fechando) {
+			return;
+		}
+		telaPreta->setChecked(ligada);
+		telaPreta->setText(ligada ? T("VOLTAR IMAGEM") : T("TELA PRETA"));
+		telaPreta->setAccessibleName(ligada ? T("TELA PRETA: LIGADA, a imagem está apagada") : T("TELA PRETA: desligada"));
+		telaPreta->setStyleSheet(ligada ? "background: #C4262E; color: #FFFFFF; border: 1px solid #C4262E; font-weight: 700;" : "");
+		noAr->DefinirTextos(ligada ? T("NO AR  ·  TELA PRETA LIGADA") : T("NO AR"), ultimoNoAr);
+	};
 	connect(cortar, &QPushButton::clicked, this, [this]() { Cortar("cut_transition"); });
 	connect(fusao, &QPushButton::clicked, this, [this]() { Cortar("fade_transition"); });
 
-	avisoDireto = new QLabel(T("Corte direto: tocar numa fonte já põe no ar, sem passar pela prévia."), area);
+	avisoDireto = new QLabel(T("Corte direto: tocar num input já põe no ar, sem passar pelo preview."), area);
 	avisoDireto->setObjectName("bwAviso");
 	avisoDireto->setAttribute(Qt::WA_StyledBackground, true);
 	avisoDireto->setWordWrap(true);
@@ -1769,7 +1840,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	 * uma altura mínima e, quando não cabem, a grade rola. */
 	rolagemFontes = new QScrollArea(area);
 	rolagemFontes->setObjectName("bwRolagemFontes");
-	rolagemFontes->setAccessibleName(T("Fontes da mesa")); /* leitor de tela e provas: a área que rola */
+	rolagemFontes->setAccessibleName(T("Inputs da mesa")); /* leitor de tela e provas: a área que rola */
 	rolagemFontes->setWidgetResizable(true);
 	rolagemFontes->setFrameShape(QFrame::NoFrame);
 	rolagemFontes->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -1785,10 +1856,10 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	rolagemFontes->viewport()->installEventFilter(this);
 	area->installEventFilter(this);
 
-	/* desenho MesaNova: faixa de 60 de altura embaixo das telas, com CORTAR, FUSÃO, MOVER, TELA PRETA e a barra OVERLAY */
+	/* desenho MesaNova: faixa de 48 de altura embaixo das telas, com CORTAR, FUSÃO, MOVER, TELA PRETA e a barra OVERLAY */
 	faixaDoCorte = new QWidget(area);
 	faixaDoCorte->setAccessibleName(T("Faixa do corte"));
-	faixaDoCorte->setFixedHeight(60);
+	faixaDoCorte->setFixedHeight(kFaixa);
 	faixaDoCorte->installEventFilter(this); /* quem põe as peças no lugar é ArrumarFaixa */
 	divisoria = new BWDivisoriaDaMesa(area, [this](int quanto) { MudarAlturaDasTelas(quanto); });
 	divisoriaDeitada = new BWDivisoriaDaMesa(area, [this](int quanto) { MudarMedida(true, quanto); });
@@ -1852,8 +1923,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	int guardado = int(config_get_int(config, "BWEstudio", "Formato"));
 	formato = (guardado >= 0 && guardado < TotalDeFormatos) ? Formato(guardado) : LadoALado;
 	botoesFormato[formato]->setChecked(true);
-	config_set_default_bool(config, "BWEstudio", "PainelSom", true);
-	painelSom = config_get_bool(config, "BWEstudio", "PainelSom");
+	/* nome novo: o painel antigo, com o MASTER e o REC, abria ligado; o novo só tem o som de cada input e abre desligado */
+	painelSom = config_get_bool(config, "BWEstudio", "PainelSomDosInputs");
 	botaoSom->setChecked(painelSom);
 	Arrumar();
 	AtualizarEstado();
@@ -1865,6 +1936,8 @@ BWMesa::~BWMesa()
 {
 	obs_frontend_remove_event_callback(BWMesa::Evento, this);
 	BWMedidorDeMistura::aoAlarmeDoRec = nullptr;
+	BWTelaPreta::aoMudar = nullptr;
+	BWCapaAjustada::aoFicarPronta = nullptr;
 	LimparFontes();
 }
 
@@ -1906,6 +1979,7 @@ void BWMesa::SoltarTelas()
 			solta->Esconder();
 		}
 	}
+	BWCapaAjustada::Soltar();
 	BWSessao::Fechar();
 	blog(LOG_INFO, "[BW mesa] fechando: telas soltas");
 }
@@ -1962,6 +2036,11 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 		previa->DefinirFonte(nullptr);
 		break;
 	case OBS_FRONTEND_EVENT_SCENE_CHANGED:
+		BWTelaPreta::EntrouOutra();
+		if (mesaVisivel) {
+			MarcarFontes();
+		}
+		break;
 	case OBS_FRONTEND_EVENT_PREVIEW_SCENE_CHANGED:
 	case OBS_FRONTEND_EVENT_TRANSITION_STOPPED:
 	case OBS_FRONTEND_EVENT_STUDIO_MODE_ENABLED:
@@ -2368,7 +2447,6 @@ void BWMesa::MostrarOverlay(int numero)
 {
 	if (!configOverlay) {
 		configOverlay = new BWOverlayTela(this);
-		configOverlay->aoTocarNumero = [this](int n) { TocarBarraDoOverlay(n); };
 		configOverlay->aoEditar = [this](int tipo) {
 			if (tipo == BWOverlay::Crono) {
 				MostrarCronometro();
@@ -2397,7 +2475,7 @@ void BWMesa::LigarPainelSom(bool ligar)
 	som->Ligar(ligar && mesaVisivel);
 
 	config_t *config = obs_frontend_get_user_config();
-	config_set_bool(config, "BWEstudio", "PainelSom", ligar);
+	config_set_bool(config, "BWEstudio", "PainelSomDosInputs", ligar);
 	config_save_safe(config, "tmp", nullptr);
 
 	blog(LOG_INFO, "[BW mesa] painel Som %s", ligar ? "ligado" : "desligado");
@@ -2579,7 +2657,7 @@ void BWMesa::Arrumar()
 	 * quadros"; quando a largura muda (troca de formato, janela, painel Som), a mesa se arruma de novo. */
 	int larguraDaGrade = rolagemFontes->viewport()->width();
 	if (larguraDaGrade < 150) {
-		larguraDaGrade = std::max(150, formato == ProgramaGrande ? area->width() * 240 / 1000 - 10 : (formato == CorteDireto ? area->width() * 360 / 1000 - 24 : area->width() - 20));
+		larguraDaGrade = std::max(150, formato == ProgramaGrande ? area->width() * 240 / 1000 - 10 : (formato == CorteDireto ? area->width() * 360 / 1000 - 24 : area->width() - 20 - (kLarguraDasTiras + 12)));
 	}
 	larguraUsadaNaGrade = larguraDaGrade;
 	int colunasQueCabem = std::clamp((larguraDaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
@@ -2589,7 +2667,7 @@ void BWMesa::Arrumar()
 	 * fileira de fontes tem de caber INTEIRA. Se não cabe no tamanho pedido, os quadros encolhem (nunca abaixo de 150). */
 	const int minimoDasTelas = 160; /* líder, 01h50: imagem da PRÉVIA com menos que isso é pouco */
 	if (formato == LadoALado) {
-		const int sobra = area->height() - 60 - 22 - 3 * 12 - 4 - minimoDasTelas;
+		const int sobra = area->height() - kFaixa - kDivisoria - 3 * 12 - 4 - minimoDasTelas;
 		while (umaFileira > sobra && (larguraDaGrade - colunasQueCabem * 12 - 8) / (colunasQueCabem + 1) >= 150 && colunasQueCabem < 12) {
 			colunasQueCabem++;
 			larguraDoQuadro = std::max(150, (larguraDaGrade - (colunasQueCabem - 1) * 12 - 8) / colunasQueCabem);
@@ -2618,8 +2696,9 @@ void BWMesa::Arrumar()
 		/* primeiro as fontes: quantas colunas cabem e que altura tem uma fileira. As telas de cima ficam com a
 		 * altura da divisória, mas nunca tanto que não sobre uma fileira de fontes INTEIRA à vista. */
 		alturaDaAreaUsada = area->height();
-		const int tetoDasTelas = std::max(minimoDasTelas, area->height() - 60 - 22 - 3 * 12 - umaFileira - 4);
-		const int altura = std::clamp(alturaDasTelas, minimoDasTelas, tetoDasTelas);
+		const int tetoDasTelas = std::max(minimoDasTelas, area->height() - kFaixa - kDivisoria - 3 * 12 - umaFileira - 4);
+		const int cheia = (area->width() - 12) / 2 * 9 / 16 + 30; /* a imagem em 16 por 9 mais o nome */
+		const int altura = std::clamp(alturaDasTelas > 0 ? alturaDasTelas : cheia, minimoDasTelas, tetoDasTelas);
 		previa->setFixedHeight(altura);
 		noAr->setFixedHeight(altura);
 		/* pedido do dono (27/12 15h06): OVERLAY à esquerda; CORTAR e FUSÃO juntos no centro, na divisa entre a PRÉVIA
@@ -2637,14 +2716,18 @@ void BWMesa::Arrumar()
 			grade->addWidget(suporteDoTamanho, 2, 1, Qt::AlignRight | Qt::AlignVCenter);
 			suporteDoTamanho->raise();
 		}
-		grade->addWidget(rolagemFontes, 3, 0, 1, 2);
+		QHBoxLayout *linhaDosInputs = new QHBoxLayout();
+		linhaDosInputs->setSpacing(10);
+		linhaDosInputs->addWidget(rolagemFontes, 1);
+		linhaDosInputs->addWidget(tirasDeSom);
+		grade->addLayout(linhaDosInputs, 3, 0, 1, 2);
 		grade->setColumnStretch(0, 1);
 		grade->setColumnStretch(1, 1);
 		grade->setRowStretch(3, 1);
 		/* as alturas vão escritas na grade: ela não lê a altura fixa de um quadro que "ignora" o tamanho pedido */
 		grade->setRowMinimumHeight(0, altura);
-		grade->setRowMinimumHeight(1, 60);
-		grade->setRowMinimumHeight(2, 22);
+		grade->setRowMinimumHeight(1, kFaixa);
+		grade->setRowMinimumHeight(2, kDivisoria);
 		break;
 	}
 	}
@@ -2675,6 +2758,16 @@ void BWMesa::Arrumar()
 	gradeFontes->setRowStretch(linhas, 1);
 	quadroFontes->setMinimumHeight(linhas * umaFileira + (linhas - 1) * 12);
 	arrumando = false;
+	/* o formato novo mudou a largura da grade durante a própria arrumação: as colunas saíram da largura de antes
+	 * (Mosaico com um quadro só, esticado; Corte direto com cinco espremidos). Refaz uma vez, no próximo giro. */
+	QTimer::singleShot(0, this, [this]() {
+		if (!arrumando && std::abs(rolagemFontes->viewport()->width() - larguraUsadaNaGrade) >= 6 && refeitas < 3) {
+			refeitas++;
+			Arrumar();
+		} else {
+			refeitas = 0;
+		}
+	});
 }
 
 /* Programa grande, Mosaico e Corte direto. As medidas são partes de mil da área, guardadas por formato.
@@ -2733,17 +2826,21 @@ void BWMesa::ArrumarLivre()
 		const int baixo = std::clamp(A * parte("MesaProgramaBaixo", 360) / 1000, 150, std::max(150, A - 180));
 		const int x = lado + d, l = L - x;
 		rolagemFontes->setGeometry(0, 0, lado, A);
+		/* aqui os inputs ocupam o lado inteiro: MASTER e REC ficam no canto direito, embaixo */
+		tirasDeSom->setGeometry(L - kLarguraDasTiras, A - baixo, kLarguraDasTiras, baixo);
 		divisoriaEmPe->setGeometry(lado, 0, d, A);
 		por169(noAr, x, 0, l, A - baixo - d, NoMeio);
 		divisoriaDeitada->setGeometry(x, A - baixo - d, l, d);
-		embaixo(x, A - baixo, l, baixo, false);
+		embaixo(x, A - baixo, l - kLarguraDasTiras - 12, baixo, false);
 	} else if (formato == Mosaico) {
 		const int baixo = std::clamp(A * parte("MesaMosaicoBaixo", 380) / 1000, 150, std::max(150, A - 180));
-		rolagemFontes->setGeometry(0, 0, L, A - baixo - d);
+		rolagemFontes->setGeometry(0, 0, L - kLarguraDasTiras - 12, A - baixo - d);
+		tirasDeSom->setGeometry(L - kLarguraDasTiras, 0, kLarguraDasTiras, A - baixo - d);
 		divisoriaDeitada->setGeometry(0, A - baixo - d, L, d);
 		embaixo(0, A - baixo, L, baixo, true);
 	} else {
-		const int lado = std::clamp(L * parte("MesaDiretoLado", 640) / 1000, 240, std::max(240, L - 180));
+		const int lado = std::clamp(L * parte("MesaDiretoLado", 640) / 1000, 240, std::max(240, L - kLarguraDasTiras - d));
+		const int doSom = std::clamp(A * 32 / 100, 160, 260);
 		const int doAviso = 40;
 		const int reserva = doAviso + 12 + (comBarra ? daBarra + 8 : 0);
 		int y = por169(noAr, 0, 0, lado, A - reserva, NoMeio).height() + 8;
@@ -2753,7 +2850,8 @@ void BWMesa::ArrumarLivre()
 		}
 		avisoDireto->setGeometry(0, y + 4, lado, doAviso);
 		divisoriaEmPe->setGeometry(lado, 0, d, A);
-		rolagemFontes->setGeometry(lado + d, 0, L - lado - d, A);
+		rolagemFontes->setGeometry(lado + d, 0, L - lado - d, A - doSom - 12);
+		tirasDeSom->setGeometry(L - kLarguraDasTiras, A - doSom, kLarguraDasTiras, doSom);
 	}
 	AcertarBotoes();
 }
@@ -2777,16 +2875,16 @@ void BWMesa::MudarAlturaDasTelas(int quanto)
 	}
 	const int colunasAgora = std::clamp((larguraUsadaNaGrade + 4) / (tamanhoDosQuadros + 12), 1, 12);
 	const int umaFileira = std::max(150, (larguraUsadaNaGrade - (colunasAgora - 1) * 12 - 8) / colunasAgora) * 9 / 16 + 30 + 31 + 6;
-	const int teto = std::max(160, area->height() - 60 - 22 - 3 * 12 - umaFileira - 4);
-	const int nova = std::clamp(alturaDasTelas + quanto, 160, teto);
-	if (nova == alturaDasTelas) {
+	const int teto = std::max(160, area->height() - kFaixa - kDivisoria - 3 * 12 - umaFileira - 4);
+	const int nova = std::clamp(previa->height() + quanto, 160, teto);
+	if (nova == previa->height()) {
 		return;
 	}
 	alturaDasTelas = nova;
 	previa->setFixedHeight(nova);
 	noAr->setFixedHeight(nova);
 	grade->setRowMinimumHeight(0, nova);
-	config_set_int(obs_frontend_get_user_config(), "BWEstudio", "MesaAlturaDasTelas", nova);
+	config_set_int(obs_frontend_get_user_config(), "BWEstudio", "MesaTelasDeCima", nova);
 }
 
 bool BWMesa::eventFilter(QObject *alvo, QEvent *evento)
@@ -2856,12 +2954,9 @@ void BWMesa::TocarNumero(int indiceDaFonte, int numero)
 		} else if (!porque.isEmpty()) {
 			Avisar(porque);
 		}
-	} else if (BWOverlay::NoAr(numero)) {
-		Avisar(QString::fromUtf8("%1 está no ar. Tire no %2 da faixa OVERLAY antes de desmarcar.").arg(nome).arg(numero));
-	} else if (BWOverlay::Definir(fonte, 0, &porque)) {
-		Avisar(QString::fromUtf8("%1 saiu do overlay %2. O número ficou livre.").arg(nome).arg(numero));
-	} else if (!porque.isEmpty()) {
-		Avisar(porque);
+	} else {
+		/* 28/12: tocar de novo ESVAZIAVA o número, e o dono achou que o overlay não salvava. Tirar é pelo botão direito. */
+		Avisar(QString::fromUtf8("%1 já está no overlay %2. Para tirar, use o botão direito no %2.").arg(nome).arg(numero));
 	}
 	AcertarOverlay();
 }
@@ -2887,7 +2982,7 @@ void BWMesa::TocarBarraDoOverlay(int numero)
 	} else if (tipo == BWOverlay::Pip && BWPip::Motor()) {
 		tratou = BWPip::Motor()->PorNoAr(entrar);
 		if (!tratou) {
-			Avisar(T("O PIP está sem fonte. Escolha em PIP. Nada foi para o ar."));
+			Avisar(T("O PIP está sem input. Escolha em PIP. Nada foi para o ar."));
 		}
 	} else {
 		QString porque;
@@ -2923,12 +3018,12 @@ void BWMesa::AcertarOverlay()
 		nomesDoOverlay[n - 1] = nome;
 		botao->setToolTip(QString::number(n) + ": " + nome);
 		botao->setAccessibleName(QString::fromUtf8("Overlay %1: %2; %3").arg(n).arg(nome).arg(noAr ? "NO AR" : (tem ? "fora do ar" : "livre")));
-		/* 42 + as duas bordas de 2 = os 46 do botão. A margem vai a zero: a do tema soma em cima e embaixo e cortava a borda
+		/* 32 + as duas bordas de 2 = os 36 do botão. A margem vai a zero: a do tema soma em cima e embaixo e cortava a borda
 		 * de baixo (foto do dono, 27/12 15h04). */
 		botao->setStyleSheet(
-			noAr ? "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 42px; max-height: 42px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 12px; font-weight: 700; }"
-			     : (tem ? "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 42px; max-height: 42px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 12px; font-weight: 700; }"
-				    : "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 42px; max-height: 42px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 12px; font-weight: 700; }"));
+			noAr ? "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 32px; max-height: 32px; border: 2px solid #C4262E; border-radius: 6px; background: #C4262E; color: #FFFFFF; font-size: 11px; font-weight: 700; }"
+			     : (tem ? "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 32px; max-height: 32px; border: 2px solid #FFB547; border-radius: 6px; background: transparent; color: #F5F1EA; font-size: 11px; font-weight: 700; }"
+				    : "QPushButton { text-align: left; margin: 0; padding: 0 5px; min-height: 32px; max-height: 32px; border: 2px solid #4A5060; border-radius: 6px; background: transparent; color: #B4B8C2; font-size: 11px; font-weight: 700; }"));
 	}
 	ArrumarOverlay();
 }
@@ -2960,8 +3055,8 @@ void BWMesa::ArrumarFaixa()
 			botoesDoOverlay[n]->show();
 		}
 	}
-	barraDoOverlay->setGeometry(0, 1, std::max(0, inicio - 12), 58);
-	quadroBotoes->setGeometry(inicio, 0, total - inicio, 60);
+	barraDoOverlay->setGeometry(0, 1, std::max(0, inicio - 12), kFaixa - 2);
+	quadroBotoes->setGeometry(inicio, 0, total - inicio, kFaixa);
 	AcertarBotoes();
 	ArrumarOverlay();
 }
@@ -2984,7 +3079,7 @@ void BWMesa::ArrumarOverlay()
 	const int comeco = comRotulo ? doRotulo : 0;
 	const int largura = dividido ? larguraDoOverlay : std::clamp(cada(comeco), 20, 160);
 	QFont letra = rotuloDoOverlay->font();
-	letra.setPixelSize(12);
+	letra.setPixelSize(11);
 	letra.setWeight(QFont::Bold);
 	const QFontMetrics medida(letra);
 	for (int n = 0; n < 8; n++) {
@@ -2997,12 +3092,12 @@ void BWMesa::ArrumarOverlay()
 		if (n < naBarra) {
 			/* dividido: o 4 encosta no CORTAR, e o 5 encosta no FUSÃO */
 			const int x = dividido ? barraDoOverlay->width() - (4 - n) * largura - (3 - n) * espaco : comeco + n * (largura + espaco);
-			botao->setGeometry(x, (barraDoOverlay->height() - 46) / 2, largura, 46);
+			botao->setGeometry(x, (barraDoOverlay->height() - kNumero) / 2, largura, kNumero);
 			if (n == 0 && dividido) {
 				rotuloDoOverlay->move(std::max(0, x - doRotulo), 0);
 			}
 		} else {
-			botao->setGeometry(94 + 6 + 94 + 12 + (n - 4) * (largura + espaco), (quadroBotoes->height() - 46) / 2, largura, 46);
+			botao->setGeometry(94 + 6 + 94 + 12 + (n - 4) * (largura + espaco), (quadroBotoes->height() - kNumero) / 2, largura, kNumero);
 		}
 	}
 }
@@ -3023,14 +3118,14 @@ void BWMesa::AcertarBotoes()
 	QWidget *outros[3] = {fusao, mover, telaPreta};
 	/* na faixa (ver ArrumarFaixa): CORTAR e FUSÃO no começo do quadro, que é o centro da mesa; MOVER e TELA PRETA no fim */
 	if (formato == LadoALado) {
-		const int y = std::max(0, (altura - 44) / 2);
-		cortar->setGeometry(0, y, 94, 44);
-		fusao->setGeometry(94 + 6, y, 94, 44);
+		const int y = std::max(0, (altura - kCorte) / 2);
+		cortar->setGeometry(0, y, 94, kCorte);
+		fusao->setGeometry(94 + 6, y, 94, kCorte);
 		if (telaPreta) {
-			telaPreta->setGeometry(largura - larguraDaPreta, y, larguraDaPreta, 44);
+			telaPreta->setGeometry(largura - larguraDaPreta, y, larguraDaPreta, kCorte);
 		}
 		if (mover) {
-			mover->setGeometry(largura - larguraDaPreta - 6 - larguraDoMover, y, larguraDoMover, 44);
+			mover->setGeometry(largura - larguraDaPreta - 6 - larguraDoMover, y, larguraDoMover, kCorte);
 		}
 		return;
 	}
@@ -3223,11 +3318,11 @@ void BWMesa::MarcarFontes()
 	midiaDaPrevia = (mesaVisivel && ponteiroPrevia) ? BWMidia::Ler(ensaio ? obs_scene_get_source(ensaio) : ponteiroPrevia) : BWMidia::DaCena();
 	AcertarCapas();
 
-	noAr->DefinirTextos(T("NO AR"), nomeNoAr);
+	noAr->DefinirTextos(BWTelaPreta::Ligada() ? T("NO AR  ·  TELA PRETA LIGADA") : T("NO AR"), nomeNoAr);
 	if (!ensaio) {
 		previa->DefinirFonte(mesaVisivel ? ponteiroPrevia : nullptr);
 	}
-	previa->DefinirTextos(T("PRÉVIA"), ponteiroPrevia ? QT_UTF8(obs_source_get_name(ponteiroPrevia)) : QString());
+	previa->DefinirTextos(T("PREVIEW"), ponteiroPrevia ? QT_UTF8(obs_source_get_name(ponteiroPrevia)) : QString());
 	AcertarOverlay();
 }
 
@@ -3308,7 +3403,7 @@ bool MidiaTocando(const BWMidia::DaCena &midia)
 }
 
 /* devolve true se a capa deve ficar na frente */
-bool PorCapa(BWVideo *video, const BWMidia::DaCena &midia)
+bool PorCapa(BWVideo *video, const BWMidia::DaCena &midia, obs_source_t *cena)
 {
 	if (!video->Capa()) {
 		return false;
@@ -3317,7 +3412,10 @@ bool PorCapa(BWVideo *video, const BWMidia::DaCena &midia)
 		video->MostrarCapa(false);
 		return false;
 	}
-	const BWCapas::Capa capa = BWCapas::Motor()->Pedir(midia.caminho, midia.tipo);
+	BWCapas::Capa capa = BWCapas::Motor()->Pedir(midia.caminho, midia.tipo);
+	if (midia.tipo == BWMidia::Video && !capa.imagem.isNull() && !MidiaTocando(midia)) {
+		capa.imagem = BWCapaAjustada::De(cena, capa.imagem);
+	}
 	const bool sumido = capa.pronta && !capa.existe;
 	/* imagem parada já aparece viva; vídeo e áudio só têm imagem viva enquanto tocam */
 	const bool mostrar = sumido || (midia.tipo != BWMidia::Imagem && !MidiaTocando(midia));
@@ -3340,15 +3438,15 @@ void BWMesa::AcertarCapas()
 
 	OBSSource marcada = OBSGetStrongRef(selecionada);
 	for (size_t i = 0; i < fontes.size() && i < midias.size(); i++) {
-		const bool comCapa = PorCapa(fontes[i], midias[i]);
+		const bool comCapa = PorCapa(fontes[i], midias[i], fontes[i]->Fonte());
 		OBSSource origem = fontes[i]->Fonte();
 		if (!origem) {
 			continue;
 		}
 		const BWMidia::DaCena &m = midias[i];
-		QString frase = T("Fonte %1: %2").arg(i + 1).arg(QT_UTF8(obs_source_get_name(origem)));
+		QString frase = T("Input %1: %2").arg(i + 1).arg(QT_UTF8(obs_source_get_name(origem)));
 		const QString estado = fontes[i]->property("estado").toString();
-		frase += estado == "ar" ? T("; NO AR") : (estado == "previa" ? T("; PRÉVIA") : T("; livre"));
+		frase += estado == "ar" ? T("; NO AR") : (estado == "previa" ? T("; PREVIEW") : T("; livre"));
 		if (EstaMarcada(origem)) {
 			frase += T("; selecionada");
 		}
@@ -3357,7 +3455,7 @@ void BWMesa::AcertarCapas()
 		}
 		fontes[i]->Descrever(frase);
 	}
-	PorCapa(previa, midiaDaPrevia);
+	PorCapa(previa, midiaDaPrevia, CenaDaPrevia());
 }
 
 /* Várias fontes marcadas (Ctrl e Shift): "selecionada" continua sendo a principal (F2, Ctrl+D, R e o menu valem para
@@ -3454,7 +3552,7 @@ void BWMesa::MarcarComTecla(int indice, bool intervalo)
 	const int quantas = int(Marcadas().size());
 	blog(LOG_INFO, "[BW mesa] marcadas: %d (%s)", quantas, intervalo ? "Shift" : "Ctrl");
 	if (quantas > 1) {
-		Avisar(T("%1 fontes marcadas. Delete exclui todas; Ctrl+Z desfaz de uma vez.").arg(quantas));
+		Avisar(T("%1 inputs marcados. Delete exclui todos; Ctrl+Z desfaz de uma vez.").arg(quantas));
 	}
 }
 
@@ -3562,11 +3660,11 @@ void BWMesa::AbrirMenuDaFonte(int indice, const QPoint &naTela)
 
 	QMenu *menu = new QMenu(this);
 	menu->setAttribute(Qt::WA_DeleteOnClose);
-	menu->setAccessibleName(T("Menu da fonte"));
+	menu->setAccessibleName(T("Menu do input"));
 	blog(LOG_INFO, "[BW mesa] menu da fonte aberto: '%s'", obs_source_get_name(cena));
 
 	if (comPrevia) {
-		connect(menu->addAction(T("Pôr na prévia")), &QAction::triggered, this, [this, indice]() { TocarFonte(indice); });
+		connect(menu->addAction(T("Pôr no preview")), &QAction::triggered, this, [this, indice]() { TocarFonte(indice); });
 	}
 	if (BWCena::Montada(cena)) {
 		connect(menu->addAction(T("Editar cena")), &QAction::triggered, this, [this, cena]() { MostrarMontarCena(cena); });
@@ -3686,7 +3784,7 @@ void BWMesa::RemoverMarcadas(bool confirmado)
 {
 	std::vector<OBSSource> lista = Marcadas();
 	if (lista.size() >= ordemAtual.size()) {
-		Avisar(T("Pelo menos uma fonte fica na mesa: desmarque uma (Ctrl + toque)."));
+		Avisar(T("Pelo menos um input fica na mesa: desmarque um (Ctrl + toque)."));
 		return;
 	}
 	std::vector<OBSSource> livres, doAr;
@@ -3734,14 +3832,14 @@ void BWMesa::RemoverMarcadas(bool confirmado)
 	     int(lista.size()), int(doAr.size()));
 
 	acaoConfirma = [this]() { DesfazerRemocao(); };
-	const QString texto = sairam == int(lista.size()) ? T("Excluídas: %1 fontes.").arg(sairam)
-							  : T("Excluídas: %1 de %2 fontes.").arg(sairam).arg(lista.size());
+	const QString texto = sairam == int(lista.size()) ? T("Excluídos: %1 inputs.").arg(sairam)
+							  : T("Excluídos: %1 de %2 inputs.").arg(sairam).arg(lista.size());
 	textoConfirma->setText(texto);
 	textoConfirma->setToolTip(texto + " " + T("Desfazer traz todas de volta. Os arquivos continuam no computador."));
 	botaoSim->setText(T("Desfazer"));
 	botaoSim->show();
 	botaoNao->hide();
-	barraConfirma->show();
+	fila->MostrarAviso(true);
 	tempoConfirma->start(8000);
 }
 
@@ -3756,12 +3854,12 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 		return;
 	}
 	if (!cena || IndiceDaSelecionada() < 0) {
-		Avisar(T("Nenhuma fonte selecionada. Toque numa fonte primeiro."));
+		Avisar(T("Nenhum input selecionado. Toque num input primeiro."));
 		return;
 	}
 	const QString nome = QT_UTF8(obs_source_get_name(cena));
 	if (ordemAtual.size() <= 1) {
-		Avisar(T("É a única fonte da mesa: não dá para excluir."));
+		Avisar(T("É o único input da mesa: não dá para excluir."));
 		return;
 	}
 
@@ -3835,9 +3933,7 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 				blog(LOG_INFO, "[BW mesa] excluir: '%s' saiu do ar por corte para a PREVIA '%s'", QT_TO_UTF8(nome),
 				     obs_source_get_name(cenaPrevia));
 			} else if (eDoAr) {
-				if (!BWTelaPreta::Ligada()) {
-					BWTelaPreta::Alternar();
-				}
+				BWTelaPreta::LigarSozinha();
 				OBSSource outra = proxima(nullptr);
 				if (outra) {
 					obs_frontend_set_current_scene(outra); /* por baixo da tela preta */
@@ -3845,9 +3941,7 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 				blog(LOG_INFO, "[BW mesa] excluir: '%s' saiu do ar para a TELA PRETA (nao havia outra na previa)",
 				     QT_TO_UTF8(nome));
 			} else {
-				if (!BWTelaPreta::Ligada()) {
-					BWTelaPreta::Alternar();
-				}
+				BWTelaPreta::LigarSozinha();
 				blog(LOG_INFO, "[BW mesa] excluir: '%s' estava dentro da cena do ar; TELA PRETA ligada", QT_TO_UTF8(nome));
 			}
 		}
@@ -3905,7 +3999,7 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 	cena = nullptr;
 	RefazerFontes();
 	if (excluindoVarias) {
-		return; /* a barra "Excluídas: N fontes. Desfazer" é uma só, no fim do conjunto */
+		return; /* a barra "Excluídos: N inputs. Desfazer" é uma só, no fim do conjunto */
 	}
 
 	/* "Excluída: Nome. Desfazer" por 8 s, com botão; Ctrl+Z faz o mesmo. O arquivo do computador nunca é apagado. */
@@ -3917,7 +4011,7 @@ void BWMesa::RemoverSelecionada(bool confirmado)
 	botaoSim->setText(T("Desfazer"));
 	botaoSim->show();
 	botaoNao->hide();
-	barraConfirma->show();
+	fila->MostrarAviso(true);
 	tempoConfirma->start(8000);
 }
 
@@ -4152,8 +4246,8 @@ void BWMesa::DesfazerRemocao()
 		}
 	}
 	if (!ultima) {
-		Avisar(quantas == 1 ? T("Não deu para desfazer: já existe outra fonte com esse nome.")
-				    : T("Não deu para desfazer: já existem outras fontes com esses nomes."));
+		Avisar(quantas == 1 ? T("Não deu para desfazer: já existe outro input com esse nome.")
+				    : T("Não deu para desfazer: já existem outros inputs com esses nomes."));
 		return;
 	}
 	RefazerFontes();
@@ -4162,9 +4256,9 @@ void BWMesa::DesfazerRemocao()
 	if (quantas == 1) {
 		Avisar(T("%1 voltou para a mesa.").arg(QT_UTF8(obs_source_get_name(ultima))));
 	} else if (voltaram == quantas) {
-		Avisar(T("%1 fontes voltaram para a mesa. Nada foi para o ar.").arg(voltaram));
+		Avisar(T("%1 inputs voltaram para a mesa. Nada foi para o ar.").arg(voltaram));
 	} else {
-		Avisar(T("%1 de %2 fontes voltaram para a mesa (as outras têm nome que já existe).").arg(voltaram).arg(quantas));
+		Avisar(T("%1 de %2 inputs voltaram para a mesa (os outros têm nome que já existe).").arg(voltaram).arg(quantas));
 	}
 }
 
@@ -4177,7 +4271,7 @@ void BWMesa::DuplicarSelecionada()
 	QString erro;
 	OBSSource nova = BWMidia::Duplicar(cena, &erro);
 	if (!nova) {
-		Avisar(erro.isEmpty() ? T("Não consegui duplicar a fonte.") : erro);
+		Avisar(erro.isEmpty() ? T("Não consegui duplicar o input.") : erro);
 		return;
 	}
 	RefazerFontes();
@@ -4206,7 +4300,7 @@ void BWMesa::TrocarArquivoDaSelecionada()
 	const QString nome = QT_UTF8(obs_source_get_name(cena));
 	OBSSourceAutoRelease cenaNoAr = obs_frontend_get_current_scene();
 	if (cena.Get() == cenaNoAr.Get()) {
-		Avisar(T("%1 está NO AR: o arquivo não foi trocado. Corte para outra fonte antes.").arg(nome));
+		Avisar(T("%1 está NO AR: o arquivo não foi trocado. Corte para outro input antes.").arg(nome));
 		return;
 	}
 
@@ -4229,11 +4323,11 @@ void BWMesa::TrocarArquivoDaSelecionada()
 		ultimaPastaDeMidia = QFileInfo(arquivo).absolutePath();
 		OBSSourceAutoRelease noArAgora = obs_frontend_get_current_scene();
 		if (alvo.Get() == noArAgora.Get()) {
-			Avisar(T("A fonte entrou NO AR: o arquivo não foi trocado."));
+			Avisar(T("O input entrou NO AR: o arquivo não foi trocado."));
 			return;
 		}
 		if (!BWMidia::TrocarArquivo(alvo, arquivo)) {
-			Avisar(T("%1: formato não aceito nesta fonte.").arg(QFileInfo(arquivo).fileName()));
+			Avisar(T("%1: formato não aceito neste input.").arg(QFileInfo(arquivo).fileName()));
 			return;
 		}
 		RefazerFontes();
@@ -4345,7 +4439,7 @@ void BWMesa::keyPressEvent(QKeyEvent *evento)
 		if (e.midia && !e.noAr) {
 			BWTocador::TocarPausar(cena);
 		} else if (e.midia) {
-			Avisar(T("Espere um instante: a prévia deste vídeo está abrindo."));
+			Avisar(T("Espere um instante: o preview deste vídeo está abrindo."));
 		}
 		AcertarMidia();
 		break;
@@ -4439,7 +4533,7 @@ void BWMesa::dropEvent(QDropEvent *evento)
 
 	QString frase;
 	if (novas > 0) {
-		frase = novas == 1 ? T("1 fonte nova na mesa. Nada foi para o ar.") : T("%1 fontes novas na mesa. Nada foi para o ar.").arg(novas);
+		frase = novas == 1 ? T("1 input novo na mesa. Nada foi para o ar.") : T("%1 inputs novos na mesa. Nada foi para o ar.").arg(novas);
 		if (ordemAtual.size() > 16) {
 			frase += T(" A mesa mostra as 16 primeiras.");
 		}
@@ -4539,7 +4633,7 @@ void BWMesa::AcertarAlertas()
 	}
 	const bool mostraJanela = !orfa.isEmpty() && orfa != vistoJanela;
 	if (mostraJanela) {
-		const QString frase = T("%1 está SEM SOM: nenhuma fonte traz o som desse programa.").arg(orfa);
+		const QString frase = T("%1 está SEM SOM: nenhum input traz o som desse programa.").arg(orfa);
 		if (textoAlertaJanela->text() != frase) {
 			textoAlertaJanela->setText(frase);
 		}
@@ -4558,7 +4652,7 @@ void BWMesa::Avisar(const QString &texto)
 	textoConfirma->setToolTip(texto);
 	botaoSim->hide();
 	botaoNao->hide();
-	barraConfirma->show();
+	fila->MostrarAviso(true);
 	tempoConfirma->start(5000);
 }
 
@@ -4567,7 +4661,7 @@ void BWMesa::FecharConfirmacao()
 	acaoConfirma = nullptr;
 	fila->FecharPergunta();
 	tempoConfirma->stop();
-	barraConfirma->hide();
+	fila->MostrarAviso(false);
 }
 
 void BWMesa::AlternarGravacao()
@@ -4654,6 +4748,9 @@ void BWMesa::AtualizarEstado()
 		return;
 	}
 	som->Atualizar();
+	for (BWVideo *video : fontes) {
+		BWAjustar::AcertarMedidas(video->Fonte());
+	}
 	AcertarCapas();
 	AcertarAlertas();
 	JuntarAvisos(); /* a tela pode ter mudado de tamanho */
@@ -4811,7 +4908,10 @@ void BWMesa::AtualizarEstado()
 	}
 
 	/* rede: só aparece transmitindo */
-	rede->setVisible(transmitindo);
+	if (rede->property("quer").toBool() != transmitindo) {
+		rede->setProperty("quer", transmitindo);
+		fila->Arrumar();
+	}
 	if (transmitindo) {
 		const bool alertaRede = perdaRede >= 0.1;
 		rede->setText(alertaRede ? T("Rede <b>perdendo quadros</b>") : T("Rede <b>estável</b>"));

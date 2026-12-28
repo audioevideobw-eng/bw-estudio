@@ -835,7 +835,7 @@ void BWVideos::Tirar(int indice)
 	/* o vídeo da fonte que está no ar (tocando, pausado ou parado) não sai da lista: tirar trocaria o que o público vê */
 	if (indice == atual && NoAr()) {
 		blog(LOG_INFO, "[BW videos] o video que esta no ar nao sai da lista");
-		emit Aviso(T("Esse vídeo está no ar. Corte para outra fonte antes de tirar da lista."));
+		emit Aviso(T("Esse vídeo está no ar. Corte para outro input antes de tirar da lista."));
 		return;
 	}
 	int marcado = Proximo_();

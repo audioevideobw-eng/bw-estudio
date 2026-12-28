@@ -255,7 +255,7 @@ BWProjetoPainel::BWProjetoPainel(QWidget *parent) : QWidget(parent)
 	colunaItens->setSpacing(10);
 	rolaItens->setWidget(mioloItens);
 	levar->addWidget(rolaItens, 1);
-	const char *const nomes[6] = {"Cenas e fontes",           "GC, nomes e artes",          "Som e volumes",
+	const char *const nomes[6] = {"Cenas e inputs",           "GC, nomes e artes",          "Som e volumes",
 				      "Teclas de atalho",         "Vídeos e imagens do evento", "Ajustes de gravação"};
 	for (int i = 0; i < 6; i++) {
 		QWidget *linha = new QWidget(mioloItens);
@@ -482,7 +482,7 @@ void BWProjetoPainel::AcertarLista()
 void BWProjetoPainel::Exportar()
 {
 	if (conteudo.cenas == 0) {
-		Dizer(T("O evento está vazio. Ponha pelo menos uma fonte na mesa."));
+		Dizer(T("O evento está vazio. Ponha pelo menos um input na mesa."));
 		return;
 	}
 	QFileDialog *janela = new QFileDialog(window(), T("Exportar o projeto"), ultimaPasta);

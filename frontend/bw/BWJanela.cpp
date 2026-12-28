@@ -166,6 +166,11 @@ void BWJanela::Caber()
 
 void BWJanela::Mostrar()
 {
+	/* nunca mais estreita que o conteúdo: estreitada pelo dono, a Ajustar imagem ficou sem o "Aplicar no ar" (28/12) */
+	if (screen()) {
+		painel->ensurePolished();
+		setMinimumWidth(std::max(320, std::min(painel->minimumSizeHint().width() + 14, screen()->availableGeometry().width() - 20)));
+	}
 	if (!posta) {
 		posta = true;
 		config_t *config = obs_frontend_get_user_config();

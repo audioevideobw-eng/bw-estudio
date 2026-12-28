@@ -601,16 +601,68 @@ struct Enquadre {
 	double telaL = 1920, telaA = 1080;
 };
 
-static bool Enquadrar(obs_scene_t *cena, const BWAjuste &a, Enquadre &e)
+/* O tamanho da imagem da fonte. Vídeo fora do ar fica fechado e diz 0 x 0: aí vale o último tamanho visto, guardado na
+ * cena. Sem isso, zoom e posição aplicados num vídeo parado eram pulados calados (teste do dono, 28/12 08h52). */
+static const char *const kMedida = "bw_medida";
+
+static bool Medida(obs_scene_t *cena, double &largura, double &altura)
 {
 	obs_sceneitem_t *peca = PecaDa(cena);
 	obs_source_t *entrada = peca ? obs_sceneitem_get_source(peca) : nullptr;
-	const double largura = entrada ? double(obs_source_get_width(entrada)) : 0.0;
-	const double altura = entrada ? double(obs_source_get_height(entrada)) : 0.0;
+	largura = entrada ? double(obs_source_get_width(entrada)) : 0.0;
+	altura = entrada ? double(obs_source_get_height(entrada)) : 0.0;
+	if (entrada && (largura < 16.0 || altura < 16.0)) {
+		OBSDataAutoRelease particular = obs_source_get_private_settings(obs_scene_get_source(cena));
+		OBSDataAutoRelease guardada = obs_data_get_obj(particular, kMedida);
+		if (guardada) {
+			largura = double(obs_data_get_int(guardada, "largura"));
+			altura = double(obs_data_get_int(guardada, "altura"));
+		}
+	}
+	return largura >= 16.0 && altura >= 16.0;
+}
+
+/* devolve true se mudou */
+static bool GuardarMedida(obs_scene_t *cena, double largura, double altura)
+{
+	OBSDataAutoRelease particular = obs_source_get_private_settings(obs_scene_get_source(cena));
+	OBSDataAutoRelease antes = obs_data_get_obj(particular, kMedida);
+	if (largura < 16.0 || altura < 16.0 ||
+	    (antes && obs_data_get_int(antes, "largura") == int(largura) && obs_data_get_int(antes, "altura") == int(altura))) {
+		return false;
+	}
+	OBSDataAutoRelease nova = obs_data_create();
+	obs_data_set_int(nova, "largura", int(largura));
+	obs_data_set_int(nova, "altura", int(altura));
+	obs_data_set_obj(particular, kMedida, nova);
+	return true;
+}
+
+/* A mesa chama uma vez por segundo. Fonte com ajuste cujo tamanho apareceu agora, ou mudou (arquivo trocado, evento
+ * antigo): guarda o tamanho e põe o enquadramento de novo, que tinha ficado de fora. */
+void BWAjustar::AcertarMedidas(obs_source_t *cenaDaFonte)
+{
+	obs_scene_t *cena = cenaDaFonte ? obs_scene_from_source(cenaDaFonte) : nullptr;
+	obs_sceneitem_t *peca = PecaDa(cena);
+	obs_source_t *entrada = peca ? obs_sceneitem_get_source(peca) : nullptr;
+	if (!entrada || Guardado(cenaDaFonte).Neutro()) {
+		return;
+	}
+	if (GuardarMedida(cena, double(obs_source_get_width(entrada)), double(obs_source_get_height(entrada)))) {
+		Por(cena, Guardado(cenaDaFonte));
+		blog(LOG_INFO, "[BW ajustar] '%s': tamanho %u x %u; enquadramento posto de novo", obs_source_get_name(cenaDaFonte),
+		     obs_source_get_width(entrada), obs_source_get_height(entrada));
+	}
+}
+
+static bool Enquadrar(obs_scene_t *cena, const BWAjuste &a, Enquadre &e)
+{
+	double largura = 0.0, altura = 0.0;
+	const bool temMedida = Medida(cena, largura, altura);
 	obs_source_t *fonteDaCena = obs_scene_get_source(cena);
 	e.telaL = std::max(16.0, double(obs_source_get_width(fonteDaCena)));
 	e.telaA = std::max(16.0, double(obs_source_get_height(fonteDaCena)));
-	if (largura < 16.0 || altura < 16.0) {
+	if (!temMedida) {
 		return false;
 	}
 	e.x0 = largura * a.corte[0] / 100.0;
@@ -663,9 +715,8 @@ void BWAjustar::Por(obs_scene_t *cena, const BWAjuste &ajuste)
 
 	/* ---- corte e zoom */
 	obs_sceneitem_t *peca = PecaDa(cena);
-	obs_source_t *entrada = peca ? obs_sceneitem_get_source(peca) : nullptr;
-	const double largura = entrada ? double(obs_source_get_width(entrada)) : 0.0;
-	const double altura = entrada ? double(obs_source_get_height(entrada)) : 0.0;
+	double largura = 0.0, altura = 0.0;
+	Medida(cena, largura, altura);
 	Enquadre e;
 	if (peca && Enquadrar(cena, ajuste, e)) {
 		const double escala = std::max(1.0, ajuste.zoom / 100.0);
@@ -839,7 +890,7 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	titulo->setObjectName("bwAjustarTitulo");
 	topo->addWidget(titulo);
 	fontes = new QComboBox(this);
-	fontes->setAccessibleName(T("Fonte a ajustar"));
+	fontes->setAccessibleName(T("Input a ajustar"));
 	fontes->setMinimumWidth(240);
 	connect(fontes, &QComboBox::activated, this, [this](int indice) {
 		OBSSourceAutoRelease escolhida = obs_get_source_by_uuid(QT_TO_UTF8(fontes->itemData(indice).toString()));
@@ -869,7 +920,7 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	aplicar->setFixedSize(138, 44);
 	/* a folha da tela dá 36 px a todo botão; este é o de 44 (a folha do próprio botão vence a da tela) */
 	aplicar->setStyleSheet(aplicar->styleSheet() + " QPushButton { height: 44px; min-height: 44px; max-height: 44px; }");
-	aplicar->setToolTip(T("Leva os ajustes para a fonte de verdade. Se ela estiver no ar, o público vê na hora."));
+	aplicar->setToolTip(T("Leva os ajustes para o input de verdade. Se ele estiver no ar, o público vê na hora."));
 	connect(aplicar, &QAbstractButton::clicked, this, [this]() { Aplicar(); });
 	topo->addWidget(aplicar);
 
@@ -898,14 +949,14 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	}
 	vistas[1]->setToolTip(T("Preto e branco: branco é o que fica, preto é o que sai. Cinza na pessoa é buraco no recorte."));
 	linhaVer->addSpacing(14);
-	QLabel *rotuloFundo = new QLabel(T("Fundo da prévia"), this);
+	QLabel *rotuloFundo = new QLabel(T("Fundo do preview"), this);
 	rotuloFundo->setObjectName("bwAjustarNota");
 	linhaVer->addWidget(rotuloFundo);
 	const char *const nomesDosFundos[3] = {"Xadrez", "Preto", "Branco"};
 	for (int i = 0; i < 3; i++) {
 		fundosDaPrevia[i] = new QPushButton(T(nomesDosFundos[i]), this);
 		fundosDaPrevia[i]->setCheckable(true);
-		fundosDaPrevia[i]->setAccessibleName(T("Fundo da prévia: %1").arg(T(nomesDosFundos[i])));
+		fundosDaPrevia[i]->setAccessibleName(T("Fundo do preview: %1").arg(T(nomesDosFundos[i])));
 		connect(fundosDaPrevia[i], &QPushButton::clicked, this, [this, i]() {
 			fundoDaPrevia = i;
 			AcertarVista();
@@ -926,7 +977,7 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	esquerda->addLayout(linhaVer);
 
 	previa = new BWArraste(this);
-	previa->setAccessibleName(T("Prévia do ajuste"));
+	previa->setAccessibleName(T("Preview do ajuste"));
 	connect(previa, &BWArraste::Tocou, this, &BWAjustar::PegarCor);
 	connect(previa, &BWArraste::Mexeu, this, [this](int, const QRectF &caixa) { Arrastou(caixa); });
 	esquerda->addWidget(previa, 1);
@@ -1119,7 +1170,7 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		});
 		l->addWidget(centro, 1);
 		grade->addLayout(l, linha++, 0, 1, 2);
-		QLabel *dica = new QLabel(T("Arraste a imagem na prévia; puxe pela ponta para aumentar ou encolher."), miolo);
+		QLabel *dica = new QLabel(T("Arraste a imagem no preview; puxe pela ponta para aumentar ou encolher."), miolo);
 		dica->setObjectName("bwAjustarNota");
 		dica->setWordWrap(true);
 		grade->addWidget(dica, linha++, 0, 1, 2);
@@ -1205,7 +1256,7 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		updateGeometry();
 	});
 
-	vazio = new QLabel(T("Nenhuma fonte para ajustar. Adicione uma câmera, tela ou vídeo em Adicionar fonte, na mesa."), this);
+	vazio = new QLabel(T("Nenhum input para ajustar. Adicione uma câmera, tela ou vídeo em + Input, na mesa."), this);
 	vazio->setObjectName("bwAjustarNota");
 	vazio->setWordWrap(true);
 	coluna->addWidget(vazio);
@@ -1516,11 +1567,11 @@ void BWAjustar::MontarCor(QWidget *dono)
 	apagarLook->setAccessibleName(T("Apagar look"));
 	linhaL->addWidget(apagarLook, 1);
 	QPushButton *copiar = new QPushButton(T("Copiar cor"), dono);
-	copiar->setToolTip(T("Copia só a cor desta fonte"));
+	copiar->setToolTip(T("Copia só a cor deste input"));
 	linhaL->addWidget(copiar, 1);
 	QPushButton *colar = new QPushButton(T("Colar"), dono);
 	colar->setAccessibleName(T("Colar cor"));
-	colar->setToolTip(T("Põe nesta fonte a cor copiada de outra"));
+	colar->setToolTip(T("Põe neste input a cor copiada de outro"));
 	linhaL->addWidget(colar, 1);
 	coluna->addLayout(linhaL);
 	connect(looks, &QComboBox::activated, this, [this](int i) {
@@ -1570,11 +1621,11 @@ void BWAjustar::MontarCor(QWidget *dono)
 	connect(copiar, &QPushButton::clicked, this, [this, daqui]() {
 		gCorCopiada = daqui();
 		gTemCorCopiada = true;
-		Dizer(T("Cor copiada. Escolha outra fonte e toque em Colar."));
+		Dizer(T("Cor copiada. Escolha outro input e toque em Colar."));
 	});
 	connect(colar, &QPushButton::clicked, this, [this]() {
 		if (!gTemCorCopiada) {
-			Dizer(T("Ainda não há cor copiada. Toque em Copiar cor numa fonte pronta."));
+			Dizer(T("Ainda não há cor copiada. Toque em Copiar cor num input pronto."));
 			return;
 		}
 		UsarLook(gCorCopiada);
@@ -2300,7 +2351,12 @@ void BWAjustar::Aplicar()
 	}
 	DaTela();
 
-	/* 1) a cena de verdade da fonte (é o que fica salvo com o evento) */
+	/* 1) a cena de verdade da fonte (é o que fica salvo com o evento). Vídeo parado não sabe o próprio tamanho: vai o da
+	 * cópia que esta janela está mostrando. */
+	double largura = 0.0, altura = 0.0;
+	if (Medida(copia, largura, altura)) {
+		GuardarMedida(cenaDeVerdade, largura, altura);
+	}
 	Por(cenaDeVerdade, atual);
 	Guardar(deVerdade, atual);
 
@@ -2316,6 +2372,7 @@ void BWAjustar::Aplicar()
 		if (cenaNoAr && strcmp(obs_source_get_name(ativo), obs_source_get_name(deVerdade)) == 0) {
 			foiParaOAr = true;
 			if (ativo.Get() != deVerdade.Get()) {
+				GuardarMedida(cenaNoAr, largura, altura);
 				Por(cenaNoAr, atual);
 				Guardar(ativo, atual);
 			}

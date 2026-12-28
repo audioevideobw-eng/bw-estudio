@@ -689,7 +689,7 @@ BWCenaPainel::BWCenaPainel(QWidget *parent) : QWidget(parent)
 	new FlowLayout(mioloEntradas, 0, 6, 6);
 	rolaEntradas->setWidget(mioloEntradas);
 	rolagemEntradas = rolaEntradas;
-	meio->addWidget(Linha(T("Entradas"), rolaEntradas));
+	meio->addWidget(Linha(T("Inputs"), rolaEntradas));
 
 	mioloArtes = new QWidget(this);
 	meio->addWidget(Linha(T("Mídias e artes"), mioloArtes));
@@ -838,7 +838,7 @@ void BWCenaPainel::MontarEntradas()
 		entradas.push_back(botao);
 	}
 	if (entradas.empty()) {
-		QLabel *nada = new QLabel(T("A mesa está vazia. Volte e toque em Adicionar fonte."), mioloEntradas);
+		QLabel *nada = new QLabel(T("A mesa está vazia. Volte e toque em + Input."), mioloEntradas);
 		linha->addWidget(nada);
 		nada->show();
 	}
@@ -1589,10 +1589,10 @@ void BWCenaPainel::MontarLado(QVBoxLayout *coluna)
 	      {"Duplicar", [this]() { Duplicar(); }},
 	      {"Trocar lado", [this]() { TrocarLado(); }}},
 	     acoes);
-	fila({{"Trocar a fonte",
+	fila({{"Trocar o input",
 	       [this]() {
 		       trocandoFonte = true;
-		       Dizer(T("Toque na entrada que vai entrar no lugar."));
+		       Dizer(T("Toque no input que vai entrar no lugar."));
 	       }}},
 	     acoes + 3);
 
@@ -1602,7 +1602,7 @@ void BWCenaPainel::MontarLado(QVBoxLayout *coluna)
 	fila({{"Som desta cena",
 	       [this]() {
 		       Mudar([](BWCenaDoc &d) { d.som = BWCenaDoc::SomDaCena; },
-			     T("O som das fontes desta cena entra junto com ela."));
+			     T("O som dos inputs desta cena entra junto com ela."));
 	       }},
 	      {"Som principal",
 	       [this]() {
@@ -1662,7 +1662,7 @@ void BWCenaPainel::Abrir(obs_source_t *cena)
 			passado.clear();
 			futuro.clear();
 			escolhida = -1;
-			Dizer(T("Escolha um modelo e toque nas entradas para pôr cada uma no lugar. Nada vai para o ar daqui."));
+			Dizer(T("Escolha um modelo e toque nos inputs para pôr cada um no lugar. Nada vai para o ar daqui."));
 		} else {
 			editando = nullptr;
 			Dizer(T("O rascunho de antes ficou guardado. Para começar de novo, escolha um modelo."));
@@ -2118,7 +2118,7 @@ void BWCenaPainel::UsarModelo(const BWCenaDoc &modelo)
 	nome->setPlaceholderText(doc.nome);
 	Mostrar();
 	AcertarCamadas();
-	Dizer(escolhida >= 0 ? T("Modelo: %1. Toque na entrada que faz o papel de %2.").arg(modelo.nome, Escolhida()->Nome())
+	Dizer(escolhida >= 0 ? T("Modelo: %1. Toque no input que faz o papel de %2.").arg(modelo.nome, Escolhida()->Nome())
 			     : T("Modelo: %1. Mude o que quiser.").arg(modelo.nome));
 }
 
@@ -2127,7 +2127,7 @@ void BWCenaPainel::TocarEntrada(const QString &uuid)
 	OBSSourceAutoRelease fonte = obs_get_source_by_uuid(QT_TO_UTF8(uuid));
 	if (!fonte) {
 		MontarEntradas();
-		Dizer(T("Essa fonte saiu da mesa."));
+		Dizer(T("Esse input saiu da mesa."));
 		return;
 	}
 	const QString nomeDela = QT_UTF8(obs_source_get_name(fonte));
@@ -2503,7 +2503,7 @@ void BWCenaPainel::Carregar()
 		Mostrar();
 		AcertarCamadas();
 		Dizer(faltam.isEmpty() ? T("Cena carregada.")
-				       : T("Cena carregada. Toque na entrada que faz o papel de: %1.").arg(faltam.join(", ")));
+				       : T("Cena carregada. Toque no input que faz o papel de: %1.").arg(faltam.join(", ")));
 	});
 	janela->show();
 }
@@ -2558,7 +2558,7 @@ void BWCenaPainel::PorNaMesa()
 		vazias += c.tipo == BWCamada::Fonte && c.fonteUuid.isEmpty() ? 1 : 0;
 	}
 	const QString recado = T("%1 está na mesa. Nada foi para o ar.").arg(QT_UTF8(obs_source_get_name(cena))) +
-			       (vazias ? T(" Há janela sem fonte: ela não aparece até você escolher uma.") : QString());
+			       (vazias ? T(" Há janela sem input: ela não aparece até você escolher um.") : QString());
 	int escondidas = 0;
 	for (const BWCamada &c : doc.camadas) {
 		escondidas += c.oculta ? 1 : 0;

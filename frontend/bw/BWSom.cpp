@@ -97,7 +97,7 @@ BWSom::BWSom(QWidget *parent) : QFrame(parent)
 {
 	setObjectName("bwPainel");
 
-	/* D7: o painel não pode mandar na altura da janela. O título e os dois medidores ficam fixos no alto; as linhas das
+	/* D7: o painel não pode mandar na altura da janela. O título fica fixo no alto; as linhas das
 	 * fontes rolam embaixo quando não cabem (com os medidores a janela passava da tela e as fontes da mesa sumiam
 	 * por baixo da barra do Windows: rodada 52059590634 da prova 3.12b). */
 	QVBoxLayout *fora = new QVBoxLayout(this);
@@ -108,21 +108,12 @@ BWSom::BWSom(QWidget *parent) : QFrame(parent)
 	titulo->setObjectName("bwPainelTitulo");
 	fora->addWidget(titulo);
 
-	/* D7: MASTER (o som que sai para o evento: mistura Transmissão) e REC (o que o gravador recebe: mistura Gravação) */
-	medidorMaster = new BWMedidorDeMistura(T("MASTER"), BWRotas::Transmissao, false, this);
-	medidorRec = new BWMedidorDeMistura(T("REC"), BWRotas::Gravacao, true, this);
-	fora->addWidget(medidorMaster);
-	fora->addWidget(medidorRec);
-	/* ligados desde já e até o programa fechar: o alarme do REC tem de valer com o painel Som fechado */
-	medidorMaster->Ligar(true);
-	medidorRec->Ligar(true);
-
 	QScrollArea *rolagem = new QScrollArea(this);
 	rolagem->setWidgetResizable(true);
 	rolagem->setFrameShape(QFrame::NoFrame);
 	rolagem->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	rolagem->setStyleSheet("QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }");
-	rolagem->setAccessibleName(T("Fontes de som"));
+	rolagem->setAccessibleName(T("Inputs de som"));
 	rolagem->setMinimumHeight(60);
 	QWidget *miolo = new QWidget(rolagem);
 	rolagem->setWidget(miolo);
@@ -131,7 +122,7 @@ BWSom::BWSom(QWidget *parent) : QFrame(parent)
 	coluna->setSpacing(8);
 	fora->addWidget(rolagem, 1);
 
-	vazio = new QLabel(T("Nenhuma fonte com som."), miolo);
+	vazio = new QLabel(T("Nenhum input com som."), miolo);
 	vazio->setObjectName("bwPainelVazio");
 	vazio->setWordWrap(true);
 	coluna->addWidget(vazio);

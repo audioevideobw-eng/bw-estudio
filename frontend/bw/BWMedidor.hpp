@@ -1,6 +1,7 @@
 #pragma once
 
-/* D7 (CONFERENCIA 27/12 00h16 e 00h26): medidores do MASTER e do REC no alto do painel Som.
+/* D7 (CONFERENCIA 27/12 00h16 e 00h26): medidores do MASTER e do REC, em pé, sempre à vista
+ * no canto direito da mesa, ao lado dos inputs (28/12).
  * Desenho: docs/estudio-bw/desenho/MasterRec.html (sem cor: moldura discreta, nome em branco; no REC só o ponto vermelho).
  *
  * O medidor lê a MISTURA pronta (a trilha de som que o programa entrega), e não as fontes: é o que de fato sai.
@@ -45,6 +46,7 @@ public:
 	BWMedidorDeMistura(const QString &titulo, int mistura, bool eRec, QWidget *parent = nullptr);
 	~BWMedidorDeMistura();
 
+	static const int kLargura = 92; /* a largura de uma tira */
 	void Ligar(bool ligar);
 	/* D7: alarme do REC para a mesa mostrar mesmo com o painel Som fechado. 0 = nada, 1 = a gravação está sem som
 	 * (abaixo de -50 dB por 10 s, gravando), 2 = estourando (acima de -1 dB por 1 s) */
@@ -83,7 +85,7 @@ private:
 	QSlider *volumeDoRec = nullptr;
 	QLabel *porCento = nullptr;
 	void AcertarVolumeDoRec();
-	QLabel *alarme = nullptr;
+	void Moldura(int alarme);
 	void AbrirEscolha(QWidget *perto = nullptr);
 	static BWMedidorDeMistura *doRec;
 	void AcertarEscolha();

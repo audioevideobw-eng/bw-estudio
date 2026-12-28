@@ -952,7 +952,7 @@ QImage BWCenaPintura::Vazia(const BWCamada &c, const QSize &tamanho)
 	const double letra = std::clamp(l * 0.055, 22.0, 54.0);
 	Escrever(p, QRectF(l * 0.06, h / 2 - letra * 1.7, l * 0.88, letra * 1.6), c.Nome(), letra, QFont::Bold, QColor("#F5F1EA"),
 		 Qt::AlignCenter);
-	Escrever(p, QRectF(l * 0.06, h / 2 + letra * 0.05, l * 0.88, letra * 1.3), T("Toque numa entrada para pôr aqui"), letra * 0.62,
+	Escrever(p, QRectF(l * 0.06, h / 2 + letra * 0.05, l * 0.88, letra * 1.3), T("Toque num input para pôr aqui"), letra * 0.62,
 		 QFont::Medium, QColor("#B4B8C2"), Qt::AlignCenter);
 	return img;
 }

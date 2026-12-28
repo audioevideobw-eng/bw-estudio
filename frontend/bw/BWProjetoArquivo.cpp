@@ -267,7 +267,7 @@ public:
 		const QString nome = fonte["name"].toString();
 		const Regra *regra = RegraDe(id);
 		if (!regra) {
-			saida.avisos << T("%1 não vai: é um tipo de fonte que o projeto não sabe levar.").arg(nome);
+			saida.avisos << T("%1 não vai: é um tipo de input que o projeto não sabe levar.").arg(nome);
 			return QJsonObject();
 		}
 		QJsonObject limpo;

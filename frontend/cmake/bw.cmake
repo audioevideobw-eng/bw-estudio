@@ -6,6 +6,10 @@ target_sources(
     bw/BWAbertura.hpp
     bw/BWAjustes.cpp
     bw/BWAjustes.hpp
+    bw/BWAjustesBlocos.cpp
+    bw/BWAjustesBlocos.hpp
+    bw/BWCapaAjustada.cpp
+    bw/BWCapaAjustada.hpp
     bw/BWAjustar.cpp
     bw/BWAjustar.hpp
     bw/BWCamadas.cpp

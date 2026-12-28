@@ -308,7 +308,7 @@ bool BWVinheta::Trocar()
 		return false;
 	}
 	if (!obs_frontend_preview_program_mode_active()) {
-		emit Aviso(T("A vinheta troca a prévia pelo que está no ar. Use um formato com prévia."));
+		emit Aviso(T("A vinheta troca o preview pelo que está no ar. Use um formato com preview."));
 		return false;
 	}
 	OBSSourceAutoRelease programa = obs_get_output_source(0);
@@ -490,9 +490,9 @@ BWVinhetaPainel::BWVinhetaPainel(QWidget *parent) : QDialog(parent)
 	linhaArquivo->addWidget(escolher);
 	tudo->addLayout(linhaArquivo);
 
-	tudo->addWidget(new QLabel(T("A prévia entra no ar:"), this));
+	tudo->addWidget(new QLabel(T("O preview entra no ar:"), this));
 	noFim = new QRadioButton(T("Quando a vinheta acabar"), this);
-	noFim->setToolTip(T("A prévia fica parada, esperando, e entra sozinha no fim da vinheta."));
+	noFim->setToolTip(T("O preview fica parado, esperando, e entra sozinho no fim da vinheta."));
 	QHBoxLayout *linhaFim = new QHBoxLayout();
 	linhaFim->addWidget(noFim);
 	linhaFim->addStretch(1);
@@ -516,7 +516,7 @@ BWVinhetaPainel::BWVinhetaPainel(QWidget *parent) : QDialog(parent)
 	ponto->setRange(0.0, 20.0);
 	ponto->setSingleStep(0.1);
 	ponto->setSuffix(T(" s"));
-	ponto->setToolTip(T("Quanto tempo depois do começo da vinheta a prévia entra no ar. Use o instante em que a vinheta cobre a tela inteira."));
+	ponto->setToolTip(T("Quanto tempo depois do começo da vinheta o preview entra no ar. Use o instante em que a vinheta cobre a tela inteira."));
 	linhaPonto->addWidget(ponto);
 	linhaPonto->addStretch(1);
 	tudo->addLayout(linhaPonto);
@@ -524,7 +524,7 @@ BWVinhetaPainel::BWVinhetaPainel(QWidget *parent) : QDialog(parent)
 	trocar = new QPushButton(T("TROCAR COM VINHETA"), this);
 	trocar->setObjectName("bwVinhetaTrocar");
 	trocar->setMinimumHeight(44);
-	trocar->setToolTip(T("Põe a prévia no ar com a vinheta passando por cima"));
+	trocar->setToolTip(T("Põe o preview no ar com a vinheta passando por cima"));
 	tudo->addWidget(trocar);
 
 	connect(escolher, &QPushButton::clicked, this, [this]() {
@@ -633,16 +633,16 @@ void BWVinhetaPainel::Atualizar()
 	QString frase;
 	if (motor->Tocando()) {
 		const qint64 falta = motor->FaltaMs();
-		frase = falta >= 0 ? T("Vinheta NO AR. A prévia entra em %1 s.").arg((falta + 999) / 1000) : T("Vinheta NO AR");
+		frase = falta >= 0 ? T("Vinheta NO AR. O preview entra em %1 s.").arg((falta + 999) / 1000) : T("Vinheta NO AR");
 	} else if (caminho.isEmpty()) {
 		frase = T("Escolha o arquivo da vinheta.");
 	} else if (!pronta) {
 		frase = T("ATENÇÃO: o arquivo da vinheta não foi encontrado.");
 	} else if (!obs_frontend_preview_program_mode_active()) {
-		frase = T("Vinheta pronta. Para usar, escolha um formato com prévia.");
+		frase = T("Vinheta pronta. Para usar, escolha um formato com preview.");
 	} else {
-		frase = motor->NoFim() ? T("Vinheta pronta: a prévia entra no ar quando ela acabar.")
-				       : T("Vinheta pronta: a prévia entra no ar aos %1 s.").arg(segundos, 0, 'f', 1);
+		frase = motor->NoFim() ? T("Vinheta pronta: o preview entra no ar quando ela acabar.")
+				       : T("Vinheta pronta: o preview entra no ar aos %1 s.").arg(segundos, 0, 'f', 1);
 	}
 	if (estado->text() != frase) {
 		estado->setText(frase);

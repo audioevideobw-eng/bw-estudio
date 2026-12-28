@@ -139,7 +139,7 @@ const char *const kEstiloDosBlocos = R"(
 #bwAdicionar QScrollBar::add-line:vertical, #bwAdicionar QScrollBar::sub-line:vertical { height: 0; }
 )";
 
-const char *const kFrase = "Tocar em Adicionar põe a fonte na mesa. Nada vai para o ar sozinho.";
+const char *const kFrase = "Tocar em Adicionar põe o input na mesa. Nada vai para o ar sozinho.";
 
 /* O programa tem seis canais de som geral: 1 e 2 são o som do computador, 3 a 6 são entradas. São eles que o
  * evento guarda sozinho, com volume, mudo e rotas. */
@@ -159,7 +159,7 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 
 	QHBoxLayout *topo = new QHBoxLayout();
 	topo->setSpacing(14);
-	QLabel *titulo = new QLabel(T("Adicionar fonte"), this);
+	QLabel *titulo = new QLabel(T("Adicionar input"), this);
 	titulo->setObjectName("fonteTitulo");
 	QLabel *apoio = new QLabel(T("Arraste arquivos para qualquer lugar desta tela"), this);
 	apoio->setObjectName("fonteApoio");
@@ -185,7 +185,7 @@ BWAdicionarFonte::BWAdicionarFonte(QWidget *parent) : QWidget(parent)
 		{"Telas e programas", "Com o som do programa, se você quiser", "Nenhuma tela ou janela encontrada.",
 		 ""},
 		{"Áudio", "Microfones, interfaces e mesas",
-		 "Nenhuma entrada de som encontrada. Confira o cabo e abra esta tela de novo.", ""},
+		 "Nenhum input de som encontrado. Confira o cabo e abra esta tela de novo.", ""},
 		{"Mídia", "Vídeos, imagens e músicas",
 		 "Nenhum arquivo ainda. Arraste para cá ou escolha no computador.", "Escolher arquivos do computador"},
 	};
@@ -662,7 +662,7 @@ void BWAdicionarFonte::Refazer(Bloco qual)
 	Parte &parte = partes[qual];
 	static const char *const vazios[TotalDeBlocos] = {
 		"Nenhuma câmera ou placa encontrada. Confira o cabo e abra esta tela de novo.", "Nenhuma tela ou janela encontrada.",
-		"Nenhuma entrada de som encontrada. Confira o cabo e abra esta tela de novo.",
+		"Nenhum input de som encontrado. Confira o cabo e abra esta tela de novo.",
 		"Nenhum arquivo ainda. Arraste para cá ou escolha no computador."};
 	parte.vazio->setText(T(vazios[qual]));
 	parte.vazio->setVisible(itens.empty());
@@ -831,7 +831,7 @@ void BWAdicionarFonte::Marcar(Linha &linha)
 
 	linha.botao->setText(naMesa ? T("Na mesa") : T("Adicionar"));
 	linha.botao->setAccessibleName((naMesa ? T("Tirar %1") : T("Adicionar %1")).arg(item.nome));
-	linha.botao->setToolTip(naMesa ? T("Já está na mesa. Tocar tira da mesa.") : T("Põe na mesa como fonte nova"));
+	linha.botao->setToolTip(naMesa ? T("Já está na mesa. Tocar tira da mesa.") : T("Põe na mesa como input novo"));
 	if (linha.botao->property("naMesa").toBool() != naMesa) {
 		linha.botao->setProperty("naMesa", naMesa);
 		linha.botao->style()->unpolish(linha.botao);
@@ -935,7 +935,7 @@ bool BWAdicionarFonte::AdicionarSom(const Item &item)
 		livre = fonte ? 0 : canal;
 	}
 	if (!livre) {
-		Dizer(T("Já há 4 entradas de som na mesa, que é o máximo. Tire uma para pôr %1.").arg(item.nome));
+		Dizer(T("Já há 4 inputs de som na mesa, que é o máximo. Tire um para pôr %1.").arg(item.nome));
 		return false;
 	}
 	const char *id = obs_get_latest_input_type_id(item.tipo.c_str());
@@ -987,12 +987,12 @@ void BWAdicionarFonte::Tirar(const Item &item)
 	const QString nome = QT_UTF8(obs_source_get_name(cena));
 	OBSSourceAutoRelease noAr = obs_frontend_get_current_scene();
 	if (noAr && BWCena::FariaVolta(cena, noAr)) {
-		Dizer(T("%1 está NO AR. Corte para outra fonte antes de tirar.").arg(nome));
+		Dizer(T("%1 está NO AR. Corte para outro input antes de tirar.").arg(nome));
 		return;
 	}
 	const std::vector<OBSSource> mesa = BWCena::FontesDaMesa();
 	if (mesa.size() <= 1) {
-		Dizer(T("É a única fonte da mesa: não dá para tirar."));
+		Dizer(T("É o único input da mesa: não dá para tirar."));
 		return;
 	}
 	/* estava na prévia: a prévia passa para outra */
@@ -1155,7 +1155,7 @@ bool BWAdicionarFonte::Adicionar(const Item &item, bool comSom)
 {
 	const char *id = obs_get_latest_input_type_id(item.tipo.c_str());
 	if (!id) {
-		Dizer(T("Este tipo de fonte não existe nesta versão do programa."));
+		Dizer(T("Este tipo de input não existe nesta versão do programa."));
 		return false;
 	}
 
@@ -1186,7 +1186,7 @@ bool BWAdicionarFonte::Adicionar(const Item &item, bool comSom)
 	OBSSceneAutoRelease cena = obs_scene_create(QT_TO_UTF8(nomeCena));
 	if (!cena) {
 		obs_source_remove(entrada);
-		Dizer(T("Não consegui criar a fonte na mesa."));
+		Dizer(T("Não consegui criar o input na mesa."));
 		return false;
 	}
 

@@ -3,11 +3,21 @@
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 #include <util/base.h>
+#include <util/platform.h>
 
 namespace {
 OBSSource preta;
 bool ligada = false;
 bool escutando = false;
+bool sozinha = false;
+uint64_t desde = 0;
+
+void Dizer()
+{
+	if (BWTelaPreta::aoMudar) {
+		BWTelaPreta::aoMudar(ligada, sozinha);
+	}
+}
 
 void Evento(enum obs_frontend_event evento, void *)
 {
@@ -19,6 +29,8 @@ void Evento(enum obs_frontend_event evento, void *)
 	}
 }
 } // namespace
+
+std::function<void(bool, bool)> BWTelaPreta::aoMudar;
 
 bool BWTelaPreta::Ligada()
 {
@@ -59,7 +71,9 @@ bool BWTelaPreta::Alternar()
 
 	obs_set_output_source(CANAL, preta);
 	ligada = true;
+	sozinha = false;
 	blog(LOG_INFO, "[BW tela preta] LIGADA: a imagem do Master esta preta; o som continua");
+	Dizer();
 	return true;
 }
 
@@ -69,6 +83,25 @@ void BWTelaPreta::Desligar()
 		return;
 	}
 	obs_set_output_source(CANAL, nullptr);
-	ligada = false;
+	ligada = sozinha = false;
 	blog(LOG_INFO, "[BW tela preta] desligada: a imagem voltou");
+	Dizer();
+}
+
+void BWTelaPreta::LigarSozinha()
+{
+	if (!ligada && Alternar()) {
+		sozinha = true;
+		desde = os_gettime_ns();
+		blog(LOG_INFO, "[BW tela preta] ligada pelo programa: sai quando outra imagem entrar no ar");
+		Dizer();
+	}
+}
+
+void BWTelaPreta::EntrouOutra()
+{
+	/* a própria exclusão troca a cena por baixo: essa troca não conta */
+	if (ligada && sozinha && os_gettime_ns() - desde > 700000000ULL) {
+		Desligar();
+	}
 }
