@@ -461,6 +461,10 @@ struct obs_core_audio {
 	struct deque tasks;
 
 	struct obs_source *monitoring_duplicating_source;
+	/* BW Estúdio (27/12/2026, versão modificada): a fonte acima era guardada sem dono. Apagada a fonte (a tela
+	 * Adicionar fonte cria e solta uma "Áudio do PC" para medir), a linha do som lia memória já devolvida e o programa
+	 * caía. Agora vale a referência fraca: a cada volta a linha do som a segura viva, ou larga se ela já morreu. */
+	struct obs_weak_source *bw_monitoring_dup_weak;
 
 	/* BW Estúdio (27/12/2026, versão modificada): ganho por mistura, para o volume e o Mudo do MASTER.
 	 * Guardado como (ganho - 1) em milionésimos, para que a memória zerada do começo já seja ganho 1 (0 dB).

@@ -884,10 +884,13 @@ static void obs_free_graphics(void)
 
 void set_monitoring_duplication_source(void *param)
 {
-	obs_source_t *src = param;
+	/* BW Estúdio: chega a referência fraca; ver bw_monitoring_dup_weak em obs-internal.h */
+	obs_weak_source_t *weak = param;
 	struct obs_core_audio *audio = &obs->audio;
 
-	audio->monitoring_duplicating_source = src;
+	obs_weak_source_release(audio->bw_monitoring_dup_weak);
+	audio->bw_monitoring_dup_weak = weak;
+	audio->monitoring_duplicating_source = weak ? weak->source : NULL;
 }
 
 static void apply_monitoring_deduplication(void *ignored, calldata_t *cd)
@@ -895,7 +898,8 @@ static void apply_monitoring_deduplication(void *ignored, calldata_t *cd)
 	UNUSED_PARAMETER(ignored);
 	obs_source_t *src = calldata_ptr(cd, "source");
 
-	obs_queue_task(OBS_TASK_AUDIO, set_monitoring_duplication_source, src, false);
+	/* o sinal é dado com a fonte viva: é aqui que dá para pegar a referência fraca */
+	obs_queue_task(OBS_TASK_AUDIO, set_monitoring_duplication_source, obs_source_get_weak_source(src), false);
 }
 
 static void set_audio_thread(void *unused);
@@ -948,6 +952,10 @@ static void obs_free_audio(void)
 	struct obs_core_audio *audio = &obs->audio;
 	if (audio->audio)
 		audio_output_close(audio->audio);
+
+	obs_weak_source_release(audio->bw_monitoring_dup_weak);
+	audio->bw_monitoring_dup_weak = NULL;
+	audio->monitoring_duplicating_source = NULL;
 
 	deque_free(&audio->buffered_timestamps);
 	da_free(audio->render_order);

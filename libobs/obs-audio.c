@@ -625,6 +625,16 @@ bool audio_callback(void *param, uint64_t start_ts_in, uint64_t end_ts_in, uint6
 	pthread_mutex_unlock(&data->audio_sources_mutex);
 
 	/* ------------------------------------------------ */
+	/* BW Estúdio (27/12/2026, versão modificada): segura viva, só nesta volta, a fonte que é a saída de escuta.
+	 * Se ela já foi apagada, larga o endereço antes que alguém leia. */
+	obs_source_t *bw_dup = obs_weak_source_get_source(audio->bw_monitoring_dup_weak);
+	if (!bw_dup && audio->bw_monitoring_dup_weak) {
+		audio->monitoring_duplicating_source = NULL;
+		obs_weak_source_release(audio->bw_monitoring_dup_weak);
+		audio->bw_monitoring_dup_weak = NULL;
+	}
+
+	/* ------------------------------------------------ */
 	/* render audio data */
 	for (size_t i = 0; i < audio->render_order.num; i++) {
 		obs_source_t *source = audio->render_order.array[i];
@@ -746,6 +756,7 @@ bool audio_callback(void *param, uint64_t start_ts_in, uint64_t end_ts_in, uint6
 	/* ------------------------------------------------ */
 	/* release audio sources */
 	release_audio_sources(audio);
+	obs_source_release(bw_dup);
 
 	deque_pop_front(&audio->buffered_timestamps, NULL, sizeof(ts));
 
