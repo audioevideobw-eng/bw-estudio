@@ -252,7 +252,8 @@ Start-Process 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentL
 $pb = Abre; Start-Sleep 25; $id = $pb.Id
 Confere 'controle remoto ligou em 127.0.0.1 com senha' (Liga)
 $hb = $pb.MainWindowHandle; $pb.Refresh(); $hb = $pb.MainWindowHandle
-[JJ]::ShowWindow($hb, 3) | Out-Null; [JJ]::SetForegroundWindow($hb) | Out-Null; Start-Sleep 8
+# minimizar e maximizar traz para a frente de verdade: o Windows nao deixa um programa de fora trocar a janela da frente
+[JJ]::ShowWindow($hb, 6) | Out-Null; Start-Sleep 2; [JJ]::ShowWindow($hb, 3) | Out-Null; Start-Sleep 12; Foto 'janela-controle'
 $hc = [JJ]::Por('Chrome_WidgetWin_1', 'OCLU')
 Diz "  sem input de janela, a mesa por cima: Chrome diz '$([JJ]::T($hc))'"
 Confere 'controle: coberto por janela opaca, o Chrome para de desenhar' ([JJ]::T($hc) -like '*hidden*')
