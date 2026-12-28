@@ -1,0 +1,62 @@
+# Item B (Mistura da gravacao): o que ficou no ARQUIVO gravado.
+# Gravacao com dois tons: 440 Hz (Tom A, fica o tempo todo) e 1000 Hz (Tom B, desmarcado e marcado de novo gravando).
+#   python analisar-mistura.py <gravacao> <segundo em que saiu> <segundo em que voltou>
+# Limites escritos antes de rodar: fora = 1000 Hz pelo menos 40 dB abaixo de quando esta dentro; o 440 Hz nao cai mais de 1 dB
+# em nenhum trecho; a saida e a volta acontecem ate 1,5 s do toque; o arquivo e um so e nao tem buraco (duracao do som = duracao
+# entre o primeiro e o ultimo quadro, com 0,2 s de folga).
+import sys
+import numpy as np
+import av
+
+def diz(ok, nome, detalhe=''): print(('[PASSOU] ' if ok else '[FALHOU] ') + nome + (' ' + detalhe if detalhe else ''), flush=True)
+
+grav, saiu, voltou = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+SR = 48000
+partes = []; primeiro = None; ultimo = None
+with av.open(grav) as c:
+    a = c.streams.audio[0]
+    r = av.AudioResampler(format='flt', layout='mono', rate=SR)
+    for q in c.decode(a):
+        if q.pts is not None:
+            t = float(q.pts * a.time_base)
+            primeiro = t if primeiro is None else primeiro
+            ultimo = t + q.samples / float(q.sample_rate)
+        for o in r.resample(q):
+            partes.append(o.to_ndarray().reshape(-1))
+x = np.concatenate(partes) if partes else np.zeros(1, dtype=np.float32)
+dur = len(x) / SR
+print('  arquivo: %.2f s de som; do primeiro ao ultimo quadro: %.2f s' % (dur, (ultimo or 0) - (primeiro or 0)))
+diz(abs(dur - ((ultimo or 0) - (primeiro or 0))) <= 0.2, 'NO ARQUIVO: um arquivo so, sem buraco no som (a gravacao nao parou)', '(%.2f s de som em %.2f s)' % (dur, (ultimo or 0) - (primeiro or 0)))
+
+def nivel(f, t0, t1):
+    s = x[int(max(t0, 0) * SR):int(min(t1, dur) * SR)]
+    if len(s) < SR // 10: return -120.0
+    t = np.arange(len(s)) / SR
+    j = np.hanning(len(s))
+    v = 2.0 * abs(np.sum(s * j * np.exp(-2j * np.pi * f * t))) / np.sum(j)
+    return 20.0 * np.log10(max(v, 1e-9))
+
+passo = 0.25
+tempos = np.arange(1.0, dur - 0.5, passo)
+b = np.array([nivel(1000.0, t, t + passo) for t in tempos])
+a4 = np.array([nivel(440.0, t, t + passo) for t in tempos])
+dentro = float(np.median(b[tempos < saiu - 1.0])) if np.any(tempos < saiu - 1.0) else -120.0
+fora = (tempos > saiu + 1.5) & (tempos < voltou - 0.5)
+volta = tempos > voltou + 1.5
+print('  1000 Hz: dentro %.1f dB; pior no trecho fora %.1f dB; depois de voltar %.1f dB' % (dentro, float(b[fora].max()) if fora.any() else 0, float(np.median(b[volta])) if volta.any() else 0))
+diz(fora.any() and float(b[fora].max()) <= dentro - 40.0, 'NO ARQUIVO: desmarcado, o Tom B (1000 Hz) fica pelo menos 40 dB abaixo', '(%.1f dB abaixo)' % (dentro - (float(b[fora].max()) if fora.any() else dentro)))
+diz(volta.any() and abs(float(np.median(b[volta])) - dentro) <= 1.0, 'NO ARQUIVO: marcado de novo, o Tom B volta no mesmo nivel (ate 1 dB)', '(%.1f contra %.1f dB)' % (float(np.median(b[volta])) if volta.any() else 0, dentro))
+caiu = tempos[b < dentro - 20.0]
+subiu = [t for t in tempos if t > voltou - 1.5 and nivel(1000.0, t, t + passo) > dentro - 3.0]
+diz(len(caiu) > 0 and abs(float(caiu[0]) - saiu) <= 1.5, 'NO ARQUIVO: a saida acontece ate 1,5 s do toque', '(toque em %.2f s; caiu em %.2f s)' % (saiu, float(caiu[0]) if len(caiu) else -1))
+diz(len(subiu) > 0 and abs(float(subiu[0]) - voltou) <= 1.5, 'NO ARQUIVO: a volta acontece ate 1,5 s do toque', '(toque em %.2f s; voltou em %.2f s)' % (voltou, float(subiu[0]) if subiu else -1))
+diz(float(a4.max() - a4.min()) <= 1.0, 'NO ARQUIVO: o Tom A (440 Hz), que ficou marcado, nao muda de nivel em nenhum trecho (ate 1 dB)', '(de %.1f a %.1f dB)' % (float(a4.min()), float(a4.max())))
+# estalo: maior salto entre amostras na virada, contra o maior salto com os dois tons tocando (limite da casa: 1,5 vez)
+def salto(t0, t1):
+    s = x[int(max(t0, 0) * SR):int(min(t1, dur) * SR)]
+    return float(np.max(np.abs(np.diff(s)))) if len(s) > 1 else 0.0
+normal = salto(saiu - 3.0, saiu - 1.0)
+if len(caiu) and subiu:
+    diz(normal > 0 and salto(float(caiu[0]) - 0.5, float(caiu[0]) + 0.5) <= normal * 1.5, 'NO ARQUIVO: tirar a fonte gravando nao da estalo (maior salto ate 1,5 vez o normal)', '(%.2f vez)' % (salto(float(caiu[0]) - 0.5, float(caiu[0]) + 0.5) / normal if normal else 0))
+    diz(normal > 0 and salto(float(subiu[0]) - 0.5, float(subiu[0]) + 0.5) <= normal * 1.5, 'NO ARQUIVO: por a fonte de volta gravando nao da estalo', '(%.2f vez)' % (salto(float(subiu[0]) - 0.5, float(subiu[0]) + 0.5) / normal if normal else 0))
+print('FIM DA LEITURA')
