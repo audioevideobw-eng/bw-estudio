@@ -275,7 +275,7 @@ $bmp = [System.Drawing.Bitmap]::FromFile((Join-Path $Saida 'janela-mesa.jpg')); 
 Confere 'com a mesa a 254 de 255, o NO AR continua com imagem na tela' ($vivos -gt 40) "($vivos pontos)"
 
 Diz '--- 3. Adicionar input: ampliado vira mosaico'
-Aperta $id '+ Input'; Start-Sleep 8; Maximiza 'Adicionar input'; Start-Sleep 2; Foto 'janela-quatro-blocos'
+Aperta $id 'Adicionar input'; Start-Sleep 8; Maximiza 'Adicionar input'; Start-Sleep 2; Foto 'janela-quatro-blocos'
 Aperta $id 'Ampliar: Telas e programas'; Start-Sleep 5; Foto 'janela-mosaico-telas'
 Aperta $id 'Ampliar: Telas e programas'; Start-Sleep 2
 Aperta $id 'Ampliar: Áudio'; Start-Sleep 2; Foto 'janela-mosaico-audio'
