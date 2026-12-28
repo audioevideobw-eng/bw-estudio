@@ -652,6 +652,16 @@ void BWAjustar::AcertarMedidas(obs_source_t *cenaDaFonte)
 		Por(cena, Guardado(cenaDaFonte));
 		blog(LOG_INFO, "[BW ajustar] '%s': tamanho %u x %u; enquadramento posto de novo", obs_source_get_name(cenaDaFonte),
 		     obs_source_get_width(entrada), obs_source_get_height(entrada));
+		/* com PREVIEW e NO AR, o que está no ar é uma CÓPIA da cena, feita no corte, antes desta correção: ela também */
+		OBSSourceAutoRelease saida = obs_get_output_source(0);
+		OBSSourceAutoRelease ativo = saida && obs_source_get_type(saida) == OBS_SOURCE_TYPE_TRANSITION
+						     ? obs_transition_get_active_source(saida)
+						     : obs_source_get_ref(saida);
+		obs_scene_t *noAr = ativo ? obs_scene_from_source(ativo) : nullptr;
+		if (noAr && noAr != cena && strcmp(obs_source_get_name(ativo), obs_source_get_name(cenaDaFonte)) == 0) {
+			GuardarMedida(noAr, double(obs_source_get_width(entrada)), double(obs_source_get_height(entrada)));
+			Por(noAr, Guardado(cenaDaFonte));
+		}
 	}
 }
 
