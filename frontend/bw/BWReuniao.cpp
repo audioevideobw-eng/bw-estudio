@@ -87,7 +87,11 @@ void BWReuniao::GuardarOuCarregar(obs_data_t *modulos, bool guardando, void *)
 		obs_data_set_bool(dados, "ligada", gLigada.load());
 		obs_data_set_string(dados, "remoto", gRemoto.c_str());
 		obs_data_set_string(dados, "mesa", gMesa.c_str());
-		/* "liberada" não é guardado de propósito: todo evento abre com o PA fechado para o remoto */
+		/* "liberada" não é guardado de propósito: todo evento abre com o PA fechado para o remoto. As chaves 4 e 6 do
+		 * remoto, se ele está no PA agora, vão no arquivo junto com a fonte (o programa grava as fontes antes de
+		 * chamar aqui, e mexer nelas na hora de salvar calaria o PA no meio do evento). Quem garante é o ABRIR, acima:
+		 * por isso fica anotado que havia som no PA, para o registro de quem abrir. */
+		obs_data_set_bool(dados, "salvo_com_o_remoto_no_pa", gLiberada.load());
 		obs_data_set_obj(modulos, "bw_reuniao", dados);
 		return;
 	}
@@ -99,8 +103,34 @@ void BWReuniao::GuardarOuCarregar(obs_data_t *modulos, bool guardando, void *)
 	}
 	gLigada.store(dados && obs_data_get_bool(dados, "ligada"));
 	gLiberada.store(false);
-	blog(LOG_INFO, "[BW reuniao] evento aberto: reuniao %s; remoto NAO liberado para o PA (sempre abre assim)",
-	     gLigada.load() ? "ligada" : "desligada");
+	/* O evento pode ter sido salvo com o remoto no PA (salvar sozinho no meio do evento, queda, fechar sem tirar).
+	 * Aqui as fontes já existem e as saídas de som ainda NÃO ligaram: as chaves travadas saem agora, antes de qualquer
+	 * som chegar ao PA ou ao HDMI. Não espera as rotas ficarem de pé. */
+	int tiradas = 0;
+	if (gLigada.load()) {
+		obs_enum_sources(
+			[](void *conta, obs_source_t *fonte) {
+				if ((obs_source_get_output_flags(fonte) & OBS_SOURCE_AUDIO) == 0) {
+					return true;
+				}
+				const uint32_t tinha = obs_source_get_audio_mixers(fonte);
+				uint32_t fica = tinha;
+				for (int mistura : {int(BWRotas::Sala), int(BWRotas::Telao)}) {
+					if ((fica & (1u << mistura)) != 0 && BWReuniao::Trava(fonte, mistura)) {
+						fica &= ~(1u << mistura);
+					}
+				}
+				if (fica != tinha) {
+					obs_source_set_audio_mixers(fonte, fica);
+					(*static_cast<int *>(conta))++;
+				}
+				return true;
+			},
+			&tiradas);
+	}
+	blog(LOG_INFO, "[BW reuniao] evento aberto: reuniao %s; remoto NAO liberado para o PA (sempre abre assim)%s",
+	     gLigada.load() ? "ligada" : "desligada",
+	     tiradas > 0 ? "; o evento tinha sido salvo com som da reuniao no PA: tirado antes de as saidas ligarem" : "");
 	if (gMotor) {
 		/* as fontes já existem, as rotas ainda podem estar se preparando */
 		QTimer::singleShot(700, gMotor, []() {
