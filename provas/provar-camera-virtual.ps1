@@ -271,7 +271,7 @@ function LeCamera {
         $ditos = @()
         foreach ($quem in 'av', 'cv') {
             $err = Join-Path $pasta 'leitor.txt'
-            $l = "$(@(cmd /c "python `"$(Join-Path $pasta 'ler-camera.py')`" $quem 2>`"$err`"" | Where-Object { "$_" -match '^(COR|SEM)' }) | Select-Object -Last 1)"
+            $l = "$(@(& python (Join-Path $pasta 'ler-camera.py') $quem 2>$err | Where-Object { "$_" -match '^(COR|SEM)' }) | Select-Object -Last 1)"
             if ($l -match '^COR') { return $l }
             $ditos += "$quem codigo ${LASTEXITCODE}: $l $((Get-Content $err -Tail 1 -ErrorAction SilentlyContinue))"
         }

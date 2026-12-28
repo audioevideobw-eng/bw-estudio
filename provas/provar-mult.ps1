@@ -209,6 +209,12 @@ $perf = Join-Path $appBW 'basic\profiles\Rotas\basic.ini'
 $arqCenas = Join-Path $appBW 'basic\scenes\Convencao.json'
 & python $py preparar $arqCenas (Join-Path $pasta 'claroes.mp4') (Join-Path $pasta 'voz.wav')
 function Alvo([string]$comeco) { foreach ($e in (Elementos $id)) { try { if ($e.Current.Name -like "$comeco*" -and $e.Current.ControlType.ProgrammaticName -match 'Button|CheckBox') { return $e } } catch {} }; return $null }
+# vira a marca pelo proprio botao: a lista rola, e o rato so alcanca o que esta a vista
+function Vira([string]$nome) {
+    $e = Acha $id $nome; $tp = $null
+    if ($e -and $e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$tp)) { $tp.Toggle(); Start-Sleep -Milliseconds 700; return }
+    Diz "  (nao achei '$nome')"; $script:semControle++
+}
 function Ligados { return @(Registro | Where-Object { $_ -match 'BW mult rec\] LIGADO' }).Count }
 function Arquivos { return @(Get-ChildItem $mult -File | Sort-Object Name) }
 function Estat { return (Pede 'GetStats' $null).responseData }
@@ -222,9 +228,13 @@ Diz '--- 1. a janela'
 $b = Alvo 'MULT REC: desligado'; Confere 'botao proprio na linha de cima, entre GRAVAR e TRANSMITIR' ($b -and $b.Current.BoundingRectangle.X -gt (Acha $id 'GRAVAR' 'Button').Current.BoundingRectangle.X -and $b.Current.BoundingRectangle.X -lt (Alvo 'TRANSMITIR').Current.BoundingRectangle.X)
 Clica $b 1500 | Out-Null
 $j = Janela $id 'MULT REC'; Confere 'sem nada marcado, o botao abre a escolha e nao grava' ([bool]$j -and (Arquivos).Count -eq 0)
-foreach ($nome in 'Claroes', 'Plateia', 'Voz do palco') { Aperta $id "${nome}: fora do MULT REC"; Start-Sleep -Milliseconds 500; Confere "marcado: $nome" (Tem $id "${nome}: entra no MULT REC") }
+foreach ($nome in 'Claroes', 'Plateia', 'Voz do palco') { Vira "${nome}: fora do MULT REC"; Confere "marcado: $nome" (Tem $id "${nome}: entra no MULT REC") }
 Foto 'mult-1-janela'
 FechaJanela $j | Out-Null
+
+Diz '--- 1b. controle: um REC sozinho, sem MULT REC'
+Pede 'StartRecord' $null | Out-Null; Start-Sleep 60; $g0 = (Pede 'StopRecord' $null).responseData.outputPath; Start-Sleep 4
+$c0 = & python $py 'controle' $g0 2>&1; $c0 | ForEach-Object { Diz "$_" }
 
 Diz '--- 2. um REC inteiro, com o MULT REC ligado tres vezes no meio'
 $a = Estat
@@ -249,9 +259,9 @@ Diz '--- 3. com ele ligado: tirar um so para aquele; apagar um input fecha o arq
 Get-ChildItem $mult -File | Remove-Item -Force
 Clica (Alvo 'MULT REC: desligado') 3000 | Out-Null
 $aj = Acha $id 'Ajustes' 'Button'; Clica $aj 900 | Out-Null; Aperta $id 'MULT REC: inputs'; $j = Janela $id 'MULT REC'; Confere 'a escolha abre tambem pelos Ajustes, com ele gravando' ([bool]$j)
-Aperta $id 'Voz do palco: entra no MULT REC'; Start-Sleep 2
+Vira 'Voz do palco: entra no MULT REC'; Start-Sleep 2
 Confere 'desmarcar a Voz do palco: os outros dois continuam' ([bool](Acha $id 'MULT REC: GRAVANDO 2 input(s)'))
-Aperta $id 'Voz do palco: fora do MULT REC'; Start-Sleep 2
+Vira 'Voz do palco: fora do MULT REC'; Start-Sleep 2
 Confere 'marcar de novo: volta a gravar, em arquivo novo' ([bool](Acha $id 'MULT REC: GRAVANDO 3 input(s)') -and @(Arquivos | Where-Object { $_.Name -like '*Voz do palco*' }).Count -eq 2)
 Foto 'mult-3-janela-gravando'
 FechaJanela $j | Out-Null

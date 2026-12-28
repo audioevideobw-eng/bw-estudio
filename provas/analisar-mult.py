@@ -22,6 +22,8 @@ def bipes(som):
     if not len(i): return []
     return [t0 + i[0] / taxa] + [t0 + i[k] / taxa for k in range(1, len(i)) if i[k] - i[k - 1] > taxa // 2]
 def claroes(im): return [im[k][0] for k in range(1, len(im)) if im[k][1] > 120 >= im[k - 1][1]]
+def onde(im):
+    p = [t for t, _ in im]; q = np.median(np.diff(p)); return ' '.join('%.3f(+%.0f ms)' % (p[i], (p[i + 1] - p[i]) * 1000) for i in range(len(p) - 1) if p[i + 1] - p[i] > q * 1.5)
 def buracos(im):
     p = [t for t, _ in im]; d = np.diff(p); q = np.median(d) if len(d) else 0
     return int((d > q * 1.5).sum()), q
@@ -46,7 +48,7 @@ if sys.argv[1] == 'preparar':
     cor = next(s for s in d['sources'] if s['id'] == 'color_source')
     def midia(nome, arq, repete=True):
         m = copy.deepcopy(cor); m.pop('uuid', None)
-        m.update(id='ffmpeg_source', versioned_id='ffmpeg_source', name=nome, settings={'is_local_file': True, 'local_file': arq.replace('\\', '/'), 'close_when_inactive': False, 'restart_on_activate': False, 'looping': repete}); return m
+        m.update(id='ffmpeg_source', versioned_id='ffmpeg_source', name=nome, mixers=255, settings={'is_local_file': True, 'local_file': arq.replace('\\', '/'), 'close_when_inactive': False, 'restart_on_activate': False, 'looping': repete}); return m
     m = midia('Claroes (entrada)', sys.argv[3])
     cena = copy.deepcopy(next(s for s in d['sources'] if s['id'] == 'scene' and s['name'] == 'Plateia')); cena.pop('uuid', None)
     cena['name'] = 'Claroes'; cena['private_settings'] = {'bw_fonte_tipo': 'ffmpeg_source', 'bw_fonte_entrada': m['name'], 'bw_mesa': True}
@@ -54,11 +56,13 @@ if sys.argv[1] == 'preparar':
     d['sources'] += [m, cena]; d['scene_order'].append({'name': 'Claroes'})
     d['AuxAudioDevice1'] = midia('Voz do palco', sys.argv[4])   # o canal de som onde moram a interface e o microfone
     json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
+elif sys.argv[1] == 'controle':
+    im, sons = abre(sys.argv[2]); print('  controle, REC sozinho: %.1f s, %d buracos na linha do tempo: %s' % (im[-1][0] - im[0][0], buracos(im)[0], onde(im)))
 elif sys.argv[1] == 'rec':
     im, sons = abre(sys.argv[2]); b, q = buracos(im); dur = im[-1][0] - im[0][0]
     c = claroes(im); d = np.diff(c)
     confere('o REC abriu inteiro, sem parar', dur > 55, '(%.1f s, %d quadros)' % (dur, len(im)))
-    confere('o REC nao perdeu quadro na linha do tempo', b == 0, '(%d buracos)' % b)
+    confere('o REC nao perdeu quadro na linha do tempo', b == 0, '(%d buracos: %s)' % (b, onde(im)))
     confere('a imagem do REC andou sem falha: um clarao por segundo do comeco ao fim', len(c) >= int(dur) - 2 and (abs(d - 1) < 0.075).all(), '(%d claroes; intervalo de %.3f a %.3f s)' % (len(c), d.min(), d.max()))
     s = bipes(sons[0]); e = np.diff(s)
     confere('o som do REC andou sem falha', len(s) >= int(dur) - 2 or np.abs(sons[0][1]).max() > 0.01, '(%d bipes)' % len(s))
