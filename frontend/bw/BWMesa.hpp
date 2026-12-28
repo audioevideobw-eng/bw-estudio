@@ -39,6 +39,7 @@ class BWVideosTela;
 class BWPipPainel;
 class BWCronometro;
 class BWOverlayTela;
+class BWAjustes;
 class BWControlePainel;
 class BWBarraMidia;
 class BWGC;
@@ -274,6 +275,9 @@ private:
 		JanelaCronometro,
 		JanelaPip,
 		JanelaOverlay,
+		JanelaReuniao,
+		JanelaRotasDeVideo,
+		JanelaAjustes,
 		TotalDeJanelas
 	};
 	BWJanela *soltas[TotalDeJanelas] = {};
@@ -287,11 +291,15 @@ private:
 	void MostrarGC();
 	void MostrarCronometro();
 	void MostrarPip();
+	void MostrarReuniao();
+	void MostrarRotasDeVideo();
+	void MostrarAjustes();
 	void MostrarOverlay(int numero);
 	void MostrarRotas();
 	BWGC *gc = nullptr;
 	BWCronometro *cronometro = nullptr;
 	BWOverlayTela *configOverlay = nullptr;
+	BWAjustes *ajustesNossos = nullptr;
 	void RolarAte(obs_source_t *cena);
 	QLabel *rotuloDoTamanho = nullptr;
 	/* D2: controle da mídia na mesa */

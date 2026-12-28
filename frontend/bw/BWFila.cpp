@@ -165,12 +165,28 @@ void BWFila::Arrumar()
 			menuDosFormatos->setText(botao->text());
 		}
 	}
+	/* aperta aos poucos: primeiro os formatos viram um menu; depois um grupo por vez, começando pelo que menos se usa no
+	 * meio do evento. Assim o que dá para deixar à mão continua a um toque. */
 	const int doMenu = LarguraDe(menuDosFormatos) + kEntre;
-	const int agora = dosFormatos + dasTelas + kAviso <= total ? 0 : (doMenu + dasTelas + kAviso <= total ? 1 : 2);
+	bool fechado[TotalDeGrupos] = {};
+	int agora = 0, soma = dosFormatos + dasTelas + kAviso;
+	if (soma > total) {
+		agora = 1;
+		soma += doMenu - dosFormatos;
+	}
+	for (int g : {int(Controle), int(Saidas), int(Midia), int(Som), int(Imagem)}) {
+		if (soma <= total) {
+			break;
+		}
+		if (telas[g].size() > 1) { /* grupo de uma tela só não vira menu: seria um toque a mais à toa */
+			fechado[g] = true;
+			agora++;
+			soma += LarguraDe(menus[g]) + kEntre - LarguraDeTodos(telas[g]);
+		}
+	}
 	if (agora != aperto) {
 		aperto = agora;
-		blog(LOG_INFO, "[BW mesa] fila de telas em %d pontos: %s", total,
-		     agora == 0 ? "tudo a vista" : (agora == 1 ? "formatos no menu" : "formatos e telas nos menus"));
+		blog(LOG_INFO, "[BW mesa] fila de telas em %d pontos: %d menu(s)", total, agora);
 	}
 
 	int x = 0;
@@ -191,8 +207,7 @@ void BWFila::Arrumar()
 			continue;
 		}
 		x += kEntreGrupos;
-		/* grupo de uma tela só não vira menu: seria um toque a mais à toa */
-		const bool noMenu = aperto == 2 && telas[g].size() > 1;
+		const bool noMenu = fechado[g];
 		for (QPushButton *botao : telas[g]) {
 			por(botao, !noMenu);
 		}

@@ -31,6 +31,10 @@
 #include "BWVinheta.hpp"
 #include "BWFila.hpp"
 #include "BWOverlayTela.hpp"
+#include "BWMistura.hpp"
+#include "BWReuniao.hpp"
+#include "BWAjustes.hpp"
+#include "BWRotasDeVideo.hpp"
 
 #include <bw/bw-marca.hpp>
 #include <widgets/OBSQTDisplay.hpp>
@@ -1169,12 +1173,8 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	}
 
 	QPushButton *ajustes = new QPushButton(T("Ajustes"), this);
-	ajustes->setToolTip(T("Abre as Configurações do programa"));
-	connect(ajustes, &QPushButton::clicked, this, [this]() {
-		if (QAction *acao = janela ? janela->findChild<QAction *>("action_Settings") : nullptr) {
-			acao->trigger();
-		}
-	});
+	ajustes->setToolTip(T("Evento, transmissão, som, atalhos e computador"));
+	connect(ajustes, &QPushButton::clicked, this, &BWMesa::MostrarAjustes);
 
 	quadros = new QLabel(this);
 	disco = new QLabel(this);
@@ -1241,6 +1241,32 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		MostrarRotas();
 	});
 	fila->Por(BWFila::Som, botaoRotas);
+	/* noite de 28/12: o que entra no arquivo da gravação, e o bloco da reunião (Zoom, Teams, Meet) */
+	QPushButton *botaoMistura = new QPushButton(T("Mistura"), this);
+	botaoMistura->setObjectName("bwPainelBotao");
+	botaoMistura->setAccessibleName(T("Mistura da gravação"));
+	botaoMistura->setToolTip(T("Escolhe quais sons entram no arquivo da gravação"));
+	connect(botaoMistura, &QPushButton::clicked, this, [this]() { BWMistura::Abrir(this); });
+	fila->Por(BWFila::Som, botaoMistura);
+	QPushButton *botaoReuniao = new QPushButton(T("Reunião"), this);
+	botaoReuniao->setObjectName("bwPainelBotao");
+	botaoReuniao->setToolTip(T("Zoom, Teams e Meet: ouvir o remoto no fone e liberar para o PA"));
+	connect(botaoReuniao, &QPushButton::clicked, this, &BWMesa::MostrarReuniao);
+	fila->Por(BWFila::Som, botaoReuniao);
+	QTimer::singleShot(0, this, [this, botaoReuniao]() {
+		if (!BWReuniao::Motor()) {
+			return;
+		}
+		/* remoto no PA: o botão da mesa fica vermelho, mesmo com a janela da reunião fechada */
+		const auto acertar = [this, botaoReuniao]() {
+			const bool noPa = BWReuniao::Liberada();
+			botaoReuniao->setText(noPa ? T("Reunião NO PA") : T("Reunião"));
+			botaoReuniao->setStyleSheet(noPa ? "QPushButton { background: #C4262E; color: #FFFFFF; border-color: #C4262E; }" : "");
+			fila->Arrumar();
+		};
+		connect(BWReuniao::Motor(), &BWReuniao::Mudou, this, acertar);
+		acertar();
+	});
 	/* Ajustar imagem: corte, zoom, cor e recorte de fundo da fonte que está na prévia */
 	botaoAjustar = new QPushButton(T("Ajustar imagem"), this);
 	botaoAjustar->setObjectName("bwPainelBotao");
@@ -1257,6 +1283,11 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	connect(botaoVideos, &QPushButton::clicked, this, &BWMesa::MostrarVideos);
 	fila->Por(BWFila::Midia, botaoVideos);
 	fila->Por(BWFila::Saidas, botaoTelas);
+	QPushButton *botaoRotasDeVideo = new QPushButton(T("Rotas de vídeo"), this);
+	botaoRotasDeVideo->setObjectName("bwPainelBotao");
+	botaoRotasDeVideo->setToolTip(T("Que imagem vai em cada saída: HDMI, placa e dock, e o externo (transmissão)"));
+	connect(botaoRotasDeVideo, &QPushButton::clicked, this, &BWMesa::MostrarRotasDeVideo);
+	fila->Por(BWFila::Saidas, botaoRotasDeVideo);
 	fila->Por(BWFila::Saidas, botaoRec);
 	/* PIP: uma fonte pequena por cima do que está no ar */
 	botaoPip = new QPushButton(T("PIP"), this);
@@ -1489,9 +1520,9 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 
 	/* disco: com a gravação rodando, avisa quando o que resta dá para menos de 1 hora no ritmo em que está gravando */
 	QPushButton *abrirPasta = nullptr, *entendiDisco = nullptr;
-	alertaDisco = fazAlerta("Aviso de disco", T("Abrir os Ajustes"), textoAlertaDisco, abrirPasta, entendiDisco);
+	alertaDisco = fazAlerta("Aviso de disco", T("Abrir o REC"), textoAlertaDisco, abrirPasta, entendiDisco);
 	entendiDisco->setAccessibleName(T("Entendi o aviso do disco"));
-	connect(abrirPasta, &QPushButton::clicked, ajustes, &QPushButton::click);
+	connect(abrirPasta, &QPushButton::clicked, this, &BWMesa::MostrarRec);
 	connect(entendiDisco, &QPushButton::clicked, this, [this]() {
 		vistoDisco = true;
 		alertaDisco->setProperty("quer", false);
@@ -1499,6 +1530,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 	});
 	QTimer::singleShot(0, this, [this]() {
 		if (BWSaidas *saidas = BWSaidas::Motor()) {
+			connect(saidas, &BWSaidas::Aviso, this, [this](const QString &texto) { Avisar(texto); });
 			connect(saidas, &BWSaidas::Mudou, this, [this]() {
 				vistoSemSaida = false;
 				AcertarAlertas();
@@ -2291,6 +2323,43 @@ void BWMesa::MostrarPip()
 	if (AbrirJanela(JanelaPip)) {
 		pip->Abrir();
 		blog(LOG_INFO, "[BW mesa] tela PIP");
+	}
+}
+
+void BWMesa::MostrarReuniao()
+{
+	if (!soltas[JanelaReuniao]) {
+		Soltar(JanelaReuniao, "reuniao", T("Reunião"), new BWReuniaoTela(this));
+	}
+	if (AbrirJanela(JanelaReuniao)) {
+		blog(LOG_INFO, "[BW mesa] tela Reuniao");
+	}
+}
+
+void BWMesa::MostrarRotasDeVideo()
+{
+	if (!soltas[JanelaRotasDeVideo]) {
+		BWRotasDeVideo *tela = new BWRotasDeVideo(this);
+		connect(tela, &BWRotasDeVideo::Aviso, this, [this](const QString &texto) { Avisar(texto); });
+		Soltar(JanelaRotasDeVideo, "rotasdevideo", T("Rotas de vídeo"), tela);
+	}
+	if (AbrirJanela(JanelaRotasDeVideo)) {
+		blog(LOG_INFO, "[BW mesa] tela Rotas de video");
+	}
+}
+
+/* os Ajustes no nosso desenho; a janela de configurações do motor fica atrás de "Avançado" */
+void BWMesa::MostrarAjustes()
+{
+	if (!ajustesNossos) {
+		ajustesNossos = new BWAjustes(this);
+		connect(ajustesNossos, &BWAjustes::PedirRec, this, &BWMesa::MostrarRec);
+		connect(ajustesNossos, &BWAjustes::Aviso, this, [this](const QString &texto) { Avisar(texto); });
+		Soltar(JanelaAjustes, "ajustes", T("Ajustes"), ajustesNossos);
+	}
+	if (AbrirJanela(JanelaAjustes)) {
+		ajustesNossos->Carregar();
+		blog(LOG_INFO, "[BW mesa] tela Ajustes");
 	}
 }
 

@@ -40,7 +40,7 @@ public:
 	void FecharPergunta();
 	/* refaz as contas (o texto de um botão mudou, por exemplo) */
 	void Arrumar();
-	int Aperto() const { return aperto; } /* 0 tudo à vista, 1 formatos no menu, 2 telas nos menus */
+	int Aperto() const { return aperto; } /* quantos menus: 0 = tudo à vista */
 
 protected:
 	void resizeEvent(QResizeEvent *evento) override;
