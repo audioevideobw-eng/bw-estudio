@@ -856,6 +856,14 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	verAntes->setToolTip(T("Mostra aqui a imagem sem nenhum ajuste, para comparar. Não muda o que está no ar."));
 	connect(verAntes, &QPushButton::toggled, this, [this](bool) { Mudou(); });
 	topo->addWidget(verAntes);
+	original = new QPushButton(T("Voltar ao original"), this);
+	original->setToolTip(T("Zera todos os ajustes aqui. Só vai para o ar em Aplicar no ar."));
+	connect(original, &QPushButton::clicked, this, [this]() {
+		ParaATela(BWAjuste());
+		atual = BWAjuste();
+		Mudou();
+	});
+	topo->addWidget(original); /* sempre à vista: embaixo ele sumia em tela baixa */
 
 	aplicar = new BWBotao(T("Aplicar no ar"), true, this);
 	aplicar->setFixedSize(138, 44);
@@ -865,14 +873,6 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 	connect(aplicar, &QAbstractButton::clicked, this, [this]() { Aplicar(); });
 	topo->addWidget(aplicar);
 
-	QPushButton *voltar = new QPushButton(T("Voltar para a mesa"), this);
-	voltar->setToolTip(T("Fecha esta tela. O que não foi aplicado é jogado fora."));
-	connect(voltar, &QPushButton::clicked, this, [this]() {
-		if (aoVoltar) {
-			aoVoltar();
-		}
-	});
-	topo->addWidget(voltar);
 	coluna->addLayout(topo);
 
 	/* ---- no meio: a imagem à esquerda (com a linha do Ver), os ajustes à direita */
@@ -1189,25 +1189,17 @@ BWAjustar::BWAjustar(QWidget *parent) : QWidget(parent)
 		MontarCor(dono);
 	}
 
-	original = new QPushButton(T("Voltar ao original"), painel);
-	original->setToolTip(T("Zera todos os ajustes aqui. Só vai para o ar em Aplicar no ar."));
-	connect(original, &QPushButton::clicked, this, [this]() {
-		ParaATela(BWAjuste());
-		atual = BWAjuste();
-		Mudou();
-	});
-	colunaDoPainel->addWidget(original, 0, Qt::AlignLeft);
 	QSplitter *meio = BWDivisorDeLados(ladoDaImagem, painel, this);
 	meio->setStretchFactor(0, 1);
 	meio->setStretchFactor(1, 0);
 	meio->setSizes({900, 504});
 	coluna->addWidget(meio, 1);
-	BWBotoesDosLados(T("Imagem"), T("Ajustes"), lados, this, [this, ladoDaImagem, painel, titulo, voltar](bool imagem, bool ajustes) {
+	BWBotoesDosLados(T("Imagem"), T("Ajustes"), lados, this, [this, ladoDaImagem, painel, titulo](bool imagem, bool ajustes) {
 		ladoDaImagem->setVisible(imagem);
 		painel->setVisible(ajustes);
 		/* um lado só: o topo também encolhe, para a janela ficar estreita */
 		titulo->setVisible(imagem && ajustes);
-		voltar->setVisible(imagem && ajustes);
+		original->setVisible(ajustes);
 		verAntes->setVisible(imagem);
 		fontes->setMinimumWidth(imagem && ajustes ? 240 : 120);
 		updateGeometry();
