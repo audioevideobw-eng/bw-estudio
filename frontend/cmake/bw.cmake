@@ -4,6 +4,8 @@ target_sources(
   PRIVATE
     bw/BWAbertura.cpp
     bw/BWAbertura.hpp
+    bw/BWAjustes.cpp
+    bw/BWAjustes.hpp
     bw/BWAjustar.cpp
     bw/BWAjustar.hpp
     bw/BWCamadas.cpp
