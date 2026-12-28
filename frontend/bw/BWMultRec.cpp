@@ -143,13 +143,21 @@ private:
 		}
 		const int64_t agora = int64_t(os_gettime_ns());
 		int64_t hora = int64_t(dados->timestamp) + t->ajuste;
-		/* relógio próprio (arquivo, rede): a primeira entrega, ou um salto de mais de 2 s, acerta com o do programa */
-		if (std::llabs(hora - agora) > 2000000000LL) {
-			t->ajuste = agora - int64_t(dados->timestamp);
-			hora = agora;
+		/* No primeiro pedaço (e num salto de mais de 2 s) pergunta ao motor onde ELE pôs este som na mistura do REC, e parte
+		 * dali: o OBS aceita até 70 ms de folga entre o relógio da fonte e o lugar do som, então a hora crua não basta
+		 * (medido em 28/12: 21 a 45 ms adiantado do REC). Depois segue contínuo e não copia escorregão nenhum do REC. */
+		if (!t->comecou || std::llabs(hora - agora) > 2000000000LL) {
+			const int64_t duracao = int64_t(util_mul_div64(dados->frames, 1000000000ULL, eu->taxa));
+			const int64_t noRec = int64_t(obs_source_bw_fim_do_som(fonte)) - duracao;
+			if (std::llabs(noRec - agora) < 2000000000LL) {
+				hora = noRec;
+			} else { /* fora da mistura (só fone, por exemplo): a hora da fonte, se fizer sentido, ou agora */
+				const int64_t daFonte = int64_t(dados->timestamp);
+				hora = (std::llabs(daFonte - agora) > 2000000000LL ? agora : daFonte) + obs_source_get_sync_offset(fonte);
+			}
+			t->ajuste = hora - int64_t(dados->timestamp);
 			t->comecou = false;
 		}
-		hora += obs_source_get_sync_offset(fonte);
 		std::lock_guard<std::mutex> guarda(eu->trava);
 		int64_t onde = eu->Amostra(uint64_t(std::max<int64_t>(0, hora)));
 		/* até 70 ms de diferença é tremida do relógio: emenda no pedaço anterior, sem buraco nem estalo (a regra do OBS) */

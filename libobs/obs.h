@@ -1331,6 +1331,9 @@ typedef void (*obs_source_audio_capture_t)(void *param, obs_source_t *source, co
 
 EXPORT void obs_source_add_audio_pause_callback(obs_source_t *source, signal_callback_t callback, void *param);
 EXPORT void obs_source_remove_audio_pause_callback(obs_source_t *source, signal_callback_t callback, void *param);
+/** BW Estúdio: fim do som já entregue às misturas, no relógio do programa (0 = nada na fila) */
+EXPORT uint64_t obs_source_bw_fim_do_som(obs_source_t *source);
+
 EXPORT void obs_source_add_audio_capture_callback(obs_source_t *source, obs_source_audio_capture_t callback,
 						  void *param);
 EXPORT void obs_source_remove_audio_capture_callback(obs_source_t *source, obs_source_audio_capture_t callback,

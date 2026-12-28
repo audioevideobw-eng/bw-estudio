@@ -1659,6 +1659,22 @@ static void source_output_audio_data(obs_source_t *source, const struct audio_da
 	source_signal_audio_data(source, data, source_muted(source, os_time));
 }
 
+/* BW Estúdio (28/12/2026, versão modificada): instante, no relógio do programa, em que TERMINA o som que esta fonte já
+ * entregou para as misturas. Só lê. Zero se ela não tem som na fila. Serve ao MULT REC, para o som começar no mesmo lugar do REC. */
+uint64_t obs_source_bw_fim_do_som(obs_source_t *source)
+{
+	if (!obs_source_valid(source, "obs_source_bw_fim_do_som"))
+		return 0;
+
+	uint64_t fim = 0;
+	pthread_mutex_lock(&source->audio_buf_mutex);
+	if (source->audio_ts && source->audio_input_buf[0].size)
+		fim = source->audio_ts + conv_frames_to_time(audio_output_get_sample_rate(obs->audio.audio),
+							     source->audio_input_buf[0].size / sizeof(float));
+	pthread_mutex_unlock(&source->audio_buf_mutex);
+	return fim;
+}
+
 enum convert_type {
 	CONVERT_NONE,
 	CONVERT_NV12,
