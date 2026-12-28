@@ -55,6 +55,11 @@ diz(volta.any() and abs(float(np.median(b[volta])) - dentro) <= 1.0, 'NO ARQUIVO
 diz(tCaiu is not None and -0.3 <= tCaiu - saiu <= 1.5, 'NO ARQUIVO: a saida acontece ate 1,5 s do toque', '(toque em %.2f s; caiu em %s s)' % (saiu, '%.2f' % tCaiu if tCaiu is not None else '-'))
 diz(tSubiu is not None and -0.3 <= tSubiu - voltou <= 1.5, 'NO ARQUIVO: a volta acontece ate 1,5 s do toque', '(toque em %.2f s; voltou em %s s)' % (voltou, '%.2f' % tSubiu if tSubiu is not None else '-'))
 diz(float(a4.max() - a4.min()) <= 1.0, 'NO ARQUIVO: o Tom A (440 Hz), que ficou marcado, nao muda de nivel em nenhum trecho (ate 1 dB)', '(de %.1f a %.1f dB)' % (float(a4.min()), float(a4.max())))
+# onde o Tom A mais caiu, e quanto saltou ali (so medido: ajuda a dizer se foi um corte no som da fonte ou outra coisa)
+iPior = int(np.argmin(a4)); tPior = float(tempos[iPior])
+print('  so medido: o 440 Hz mais baixo foi %.1f dB aos %.2f s; maior salto entre amostras ali %.4f (com os tons tocando: %.4f); 1000 Hz nesse quarto de segundo: %.1f dB' % (
+    float(a4[iPior]), tPior, float(np.max(np.abs(np.diff(x[int(tPior * SR):int((tPior + passo) * SR)])))) if dur > tPior + passo else 0.0,
+    float(np.max(np.abs(np.diff(x[int(max(saiu - 3.0, 0) * SR):int(max(saiu - 1.0, 0.1) * SR)])))), float(b[iPior])))
 caiu = [tCaiu] if tCaiu is not None else []
 subiu = [tSubiu] if tSubiu is not None else []
 # estalo: maior salto entre amostras na virada, contra o maior salto com os dois tons tocando (limite da casa: 1,5 vez)
