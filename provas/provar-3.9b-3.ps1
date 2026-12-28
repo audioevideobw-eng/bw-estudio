@@ -250,7 +250,7 @@ Start-Sleep 1
 $tm = Trilhas 'Mesa de som'
 Confere 'travar de novo desliga a rota e volta a travar' ((Tem $id 'Mesa de som em OUT PA SOM: travada, toque para liberar') -and $tm -eq '1,2' -and -not (Acha $id 'Travar Mesa de som no OUT PA SOM de novo' 'Button')) "($tm)"
 $reg = Registro
-Confere 'registro: liberada pelo operador e travada de novo' (@($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': trava da OUT PA SOM liberada pelo operador" }).Count -eq 1 -and @($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': OUT PA SOM travada de novo" }).Count -eq 1)
+Confere 'registro: liberada pelo operador e travada de novo' (@($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': trava da Sala liberada pelo operador" }).Count -eq 1 -and @($reg | Where-Object { $_ -match "\[BW rotas\] 'Mesa de som': Sala travada de novo" }).Count -eq 1)
 # deixa liberada e ligada, para conferir que fica salvo com o evento
 Clica (Acha $id 'Mesa de som em OUT PA SOM: travada, toque para liberar' 'Button') | Out-Null
 Clica (Acha $id 'Mesa de som em OUT PA SOM: travada, liberar mesmo?' 'Button') | Out-Null
