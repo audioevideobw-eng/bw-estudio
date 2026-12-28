@@ -108,6 +108,7 @@ const char *const kEstilo = R"(
 	padding: 8px 14px; font-size: 13px; font-weight: 600; min-height: 18px;
 }
 #bwMesa QPushButton:hover { border-color: #5B6478; }
+#bwMesa #bwFila > QPushButton { margin: 0; padding: 0 14px; min-height: 36px; max-height: 36px; }
 #bwMesa QPushButton#bwFormato { background: #11141B; border: none; border-radius: 6px; padding: 9px 14px; }
 #bwMesa QPushButton#bwFormato:checked { background: #F5F1EA; color: #06080D; }
 #bwMesa QPushButton#bwGravar[ativo="true"] { background: #F5F1EA; color: #06080D; border-color: #F5F1EA; }
@@ -1678,7 +1679,7 @@ BWMesa::BWMesa(QMainWindow *janela_) : QWidget(janela_->centralWidget()), janela
 		rotuloDoOverlay->setToolTip(T("Configurar overlay: o que cada número põe por cima, como entra e quanto tempo fica"));
 		rotuloDoOverlay->setAccessibleName(T("Configurar overlay"));
 		rotuloDoOverlay->setStyleSheet("QPushButton { font-size: 12px; font-weight: 700; color: #B4B8C2; background: transparent; "
-					       "border: none; margin: 0; padding: 0 2px; text-align: left; }"
+					       "border: none; margin: 0; padding: 0 2px; min-height: 20px; max-height: 20px; text-align: left; }"
 					       "QPushButton:hover { color: #FFB547; }");
 		connect(rotuloDoOverlay, &QPushButton::clicked, this, [this]() { MostrarOverlay(0); });
 		for (int n = 1; n <= 8; n++) {
@@ -1998,6 +1999,22 @@ void BWMesa::AoEvento(enum obs_frontend_event evento)
 		EsconderForaDaPrimeiraVersao();
 		/* o programa abre SEMPRE na mesa (3.12a): quem fechou na tela de montagem não fica preso nela */
 		MostrarMesa(true);
+		/* janela solta maior que a tela: a barra do Windows cobria os botões do MASTER e do REC */
+		QTimer::singleShot(400, this, [this]() {
+			QScreen *tela = janela->screen();
+			if (!tela || janela->isMaximized() || janela->isFullScreen()) {
+				return;
+			}
+			const QRect livre = tela->availableGeometry(), fora = janela->frameGeometry();
+			const QSize borda = fora.size() - janela->size();
+			if (fora.bottom() > livre.bottom() || fora.right() > livre.right() || fora.top() < livre.top()) {
+				const QSize cabe(std::min(janela->width(), livre.width() - borda.width()), std::min(janela->height(), livre.height() - borda.height()));
+				janela->resize(cabe);
+				janela->move(std::clamp(fora.x(), livre.left(), std::max(livre.left(), livre.right() - cabe.width() - borda.width())),
+					     std::clamp(fora.y(), livre.top(), std::max(livre.top(), livre.bottom() - cabe.height() - borda.height())));
+				blog(LOG_INFO, "[BW mesa] a janela passava da tela: agora %d x %d", janela->width(), janela->height());
+			}
+		});
 		break;
 	}
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
@@ -3078,7 +3095,11 @@ void BWMesa::ArrumarOverlay()
 	const bool comRotulo = cada(doRotulo) >= minimo;
 	rotuloDoOverlay->setText(doRotulo == inteiro ? T("OVERLAY ⚙") : T("⚙"));
 	rotuloDoOverlay->setVisible(comRotulo);
-	rotuloDoOverlay->setGeometry(0, 0, doRotulo, barraDoOverlay->height());
+	/* o tema do Windows não deixa o botão ocupar a altura pedida: centraliza pelo tamanho que ele tem de verdade */
+	rotuloDoOverlay->setFixedHeight(20);
+	rotuloDoOverlay->setGeometry(0, 0, doRotulo, rotuloDoOverlay->height());
+	const int meioDoRotulo = (barraDoOverlay->height() - rotuloDoOverlay->height()) / 2;
+	rotuloDoOverlay->move(0, meioDoRotulo);
 	const int comeco = comRotulo ? doRotulo : 0;
 	const int largura = dividido ? larguraDoOverlay : std::clamp(cada(comeco), 20, 160);
 	QFont letra = rotuloDoOverlay->font();
@@ -3097,7 +3118,7 @@ void BWMesa::ArrumarOverlay()
 			const int x = dividido ? barraDoOverlay->width() - (4 - n) * largura - (3 - n) * espaco : comeco + n * (largura + espaco);
 			botao->setGeometry(x, (barraDoOverlay->height() - kNumero) / 2, largura, kNumero);
 			if (n == 0 && dividido) {
-				rotuloDoOverlay->move(std::max(0, x - doRotulo), 0);
+				rotuloDoOverlay->move(std::max(0, x - doRotulo), meioDoRotulo);
 			}
 		} else {
 			botao->setGeometry(94 + 6 + 94 + 12 + (n - 4) * (largura + espaco), (quadroBotoes->height() - kNumero) / 2, largura, kNumero);
