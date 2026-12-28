@@ -137,6 +137,7 @@ void BWAjustes::Montar()
 	travado->setProperty("ar", true);
 	travado->setWordWrap(true);
 	tudo->addWidget(travado);
+	travado->hide();
 
 	abas = new QTabWidget(this);
 	abas->setAccessibleName(T("Partes dos ajustes"));
