@@ -1,0 +1,16 @@
+﻿=== TOM LONGO: o som gravado escorrega no tempo? Oficial x pacote 7 x pacote 8, em 2026-12-28 09:37:53Z ===
+maquina do GitHub (sem placa de som, sem placa de video). 1 gravacoes de 1 min em cada programa, alternadas. Dois tons parados; ninguem toca em nada.
+  [OBS oficial 32.2.2 1] RESUMO: 60 s de som; escorregoes 1 (os dois tons juntos 1, so o Tom A 0, so o Tom B 0); buracos A 1, B 1; nivel A -9.1 dB, B -9.1 dB
+        aos    50.95 s: os dois: A -42, B -16 amostras = +176 amostras (+3.67 ms)
+        buraco no Tom A aos 50.98 s por 20 ms
+        buraco no Tom B aos 50.98 s por 25 ms
+      quadros atrasados: 1 (0.1%) | avisos de fila de som: 0 | linhas de relogio de som no registro: 0 | som: 09:38:50.273: [FFmpeg aac encoder: 'simple_aac_recording0'] bitrate: 192, channels: 2, channel_layout: stereo, track: 1
+  [BW pacote 7 7] RESUMO: 60 s de som; escorregoes 0 (os dois tons juntos 0, so o Tom A 0, so o Tom B 0); buracos A 0, B 0; nivel A -9.0 dB, B -9.0 dB
+      quadros atrasados: nenhum | avisos de fila de som: 0 | linhas de relogio de som no registro: 0 | som: 09:40:57.195: [FFmpeg aac encoder: 'simple_aac_recording0'] bitrate: 192, channels: 2, channel_layout: stereo, track: 1
+  [BW pacote 8 13] RESUMO: 60 s de som; escorregoes 0 (os dois tons juntos 0, so o Tom A 0, so o Tom B 0); buracos A 0, B 0; nivel A -9.1 dB, B -9.1 dB
+      quadros atrasados: nenhum | avisos de fila de som: 0 | linhas de relogio de som no registro: 0 | som: 09:43:03.385: [FFmpeg aac encoder: 'simple_aac_recording0'] bitrate: 192, channels: 2, channel_layout: stereo, track: 1
+--- CONTA ---
+TOTAL OBS oficial 32.2.2: 1 gravacoes, 60 s de som, 1 escorregoes (juntos 1, so A 0, so B 0), 2 buracos; 1 a cada 60 s
+TOTAL BW pacote 7: 1 gravacoes, 60 s de som, 0 escorregoes (juntos 0, so A 0, so B 0), 0 buracos; nenhum
+TOTAL BW pacote 8: 1 gravacoes, 60 s de som, 0 escorregoes (juntos 0, so A 0, so B 0), 0 buracos; nenhum
+=== FIM ===
